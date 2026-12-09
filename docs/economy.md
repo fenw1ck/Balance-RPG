@@ -36,7 +36,7 @@ Drafted 8 Dec 2026. The game's "currencies" are every resource the player spends
 4. **Allies (reinforcing).** Gifts, quests and upgrades → bond → work done while the player is away → more items and time → more gifts. *Brakes:* Grime contact costs bond points; neglect; overwork; an ally on assignment can't fight or quest beside you.
 5. **Ecosystems (balancing).** Harvest → items, but populations only regrow above a threshold. *Escape:* sustainable harvests, replanting, predators and pollinators restored, and reseeding from the Untouched Continent at great cost.
 6. **Knowledge (reinforcing, capped).** Discovery → codex → efficiency (knowing a fish's spawning season raises the catch) → more discovery. Bounded because the codex is finite.
-7. **The clock (pressure).** Unchecked, Grime crosses the summer passage in Year 2, Summer 13 and reaches Good Road in Year 4, Spring 3. Long investments compete with short-term defence.
+7. **The clock (pressure).** Unchecked, Grime crosses the summer passage in Year 2, Summer 13 and reaches Good Road on Year 3, Winter 13. Long investments compete with short-term defence.
 
 ## Sinks (agreed 8 Dec 2026)
 

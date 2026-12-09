@@ -25,8 +25,12 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 8 Dec 2026: Coldspot starts empty; retaking it is the climax of the main story.
 - Open: which game engine (see the wireframe plan in Art-Assets).
 
-## Next up (at most three)
+## Next up (always five)
+
+Claude lists these five at the end of every progress report (rule from the first README).
 
 1. Wireframes in Art-Assets: the isometric chunk (tile grid, height levels, draw order, footprints, camera view and chunk loading), mobile and browser.
-2. Wireframes: title page (New game, Load game with the saves listed), then inventory.
-3. 3D diagrams: terrain, models, materials, lighting, atmosphere, camera, and the culling, LOD, chunk and streaming techniques.
+2. Wireframes: title page (New game, Load game with the saves listed), then the inventory (tabs within tabs, and a ledger of where each item can go).
+3. World map: a wireframe (zoom levels, cities, routes, the Grime's spread, fog over unexplored places), and the coastlines hand-shaped from the prototype in Art-Assets `tools/worldmap/`.
+4. Relationship map builder in Art-Assets: the economy first (resources, loops, sinks, with a stock-and-flow simulation), then the quests (Quests tab and the Miro flow), then the skill trees.
+5. Choose the game engine (Godot recommended), then the 3D diagrams.

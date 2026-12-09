@@ -5,7 +5,7 @@ Moved from README.md on 8 Dec 2026, unchanged.
 ## Overview
 
 1. Plants and animals can go extinct. Three continents are attached to the north pole of this planet. Two continents can access each other. All three continents have the same flora and fauna in their appropriate climate zones. The Untouched Continent is not known to the people on the connected continents but has been theorized as possible.  
-2. Coldspot is the start of the Grime- unmitigated, Grime crosses the summer passage year 2 summer 13 and reaches Good Road Year 4 Spring 3\.   
+2. Coldspot is the start of the Grime- unmitigated, Grime crosses the summer passage year 2 summer 13 and reaches Good Road Year 3 Winter 13\.   
 3. Crystal is where the summer passage and Polar crossings may be accessed.  
 4. The Untouched Continent has no mining, no habitations and until the user plays the Polar crossing questline, no people have been to it. It has all flora and fauna from the accessible continent and it is meant to allow reseeding of animals upon extinction at great personal cost to the user to increase desire to balance ecosystem.  
 5. Four islands- one between the two connected continents and three off the coast of the Untouched Continent. Each island has unique morphology.  
@@ -52,4 +52,17 @@ Three continents that look like cayenne peppers are joined by the northern ice c
 - Earth-like seasons: the northern and southern hemispheres have opposite seasons. When it is summer at Crystal and Research Station, it is winter at Good Road and Coldspot.
 - The swing grows toward the poles. Near the equator (the Capital, Pirate's Cove) it is hot all year and hotter in that hemisphere's summer, with little change otherwise.
 - One shared calendar for the whole world. Its season names follow the northern hemisphere (agreed): the summer passage opens in calendar summer, while calendar summer is winter in the south.
-- Grime spreads faster in heat than in cold. So unmitigated Grime reaches Good Road in **calendar winter**, which is Good Road's summer, not in Spring 3 as first written in **Year 3, Winter** (agreed 8 Dec 2026; the day is still to be set). Rhythm: it crosses the summer passage in Year 2, Summer 13 (the north's warmest), moves fast through the hot equator, slows through the south's cold months, and surges into Good Road in the south's summer.
+- Grime spreads faster in heat than in cold. So unmitigated Grime reaches Good Road on **Year 3, Winter 13** (calendar winter is Good Road's summer; agreed 8 Dec 2026, replacing the first date). Rhythm: it crosses the summer passage in Year 2, Summer 13 (the north's warmest), moves fast through the hot equator, slows through the south's cold months, and surges into Good Road in the south's summer.
+
+### City feel: a different game in each city (8 Dec 2026)
+
+Each city plays differently, so every player can find their own "optimal" city to settle in. The Theme of Play column in the Cities tab holds the short form.
+
+- **Good Road** (the start): full of odd people with mysterious pasts; solving mysteries and uncovering lost secrets.
+- **Cotyledon:** the classic farm RPG.
+- **Acorn:** treehouses and ziplines.
+- **Basket:** one part cowboy, one part prairie-dog tunnels.
+- **Research Station:** high-octane horror in the spirit of Dead Space while Grime holds it. Once repaired, its focus on technology makes it a place to settle for players who like combat.
+- **Coldspot:** the climax of the main story. Once retaken, like Research Station, a high-tech home for players who like combat.
+- **Bird:** flight school (from the sheet).
+- Still to choose: Capital, Ruby, Crystal, Tidal, Pirate's Cove.
