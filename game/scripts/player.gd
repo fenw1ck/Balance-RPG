@@ -9,7 +9,7 @@ const RADIUS := 0.3
 
 var world: World
 var pos := Vector2(13.5, 18.5)  # starts on the Good Road waterfront, chunk (0, 0)  # tile coordinates of the feet
-var speed := 4.0                # tiles a second
+var speed := 8.0                # tiles a second: double while we develop (owner, 9 Dec 2026); the game's pace is measured at 4
 var path: PackedVector2Array = []
 var astar := AStar2D.new()
 
@@ -22,28 +22,66 @@ static func pid(x: int, y: int) -> int:
 	return (x + 4096) * 8192 + (y + 4096)
 
 
-## The walkable graph over the loaded chunks, for tap to walk (rebuilt when chunks load).
-func build_paths(loaded: Array) -> void:
-	astar.clear()
+## The walkable graph over the loaded chunks, for tap to walk. Kept up to date a chunk at a time
+## (9 Dec 2026: rebuilding it whole cost a third of a second at every chunk border).
+var path_chunks: Array = []
+var path_want: Array = []
+
+
+## Say which chunks the graph should cover; forgotten chunks leave at once, new ones are added by
+## build_some() a chunk a frame, or all at once when a tap needs them.
+func build_paths(loaded: Array, now := false) -> void:
+	path_want = loaded.duplicate()
+	for c in path_chunks.duplicate():
+		if not loaded.has(c):
+			_drop_chunk_paths(c)
+	if now:
+		while build_some():
+			pass
+
+
+## Add one missing chunk to the graph. Returns false when nothing is missing.
+func build_some() -> bool:
+	for c in path_want:
+		if not path_chunks.has(c):
+			_add_chunk_paths(c)
+			return true
+	return false
+
+
+func _add_chunk_paths(c: Vector2i) -> void:
+	path_chunks.append(c)
 	var N := ChunkData.N
-	for c in loaded:
-		for y in range(c.y * N, c.y * N + N):
-			for x in range(c.x * N, c.x * N + N):
-				if world.standable(x, y):
-					astar.add_point(pid(x, y), Vector2(x + 0.5, y + 0.5))
-	for c in loaded:
-		for y in range(c.y * N, c.y * N + N):
-			for x in range(c.x * N, c.x * N + N):
-				if not astar.has_point(pid(x, y)):
-					continue
-				for o in [Vector2i(1, 0), Vector2i(0, 1)]:
-					var b: Vector2i = Vector2i(x, y) + o
-					if astar.has_point(pid(b.x, b.y)) and world.can_step(Vector2i(x, y), b) and world.can_step(b, Vector2i(x, y)):
-						astar.connect_points(pid(x, y), pid(b.x, b.y))
+	for y in range(c.y * N, c.y * N + N):
+		for x in range(c.x * N, c.x * N + N):
+			if world.standable(x, y):
+				astar.add_point(pid(x, y), Vector2(x + 0.5, y + 0.5))
+	for y in range(c.y * N, c.y * N + N):
+		for x in range(c.x * N, c.x * N + N):
+			if not astar.has_point(pid(x, y)):
+				continue
+			var a := Vector2i(x, y)
+			for o in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+				var b: Vector2i = a + o
+				var inside := b.x >= c.x * N and b.x < c.x * N + N and b.y >= c.y * N and b.y < c.y * N + N
+				if inside and (o.x < 0 or o.y < 0):
+					continue  # inside the chunk, each pair once
+				if astar.has_point(pid(b.x, b.y)) and world.can_step(a, b) and world.can_step(b, a):
+					astar.connect_points(pid(x, y), pid(b.x, b.y))
+
+
+func _drop_chunk_paths(c: Vector2i) -> void:
+	path_chunks.erase(c)
+	var N := ChunkData.N
+	for y in range(c.y * N, c.y * N + N):
+		for x in range(c.x * N, c.x * N + N):
+			if astar.has_point(pid(x, y)):
+				astar.remove_point(pid(x, y))
 
 
 ## Walk to a tile by the shortest path (tap to walk).
 func walk_to(target: Vector2i) -> void:
+	build_paths(path_want, true)
 	if not astar.has_point(pid(target.x, target.y)):
 		return
 	var here := cell()

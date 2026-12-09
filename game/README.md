@@ -62,4 +62,5 @@ Add options to the address to start somewhere: `?x=19&y=209&time=11` (the Grime 
 - `scripts/player.gd`: walking, collisions, paths.
 - `scripts/joystick.gd`: the phone joystick.
 - `scripts/main.gd`: puts it together: camera, zoom, draw order, fading, the HUD.
+- `scripts/minimap.gd`: the minimap, upper left. `scripts/bag.gd`: the bag screen (I, Tab or the Bag button).
 - `tests/walk_test.gd`: headless check, run by GitHub before each build.

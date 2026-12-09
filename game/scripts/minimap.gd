@@ -1,0 +1,55 @@
+extends Control
+## The minimap, upper left (as in Euclid: map upper left, health upper right). Shows the ground
+## around the player in the same isometric view as the game, the player as a gold dot. Tap it for
+## the world map.
+
+signal tapped
+
+const R := 24          # tiles shown each way from the player
+const PX := 2.6        # half a tile's width on the minimap, in pixels
+const COL := {
+	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"),
+	"rise": Color("6f8a52"), "stairs": Color("8a7a5c"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"),
+	"river": Color("3f7896"), "stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"),
+}
+
+var world: World
+var center := Vector2i.ZERO
+
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(2 * R * PX + 8, R * PX + 8)
+	size = custom_minimum_size
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func follow(c: Vector2i) -> void:
+	if c != center:
+		center = c
+		queue_redraw()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+		tapped.emit()
+		accept_event()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.09, 0.08, 0.82))
+	var mid := size / 2.0
+	for dy in range(-R, R + 1):
+		for dx in range(-R, R + 1):
+			var x := center.x + dx
+			var y := center.y + dy
+			var k := world.kind(x, y) if world else ""
+			if k == "":
+				continue
+			var c: Color = COL.get(k, Color("444"))
+			c = c.lightened(0.12 * world.level(x, y))
+			var p := mid + Vector2((dx - dy) * PX, (dx + dy) * PX / 2.0)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -PX / 2), p + Vector2(PX, 0), p + Vector2(0, PX / 2), p + Vector2(-PX, 0)]), c)
+	draw_circle(mid, 3.5, Color("ffd54a"))
+	draw_arc(mid, 3.5, 0, TAU, 12, Color(0, 0, 0, 0.6), 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("c08a2a"), false, 2.0)

@@ -2,6 +2,34 @@ extends Node2D
 ## Draws the ground of one chunk: tiles, the walls under raised levels, and stairs (climbing in any
 ## of the four directions). Placeholder colours until the Art-Assets tiles arrive.
 ## The node sits at the chunk's corner; drawing is in the chunk's local tiles.
+## The chunk is drawn as 16 patches of 8 by 8 tiles (9 Dec 2026, for speed): the screen only draws the
+## patches in view, and new patches are built a few a frame (main.gd), so walking never stalls.
+
+const P := 8  # tiles per patch side
+
+
+class Patch extends Node2D:
+	var g  # the Ground
+	var px := 0
+	var py := 0
+	var built := false
+
+	func build() -> void:
+		built = true
+		queue_redraw()
+
+	func center() -> Vector2:
+		return g.position + Iso.to_screen(px * P + P / 2.0, py * P + P / 2.0, 0)
+
+	func _draw() -> void:
+		if not built:
+			return
+		g.B = Batch.new()
+		for ty in range(py * P, py * P + P):
+			for tx in range(px * P, px * P + P):
+				g._tile(tx, ty)
+		g.B.flush(self)
+		g.B = null
 
 const COL := {
 	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
@@ -27,13 +55,26 @@ func S(x: float, y: float, h: float) -> Vector2:
 var B: Batch
 
 
-func _draw() -> void:
-	B = Batch.new()
-	for ty in ChunkData.N:
-		for tx in ChunkData.N:
-			_tile(tx, ty)
-	B.flush(self)
-	B = null
+## The patches, back to front (by diagonal, then row): made once, built later by build().
+func patches() -> Array:
+	if get_child_count() == 0:
+		var order: Array = []
+		for py in ChunkData.N / P:
+			for px in ChunkData.N / P:
+				order.append(Vector2i(px, py))
+		order.sort_custom(func(a, b): return a.x + a.y < b.x + b.y or (a.x + a.y == b.x + b.y and a.y < b.y))
+		for o in order:
+			var p := Patch.new()
+			p.g = self
+			p.px = o.x
+			p.py = o.y
+			add_child(p)
+	return get_children()
+
+
+func redraw_all() -> void:
+	for p in get_children():
+		p.queue_redraw()
 
 
 func _quad(p: Array, fill: Color, edge := Color(0, 0, 0, 0)) -> void:
@@ -70,7 +111,15 @@ func _tile(tx: int, ty: int) -> void:
 		_stairs(tx, ty, chunk.stairs.get(Vector2i(tx, ty), Vector2i(-1, 0)))
 
 
-## Four step blocks, the highest against the upper level, drawn back to front.
+## Four step blocks, the highest against the upper level, drawn back to front. Tops are grass with
+## a path down the centre; sides and risers are the walls' dirt, with no edge lines, so the stairs
+## blend into the wall they climb (owner, 9 Dec 2026).
+const WALL_E := Color("4a3c2a")   # faces toward the east (same as the walls)
+const WALL_S := Color("3d3122")   # faces toward the south
+const STEP_GRASS := Color("5f7b46")
+const STEP_PATH := Color("8a7a5c")
+
+
 func _stairs(tx: int, ty: int, dir: Vector2i) -> void:
 	var blocks: Array = []
 	for k in 4:
@@ -88,6 +137,7 @@ func _stairs(tx: int, ty: int, dir: Vector2i) -> void:
 			r = Rect2(tx, ty + u0, 1, 0.25)
 		blocks.append([r, hh])
 	blocks.sort_custom(func(p, q): return p[0].get_center().x + p[0].get_center().y < q[0].get_center().x + q[0].get_center().y)
+	var along_x := dir.x != 0  # the climb runs along x: the path is a band in y, and the reverse
 	for bl in blocks:
 		var r: Rect2 = bl[0]
 		var hh: float = bl[1]
@@ -95,6 +145,17 @@ func _stairs(tx: int, ty: int, dir: Vector2i) -> void:
 		var y0 := r.position.y
 		var x1 := r.end.x
 		var y1 := r.end.y
-		_quad([S(x1, y0, 0), S(x1, y1, 0), S(x1, y1, hh), S(x1, y0, hh)], Color("6a5a40"), Color("e9d39a"))
-		_quad([S(x0, y1, 0), S(x1, y1, 0), S(x1, y1, hh), S(x0, y1, hh)], Color("5a4a34"), Color("c08a2a"))
-		_quad([S(x0, y0, hh), S(x1, y0, hh), S(x1, y1, hh), S(x0, y1, hh)], Color("a08a62"), Color("e9d39a"))
+		# east face: a riser when the stairs climb toward the west, else a side
+		_quad([S(x1, y0, 0), S(x1, y1, 0), S(x1, y1, hh), S(x1, y0, hh)], WALL_E)
+		if dir.x < 0:
+			_quad([S(x1, ty + 0.35, 0), S(x1, ty + 0.65, 0), S(x1, ty + 0.65, hh), S(x1, ty + 0.35, hh)], STEP_PATH.darkened(0.35))
+		# south face: a riser when the stairs climb toward the north, else a side
+		_quad([S(x0, y1, 0), S(x1, y1, 0), S(x1, y1, hh), S(x0, y1, hh)], WALL_S)
+		if dir.y < 0:
+			_quad([S(tx + 0.35, y1, 0), S(tx + 0.65, y1, 0), S(tx + 0.65, y1, hh), S(tx + 0.35, y1, hh)], STEP_PATH.darkened(0.45))
+		# top: grass, with the path down the centre
+		_quad([S(x0, y0, hh), S(x1, y0, hh), S(x1, y1, hh), S(x0, y1, hh)], STEP_GRASS.lightened(0.04 * hh))
+		if along_x:
+			_quad([S(x0, ty + 0.35, hh), S(x1, ty + 0.35, hh), S(x1, ty + 0.65, hh), S(x0, ty + 0.65, hh)], STEP_PATH)
+		else:
+			_quad([S(tx + 0.35, y0, hh), S(tx + 0.65, y0, hh), S(tx + 0.65, y1, hh), S(tx + 0.35, y1, hh)], STEP_PATH)

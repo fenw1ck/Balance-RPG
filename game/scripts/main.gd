@@ -20,6 +20,8 @@ var cam := Camera2D.new()
 var stick := preload("res://scripts/joystick.gd").new()
 var tint := CanvasModulate.new()
 var worldmap := preload("res://scripts/worldmap.gd").new()
+var bag := preload("res://scripts/bag.gd").new()
+var minimap := preload("res://scripts/minimap.gd").new()
 var zoom_i := 1
 var stick_v := Vector2.ZERO
 var pinch := {}
@@ -28,6 +30,8 @@ var info: Label
 var clock_label: Label
 var things: Array = []
 var loaded: Array = []
+var ground_of := {}       # chunk -> its Ground, kept while the chunk stays loaded
+var build_queue: Array = []  # ground patches still to draw, a few each frame
 var show_grid := false  # G shows the tile grid
 var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after the explosion
 var day := 0
@@ -51,24 +55,48 @@ static func rect_of(d: Dictionary) -> Rect2:
 
 
 ## The painter's order for things that never move (agreed: the painter's algorithm): a topological
-## sort of "is behind", ties broken by how far back the footprint's centre is.
+## sort of "is behind", ties broken by how far back the footprint's centre is. The "is behind" pairs
+## are found once (n squared), then Kahn's sort (9 Dec 2026: the old way was n cubed, 0.1 s).
 static func back_to_front(list: Array) -> Array:
-	var left := list.duplicate()
+	var n := list.size()
+	var rects: Array = list.map(func(d): return rect_of(d))
+	var after: Array = []   # after[i]: the things that must be drawn after i
+	var waiting := PackedInt32Array()
+	waiting.resize(n)
+	for i in n:
+		after.append([])
+	for i in n:
+		for j in n:
+			if i != j and in_front(rects[j], rects[i]):
+				after[i].append(j)
+				waiting[j] += 1
+	var ready: Array = []
+	for i in n:
+		if waiting[i] == 0:
+			ready.append(i)
 	var out: Array = []
-	while left.size() > 0:
-		var best = null
-		for d in left:
-			var free := true
-			for e in left:
-				if e != d and in_front(rect_of(d), rect_of(e)):
-					free = false
-					break
-			if free and (best == null or _depth(d) < _depth(best)):
-				best = d
-		if best == null:
-			best = left[0]
-		out.append(best)
-		left.erase(best)
+	var done := {}
+	while out.size() < n:
+		if ready.is_empty():  # a cycle (should not happen): take the farthest back that is left
+			var best := -1
+			for i in n:
+				if not done.has(i) and (best < 0 or _depth(list[i]) < _depth(list[best])):
+					best = i
+			ready.append(best)
+		var bi := 0
+		for k in ready.size():
+			if _depth(list[ready[k]]) < _depth(list[ready[bi]]):
+				bi = k
+		var i: int = ready[bi]
+		ready.remove_at(bi)
+		if done.has(i):
+			continue
+		done[i] = true
+		out.append(list[i])
+		for j in after[i]:
+			waiting[j] -= 1
+			if waiting[j] == 0 and not done.has(j):
+				ready.append(j)
 	return out
 
 
@@ -88,6 +116,7 @@ func _ready() -> void:
 	_hud()
 	add_child(worldmap)
 	worldmap.visible = false
+	add_child(bag)
 	_apply_link_options()
 	_load_around(true)
 	_on_moved()
@@ -137,8 +166,10 @@ func _load_around(force := false) -> void:
 		return
 	loaded = want
 	world.forget_far(want)
-	for n in grounds.get_children():
-		n.queue_free()
+	for c in ground_of.keys():
+		if not want.has(c):
+			ground_of[c].queue_free()
+			ground_of.erase(c)
 	for n in things_layer.get_children():
 		if n != player:
 			things_layer.remove_child(n)
@@ -148,10 +179,15 @@ func _load_around(force := false) -> void:
 	var all: Array = []
 	for c in sorted:
 		var ch: ChunkData = world.get_chunk(c)
-		var g := preload("res://scripts/ground.gd").new()
-		g.setup(ch, c)
-		g.show_grid = show_grid
-		grounds.add_child(g)
+		if not ground_of.has(c):
+			var g := preload("res://scripts/ground.gd").new()
+			g.setup(ch, c)
+			g.show_grid = show_grid
+			grounds.add_child(g)
+			ground_of[c] = g
+			for p in g.patches():
+				build_queue.append(p)
+		grounds.move_child(ground_of[c], sorted.find(c))
 		for d in ch.things:
 			var gd: Dictionary = d.duplicate()
 			gd.x += c.x * N
@@ -175,25 +211,35 @@ func _hud() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
+	# Layout as in Euclid (owner, 9 Dec 2026): the minimap upper left, health and energy upper right
+	# with the clock under them.
+	minimap.world = world
+	minimap.position = Vector2(12, 12)
+	minimap.tapped.connect(_toggle_map)
+	root.add_child(minimap)
+	info = Label.new()
+	info.position = Vector2(12, 12 + minimap.custom_minimum_size.y + 4)
+	info.add_theme_color_override("font_color", Color(1, 0.95, 0.84, 0.7))
+	info.add_theme_font_size_override("font_size", 11)
+	root.add_child(info)
 	for i in 2:  # health and energy (agreed: the player has health and gets tired)
 		var bar := ProgressBar.new()
 		bar.value = 100 if i == 0 else 80
 		bar.show_percentage = false
-		bar.position = Vector2(16, 16 + i * 22)
-		bar.size = Vector2(180, 16)
+		bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		bar.position = Vector2(-212, 16 + i * 22)
+		bar.size = Vector2(196, 16)
 		bar.modulate = Color("d9534f") if i == 0 else Color("e6b54a")
 		root.add_child(bar)
-	info = Label.new()
-	info.position = Vector2(16, 62)
-	info.add_theme_color_override("font_color", Color("fff3d6"))
-	root.add_child(info)
 	clock_label = Label.new()
 	clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	clock_label.position = Vector2(-250, 16)
+	clock_label.position = Vector2(-250, 60)
+	clock_label.size = Vector2(234, 20)
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	clock_label.add_theme_color_override("font_color", Color("fff3d6"))
 	root.add_child(clock_label)
 	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	fps_label.position = Vector2(-90, 44)
+	fps_label.position = Vector2(-90, 84)
 	fps_label.add_theme_color_override("font_color", Color(1, 0.95, 0.84, 0.6))
 	root.add_child(fps_label)
 	stick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -217,8 +263,7 @@ func _hud() -> void:
 		var b := Button.new()
 		b.text = s
 		b.custom_minimum_size = Vector2(72, 48)
-		if s == "Map":
-			b.pressed.connect(_toggle_map)
+		b.pressed.connect(_toggle_map if s == "Map" else bag.toggle)
 		bar_box.add_child(b)
 	root.add_child(bar_box)
 
@@ -245,13 +290,30 @@ func screen_to_tile_dir(v: Vector2) -> Vector2:
 
 func _process(delta: float) -> void:
 	_clock(delta)
+	# draw new ground a few patches a frame, nearest first, so walking never stalls
+	var t0 := Time.get_ticks_usec()
+	while build_queue.size() > 0 and Time.get_ticks_usec() - t0 < 6000:
+		var best := 0
+		var pp := Iso.to_screen(player.pos.x, player.pos.y)
+		for k in build_queue.size():
+			if not is_instance_valid(build_queue[k]):
+				best = k
+				break
+			if build_queue[k].center().distance_squared_to(pp) < build_queue[best].center().distance_squared_to(pp):
+				best = k
+		var p = build_queue[best]
+		build_queue.remove_at(best)
+		if is_instance_valid(p):
+			p.build()
+	if build_queue.is_empty():
+		player.build_some()
 	fps_t += delta
 	if fps_t > 1.0:
 		fps_t = 0.0
 		print_verbose("fps ", Engine.get_frames_per_second())
 		clock_label.tooltip_text = ""
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
-	if worldmap.visible:
+	if worldmap.visible or bag.shown:
 		return
 	var k := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	k += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
@@ -308,6 +370,7 @@ func _on_moved() -> void:
 		var covers := pb.x > left - 6 and pb.x < right + 6 and pb.y - 1.7 * Iso.LH < bottom and pb.y > top
 		t.set_faded(front and covers)
 	var c := player.cell()
+	minimap.follow(c)
 	var ch := world.chunk_of(c.x, c.y)
 	var cd: ChunkData = world.get_chunk(ch)
 	info.text = "chunk %d, %d (%s) · tile %d, %d · level %d · %s" % [ch.x, ch.y, cd.piece if cd else "?", c.x, c.y,
@@ -318,12 +381,14 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_M:
 			_toggle_map()
+		elif e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown):
+			bag.toggle()
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():
 				g.show_grid = show_grid
-				g.queue_redraw()
-	if worldmap.visible:
+				g.redraw_all()
+	if worldmap.visible or bag.shown:
 		return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
