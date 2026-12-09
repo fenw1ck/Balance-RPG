@@ -79,3 +79,23 @@ The 21 skills. Each has its own tree, but its nodes call for techniques and abil
 - Civilization popularised the tech tree, and its prerequisites can offer more than one route to the same advance: astronomy via ceremonial burial and mysticism, or via masonry and mathematics. Balance can do the same: a deep-sea chart can come from the Captain's tree or the Researcher's.
 - Parallel tracks with cross-track prerequisites let a player visibly become a military or a research civilization. Civilization: Beyond Earth went further: a free web with no clear forward direction or era bands, which made every game different but less legible, and its reception suffered. So Balance keeps a readable spine (eras or tiers per profession) with cross-links between them, not a free-form web.
 - Trees also gate content: they hand new things to the player a piece at a time, which matches the plan to release systems and their depth gradually.
+
+## Professions: 24 in 9 families (agreed 8 Dec 2026)
+
+Replaces the 21 above. Each family is a top tab on the skills screen; each profession is a branch inside it, linked across families wherever they share a technique.
+
+| Family | Professions |
+|---|---|
+| Land | Farmer, Rancher, Beekeeper, Forager |
+| Forest | Lumberjack, Arborist (one harvests, one tends: the balance theme in miniature) |
+| Water | Fisher, Sailor (Captain and Seafarer merged; captain is a rank, pirate a reputation; navigation, lighthouses, the deep sea) |
+| Air | Pilot (flies a giant creature: dragonfly, dragon, griffin or giant tern, to be chosen; never a machine) |
+| Earth | Miner, Mason (stone, roads, homes, lighthouses, the museum, Ruby's halls), Cutter (ice and peat) |
+| Making | Blacksmith, Jeweler, Carpenter, Weaver (cloth, sails, nets, rope, clothing), Tinker |
+| Care | Healer, Chef (food and drink: Crystal's hot drinks, brewing), Bard |
+| Knowledge and trade | Researcher, Merchant (was Grocer: shops, trade routes, market prices) |
+| Guardians | Warden (combat, hunting predators, keeping roads safe), Remediator (Grime cleanup, Grime plumbing, safer Magic) |
+
+- **New:** Forager, Mason, Weaver, Warden, Remediator. **Merged:** Captain and Seafarer into Sailor. **Renamed:** Grocer to Merchant.
+- **Animal Handling** splits: farm animals go to Rancher, flying mounts to Pilot, and taming wild animals becomes a Forager branch.
+- **Combat** is a profession (Warden), so combat-loving players have a home (Coldspot, Research Station). Some abilities everyone has (Reaction, Timing, Balance) also help in a fight.

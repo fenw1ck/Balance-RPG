@@ -12,6 +12,13 @@ Moved from README.md on 8 Dec 2026. The next five steps are listed by Claude at 
 
 Also needed (8 Dec 2026): a **world map** (see docs/world.md: three pepper-shaped continents hanging from the northern ice cap), and a **relationship map builder** in Art-Assets: first for how currencies interact, how quests unlock one another and the skill trees; character friendships later.
 
+Skills and professions (8 Dec 2026; details in docs/skills.md):
+- Skills in three layers: abilities (from O*NET), shared techniques (knots, edges, fire and heat, weather, navigation, reading animals, preserving, measuring, joinery, mending, growing, rhythm, bargaining) and professions.
+- 24 professions in 9 families; each family a top tab, each profession a branch, linked where techniques are shared.
+- Update the Characters tab: Captain and Seafarer become Sailor, Grocer becomes Merchant, Animal Handling becomes Rancher, Pilot or Forager per person, and characters are added or retrained for Forager, Mason, Weaver, Warden and Remediator (likely homes: Masons in Ruby and the Capital, Weavers in Basket and Pirate's Cove, Foragers in Tidal, Acorn and Good Road, Wardens in Coldspot, Research Station, Bird and Ruby, Remediators in Research Station first).
+- Choose Bird's flying creature (dragonfly, dragon, griffin or giant tern).
+- Walking stick upgrades raise walking speed; cape embroidery patches show skills.
+
 ## Wishlist
 
 - Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).

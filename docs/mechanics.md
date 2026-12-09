@@ -24,3 +24,8 @@ Talking (dialogue, gifts, bargaining) and managing allies (assigning goals and w
 ## The world (8 Dec 2026)
 
 - **Lighthouses unlock the deep sea:** deep water needs charts and a lit coast, not only a better ship.
+
+## Gear that shows progress (8 Dec 2026)
+
+- **The walking stick:** the player starts with one, and upgrading it is part of how walking speed rises.
+- **Capes:** embroidery patches on a cape show the wearer's skills, for the player and every NPC.
