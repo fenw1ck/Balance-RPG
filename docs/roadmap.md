@@ -8,7 +8,9 @@ Moved from README.md on 8 Dec 2026. The next five steps are listed by Claude at 
          1. Load Save Game shows the save games on record  
       2. 3d model of mammals, fish, building exterior with rooms interior, people, weapons, flora, terrain  
       3. Inventory  
-      4.
+      4. Plant families (9 Dec 2026): plants are things to interact with (forage, harvest, cut, plant, archive), so each family gets a wireframe of what the player can do with it and how it looks through the seasons.
+      5. Buildings: a different style in every town (9 Dec 2026), from each town's feel (docs/world.md, City feel), before the Godot art replaces the blocks.
+   2. Last of the planning stage (moved here 9 Dec 2026): the quests. Fill the Sheet's empty quest columns with the owner (11 of 12 rows), give Research Grime a way in, and add Don't go South and Automation as rows; the quests map (Art-Assets, Relationship maps → Quests) checks them.
 
 Also needed (8 Dec 2026): a **world map** (see docs/world.md: three pepper-shaped continents hanging from the northern ice cap), and a **relationship map builder** in Art-Assets: first for how currencies interact, how quests unlock one another and the skill trees; character friendships later.
 
@@ -24,6 +26,8 @@ Skills and professions (8 Dec 2026; details in docs/skills.md):
 - Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).
 
 ## Completed
+
+- 9 Dec 2026: the bag opens (Bag button, I or Tab; from the wireframe, section 10); the minimap upper left with health and energy upper right, as in Euclid; stairs with grass tops, a path down the centre and wall-coloured sides; walking at double speed while we develop; no stall at chunk borders (ground drawn in patches a few a frame, paths and draw order kept per chunk).
 
 - 9 Dec 2026: the economy map's sinks (Ally favours, item spoilage, money upkeep; Art-Assets PR 40).
 - 9 Dec 2026: the quests map with a gap check (Art-Assets PR 41).
