@@ -11,3 +11,12 @@ Moved from README.md on 8 Dec 2026, unchanged.
 
 - The explosion was an invalid entry into an abandoned fast-travel system: every portal flashed with light and spread Grime.
 - Lee Starbeard starts in Good Road. If he has not heard from the player by Spring 1 of Year 2, he travels to Bird himself and becomes contaminated. If the player tells him the Capital doesn't know, he travels to Bird then.
+
+## Coldspot and Allies (8 Dec 2026)
+
+- The explosion killed everyone who lived in Coldspot, so it starts with 0 people. Retaking Coldspot is the climax of the main story; afterwards the characters whose best city is Coldspot move there.
+- **Ally** is a resource of its own: the player can give allies levelling goals and work. The closer the alliance, the more an NPC does for the player while the player is away.
+- Every home in the kingdom was damaged by the explosion, the player's own included. Repaired homes raise the happiness of the people in them, let new people move into empty ones, and raise the town's health. Healthy towns are happy towns; happy towns get a production bonus and do more by hand (less Magic, less Grime).
+- Rebuild Grime-inefficient systems (Grime plumbing, better hand tools so people don't mind skipping Magic). Upgrading the tools each person cares about speeds their gathering.
+- Quiet versus lively: a town with no bards or chefs starts losing people; too many people makes unhappiness rise.
+- Skill trees overlap (knots serve the lumberjack and the sailor); tools unlock at the overlaps.
