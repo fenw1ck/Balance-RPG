@@ -10,7 +10,7 @@ Moved from README.md on 8 Dec 2026. The next five steps are listed by Claude at 
       3. Inventory  
       4.
 
-Also needed (8 Dec 2026): a **world map** (see docs/world.md: three pepper-shaped continents hanging from the northern ice cap), and a **relationship map builder** in Art-Assets to replace the Miro draft.
+Also needed (8 Dec 2026): a **world map** (see docs/world.md: three pepper-shaped continents hanging from the northern ice cap), and a **relationship map builder** in Art-Assets: first for how currencies interact, how quests unlock one another and the skill trees; character friendships later.
 
 ## Wishlist
 
