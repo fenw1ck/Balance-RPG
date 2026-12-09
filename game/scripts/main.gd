@@ -1,22 +1,34 @@
 extends Node2D
-## The first playable test: the Good Road waterfront chunk (32 by 32 tiles), isometric 2D.
-## Phone: joystick bottom left, tap the ground to walk there, pinch or the + and - buttons for the
-## three zoom steps. Browser: WASD or arrow keys, click to walk, mouse wheel to zoom, G for the grid.
+## The first playable test: the Good Road waterfront and the first chunks of the road inland,
+## isometric 2D. Chunks load around the player (the view plus one ring) and are forgotten behind.
+## Phone: joystick bottom left, tap the ground to walk there, pinch or + and - for the three zoom
+## steps, Map button. Browser: WASD or arrows, click to walk, mouse wheel, G for the grid, M for the map.
 
 const ZOOMS := [0.5, 1.0, 2.0]  # far, normal, close (agreed: three steps)
+const N := ChunkData.N
+const MINUTES_PER_SECOND := 10.0 / 7.0  # the clock runs like Stardew Valley's for now (a day of play is about 14 minutes)
 
-var chunk := ChunkData.good_road_waterfront()
-var ground := preload("res://scripts/ground.gd").new()
-var world := Node2D.new()      # Y-sorted: things and the player
+var world := World.new()
+var grounds := Node2D.new()     # one Ground per loaded chunk, back to front
+var things_layer := Node2D.new()  # every thing in the loaded chunks, and the player, back to front
 var player := preload("res://scripts/player.gd").new()
 var cam := Camera2D.new()
 var stick := preload("res://scripts/joystick.gd").new()
+var tint := CanvasModulate.new()
+var worldmap := preload("res://scripts/worldmap.gd").new()
 var zoom_i := 1
 var stick_v := Vector2.ZERO
 var pinch := {}
 var pinch_d0 := 0.0
 var info: Label
+var clock_label: Label
 var things: Array = []
+var loaded: Array = []
+var show_grid := true
+var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after the explosion
+var day := 0
+var fps_t := 0.0
+var fps_label := Label.new()
 
 
 ## Is box a in front of box b on screen? Footprints that do not overlap are separated along x or y;
@@ -36,7 +48,7 @@ static func rect_of(d: Dictionary) -> Rect2:
 
 ## The painter's order for things that never move (agreed: the painter's algorithm): a topological
 ## sort of "is behind", ties broken by how far back the footprint's centre is.
-static func _back_to_front(list: Array) -> Array:
+static func back_to_front(list: Array) -> Array:
 	var left := list.duplicate()
 	var out: Array = []
 	while left.size() > 0:
@@ -45,11 +57,11 @@ static func _back_to_front(list: Array) -> Array:
 			var free := true
 			for e in left:
 				if e != d and in_front(rect_of(d), rect_of(e)):
-					free = false  # d must wait until everything behind it is drawn
+					free = false
 					break
 			if free and (best == null or _depth(d) < _depth(best)):
 				best = d
-		if best == null:  # a cycle (should not happen for footprints that do not overlap)
+		if best == null:
 			best = left[0]
 		out.append(best)
 		left.erase(best)
@@ -61,23 +73,64 @@ static func _depth(d: Dictionary) -> float:
 
 
 func _ready() -> void:
-	ground.chunk = chunk
-	add_child(ground)
-	add_child(world)
-	for d in _back_to_front(chunk.things):
-		var t := preload("res://scripts/thing.gd").new()
-		t.setup(d)
-		world.add_child(t)
-	player.chunk = chunk
-	player.build_paths()
-	world.add_child(player)
+	add_child(tint)
+	add_child(grounds)
+	add_child(things_layer)
+	player.world = world
 	player.moved.connect(_on_moved)
-	things = world.get_children().filter(func(n): return n != player)
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
 	cam.position_smoothing_enabled = true
 	add_child(cam)
 	_hud()
+	add_child(worldmap)
+	worldmap.visible = false
+	_load_around(true)
 	_on_moved()
+
+
+## Load the chunks in the ring around the player; forget the rest. Rebuilds drawing and paths.
+func _load_around(force := false) -> void:
+	var pc := world.chunk_of(player.cell().x, player.cell().y)
+	var r := 2 if zoom_i == 0 else 1
+	var want: Array = []
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var c := pc + Vector2i(dx, dy)
+			if world.get_chunk(c) != null:
+				want.append(c)
+	if not force and want == loaded:
+		return
+	loaded = want
+	world.forget_far(want)
+	for n in grounds.get_children():
+		n.queue_free()
+	for n in things_layer.get_children():
+		if n != player:
+			things_layer.remove_child(n)
+			n.queue_free()
+	var sorted := want.duplicate()
+	sorted.sort_custom(func(a, b): return a.x + a.y < b.x + b.y)
+	var all: Array = []
+	for c in sorted:
+		var ch: ChunkData = world.get_chunk(c)
+		var g := preload("res://scripts/ground.gd").new()
+		g.setup(ch, c)
+		g.show_grid = show_grid
+		grounds.add_child(g)
+		for d in ch.things:
+			var gd: Dictionary = d.duplicate()
+			gd.x += c.x * N
+			gd.y += c.y * N
+			all.append(gd)
+	things.clear()
+	for d in back_to_front(all):
+		var t := preload("res://scripts/thing.gd").new()
+		t.setup(d)
+		things_layer.add_child(t)
+		things.append(t)
+	if player.get_parent() == null:
+		things_layer.add_child(player)
+	player.build_paths(loaded)
 
 
 func _hud() -> void:
@@ -87,8 +140,7 @@ func _hud() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
-	# health and energy (agreed: the player has health and gets tired)
-	for i in 2:
+	for i in 2:  # health and energy (agreed: the player has health and gets tired)
 		var bar := ProgressBar.new()
 		bar.value = 100 if i == 0 else 80
 		bar.show_percentage = false
@@ -100,12 +152,15 @@ func _hud() -> void:
 	info.position = Vector2(16, 62)
 	info.add_theme_color_override("font_color", Color("fff3d6"))
 	root.add_child(info)
-	var date := Label.new()
-	date.text = "Year 1, Spring 1 · 6:10 am"
-	date.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	date.position = Vector2(-220, 16)
-	date.add_theme_color_override("font_color", Color("fff3d6"))
-	root.add_child(date)
+	clock_label = Label.new()
+	clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	clock_label.position = Vector2(-250, 16)
+	clock_label.add_theme_color_override("font_color", Color("fff3d6"))
+	root.add_child(clock_label)
+	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fps_label.position = Vector2(-90, 44)
+	fps_label.add_theme_color_override("font_color", Color(1, 0.95, 0.84, 0.6))
+	root.add_child(fps_label)
 	stick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	stick.position = Vector2(30, -170)
 	stick.changed.connect(func(v): stick_v = v)
@@ -120,17 +175,29 @@ func _hud() -> void:
 		b.pressed.connect(func(): _zoom(1 if s == "+" else -1))
 		zoom_box.add_child(b)
 	root.add_child(zoom_box)
-	var bag := Button.new()
-	bag.text = "Bag"
-	bag.custom_minimum_size = Vector2(72, 48)
-	bag.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	bag.position = Vector2(-100, -80)
-	root.add_child(bag)
+	var bar_box := HBoxContainer.new()
+	bar_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	bar_box.position = Vector2(-180, -80)
+	for s in ["Map", "Bag"]:
+		var b := Button.new()
+		b.text = s
+		b.custom_minimum_size = Vector2(72, 48)
+		if s == "Map":
+			b.pressed.connect(_toggle_map)
+		bar_box.add_child(b)
+	root.add_child(bar_box)
+
+
+func _toggle_map() -> void:
+	worldmap.visible = not worldmap.visible
+	if worldmap.visible:
+		worldmap.open(day)
 
 
 func _zoom(d: int) -> void:
 	zoom_i = clampi(zoom_i + d, 0, ZOOMS.size() - 1)
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
+	_load_around()
 
 
 ## A direction on screen (right, down) to a direction in tile space.
@@ -142,6 +209,15 @@ func screen_to_tile_dir(v: Vector2) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	_clock(delta)
+	fps_t += delta
+	if fps_t > 1.0:
+		fps_t = 0.0
+		print_verbose("fps ", Engine.get_frames_per_second())
+		clock_label.tooltip_text = ""
+		fps_label.text = "%d fps" % Engine.get_frames_per_second()
+	if worldmap.visible:
+		return
 	var k := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	k += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
@@ -149,15 +225,40 @@ func _process(delta: float) -> void:
 	player.step(screen_to_tile_dir(v), delta)
 
 
+## The day clock and the light: night is dark blue, dawn and dusk are warm.
+func _clock(delta: float) -> void:
+	minutes += delta * MINUTES_PER_SECOND
+	if minutes >= 26.0 * 60.0:  # 2 am: the day ends (as in Stardew Valley), the next starts at 6
+		minutes = 6.0 * 60.0
+		day += 1
+	var h := fmod(minutes / 60.0, 24.0)
+	var seasons := ["Spring", "Summer", "Fall", "Winter"]
+	var hh := int(h)
+	var ampm := "am" if hh < 12 else "pm"
+	clock_label.text = "Year %d, %s %d · %d:%02d %s" % [day / 112 + 1, seasons[day % 112 / 28], day % 28 + 1,
+		(hh + 11) % 12 + 1, int(fmod(minutes, 60.0)) / 10 * 10, ampm]
+	var night := Color(0.42, 0.47, 0.68)
+	var warm := Color(1.0, 0.82, 0.68)
+	var c := Color.WHITE
+	if h < 5.0 or h >= 21.0:
+		c = night
+	elif h < 7.0:
+		c = night.lerp(warm, (h - 5.0)) if h < 6.0 else warm.lerp(Color.WHITE, h - 6.0)
+	elif h >= 18.0:
+		c = Color.WHITE.lerp(warm, (h - 18.0) / 1.5) if h < 19.5 else warm.lerp(night, (h - 19.5) / 1.5)
+	tint.color = c
+
+
 func _on_moved() -> void:
+	_load_around()
 	cam.position = Iso.to_screen(player.pos.x, player.pos.y, player.height())
 	# Draw order: the player goes after every thing it stands in front of, before the rest.
-	var pr := Rect2(player.pos - Vector2(0.01, 0.01), Vector2(0.02, 0.02))  # the feet: walls keep them clear of footprints
+	var pr := Rect2(player.pos - Vector2(0.01, 0.01), Vector2(0.02, 0.02))
 	var idx := 0
 	for i in things.size():
 		if in_front(pr, rect_of(things[i].data)):
 			idx = i + 1
-	world.move_child(player, idx)
+	things_layer.move_child(player, mini(idx, things_layer.get_child_count() - 1))
 	# Fade things that stand in front of the player and cover them on screen.
 	var pb := Iso.to_screen(player.pos.x, player.pos.y, player.height())
 	for t in things:
@@ -172,17 +273,23 @@ func _on_moved() -> void:
 		var covers := pb.x > left - 6 and pb.x < right + 6 and pb.y - 1.7 * Iso.LH < bottom and pb.y > top
 		t.set_faded(front and covers)
 	var c := player.cell()
-	info.text = "tile %d, %d · level %d · %s" % [c.x, c.y, chunk.level(c.x, c.y), chunk.kind(c.x, c.y)]
-
-
-func Player_RADIUS() -> float:
-	return player.RADIUS
+	var ch := world.chunk_of(c.x, c.y)
+	var cd: ChunkData = world.get_chunk(ch)
+	info.text = "chunk %d, %d (%s) · tile %d, %d · level %d · %s" % [ch.x, ch.y, cd.piece if cd else "?", c.x, c.y,
+		world.level(c.x, c.y), world.kind(c.x, c.y)]
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and e.keycode == KEY_G:
-		ground.show_grid = not ground.show_grid
-		ground.queue_redraw()
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_M:
+			_toggle_map()
+		elif e.keycode == KEY_G:
+			show_grid = not show_grid
+			for g in grounds.get_children():
+				g.show_grid = show_grid
+				g.queue_redraw()
+	if worldmap.visible:
+		return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom(1)
@@ -210,11 +317,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			pinch_d0 = d
 
 
-## Tap to walk: find the tile under the finger, trying the higher level first.
+## Tap to walk: find the tile under the finger, trying the higher levels first.
 func _tap(p: Vector2) -> void:
-	for lv in [1, 0]:
+	for lv in [2, 1, 0]:
 		var t := Iso.to_tile(p, lv)
-		var c := Vector2i(int(floor(t.x)), int(floor(t.y)))
-		if chunk.inside(c.x, c.y) and chunk.level(c.x, c.y) == lv:
+		var c := Vector2i(floori(t.x), floori(t.y))
+		if world.level(c.x, c.y) == lv and world.standable(c.x, c.y):
 			player.walk_to(c)
 			return
