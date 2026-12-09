@@ -14,7 +14,7 @@
 10. 
 
 # Roadmap
-
+Next 5 of the roadmap is always listed by Claude at the end of reporting progress.
 1. In Art Assets:  
    1. Wireframes  
       1. Title Page: New Game or Load Save Game  
@@ -22,7 +22,8 @@
       2. 3d model of mammals, fish, building exterior with rooms interior, people, weapons, flora, terrain  
       3. Inventory  
       4. 
-
+#Files
+#Wishlist
 # Characters
 
 [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B7AKXegSyGkSVfk6aL9VoNg/edit?gid=1986517976\#gid=1986517976](https://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B7AKXegSyGkSVfk6aL9VoNg/edit?gid=1986517976#gid=1986517976)
