@@ -65,4 +65,8 @@ Each city plays differently, so every player can find their own "optimal" city t
 - **Research Station:** high-octane horror in the spirit of Dead Space while Grime holds it. Once repaired, its focus on technology makes it a place to settle for players who like combat.
 - **Coldspot:** the climax of the main story. Once retaken, like Research Station, a high-tech home for players who like combat.
 - **Bird:** flight school (from the sheet).
-- Still to choose: Capital, Ruby, Crystal, Tidal, Pirate's Cove.
+- **Ruby:** the deepest mine anywhere in the world: abandoned shafts where creatures breed, unique underground flora and fauna, crystal caverns that sparkle like natural cathedrals, tunnels that collapse. It draws on dwarf-city ideas, though the world has no fantasy races. A rumour says secret predators live among the townsfolk, modelled on black-footed ferrets living among the prairie dogs they hunt.
+- **Crystal:** hygge: snow and warmth; people go sledding and jump from upstairs windows into snow without damage, and everyone has a favourite hot drink.
+- **Tidal:** a beach town on stilts and boats, full of relaxing, satisfying tasks; fishing, tides and estuary life.
+- **Pirate's Cove:** sailing, smuggling, treasure maps and the hidden islands.
+- Still to choose: Capital (proposed: court intrigue and politics; a busy hub of research, jewellers, bards and tinkers).

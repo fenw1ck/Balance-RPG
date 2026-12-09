@@ -11,7 +11,8 @@ Read **NOW.md** first: the goal, the rules and what is next.
 - `docs/world.md`: the planet, continents, islands, the Grime's spread, and the towns (climate, houses, people, exports).
 - `docs/story.md`: the main story, side quests, and links to the character sheet and relationship map.
 - `docs/economy.md`: resources, loops and sinks (money, Magic, Grime, Ally, happiness, town and ecosystem health, items, time, knowledge, skill points).
-- `docs/skills.md`: the 21 skills.
+- `docs/skills.md`: the 21 skills, and how they fit together (abilities, shared techniques such as knots, professions).
+- `docs/mechanics.md`: what the player does: the core verbs and eight mechanic families.
 - `docs/roadmap.md`: the roadmap and the wishlist.
 
 Art, wireframes and the art engine live in the Art-Assets repository (https://github.com/fenw1ck/Art-Assets); this game copies what it needs at release.

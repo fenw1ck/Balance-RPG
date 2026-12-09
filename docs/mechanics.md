@@ -1,0 +1,26 @@
+# Mechanics: what the player actually does
+
+Drafted 8 Dec 2026. The game engine is Godot.
+
+## Core verbs (the owner's list)
+
+Walk around, look around, pick something up, drop something, give someone something, open the inventory, move through the inventory (tabs within tabs), select an item, equip or use (consume) it.
+
+## Mechanic families
+
+Each family is one kind of play that many professions reuse. A family is tied to the abilities in docs/skills.md: higher ability or a better tool makes it easier (a wider zone, slower movement, more forgiveness). Each also has an assist setting for accessibility.
+
+1. **Timing bar** (Timing): keep a marker in a moving zone, or stop it in the zone. Reeling a fish, holding a pan at the right heat, the hammer strike at the forge, sawing to a rhythm, the cooking minigame Euclid already has.
+2. **Trace and tie** (Steadiness, Dexterity, Precision): follow a path with a steady hand. Tying knots (over, under, through, in the right order), stitching a wound or a sail, engraving a jewel, making a clean pruning cut. A knot learned once works in every profession that needs it.
+3. **Sequence** (Memory): repeat or work out an order. Picking a lock's pins, the steps of a recipe, a combination, a bard's tune, the switches on a mine-cart line.
+4. **Balance and carry** (Balance, Strength, Endurance): stay steady while moving. Carrying ice blocks or a full bucket, trimming a sail, Acorn's ziplines, sledding in Crystal, climbing, flying from Bird.
+5. **Search and deduce** (Perception, Reasoning): notice what matters and work it out. Foraging, tracking animals, finding fishing spots, Good Road's mysteries and lost secrets, and Ruby's rumour of secret predators living among the townsfolk (spotting the ferret among the prairie dogs).
+6. **Navigate** (Spatial sense): find a way. The shallow maze to Pirate's Cove, charts and lighthouses that open the deep sea, mine tunnels that collapse, the summer passage, the hidden islands with a treasure map.
+7. **Build and place** (Spatial sense): put things where they work. Repairing and furnishing homes, laying Grime plumbing (a pipe-routing puzzle), planting fields where neighbours help each other, placing lighthouses, town layout (quiet versus lively).
+8. **React and fight** (Reaction, Timing): respond to danger. Dodge, block and strike against Grime-touched creatures; hazards such as falling rock, ice storms and floods.
+
+Talking (dialogue, gifts, bargaining) and managing allies (assigning goals and work) sit on top of all eight, in the menus.
+
+## The world (8 Dec 2026)
+
+- **Lighthouses unlock the deep sea:** deep water needs charts and a lit coast, not only a better ship.

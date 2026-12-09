@@ -23,7 +23,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 8 Dec 2026: every art infocard carries a footprint (tiles covered, how many per tile, blocks movement, hides the player).
 - 8 Dec 2026: eight interlacing systems agreed (economy.md); the systems and their depth are released a piece at a time. The inventory uses tabs within tabs, as in Stardew, with a ledger of where each item can go.
 - 8 Dec 2026: Coldspot starts empty; retaking it is the climax of the main story.
-- Open: which game engine (see the wireframe plan in Art-Assets).
+- 8 Dec 2026: the game engine is **Godot**.
+- 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
 ## Next up (always five)
 
@@ -33,4 +34,4 @@ Claude lists these five at the end of every progress report (rule from the first
 2. Wireframes: title page (New game, Load game with the saves listed), then the inventory (tabs within tabs, and a ledger of where each item can go).
 3. World map: a wireframe (zoom levels, cities, routes, the Grime's spread, fog over unexplored places), and the coastlines hand-shaped from the prototype in Art-Assets `tools/worldmap/`.
 4. Relationship map builder in Art-Assets: the economy first (resources, loops, sinks, with a stock-and-flow simulation), then the quests (Quests tab and the Miro flow), then the skill trees.
-5. Choose the game engine (Godot recommended), then the 3D diagrams.
+5. Godot: set up the project (isometric tile map, one test chunk), then the 3D diagrams.
