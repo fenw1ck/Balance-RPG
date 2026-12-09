@@ -7,8 +7,8 @@ signal moved
 
 const RADIUS := 0.3
 
-var chunk: ChunkData
-var pos := Vector2(13.5, 18.5)  # tile coordinates of the feet
+var world: World
+var pos := Vector2(13.5, 18.5)  # starts on the Good Road waterfront, chunk (0, 0)  # tile coordinates of the feet
 var speed := 4.0                # tiles a second
 var path: PackedVector2Array = []
 var astar := AStar2D.new()
@@ -18,30 +18,38 @@ func _ready() -> void:
 	_place()
 
 
-func build_paths() -> void:
+static func pid(x: int, y: int) -> int:
+	return (x + 4096) * 8192 + (y + 4096)
+
+
+## The walkable graph over the loaded chunks, for tap to walk (rebuilt when chunks load).
+func build_paths(loaded: Array) -> void:
 	astar.clear()
 	var N := ChunkData.N
-	for y in N:
-		for x in N:
-			if chunk.standable(x, y):
-				astar.add_point(y * N + x, Vector2(x + 0.5, y + 0.5))
-	for y in N:
-		for x in N:
-			if not astar.has_point(y * N + x):
-				continue
-			for o in [Vector2i(1, 0), Vector2i(0, 1)]:
-				var b: Vector2i = Vector2i(x, y) + o
-				if chunk.inside(b.x, b.y) and astar.has_point(b.y * N + b.x) and chunk.can_step(Vector2i(x, y), b):
-					astar.connect_points(y * N + x, b.y * N + b.x)
+	for c in loaded:
+		for y in range(c.y * N, c.y * N + N):
+			for x in range(c.x * N, c.x * N + N):
+				if world.standable(x, y):
+					astar.add_point(pid(x, y), Vector2(x + 0.5, y + 0.5))
+	for c in loaded:
+		for y in range(c.y * N, c.y * N + N):
+			for x in range(c.x * N, c.x * N + N):
+				if not astar.has_point(pid(x, y)):
+					continue
+				for o in [Vector2i(1, 0), Vector2i(0, 1)]:
+					var b: Vector2i = Vector2i(x, y) + o
+					if astar.has_point(pid(b.x, b.y)) and world.can_step(Vector2i(x, y), b) and world.can_step(b, Vector2i(x, y)):
+						astar.connect_points(pid(x, y), pid(b.x, b.y))
 
 
 ## Walk to a tile by the shortest path (tap to walk).
 func walk_to(target: Vector2i) -> void:
-	var N := ChunkData.N
-	if not chunk.inside(target.x, target.y) or not astar.has_point(target.y * N + target.x):
+	if not astar.has_point(pid(target.x, target.y)):
 		return
-	var here := Vector2i(int(pos.x), int(pos.y))
-	var p := astar.get_point_path(here.y * N + here.x, target.y * N + target.x)
+	var here := cell()
+	if not astar.has_point(pid(here.x, here.y)):
+		return
+	var p := astar.get_point_path(pid(here.x, here.y), pid(target.x, target.y))
 	if p.size() > 0:
 		path = p.slice(1)
 
@@ -51,7 +59,7 @@ func cell() -> Vector2i:
 
 
 func height() -> float:
-	return chunk.height_at(pos)
+	return world.height_at(pos)
 
 
 ## One frame of walking: dir is in tile space (length up to 1); dir = 0 follows the path, if any.
@@ -78,9 +86,9 @@ func _try(m: Vector2) -> void:
 	var probe := n + m.sign() * RADIUS
 	var a := cell()
 	var b := Vector2i(int(floor(probe.x)), int(floor(probe.y)))
-	if b == a or chunk.can_step(a, b):
+	if b == a or world.can_step(a, b):
 		var c := Vector2i(int(floor(n.x)), int(floor(n.y)))
-		if c == a or chunk.can_step(a, c):
+		if c == a or world.can_step(a, c):
 			pos = n
 
 
