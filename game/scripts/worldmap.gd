@@ -1,0 +1,135 @@
+extends CanvasLayer
+## The world map screen (from the Art-Assets wireframe, section 12): a travel map over the true
+## geography, with the roads and their walking times, ships and Bird's pilots, the towns, where the
+## Grime has reached by today, fog over what has not been seen, and "you are here".
+## Opened with M or the Map button; drag to pan, wheel, pinch or + and - to zoom.
+
+const X0 := 20.0
+const Y0 := 30.0
+const PX := 1200.0 / 640.0  # map image pixels per map unit
+
+var canvas := Control.new()
+var tex := load("res://assets/worldmap/world-physical.jpg") as Texture2D
+var grime_src: Image
+var grime_tex: ImageTexture
+var routes: Dictionary
+var towns: Dictionary
+var zoom := 1.0
+var center := Vector2(600, 375)
+var drag_from = null
+var today := 0
+var seen := ["Good Road"]  # towns the player has been to (the fog clears around them)
+
+
+func _ready() -> void:
+	layer = 10
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.12, 0.2, 0.96)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.draw.connect(_draw_map)
+	canvas.gui_input.connect(_input_map)
+	add_child(canvas)
+	var close := Button.new()
+	close.text = "Close (M)"
+	close.position = Vector2(16, 16)
+	close.pressed.connect(func(): visible = false)
+	add_child(close)
+	for s in ["+", "−"]:
+		var b := Button.new()
+		b.text = s
+		b.custom_minimum_size = Vector2(48, 48)
+		b.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+		b.position = Vector2(-70, -56 if s == "+" else 4)
+		b.pressed.connect(func(): _zoom(1.6 if s == "+" else 1 / 1.6, canvas.size / 2))
+		add_child(b)
+	routes = JSON.parse_string(FileAccess.get_file_as_string("res://assets/worldmap/routes.json"))
+	towns = JSON.parse_string(FileAccess.get_file_as_string("res://assets/worldmap/towns.json"))
+	grime_src = (load("res://assets/worldmap/grime.png") as Texture2D).get_image()
+
+
+func open(day: int) -> void:
+	today = day
+	# the Grime by today: grime.png holds the arrival day / 4 for every land cell (255: never)
+	var img := Image.create(grime_src.get_width(), grime_src.get_height(), false, Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var v := int(round(grime_src.get_pixel(x, y).r * 255.0))
+			if v < 255 and v * 4 <= today:
+				img.set_pixel(x, y, Color(0.38, 0.16, 0.44, 0.6))
+	grime_tex = ImageTexture.create_from_image(img)
+	canvas.queue_redraw()
+
+
+func to_px(x: float, y: float) -> Vector2:
+	return Vector2((x - X0) * PX, (y - Y0) * PX)
+
+
+func _view() -> Transform2D:
+	var fit: float = min(canvas.size.x / 1200.0, canvas.size.y / 750.0) * zoom
+	return Transform2D(0.0, Vector2(fit, fit), 0.0, canvas.size / 2 - center * fit)
+
+
+func _draw_map() -> void:
+	var tr := _view()
+	var s: float = tr.get_scale().x
+	canvas.draw_set_transform_matrix(tr)
+	canvas.draw_texture_rect(tex, Rect2(0, 0, 1200, 750), false)
+	if grime_tex:
+		canvas.draw_texture_rect(grime_tex, Rect2(0, 0, 1200, 750), false)
+	var font := ThemeDB.fallback_font
+	var summer := (today % 112) / 28 == 1
+	for r in routes.get("roads", []):
+		var pts := PackedVector2Array()
+		for p in r.pts:
+			pts.append(to_px(p[0], p[1]))
+		var passage: bool = r.kind == "summer passage"
+		var col := (Color("6fb7ff") if summer else Color("b8c4d0")) if passage else Color("f2c46a")
+		canvas.draw_polyline(pts, col, 2.5 / s, true)
+		var mid := pts[pts.size() / 2]
+		var label: String = ("passage open · " if summer else "passage frozen · ") if passage else ""
+		canvas.draw_string(font, mid + Vector2(4, -2) / s, "%s%d min" % [label, r.minutes], HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 / s) + 1, col)
+	for r in routes.get("sky", []):
+		var a := to_px(towns.cities[r.a][0], towns.cities[r.a][1])
+		var b := to_px(towns.cities[r.b][0], towns.cities[r.b][1])
+		canvas.draw_dashed_line(a, b, Color(0.47, 0.9, 0.55, 0.8), 1.5 / s, 8 / s)
+	# fog: everything but the towns seen (and a little around them) is dimmed
+	for name in towns.cities:
+		var p := to_px(towns.cities[name][0], towns.cities[name][1])
+		var known: bool = seen.has(name)
+		var hit = towns.grime_days.get(name)
+		var col := Color("c050d0") if hit != null and hit <= today else Color("fff3d6")
+		canvas.draw_circle(p, (6 if known else 4) / s, col)
+		canvas.draw_string(font, p + Vector2(7, -5) / s, name if known else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 / s) + 1, Color.WHITE)
+	var gr := to_px(towns.cities["Good Road"][0], towns.cities["Good Road"][1])
+	canvas.draw_arc(gr, 12 / s, 0, TAU, 32, Color("ffd27a"), 2 / s)
+	canvas.draw_string(font, gr + Vector2(-30, 26) / s, "you are here", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 / s) + 1, Color("ffd27a"))
+	canvas.draw_set_transform_matrix(Transform2D())
+	canvas.draw_rect(Rect2(120, 18, 640, 32), Color(0.06, 0.12, 0.2, 0.85))
+	var seasons := ["Spring", "Summer", "Fall", "Winter"]
+	canvas.draw_string(font, Vector2(130, 40), "Year %d, %s %d · roads in minutes of walking · Grime in purple" % [today / 112 + 1, seasons[today % 112 / 28], today % 28 + 1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("fff3d6"))
+
+
+func _zoom(f: float, at: Vector2) -> void:
+	var before := _view().affine_inverse() * at
+	zoom = clampf(zoom * f, 1.0, 6.0)
+	var after := _view().affine_inverse() * at
+	center += before - after
+	canvas.queue_redraw()
+
+
+func _input_map(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			_zoom(1.25, e.position)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			_zoom(0.8, e.position)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			drag_from = e.position if e.pressed else null
+	elif e is InputEventMouseMotion and drag_from != null:
+		center -= (e.position - drag_from) / _view().get_scale().x
+		drag_from = e.position
+		canvas.queue_redraw()
+	elif e is InputEventMagnifyGesture:
+		_zoom(e.factor, e.position)

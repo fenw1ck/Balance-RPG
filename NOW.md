@@ -31,7 +31,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 9 Dec 2026: the world map wireframe (Art-Assets section 12) and the first Godot project (`game/`, the Good Road waterfront) are made.
 - 9 Dec 2026: the browser build installs as an app (Godot's PWA export: standalone window, landscape, icon `game/icon*.png`, a gold balance with a green pan for life and a grey one for Grime), so the game opens from an icon like Euclid without the Godot editor.
 - 9 Dec 2026: the economy map has sinks for Ally (favours become town health), items (spoil beyond about 120) and money (upkeep grows with wealth); the balanced player now scores best (Art-Assets PR 40).
-- 9 Dec 2026: the day's pace: a game day is 60 real minutes, so Capital to Good Road takes 8 game hours walking straight and 16 with stops (docs/world.md, Scale). Seasons are 28 days. The clock and the light over the scene now run in the game.
+- 9 Dec 2026: the day's pace: the Capital is a day's walk (20 real minutes = 6 am to 8 pm; a whole day about 29 real minutes); a marsh road later halves it (docs/world.md, Scale).
 - 9 Dec 2026: the quests map is in Art-Assets (Relationship maps → Quests, PR 41). Its check finds Research Grime unreachable from Start, and Don't go South and Automation not yet in the Sheet.
 - 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
