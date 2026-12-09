@@ -70,3 +70,11 @@ Each city plays differently, so every player can find their own "optimal" city t
 - **Tidal:** a beach town on stilts and boats, full of relaxing, satisfying tasks; fishing, tides and estuary life.
 - **Pirate's Cove:** sailing, smuggling, treasure maps and the hidden islands.
 - Still to choose: Capital (proposed: court intrigue and politics; a busy hub of research, jewellers, bards and tinkers).
+
+### Cotyledon's water (8 Dec 2026)
+
+The world map's climate model puts Cotyledon in the rain shadow west of the western spine (trade winds lose their rain on the mountains), so its land is dry savanna. Decision: keep the physics and make Cotyledon an irrigated river valley like the Nile: a river rises on the spine's wet crest and crosses the dry plain to a delta at Cotyledon, with a ribbon of floodplain farmland along it. Irrigation quests grow out of this.
+
+### Shapes (8 Dec 2026)
+
+The three continents differ in shape. Coasts that were once joined still fit like torn paper: the western continent's east coast and the eastern continent's west coast (with the bite Pirate's Cove left when it tore away), and the eastern continent's east coast and the untouched continent's west coast. Acorn's peninsula is a long arm joined along its north end, like Baja California. The two mid-ocean islands are volcanic, on the mid-ocean ridge. Tools: Art-Assets `tools/worldmap/`.
