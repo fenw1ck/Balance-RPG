@@ -10,6 +10,8 @@ Moved from README.md on 8 Dec 2026. The next five steps are listed by Claude at 
       3. Inventory  
       4.
 
+Also needed (8 Dec 2026): a **world map** (see docs/world.md: three pepper-shaped continents hanging from the northern ice cap), and a **relationship map builder** in Art-Assets to replace the Miro draft.
+
 ## Wishlist
 
 - Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).
