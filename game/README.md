@@ -40,4 +40,5 @@ for art.
 - `scripts/player.gd`: walking, collisions, paths.
 - `scripts/joystick.gd`: the phone joystick.
 - `scripts/main.gd`: puts it together: camera, zoom, draw order, fading, the HUD.
+- `scripts/clock.gd`: the clock, calendar and day's pace (one game day = 60 real minutes) and the light over the scene.
 - `tests/walk_test.gd`: headless check, run by GitHub before each build.

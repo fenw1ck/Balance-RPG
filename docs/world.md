@@ -77,6 +77,8 @@ Distances are shrunk, as in Skyrim (about 37 square kilometres of map for a whol
 
 The yardstick: once the path is open, walking Capital to Good Road without stopping takes about **20 minutes**; a player who stops for what they find takes about **40**. The map in Art-Assets `tools/worldmap/` keeps true geography for climate and shapes; the game's routes are a shrunk version of it, and the world map screen shows it as a travel map.
 
+**The day's pace (9 Dec 2026):** a game day lasts **60 real minutes** (time runs 24 times faster than real time; `game/scripts/clock.gd`). So the 20-minute walk is 8 game hours (dawn to mid-afternoon) and the 40-minute walk is 16 (dawn to bedtime): the trip fills one day. The waking day runs 6:00 am to 2:00 am (50 real minutes), and seasons are 28 days. At 4 tiles a second the road is about 4,800 tiles (4.8 km, 150 chunks). Other paces considered: 48 minutes (the walk is 10 hours) and Stardew's 14 (the walk would take more than a day).
+
 First numbers to tune (1 tile = 1 m, chunk = 32 by 32 tiles):
 
 | | Value |

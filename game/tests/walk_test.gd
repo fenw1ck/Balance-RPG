@@ -23,6 +23,16 @@ func _process(_d):
 		m.player.step(Vector2(-1, 0), 1.0 / 60.0)
 	var ok2: bool = m.player.pos.x > 11.0 and m.player.pos.x < 11.5
 	print("west into the wall: stopped at ", m.player.pos)
-	print("PASS" if ok1 and ok2 else "FAIL")
-	quit(0 if ok1 and ok2 else 1)
+	# the day's pace: 20 real minutes of walking = 8 game hours; a day ends at 2 am and sleep starts the next
+	var c := Clock.new()
+	c.tick(20 * 60)
+	var ok3: bool = absf(c.minute - (6 + 8) * 60) < 0.01 and c.text() == "Year 1, Spring 1 · 2:00 pm"
+	c.tick(12 * 60 * 2.5)
+	var ok4: bool = c.day == 2 and c.minute == Clock.DAY_START
+	c.day = 28; c.season = 3; c.sleep()
+	var ok5: bool = c.year == 2 and c.season == 0 and c.day == 1 and c.days_elapsed() == 112
+	print("clock: ", c.text(), " ok ", [ok3, ok4, ok5])
+	var ok := ok1 and ok2 and ok3 and ok4 and ok5
+	print("PASS" if ok else "FAIL")
+	quit(0 if ok else 1)
 	return true

@@ -17,6 +17,9 @@ var pinch := {}
 var pinch_d0 := 0.0
 var info: Label
 var things: Array = []
+var clock := Clock.new()
+var date: Label
+var tint := CanvasModulate.new()
 
 
 ## Is box a in front of box b on screen? Footprints that do not overlap are separated along x or y;
@@ -76,6 +79,7 @@ func _ready() -> void:
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
 	cam.position_smoothing_enabled = true
 	add_child(cam)
+	add_child(tint)
 	_hud()
 	_on_moved()
 
@@ -100,8 +104,8 @@ func _hud() -> void:
 	info.position = Vector2(16, 62)
 	info.add_theme_color_override("font_color", Color("fff3d6"))
 	root.add_child(info)
-	var date := Label.new()
-	date.text = "Year 1, Spring 1 · 6:10 am"
+	date = Label.new()
+	date.text = clock.text()
 	date.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	date.position = Vector2(-220, 16)
 	date.add_theme_color_override("font_color", Color("fff3d6"))
@@ -147,6 +151,9 @@ func _process(delta: float) -> void:
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	var v := stick_v if stick_v.length() > k.length() else k.limit_length(1.0)
 	player.step(screen_to_tile_dir(v), delta)
+	clock.tick(delta)
+	date.text = clock.text()
+	tint.color = Clock.light(clock.minute)
 
 
 func _on_moved() -> void:
