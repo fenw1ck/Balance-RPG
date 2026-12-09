@@ -14,27 +14,35 @@ Moved from README.md on 8 Dec 2026, unchanged.
 
 | City Name | Geographic Location | Climate Zone | Number of Houses | Number of People | Primary Export |
 | :---- | :---- | :---- | :---- | :---- | :---- |
-| Good Road | Southernmost Western continent city | Tiaga | 8 | 6 | Fish, Ice, Peat |
+| Good Road | Southernmost Western continent city | Taiga | 8 | 6 | Fish, Ice, Peat |
 | Cotyledon | Western coast of western continent | Temperate prairie | 12 | 20 | Crops, farm animals, animal products |
 | Capital | Eastern coast of western continent | North of the Marsh, East of the Mountains | 30 | 45 | Research, Jewelry, bards, tinkers |
 | Acorn | Northwestern shore of western continent on the peninsula | Old growth forests | 8 | 10 | Lumberjack, Arborist, Carpenter |
 | Ruby | Central north of western continent on the mountain range | Mountains | 1 bunkhouse | 10  | Mining, Blacksmithing, Jewelry |
-| Crystal | Northernmost on western continent- eastern side where the summer passage connects the joined continents | Arctic- tundra and tiaga | 5 | 4 | Cutters, Jewelry |
-| Research Station | Northernmost of Eastern continent- the west side where the summer passage lets out | Arctic- tundra and tiaga | 6- joined walkways | 6 | Research, Cutters |
+| Crystal | Northernmost on western continent- eastern side where the summer passage connects the joined continents | Arctic- tundra and taiga | 5 | 4 | Cutters, Jewelry |
+| Research Station | Northernmost of Eastern continent- the west side where the summer passage lets out | Arctic- tundra and taiga | 6- joined walkways | 6 | Research, Cutters |
 | Basket | Northwestern part of Eastern continent | Temperate prairie  | 7- distant | 8 | Ranch, farm |
 | Bird | Cliff dwellings where the mountains meet the ocean on the eastern shore of the eastern continent | Shoreline cliffs- heath | 6 | 13 | Pilot, Animal Handling |
 | Tidal | Western shoreline southern end of Eastern continent | Estuary, marsh | 9 Boats on stilts | 8  | Fishing |
-| Coldspot | Southernmost city on Eastern continent | Arctic tundra and tiaga | 12 | 0 | Research, Cutters |
+| Coldspot | Southernmost city on Eastern continent | Arctic tundra and taiga | 12 | 0 | Research, Cutters |
 
 ## World map (owner's description, 8 Dec 2026, verbatim)
 
 Three continents that look like cayenne peppers are joined by the northern ice cap. Two of the three have a small climate zone of green connecting the western continent and eastern continent. All three continents share the same climate zones. The western continent has a mountain range down the center petering out at the equator. A marshy area to the south of the capital and north of Good Road on the eastern shore of the western continent leads out into rocky outcroppings and the crescent shaped island between the joined continents. The crescent island is named Pirate's Cove- the tips face the eastern shore of the western continent. The western shore of the western continent juts out, forests turning into farmland and at the southern tip of the continent, a southern polar region. The mountains cross the polar region and hug the eastern shoreline of the eastern continent, ending in Bird. If all three continents were rejoined in Pangea, it would be clear the diagonal mountain range roughly bisecting the untouched continent is an extension of the line from the north pole to bird. The shore is variegated on all the continents. Two islands sit in the middle of the ocean and one hugs the untouched continent's southeastern shoreline. The ocean is shallow in the rocky outcropping region between the western continent and pirate's cove. No cities are on the untouched continent. The north has Crystal on the Western continent side and Research Station at the eastern continent side of the joining of the two continents. The western peninsula's forested region has the city Acorn. The mountains have the city Ruby. Between the mountains and marsh is the Capital- along the eastern shore of the western continent. The city cotyledon is on the western shore of the western continent in temperate zone. Good Road is in the southern polar region. Tidal is western shore of eastern continent, Cold Spot is southernmost city on eastern continent. Basket is in the temperate region in the northwest to central west of the eastern continent. The map will be drawn with the joined continents visibly closer together than the untouched continent on the far side of the globe.
 
-### Open questions (raised 8 Dec 2026)
+### Decisions on the map (8 Dec 2026)
 
-1. Which polar region do the mountains cross on their way to Bird: the northern ice cap (one range from the western continent over the pole and down the eastern continent's east shore), or the southern one?
-2. Good Road sees the glow over Coldspot across the ocean, so the two southern tips are drawn curving toward each other across a narrow strait. Is that right?
-3. The summer passage: is it green land in the far north (warm only in summer), crossed on foot?
-4. Islands: the overview says three islands off the Untouched Continent's coast; this map description says two in mid-ocean and one on its southeastern shore. Which?
-5. Pirate's Cove is tropical in the sheet, so it sits near the equator; that places the marsh and Capital near the equator too. Intended?
-6. Names that differ between files: Lee Starbeard / Starboard; Research Station / Research Center; Lee Starbeard starts in Bird in the sheet but is in Good Road in the README; Good Road has 6 people in Cities and 7 in Characters; "Tiaga" (taiga).
+1. **Northern range and summer passage.** The mountains start past Crystal, slice just north of Research Station, then form the impassable eastern coastline of the eastern continent down to Bird. The summer passage lies immediately south of this range and freezes over all fall, winter and spring. There is no water between the ice cap and the summer passage.
+2. **Good Road and Coldspot** face each other across a narrow southern strait: the two southern tips curve toward each other.
+3. **The summer passage** is a strip of green land in the far north, warm only in summer, crossed on foot. Entry needs level 30 or higher plus bought gear and provisions. It brings environmental damage and new kinds of skill challenge, and lets out at Research Station: a thriller/horror introduction to Grime in fauna (it makes animals into combatants) and flora (it makes plants poisonous, thorny or otherwise damaging). Intended feeling: "they made me overlevel for the passage, and I still have so many health potions", then struggling to finish the Research Station reclamation without dying a dozen times.
+4. **Islands** are post-late-game content and DLC for dedicated players, new ecosystems in the spirit of Madagascar: two in mid-ocean and one against the Untouched Continent's southeastern shore, as far from other land as possible, hard to find without a treasure map.
+5. **Pirate's Cove** is at the right latitude (tropical, near the equator) but sits amid the rocky outcroppings near the western continent, which may once have been part of it, not near the eastern continent. Entering it the first time is a hard shallow-water boat passage; the pirates then teach the shortcut, and the path lightens the water.
+6. **Cotyledon and the marshes** are at the same latitude. Cotyledon is a little south but mostly west of the Capital. The game makes the player rebuild the road to Cotyledon around the marsh, not through it.
+7. **Coastlines** are crenulated and varied, not smooth. **Acorn** is on a long finger of land, not a bulge. **Ruby** sits about halfway from the northern mountains to the equator. **Tidal** is on the eastern continent's west shore, level with Pirate's Cove.
+
+### Corrections (always apply)
+
+- Lee Starbeard, never "Starboard" (he has a bushy salt-and-pepper beard).
+- Research Station, never "Research Center" or other variations.
+- Taiga, never "Tiaga".
+- A city's people count is raised to match the Characters tab when more characters live there.

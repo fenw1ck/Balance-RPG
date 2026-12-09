@@ -30,3 +30,7 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 ## Relationship map (rough draft)
 
 [https\://miro.com/welcome/SmJCQlFJYXd6MzE0ckp4bjJCNjllN0RCVlNWdEpxSmIyTURJbENFMHhnMkV1TDFWV2pUM2JETXFlR09BelRhOEs1VTZ2WHZJSkFPbWc4N3h3Z3BvbVd1YnBGNHBtNi8yZmJZaEg1T012NHQ1OHdLTlgxbmhnTjU3QS9xaFAvR2U3MXNoc3lGQjArYmRBaTZ4VnJNUDhnPT0hdjE=?share\_link\_id=544994025138](https://miro.com/welcome/SmJCQlFJYXd6MzE0ckp4bjJCNjllN0RCVlNWdEpxSmIyTURJbENFMHhnMkV1TDFWV2pUM2JETXFlR09BelRhOEs1VTZ2WHZJSkFPbWc4N3h3Z3BvbVd1YnBGNHBtNi8yZmJZaEg1T012NHQ1OHdLTlgxbmhnTjU3QS9xaFAvR2U3MXNoc3lGQjArYmRBaTZ4VnJNUDhnPT0hdjE=?share_link_id=544994025138)
+
+## Quest flow (from the Miro board, 8 Dec 2026)
+
+The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening quest flow: Start (the explosion; Bud Early) → **Closer Look** (Lee Starbeard; unlocks fishing and Earning our Reputation) and **Budding Friendship** (Bud's farm; starter tools; the farm and ally mechanics). Budding Friendship opens **Seedlings** (fetch summer seed from Cotyledon), **New Bed** (your own western field; never enter the southern field, which opens Don't go South) and **Consistency** (water and harvest; reward Basic Irrigation and the quest Automation). **Earning our Reputation**: Lee pays $500 to go to the Capital and $500 to come back with news. **Dale Ease** (Fix the Wagon, with his ax) and cards for Bon Chance, Hank O'Hare, Ida Knot and Quinn Tuple, still empty. The full table is the Quests tab of the Balance RPG Sheet.
