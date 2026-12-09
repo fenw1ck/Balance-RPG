@@ -34,7 +34,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 9 Dec 2026: the day's pace: the Capital is a day's walk (20 real minutes = 6 am to 8 pm; a whole day about 29 real minutes); a marsh road later halves it (docs/world.md, Scale).
 - 9 Dec 2026: the quests map is in Art-Assets (Relationship maps → Quests, PR 41). Its check finds Research Grime unreachable from Start, and Don't go South and Automation not yet in the Sheet.
 - 9 Dec 2026: the interface follows Euclid: minimap upper left (tap: world map), health and energy upper right with the clock under them. The bag opens. Walking is double speed (8 tiles a second) while we develop; the pace is still measured at 4.
-- 9 Dec 2026: every town's buildings look different; plants are interactable, so the plant families get wireframes first.
+- 9 Dec 2026: every town's buildings look different, told apart at a glance (Art-Assets wireframes, section 14). Set by the owner: the player's home is a tinker's wagon that travels with them; Research Station is white geodesic domes; Bird is cliff dwellings; Tidal is big boats on stilts, ready for floods; Crystal is bright Norwegian-style houses behind a stone flood wall; Acorn is redwood-sized trees with spiral stairs, canopy houses and homes dug between the roots. The other towns' styles are proposals.
+- 9 Dec 2026: usable plants are a living layer of their own, between the ground (permanent tile colours and meadow texture) and things (permanent buildings): they grow, are harvested, cut and replanted, and their state is saved per chunk. They are placed in forage patches, gardens, hedges and landmark trees, not on every chunk (about 10 to 30 in a wild chunk), to keep the screen calm and loading light (Art-Assets wireframes, section 13).
 - 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
 ## Next up (always five)
@@ -42,7 +43,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 Claude lists these five at the end of every progress report (rule from the first README).
 
 1. Godot: the rest of the road toward the Capital from route pieces, and towns as places (Good Road's inland side, Bud's farm).
-2. Art-Assets wireframes: the plant families as things to interact with (forage, harvest, cut, plant, archive), and a different building style for every town.
+2. Owner review: the plant families and town styles (Art-Assets PR 42); approve or change the proposed styles (Good Road, Capital, Cotyledon, Basket, Ruby, Pirate's Cove, Coldspot).
 3. Godot 3D view: load the art engine's glTF plants (moss, willow and the rest) into a first 3D test scene.
 4. Relationship maps: the skill trees map (docs/skills.md: abilities, techniques, professions).
-5. Godot: art for the ground and each town's buildings in place of the placeholder blocks; plants from the art engine on every chunk.
+5. Godot: the living layer (usable plants per chunk, saved when changed) with the art engine's plant images in forage patches; ground art and Good Road's buildings in place of the blocks.
