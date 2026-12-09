@@ -8,11 +8,46 @@ class_name ChunkData
 const N := 32
 const PATH_X := 22  # where the road crosses every route chunk's north and south edges
 
-var tiles: Array = []   # tiles[y][x]: sea, sand, grass, lane, stairs, path, pier, river, stones, bridge, rock
+var tiles: Array = []   # tiles[y][x]: sea, sand, grass, rise (wild raised ground), lane (the town's raised lane), stairs, path, pier, river, stones, bridge, rock
 var levels: Array = []  # levels[y][x]: height level 0 to 5
 var stairs := {}        # Vector2i -> direction of the higher tile (one step of the climb)
 var things: Array = []  # dictionaries: kind, x, y, w, d, h, level, name, blocks, hides, damaged, sprite
 var piece := ""
+var grime := {}         # Vector2i -> 0..1: how much Grime lies on the tile
+var _worked := {}       # cache: Vector2i -> 0..1
+
+
+## How worked the ground is (0 wild, 1 fully worked): the town lane, the edges of roads, around buildings.
+func worked_at(x: int, y: int) -> float:
+	var key := Vector2i(x, y)
+	if _worked.has(key):
+		return _worked[key]
+	var w := 0.0
+	if kind(x, y) == "lane":
+		w = 0.9
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := kind(x + dx, y + dy)
+			if k == "path" or k == "stairs":
+				w = maxf(w, 0.55)
+	for t in things:
+		if t.kind == "house" or t.kind == "fence":
+			var ddx := maxf(0.0, maxf(t.x - x, x - (t.x + t.w - 1)))
+			var ddy := maxf(0.0, maxf(t.y - y, y - (t.y + t.d - 1)))
+			var dist := maxf(ddx, ddy)
+			if dist <= 2.0:
+				w = maxf(w, 0.85 - dist * 0.15)
+	_worked[key] = w
+	return w
+
+
+## A patch of Grime: full in the middle, thinning to nothing at radius r.
+func grime_patch(cx: float, cy: float, r: float) -> void:
+	for y in N:
+		for x in N:
+			var d := Vector2(x + 0.5 - cx, y + 0.5 - cy).length()
+			if d < r:
+				grime[Vector2i(x, y)] = maxf(grime.get(Vector2i(x, y), 0.0), clampf(1.3 - d / r * 1.3, 0.0, 1.0))
 
 
 func _init() -> void:
@@ -105,7 +140,7 @@ static func route(kind: String, seed: int) -> ChunkData:
 		"switchback":  # a ridge across the way: up at the road, along the top to the west, down again
 			for y in range(12, 20):
 				for x in N:
-					c.setv(x, y, "lane", 1)
+					c.setv(x, y, "rise", 1)
 			for y in range(0, 11):
 				c.setv(P, y, "path")
 			c.stair(P, 11, Vector2i(0, 1))
@@ -145,7 +180,7 @@ static func route(kind: String, seed: int) -> ChunkData:
 				c.setv(P, y, "path")
 			for y in range(8, 22):
 				for x in range(P + 3, N):
-					c.setv(x, y, "lane", 1)
+					c.setv(x, y, "rise", 1)
 			c.stair(P + 2, 15, Vector2i(1, 0))
 			c.setv(P + 1, 15, "path")
 			c.add("crate", P + 6, 12, 2, 1, 0.5, 1, "bench (the view over the sea)")
@@ -164,6 +199,7 @@ static func route(kind: String, seed: int) -> ChunkData:
 			c.add("fence", P - 9, 10, 6, 1, 2.2, 0, "broken wall", true, true)
 			c.add("fence", P - 9, 11, 1, 5, 1.6, 0, "broken wall", true, true)
 			c.add("crate", P - 6, 13, 1, 1, 0.6, 0, "fallen stones", false, true)
+			c.grime_patch(P - 6, 14, 9.0)  # the Grime has found the ruin first: a glimpse of what is coming
 	# keep the trees off the road and off the piece's own ground
 	c.things = c.things.filter(func(t): return t.kind != "tree" or (c.tiles[t.y][t.x] == "grass" and abs(t.x - P) > 1))
 	return c

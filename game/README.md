@@ -12,6 +12,12 @@ own images, at true size.
 - **In the editor:** install Godot 4.7 (free from godotengine.org), choose Import, pick this folder's
   `project.godot`, then press Play (F5).
 
+## Links that open a view
+
+Add options to the address to start somewhere: `?x=19&y=209&time=11` (the Grime at the ruin),
+`?x=44&y=22&zoom=2` (the meadow up close), `?time=22.5` (night), `?map=1&day=330` (the map in Year 3).
+`x`, `y` are tiles, `time` an hour, `day` a day number, `zoom` 0, 1 or 2, `grid=1` shows the grid.
+
 ## Controls
 
 | | Phone (sideways) | Browser |
@@ -33,8 +39,12 @@ own images, at true size.
 - Chunks: the road south out of the waterfront runs through route pieces (switchback, ford, overlook,
   camp, bridge, ruin, switchback, ford), with wild land either side. Only the chunks around you are
   loaded (one ring, two at the far zoom); the rest are forgotten and remade when you come back.
-- The day clock (Stardew's pace for now: 10 minutes every 7 seconds; the day ends at 2 am) and the
-  light: dark blue at night, warm at dawn and dusk.
+- The day clock at the agreed pace: the Capital is a day's walk, so 20 real minutes of walking are 6 am
+  to 8 pm, and a whole day (6 am to 2 am) is about 29 real minutes. The light: dark blue at night, warm at
+  dawn and dusk.
+- Nature: wild ground is a mix of grasses and taiga wildflowers in drifting communities; worked
+  ground (the town lane, road edges, around homes) is one short lawn; the Grime (at the ruin) is a
+  single shining species in a lattice on dark ground.
 - The world map (M): the travel map with roads and walking times, Bird's pilots, the towns (the ones
   you haven't visited are "?"), the Grime as of today, and "you are here".
 

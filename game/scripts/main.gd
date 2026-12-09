@@ -6,7 +6,11 @@ extends Node2D
 
 const ZOOMS := [0.5, 1.0, 2.0]  # far, normal, close (agreed: three steps)
 const N := ChunkData.N
-const MINUTES_PER_SECOND := 10.0 / 7.0  # the clock runs like Stardew Valley's for now (a day of play is about 14 minutes)
+## The day's pace (agreed 9 Dec 2026: Stardew is too fast). The Capital is a day's walk: the 20 real
+## minutes of walking fill a travelling day from 6 am to 8 pm, so 14 game hours take 20 minutes.
+## A whole day (6 am to 2 am) is then about 29 real minutes. The road through the marsh, built once
+## the player can afford its Grime, halves the walk to half a day.
+const MINUTES_PER_SECOND := 14.0 * 60.0 / (20.0 * 60.0)
 
 var world := World.new()
 var grounds := Node2D.new()     # one Ground per loaded chunk, back to front
@@ -24,7 +28,7 @@ var info: Label
 var clock_label: Label
 var things: Array = []
 var loaded: Array = []
-var show_grid := true
+var show_grid := false  # G shows the tile grid
 var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after the explosion
 var day := 0
 var fps_t := 0.0
@@ -84,8 +88,39 @@ func _ready() -> void:
 	_hud()
 	add_child(worldmap)
 	worldmap.visible = false
+	_apply_link_options()
 	_load_around(true)
 	_on_moved()
+
+
+## Options in the page address (web) or after -- on the command line, for sharing a view and for
+## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300.
+func _apply_link_options() -> void:
+	var q := ""
+	if OS.has_feature("web"):
+		q = str(JavaScriptBridge.eval("window.location.search")).trim_prefix("?")
+	else:
+		q = "&".join(OS.get_cmdline_user_args()).replace("--", "")
+	var o := {}
+	for part in q.split("&", false):
+		var kv := part.split("=")
+		if kv.size() == 2:
+			o[kv[0]] = kv[1]
+	if o.has("x") and o.has("y"):
+		player.pos = Vector2(float(o.x) + 0.5, float(o.y) + 0.5)
+		player._place()
+	if o.has("time"):
+		minutes = float(o.time) * 60.0
+	if o.has("day"):
+		day = int(o.day)
+	if o.has("zoom"):
+		zoom_i = clampi(int(o.zoom), 0, 2)
+		cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
+	if o.get("grid", "0") == "1":
+		show_grid = true
+	if o.get("map", "0") == "1":
+		_toggle_map.call_deferred()
+	cam.position_smoothing_enabled = not o.has("x")
 
 
 ## Load the chunks in the ring around the player; forget the rest. Rebuilds drawing and paths.

@@ -4,36 +4,42 @@ extends Node2D
 ## The node sits at the chunk's corner; drawing is in the chunk's local tiles.
 
 const COL := {
-	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"),
+	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
 	"stairs": Color("5f7b46"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"), "river": Color("3f7896"),
 	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"),
 }
 
 var chunk: ChunkData
 var show_grid := true
+var cpos := Vector2i.ZERO
 
 
-func setup(c: ChunkData, cpos: Vector2i) -> void:
+func setup(c: ChunkData, cpos_: Vector2i) -> void:
 	chunk = c
-	position = Iso.to_screen(cpos.x * ChunkData.N, cpos.y * ChunkData.N, 0)
+	cpos = cpos_
+	position = Iso.to_screen(cpos_.x * ChunkData.N, cpos_.y * ChunkData.N, 0)
 
 
 func S(x: float, y: float, h: float) -> Vector2:
 	return Iso.to_screen(x, y, h)
 
 
+var B: Batch
+
+
 func _draw() -> void:
+	B = Batch.new()
 	for ty in ChunkData.N:
 		for tx in ChunkData.N:
 			_tile(tx, ty)
+	B.flush(self)
+	B = null
 
 
 func _quad(p: Array, fill: Color, edge := Color(0, 0, 0, 0)) -> void:
-	var pts := PackedVector2Array(p)
-	draw_colored_polygon(pts, fill)
+	B.poly(p, fill)
 	if edge.a > 0.0:
-		pts.append(p[0])
-		draw_polyline(pts, edge, 1.0, false)
+		B.outline(p, edge)
 
 
 func _tile(tx: int, ty: int) -> void:
@@ -50,10 +56,16 @@ func _tile(tx: int, ty: int) -> void:
 			_quad([b, c, S(tx + 1, ty + 1, 0), S(tx + 1, ty, 0)], Color("4a3c2a"), wall)
 		if ty + 1 >= ChunkData.N or chunk.level(tx, ty + 1) < l:
 			_quad([d, c, S(tx + 1, ty + 1, 0), S(tx, ty + 1, 0)], Color("3d3122"), wall)
-	_quad([a, b, c, d], COL.get(t, Color.MAGENTA), Color(1, 0.9, 0.7, 0.18) if show_grid else Color(0, 0, 0, 0))
+	if t == "grass" or t == "lane" or t == "rise":
+		Nature.draw_tile(B, S, tx, ty, cpos.x * ChunkData.N + tx, cpos.y * ChunkData.N + ty, h,
+			chunk.worked_at(tx, ty), chunk.grime.get(Vector2i(tx, ty), 0.0))
+		if show_grid:
+			B.outline([a, b, c, d], Color(1, 0.9, 0.7, 0.14))
+	else:
+		_quad([a, b, c, d], COL.get(t, Color.MAGENTA), Color(1, 0.9, 0.7, 0.18) if show_grid else Color(0, 0, 0, 0))
 	if t == "stones":
 		for k in 3:
-			draw_circle(S(tx + 0.3 + k * 0.2, ty + 0.25 + k * 0.25, h + 0.05), 5.0, Color("b0aca0"))
+			B.dot(S(tx + 0.3 + k * 0.2, ty + 0.25 + k * 0.25, h + 0.05), 5.0, Color("b0aca0"))
 	if t == "stairs":
 		_stairs(tx, ty, chunk.stairs.get(Vector2i(tx, ty), Vector2i(-1, 0)))
 

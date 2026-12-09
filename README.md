@@ -1,5 +1,8 @@
 # Balance: Open World RPG
 
+**▶ [Play the test in your browser](https://fenw1ck.github.io/Balance-RPG/play/)** (no install; the first load is about 40 MB, so give it a minute; on a phone, turn it sideways). Keys: WASD or arrows to walk, click or tap the ground to walk there, mouse wheel or + and − to zoom, M for the map, G for the grid.
+
+
 An open-world RPG about balance: every improvement made with Magic (this world's technology) releases Grime, so the player keeps weighing conflicting needs: people, homes, ecosystems and species against pollution. Early draft: the design is being written down; no game code yet.
 
 Read **NOW.md** first: the goal, the rules and what is next.
