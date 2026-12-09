@@ -20,3 +20,5 @@ Moved from README.md on 8 Dec 2026, unchanged.
 - Rebuild Grime-inefficient systems (Grime plumbing, better hand tools so people don't mind skipping Magic). Upgrading the tools each person cares about speeds their gathering.
 - Quiet versus lively: a town with no bards or chefs starts losing people; too many people makes unhappiness rise.
 - Skill trees overlap (knots serve the lumberjack and the sailor); tools unlock at the overlaps.
+
+- Grime spreads faster in heat than in cold (8 Dec 2026): it advances fastest in each hemisphere's summer.
