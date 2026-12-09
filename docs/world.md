@@ -86,4 +86,6 @@ First numbers to tune (1 tile = 1 m, chunk = 32 by 32 tiles):
 | The same as the crow flies | about 2,500 to 3,000 tiles, because of switchbacks and climbs |
 | A town and its edges | 3 to 6 chunks across |
 
+The day's pace (agreed 9 Dec 2026): Stardew Valley's clock is too fast. The Capital is a **day's walk**: the 20 real minutes of walking take a travelling day, 6 am to 8 pm, so a whole game day (6 am to 2 am) lasts about 29 real minutes. Once the player can afford its Grime, a **road through the marsh** can be built that halves the walk to **half a day** (about 10 minutes).
+
 Concern: a 4.8 km route is about 150 chunks of path to fill. Routes should be built from reusable pieces (switchback, ford, bridge, overlook, camp, ruin) in Art-Assets, placed by hand where the story needs them, so the work stays manageable.

@@ -6,10 +6,20 @@ extends Node2D
 var data: Dictionary
 var faded := false
 
+## Plant art from Art-Assets (the art engine's Euclid images, 2x): anchor = where the plant stands,
+## px_per_cm sets its true size (1 m = 32 pixels up at normal zoom).
+const SPRITES := {
+	"pea-mature": {"anchor": Vector2(127.0, 799.9), "px_per_cm": 5.513},
+	"nasturtium-mature": {"anchor": Vector2(685.7, 276.1), "px_per_cm": 7.889},
+}
+var tex: Texture2D
+
 
 func setup(d: Dictionary) -> void:
 	data = d
 	position = Iso.to_screen(d.x + d.w, d.y + d.d, 0)
+	if d.get("sprite", "") != "":
+		tex = load("res://assets/plants/%s.webp" % d.sprite)
 
 
 func set_faded(f: bool) -> void:
@@ -44,6 +54,14 @@ func _draw() -> void:
 	var right := [P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)]
 	var left := [P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)]
 	match data.kind:
+		"plant":
+			if tex:
+				var sp: Dictionary = SPRITES[data.sprite]
+				var k: float = Iso.LH / (sp.px_per_cm * 100.0)
+				var at := P(x + 0.5, y + 0.5, h0)
+				draw_set_transform(at - sp.anchor * k, 0.0, Vector2(k, k))
+				draw_texture(tex, Vector2.ZERO)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"house":
 			_poly(right, Color("5a4030"))
 			_poly(left, Color("4a3426"))
