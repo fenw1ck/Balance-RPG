@@ -35,6 +35,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 9 Dec 2026: the quests map is in Art-Assets (Relationship maps → Quests, PR 41). Its check finds Research Grime unreachable from Start, and Don't go South and Automation not yet in the Sheet.
 - 9 Dec 2026: the interface follows Euclid: minimap upper left (tap: world map), health and energy upper right with the clock under them. The bag opens. Walking is double speed (8 tiles a second) while we develop; the pace is still measured at 4.
 - 9 Dec 2026: every town's buildings look different; plants are interactable, so the plant families get wireframes first.
+- 9 Dec 2026: the owner set the buildings for Tidal, Cotyledon, Basket, Ruby and Coldspot (docs/world.md, Buildings); drawn in Art-Assets PR 44.
 - 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
 ## Next up (always five)
@@ -42,7 +43,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 Claude lists these five at the end of every progress report (rule from the first README).
 
 1. Godot: the rest of the road toward the Capital from route pieces, and towns as places (Good Road's inland side, Bud's farm).
-2. Art-Assets wireframes: the plant families as things to interact with (forage, harvest, cut, plant, archive), and a different building style for every town.
+2. Art-Assets wireframes: the plant families as things to interact with (forage, harvest, cut, plant, archive); building styles still proposed for Good Road and the Capital.
 3. Godot 3D view: load the art engine's glTF plants (moss, willow and the rest) into a first 3D test scene.
 4. Relationship maps: the skill trees map (docs/skills.md: abilities, techniques, professions).
 5. Godot: art for the ground and each town's buildings in place of the placeholder blocks; plants from the art engine on every chunk.
