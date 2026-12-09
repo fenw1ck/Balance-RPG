@@ -56,6 +56,31 @@ Drafted 8 Dec 2026. The game's "currencies" are every resource the player spends
   - **Pilots from Bird (earlier):** a safe form of fast travel. It means hiring a pilot unless the player has trained as one. Pilots are unavailable at first, slower than portals, and cost more gold but less Magic.
   - **Portal repair (late game):** a large Grime-engineering project that ends with safe, fast portal travel.
 
+## Ally and the town score (agreed 9 Dec 2026)
+
+**Ally** (one person's bond with the player) rises and falls with:
+
+- the **town score** of the town they live in;
+- **recent gifts** (and how much they like each one);
+- **levelling aligned with their tastes**: skill points spent in the things they care about;
+- **time since they asked** for a tool upgrade or a new tool (the longer they wait, the more it costs);
+- **temperament**: gregarious people's friendship fades slowly, curmudgeons' fades fast;
+- Grime contact (agreed earlier).
+
+Suggested additions, to confirm: keeping promises (quest deadlines met or missed); remembering birthdays and festival asks; being there in a crisis (rescue from a Grime event, a storm); their home's repair and the tools they use; their friends' and family's Ally (bonds spill over a little); being made to do work they dislike; rest days; whether the player's Magic use matches their values (some people distrust Magic); living in their best town.
+
+**Town score** combines:
+
+- the percentage of citizens who are happy;
+- upgrades;
+- the town questline's completion;
+- the Grime level in the town and the land around it, the town weighted more heavily;
+- the percentage of the population living in their optimal city.
+
+Suggested additions, to confirm: food security and variety; homes for everyone (none crowded, none empty); services present (healer, chef, bard, a smith); infrastructure (roads, Grime plumbing, clean water, a lighthouse for ports); safety (combat incidents nearby); the ecosystem's health around the town; festivals held; trade income; whether the town's quiet-or-lively level matches what its people want; a museum.
+
+These are modelled in the Art-Assets relationship map builder (Relationship maps tab, economy version 2), where the strategy check now finds the balanced day the strongest.
+
 ## Interface
 
 The inventory has tabs, and some tabs have their own tabs, as in Stardew. A ledger view shows, for any item, every place it could go: sell price, which archive wants it, which ally loves it, which recipe or upgrade uses it.
