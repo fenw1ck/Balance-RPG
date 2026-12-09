@@ -38,21 +38,23 @@ Drafted 8 Dec 2026. The game's "currencies" are every resource the player spends
 6. **Knowledge (reinforcing, capped).** Discovery → codex → efficiency (knowing a fish's spawning season raises the catch) → more discovery. Bounded because the codex is finite.
 7. **The clock (pressure).** Unchecked, Grime crosses the summer passage in Year 2, Summer 13 and reaches Good Road in Year 4, Spring 3. Long investments compete with short-term defence.
 
-## Sinks (proposed)
+## Sinks (agreed 8 Dec 2026)
 
-- **Grime contact costs Ally points** (the owner's idea): an NPC sent into Grime, or living beside it, loses goodwill unless the player has protected them (gear, plumbing).
+- **Grime contact costs Ally points:** an NPC sent into Grime, or living beside it, loses goodwill unless the player has protected them (gear, plumbing).
 - **Tool wear:** tools dull and need repair; Magic tools wear faster.
-- **Upkeep and storms:** homes and buildings need seasonal upkeep; winter storms and Grime damage them.
-- **Spoilage:** perishables rot; Grime nearby speeds it. Cooking, salting, ice and peat preserve food (the cutters' trade).
-- **Feeding people:** towns eat; chefs turn raw food into happiness. Hungry towns lose health.
-- **Ally rest:** allies on long assignments need rest days or their work slows.
-- **Bond fades:** bonds fade slowly without visits (as in Stardew); a gift or a quest restores them.
-- **Market saturation:** flooding one market with one crop lowers its price for the season, which pushes variety.
-- **Donations:** items given to a town's species archive or museum leave the inventory for good. In return they give knowledge, town health and, later, the stock for reseeding.
-- **Festivals and town projects:** a one-time demand for many items, with a permanent reward, like Stardew's community center bundles.
-- **Healing:** potions and food are used up in combat; the Research Station is designed to drain them.
+- **Upkeep and seasonal weather, by climate zone:** homes and buildings need upkeep, and each season brings its own damage: hurricanes in fall, monsoons in summer, ice storms in winter, floods in spring. Which ones strike depends on a town's climate zone.
+- **Spoilage, by climate zone:** perishables rot fast at the equator and slowly in the arctic, and faster near Grime. Cooking, salting, ice and peat preserve food (the cutters' trade).
+- **Feeding towns:** towns eat; chefs turn raw food into happiness. The higher a town's rank and the closer a person's friendship, the more demanding the food becomes: higher quality, more complex recipes. Hungry towns lose health.
+- **Liked and disliked work:** an ally doing a task they don't like works at half speed. Rest days keep them working well.
+- **Bonds fade** slowly without visits; a gift or a quest restores them.
+- **Market saturation:** flooding one market with one crop lowers its price for the season.
+- **Donations:** items given to a museum or archive leave the inventory for good. Finishing the Capital's museum unlocks building one in another city, which raises that city's happiness.
+- **Festivals:** a main festival task plus personal asks from several allies at once (a new dress to wear; a replacement for a broken instrument so they can play).
+- **Combat and healing:** potions and food are used up in combat. The Grime on the western continent makes small patches of combat. The eastern continent's Grime has grown untouched for many days, so by the time the player can cross, the whole continent is in Grime and combat mode, and its difficulty keeps escalating until Coldspot is retaken. After that, the player's Magic use sets combat difficulty.
 - **Expeditions:** the summer passage (gear and provisions), reseeding trips to the Untouched Continent, and island treasure hunts.
-- **Portal repair (late game):** a large Grime-engineering project that ends with safe fast travel.
+- **Travel:**
+  - **Pilots from Bird (earlier):** a safe form of fast travel. It means hiring a pilot unless the player has trained as one. Pilots are unavailable at first, slower than portals, and cost more gold but less Magic.
+  - **Portal repair (late game):** a large Grime-engineering project that ends with safe, fast portal travel.
 
 ## Interface
 
