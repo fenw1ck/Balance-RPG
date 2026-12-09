@@ -1,0 +1,81 @@
+# Builds the game for the browser on every push to main and puts it on GitHub Pages:
+#   https://fenw1ck.github.io/Balance-RPG/play/
+# The rest of the site (README, docs) is built as before, so nothing already on Pages goes away.
+# One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Play in the browser
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT: "4.7.2"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-web
+
+      - name: Download Godot and its web templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o g.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip" && unzip -q g.zip && rm g.zip
+          curl -sSL -o t.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
+          unzip -jq t.tpz 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d templates && rm t.tpz
+
+      - name: Install the templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
+          cp ~/godot/templates/* ~/.local/share/godot/export_templates/${GODOT}.stable/
+
+      - name: Import, test, export
+        run: |
+          G=~/godot/Godot_v${GODOT}-stable_linux.x86_64
+          $G --headless --path game --import
+          $G --headless --path game -s tests/walk_test.gd
+          mkdir -p play
+          $G --headless --path game --export-release "Web" ../play/index.html
+          ls -la play
+
+      - name: Build the rest of the site
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - name: Add the game to the site
+        run: sudo cp -r play _site/play
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

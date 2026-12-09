@@ -14,5 +14,6 @@ Read **NOW.md** first: the goal, the rules and what is next.
 - `docs/skills.md`: the 21 skills, and how they fit together (abilities, shared techniques such as knots, professions).
 - `docs/mechanics.md`: what the player does: the core verbs and eight mechanic families.
 - `docs/roadmap.md`: the roadmap and the wishlist.
+- `game/`: the Godot 4.7 project (first test: the Good Road waterfront). Play it in the browser at https://fenw1ck.github.io/Balance-RPG/play/ once Pages is set to build from GitHub Actions.
 
 Art, wireframes and the art engine live in the Art-Assets repository (https://github.com/fenw1ck/Art-Assets); this game copies what it needs at release.
