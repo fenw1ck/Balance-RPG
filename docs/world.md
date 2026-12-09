@@ -70,3 +70,20 @@ Each city plays differently, so every player can find their own "optimal" city t
 - **Tidal:** a beach town on stilts and boats, full of relaxing, satisfying tasks; fishing, tides and estuary life.
 - **Pirate's Cove:** sailing, smuggling, treasure maps and the hidden islands.
 - Still to choose: Capital (proposed: court intrigue and politics; a busy hub of research, jewellers, bards and tinkers).
+
+### Scale (8 Dec 2026)
+
+Distances are shrunk, as in Skyrim (about 37 square kilometres of map for a whole province): what makes the world feel big is the route, not its true size. Routes use switchbacks, climbs and descents, and hills that hide what is ahead, so a walk takes longer than the straight line and the far side of the map is out of sight. Long distances are part of play: ships, Bird's pilots, the lighthouse routes on the deep sea and, late, the repaired portals.
+
+The yardstick: once the path is open, walking Capital to Good Road without stopping takes about **20 minutes**; a player who stops for what they find takes about **40**. The map in Art-Assets `tools/worldmap/` keeps true geography for climate and shapes; the game's routes are a shrunk version of it, and the world map screen shows it as a travel map.
+
+First numbers to tune (1 tile = 1 m, chunk = 32 by 32 tiles):
+
+| | Value |
+|---|---|
+| Walking speed | 4 tiles a second to start; the walking stick upgrades raise it |
+| Capital to Good Road, walked path | about 4,800 tiles (20 min at 4 a second) |
+| The same as the crow flies | about 2,500 to 3,000 tiles, because of switchbacks and climbs |
+| A town and its edges | 3 to 6 chunks across |
+
+Concern: a 4.8 km route is about 150 chunks of path to fill. Routes should be built from reusable pieces (switchback, ford, bridge, overlook, camp, ruin) in Art-Assets, placed by hand where the story needs them, so the work stays manageable.
