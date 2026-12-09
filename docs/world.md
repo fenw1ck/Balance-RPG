@@ -1,0 +1,72 @@
+# World
+
+Moved from README.md on 8 Dec 2026, unchanged.
+
+## Overview
+
+1. Plants and animals can go extinct. Three continents are attached to the north pole of this planet. Two continents can access each other. All three continents have the same flora and fauna in their appropriate climate zones. The Untouched Continent is not known to the people on the connected continents but has been theorized as possible.  
+2. Coldspot is the start of the Grime- unmitigated, Grime crosses the summer passage year 2 summer 13 and reaches Good Road Year 3 Winter 13\.   
+3. Crystal is where the summer passage and Polar crossings may be accessed.  
+4. The Untouched Continent has no mining, no habitations and until the user plays the Polar crossing questline, no people have been to it. It has all flora and fauna from the accessible continent and it is meant to allow reseeding of animals upon extinction at great personal cost to the user to increase desire to balance ecosystem.  
+5. Four islands- one between the two connected continents and three off the coast of the Untouched Continent. Each island has unique morphology.  
+
+## Locations
+
+| City Name | Geographic Location | Climate Zone | Number of Houses | Number of People | Primary Export |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| Good Road | Southernmost Western continent city | Taiga | 8 | 6 | Fish, Ice, Peat |
+| Cotyledon | Western coast of western continent | Temperate prairie | 12 | 20 | Crops, farm animals, animal products |
+| Capital | Eastern coast of western continent | North of the Marsh, East of the Mountains | 30 | 45 | Research, Jewelry, bards, tinkers |
+| Acorn | Northwestern shore of western continent on the peninsula | Old growth forests | 8 | 10 | Lumberjack, Arborist, Carpenter |
+| Ruby | Central north of western continent on the mountain range | Mountains | 1 bunkhouse | 10  | Mining, Blacksmithing, Jewelry |
+| Crystal | Northernmost on western continent- eastern side where the summer passage connects the joined continents | Arctic- tundra and taiga | 5 | 4 | Cutters, Jewelry |
+| Research Station | Northernmost of Eastern continent- the west side where the summer passage lets out | Arctic- tundra and taiga | 6- joined walkways | 6 | Research, Cutters |
+| Basket | Northwestern part of Eastern continent | Temperate prairie  | 7- distant | 8 | Ranch, farm |
+| Bird | Cliff dwellings where the mountains meet the ocean on the eastern shore of the eastern continent | Shoreline cliffs- heath | 6 | 13 | Pilot, Animal Handling |
+| Tidal | Western shoreline southern end of Eastern continent | Estuary, marsh | 9 Boats on stilts | 8  | Fishing |
+| Coldspot | Southernmost city on Eastern continent | Arctic tundra and taiga | 12 | 0 | Research, Cutters |
+
+## World map (owner's description, 8 Dec 2026, verbatim)
+
+Three continents that look like cayenne peppers are joined by the northern ice cap. Two of the three have a small climate zone of green connecting the western continent and eastern continent. All three continents share the same climate zones. The western continent has a mountain range down the center petering out at the equator. A marshy area to the south of the capital and north of Good Road on the eastern shore of the western continent leads out into rocky outcroppings and the crescent shaped island between the joined continents. The crescent island is named Pirate's Cove- the tips face the eastern shore of the western continent. The western shore of the western continent juts out, forests turning into farmland and at the southern tip of the continent, a southern polar region. The mountains cross the polar region and hug the eastern shoreline of the eastern continent, ending in Bird. If all three continents were rejoined in Pangea, it would be clear the diagonal mountain range roughly bisecting the untouched continent is an extension of the line from the north pole to bird. The shore is variegated on all the continents. Two islands sit in the middle of the ocean and one hugs the untouched continent's southeastern shoreline. The ocean is shallow in the rocky outcropping region between the western continent and pirate's cove. No cities are on the untouched continent. The north has Crystal on the Western continent side and Research Station at the eastern continent side of the joining of the two continents. The western peninsula's forested region has the city Acorn. The mountains have the city Ruby. Between the mountains and marsh is the Capital- along the eastern shore of the western continent. The city cotyledon is on the western shore of the western continent in temperate zone. Good Road is in the southern polar region. Tidal is western shore of eastern continent, Cold Spot is southernmost city on eastern continent. Basket is in the temperate region in the northwest to central west of the eastern continent. The map will be drawn with the joined continents visibly closer together than the untouched continent on the far side of the globe.
+
+### Decisions on the map (8 Dec 2026)
+
+1. **Northern range and summer passage.** The mountains start past Crystal, slice just north of Research Station, then form the impassable eastern coastline of the eastern continent down to Bird. The summer passage lies immediately south of this range and freezes over all fall, winter and spring. There is no water between the ice cap and the summer passage.
+2. **Good Road and Coldspot** face each other across a narrow southern strait: the two southern tips curve toward each other.
+3. **The summer passage** is a strip of green land in the far north, warm only in summer, crossed on foot. Entry needs level 30 or higher plus bought gear and provisions. It brings environmental damage and new kinds of skill challenge, and lets out at Research Station: a thriller/horror introduction to Grime in fauna (it makes animals into combatants) and flora (it makes plants poisonous, thorny or otherwise damaging). Intended feeling: "they made me overlevel for the passage, and I still have so many health potions", then struggling to finish the Research Station reclamation without dying a dozen times.
+4. **Islands** are post-late-game content and DLC for dedicated players, new ecosystems in the spirit of Madagascar: two in mid-ocean and one against the Untouched Continent's southeastern shore, as far from other land as possible, hard to find without a treasure map.
+5. **Pirate's Cove** is at the right latitude (tropical, near the equator) but sits amid the rocky outcroppings near the western continent, which may once have been part of it, not near the eastern continent. Entering it the first time is a hard shallow-water boat passage; the pirates then teach the shortcut, and the path lightens the water.
+6. **Cotyledon and the marshes** are at the same latitude. Cotyledon is a little south but mostly west of the Capital. The game makes the player rebuild the road to Cotyledon around the marsh, not through it.
+7. **Coastlines** are crenulated and varied, not smooth. **Acorn** is on a long finger of land, not a bulge. **Ruby** sits about halfway from the northern mountains to the equator. **Tidal** is on the eastern continent's west shore, level with Pirate's Cove.
+
+### Corrections (always apply)
+
+- Lee Starbeard, never "Starboard" (he has a bushy salt-and-pepper beard).
+- Research Station, never "Research Center" or other variations.
+- Taiga, never "Tiaga".
+- A city's people count is raised to match the Characters tab when more characters live there.
+
+### Seasons and the calendar (8 Dec 2026)
+
+- Earth-like seasons: the northern and southern hemispheres have opposite seasons. When it is summer at Crystal and Research Station, it is winter at Good Road and Coldspot.
+- The swing grows toward the poles. Near the equator (the Capital, Pirate's Cove) it is hot all year and hotter in that hemisphere's summer, with little change otherwise.
+- One shared calendar for the whole world. Its season names follow the northern hemisphere (agreed): the summer passage opens in calendar summer, while calendar summer is winter in the south.
+- Grime spreads faster in heat than in cold. So unmitigated Grime reaches Good Road on **Year 3, Winter 13** (calendar winter is Good Road's summer; agreed 8 Dec 2026, replacing the first date). Rhythm: it crosses the summer passage in Year 2, Summer 13 (the north's warmest), moves fast through the hot equator, slows through the south's cold months, and surges into Good Road in the south's summer.
+
+### City feel: a different game in each city (8 Dec 2026)
+
+Each city plays differently, so every player can find their own "optimal" city to settle in. The Theme of Play column in the Cities tab holds the short form.
+
+- **Good Road** (the start): full of odd people with mysterious pasts; solving mysteries and uncovering lost secrets.
+- **Cotyledon:** the classic farm RPG.
+- **Acorn:** treehouses and ziplines.
+- **Basket:** one part cowboy, one part prairie-dog tunnels.
+- **Research Station:** high-octane horror in the spirit of Dead Space while Grime holds it. Once repaired, its focus on technology makes it a place to settle for players who like combat.
+- **Coldspot:** the climax of the main story. Once retaken, like Research Station, a high-tech home for players who like combat.
+- **Bird:** flight school (from the sheet).
+- **Ruby:** the deepest mine anywhere in the world: abandoned shafts where creatures breed, unique underground flora and fauna, crystal caverns that sparkle like natural cathedrals, tunnels that collapse. It draws on dwarf-city ideas, though the world has no fantasy races. A rumour says secret predators live among the townsfolk, modelled on black-footed ferrets living among the prairie dogs they hunt.
+- **Crystal:** hygge: snow and warmth; people go sledding and jump from upstairs windows into snow without damage, and everyone has a favourite hot drink.
+- **Tidal:** a beach town on stilts and boats, full of relaxing, satisfying tasks; fishing, tides and estuary life.
+- **Pirate's Cove:** sailing, smuggling, treasure maps and the hidden islands.
+- Still to choose: Capital (proposed: court intrigue and politics; a busy hub of research, jewellers, bards and tinkers).

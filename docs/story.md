@@ -1,0 +1,36 @@
+# Story
+
+Moved from README.md on 8 Dec 2026, unchanged.
+
+## Main Story 
+
+Location: Good Road  
+Characters in Good Road:   
+Bon Chance	Bard, Cutter, Fish  
+Bud Early	Farmer, arborist, beekeeper, healer  
+Dale Ease	Grocer, Mine, Lumber, Tinker  
+Hank O’Hare	Ranch, Animal Handling  
+Ida Knot	Blacksmithing, Mine, Chef  
+Lee Starbeard	Captain, fish, pilot  
+Quinn Tuple	Cutter, Researcher, Bard
+
+First night wake up in the middle of the night to a huge explosion- white light, glass shards all over you, then darkness again and Bud Early comes to help you- leading to the look around, try walking, equip clothing normal start to a video game. You go outside and the whole town is out in their pajamas to look across the ocean where an eerie glow is defying the night. “What could it be?” “Do you think they are ok?” “That looks disastrous\!” The user can talk to the people of Good Road and unlock the quest to go help Bud at the farm when you thank him and say you are going back to bed. Bud’s is where the user gets the standard starting equipment, “You don’t even own an ax? User, c’mon, we aren’t kids anymore.” “These were my grandpa’s- they aren’t the most modern or sturdy, but it is better than nothing.” The fisherman asks for help going out in a boat to see about finding the source of the glow. User can go out that morning to experience the shallow waters and witness a boat hugging the far shore, traveling away from the glow but no new info is visible about the nature of the disaster. The first time you go on a boat whether or not you see the first morning video, you get a fishing tutorial and the fishing rod of the second to last fisher in the fishing town- the last fisher complains that it will be necessary for the whole town to move to the capital soon, since life can’t support itself in Good Road anymore without some major improvements. When the user asks “Like what?” We hear about a fisher’s house improvement, plus the road, and the call to action to bring the empty homes up to snuff for new people to move in to replace the old ones (last fisher to leave said the living conditions were a factor as was only getting to eat fish all day every day.) 
+
+## Side Quests
+
+* Collect all the item types- all the fish, all the plants, etc.  
+* Every character has a home which can be renovated and customized to the character- the starting buildings will be falling apart, lack flower boxes. The quests have a variety of types- upgrade the house, but also personalize it and make life easier for the inhabitants by upgrading the types of equipment they prefer to use. In order to stop Grime generation in Coldspot, a team of allies will have to be formed and part of that is these upgrades.  
+* There are 27 species thought to be extinct that turn out to be on the untouched continent- these can be reseeded into their climate zones.  
+* Each character will have quests that deepen intimacy beyond upgrading their homes.
+
+## Characters
+
+Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B7AKXegSyGkSVfk6aL9VoNg/edit?gid=1986517976\#gid=1986517976](https://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B7AKXegSyGkSVfk6aL9VoNg/edit?gid=1986517976#gid=1986517976)
+
+## Relationship map (rough draft)
+
+[https\://miro.com/welcome/SmJCQlFJYXd6MzE0ckp4bjJCNjllN0RCVlNWdEpxSmIyTURJbENFMHhnMkV1TDFWV2pUM2JETXFlR09BelRhOEs1VTZ2WHZJSkFPbWc4N3h3Z3BvbVd1YnBGNHBtNi8yZmJZaEg1T012NHQ1OHdLTlgxbmhnTjU3QS9xaFAvR2U3MXNoc3lGQjArYmRBaTZ4VnJNUDhnPT0hdjE=?share\_link\_id=544994025138](https://miro.com/welcome/SmJCQlFJYXd6MzE0ckp4bjJCNjllN0RCVlNWdEpxSmIyTURJbENFMHhnMkV1TDFWV2pUM2JETXFlR09BelRhOEs1VTZ2WHZJSkFPbWc4N3h3Z3BvbVd1YnBGNHBtNi8yZmJZaEg1T012NHQ1OHdLTlgxbmhnTjU3QS9xaFAvR2U3MXNoc3lGQjArYmRBaTZ4VnJNUDhnPT0hdjE=?share_link_id=544994025138)
+
+## Quest flow (from the Miro board, 8 Dec 2026)
+
+The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening quest flow: Start (the explosion; Bud Early) → **Closer Look** (Lee Starbeard; unlocks fishing and Earning our Reputation) and **Budding Friendship** (Bud's farm; starter tools; the farm and ally mechanics). Budding Friendship opens **Seedlings** (fetch summer seed from Cotyledon), **New Bed** (your own western field; never enter the southern field, which opens Don't go South) and **Consistency** (water and harvest; reward Basic Irrigation and the quest Automation). **Earning our Reputation**: Lee pays $500 to go to the Capital and $500 to come back with news. **Dale Ease** (Fix the Wagon, with his ax) and cards for Bon Chance, Hank O'Hare, Ida Knot and Quinn Tuple, still empty. The full table is the Quests tab of the Balance RPG Sheet.
