@@ -29,6 +29,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 8 Dec 2026: Godot's web export is built by GitHub and played in the browser from Pages (`/play/`), as one option beside the downloaded editor. Godot is free (MIT licence).
 - 9 Dec 2026: the game runs in the browser at `/play/` (built by GitHub on every push). Done: chunk loading and the first route pieces, the day clock and light, the world map screen, plant art at true size; the economy map and simulation in Art-Assets (Relationship maps tab).
 - 9 Dec 2026: the world map wireframe (Art-Assets section 12) and the first Godot project (`game/`, the Good Road waterfront) are made.
+- 9 Dec 2026: the browser build installs as an app (Godot's PWA export: standalone window, landscape, icon `game/icon*.png`, a gold balance with a green pan for life and a grey one for Grime), so the game opens from an icon like Euclid without the Godot editor.
+- 9 Dec 2026: the economy map has sinks for Ally (favours become town health), items (spoil beyond about 120) and money (upkeep grows with wealth); the balanced player now scores best (Art-Assets PR 40).
 - 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
 ## Next up (always five)
