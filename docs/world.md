@@ -46,3 +46,9 @@ Three continents that look like cayenne peppers are joined by the northern ice c
 - Research Station, never "Research Center" or other variations.
 - Taiga, never "Tiaga".
 - A city's people count is raised to match the Characters tab when more characters live there.
+
+### Seasons and the calendar (8 Dec 2026)
+
+- Earth-like seasons: the northern and southern hemispheres have opposite seasons. When it is summer at Crystal and Research Station, it is winter at Good Road and Coldspot.
+- The swing grows toward the poles. Near the equator (the Capital, Pirate's Cove) it is hot all year and hotter in that hemisphere's summer, with little change otherwise.
+- One shared calendar for the whole world. Its season names follow the northern hemisphere, so the summer passage opens in calendar summer, while calendar summer is winter in the south (proposed; to confirm).
