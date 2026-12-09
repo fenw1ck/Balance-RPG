@@ -29,14 +29,18 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 8 Dec 2026: Godot's web export is built by GitHub and played in the browser from Pages (`/play/`), as one option beside the downloaded editor. Godot is free (MIT licence).
 - 9 Dec 2026: the game runs in the browser at `/play/` (built by GitHub on every push). Done: chunk loading and the first route pieces, the day clock and light, the world map screen, plant art at true size; the economy map and simulation in Art-Assets (Relationship maps tab).
 - 9 Dec 2026: the world map wireframe (Art-Assets section 12) and the first Godot project (`game/`, the Good Road waterfront) are made.
+- 9 Dec 2026: the browser build installs as an app (Godot's PWA export: standalone window, landscape, icon `game/icon*.png`, a gold balance with a green pan for life and a grey one for Grime), so the game opens from an icon like Euclid without the Godot editor.
+- 9 Dec 2026: the economy map has sinks for Ally (favours become town health), items (spoil beyond about 120) and money (upkeep grows with wealth); the balanced player now scores best (Art-Assets PR 40).
+- 9 Dec 2026: the day's pace: the Capital is a day's walk (20 real minutes = 6 am to 8 pm; a whole day about 29 real minutes); a marsh road later halves it (docs/world.md, Scale).
+- 9 Dec 2026: the quests map is in Art-Assets (Relationship maps → Quests, PR 41). Its check finds Research Grime unreachable from Start, and Don't go South and Automation not yet in the Sheet.
 - 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
 ## Next up (always five)
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. Relationship maps: tune the economy from what the strategy check found (Ally hits its cap with nothing to spend it on; items pile up; nothing yet pushes back on money), then the quests map (the Quests tab and the Miro flow).
-2. The day's pace: how long a game day lasts in real minutes, so the 20-minute walk Capital to Good Road takes the share of a day we want.
-3. Godot: the rest of the road toward the Capital from route pieces, and towns as places (Good Road's inland side, Bud's farm).
-4. Godot: art for the ground and buildings in place of the placeholder blocks; plants from the art engine on every chunk.
-5. Godot 3D view: load the art engine's glTF plants (moss, willow and the rest) into a first 3D test scene.
+1. Godot: the rest of the road toward the Capital from route pieces, and towns as places (Good Road's inland side, Bud's farm).
+2. Godot: art for the ground and buildings in place of the placeholder blocks; plants from the art engine on every chunk.
+3. Godot 3D view: load the art engine's glTF plants (moss, willow and the rest) into a first 3D test scene.
+4. Quests: fill the Sheet's empty quest columns with the owner (11 of 12 rows), give Research Grime a way in, and add Don't go South and Automation as rows.
+5. Relationship maps: the skill trees map (docs/skills.md: abilities, techniques, professions).

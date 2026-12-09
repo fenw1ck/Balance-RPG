@@ -9,6 +9,9 @@ own images, at true size.
 
 - **In the browser:** https://fenw1ck.github.io/Balance-RPG/play/ (built by GitHub on every push to
   main; see `.github/workflows/play.yml`).
+- **As an app (no Godot needed):** open the browser link on a phone or computer and choose **Install** (Chrome and Edge:
+  the install icon in the address bar; iPhone Safari: Share, then **Add to Home Screen**). It opens in its own window,
+  sideways on phones, from an icon like any app, the same way as the Euclid game (9 Dec 2026).
 - **In the editor:** install Godot 4.7 (free from godotengine.org), choose Import, pick this folder's
   `project.godot`, then press Play (F5).
 

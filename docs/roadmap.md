@@ -22,3 +22,10 @@ Skills and professions (8 Dec 2026; details in docs/skills.md):
 ## Wishlist
 
 - Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).
+
+## Completed
+
+- 9 Dec 2026: the economy map's sinks (Ally favours, item spoilage, money upkeep; Art-Assets PR 40).
+- 9 Dec 2026: the quests map with a gap check (Art-Assets PR 41).
+- 9 Dec 2026: the day's pace (a day's walk to the Capital) with the running clock and light (in `game/scripts/main.gd`).
+- 9 Dec 2026: the browser build installs as an app (PWA).

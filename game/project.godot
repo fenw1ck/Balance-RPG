@@ -8,6 +8,7 @@ config_version=5
 config/name="Balance RPG"
 config/description="Open-world RPG where Magic is technology and always makes Grime. First test: the Good Road waterfront chunk."
 run/main_scene="res://scenes/main.tscn"
+config/icon="res://icon.png"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

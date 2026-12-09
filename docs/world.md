@@ -77,6 +77,7 @@ Distances are shrunk, as in Skyrim (about 37 square kilometres of map for a whol
 
 The yardstick: once the path is open, walking Capital to Good Road without stopping takes about **20 minutes**; a player who stops for what they find takes about **40**. The map in Art-Assets `tools/worldmap/` keeps true geography for climate and shapes; the game's routes are a shrunk version of it, and the world map screen shows it as a travel map.
 
+
 First numbers to tune (1 tile = 1 m, chunk = 32 by 32 tiles):
 
 | | Value |
