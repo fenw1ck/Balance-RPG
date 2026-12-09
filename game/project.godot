@@ -1,0 +1,30 @@
+; Engine configuration file.
+; Balance RPG: the first playable chunk (Good Road waterfront), isometric 2D.
+
+config_version=5
+
+[application]
+
+config/name="Balance RPG"
+config/description="Open-world RPG where Magic is technology and always makes Grime. First test: the Good Road waterfront chunk."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.086, 0.196, 0.31, 1)

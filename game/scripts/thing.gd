@@ -1,0 +1,84 @@
+extends Node2D
+## One thing standing in the world (house, tree, fence, boat, person, crate), drawn as a placeholder
+## block. The node sits at its footprint's front corner, so Godot's Y-sort draws it in the right
+## order (the painter's algorithm, agreed 8 Dec 2026). Things that hide the player fade.
+
+var data: Dictionary
+var faded := false
+
+
+func setup(d: Dictionary) -> void:
+	data = d
+	position = Iso.to_screen(d.x + d.w, d.y + d.d, 0)
+
+
+func set_faded(f: bool) -> void:
+	if f != faded:
+		faded = f
+		modulate.a = 0.35 if f else 1.0
+
+
+func P(x: float, y: float, h: float) -> Vector2:
+	return Iso.to_screen(x, y, h) - position
+
+
+func _poly(p: Array, fill: Color, edge := Color("c08a2a")) -> void:
+	var pts := PackedVector2Array(p)
+	draw_colored_polygon(pts, fill)
+	pts.append(p[0])
+	if data.damaged:
+		for i in pts.size() - 1:
+			draw_dashed_line(pts[i], pts[i + 1], edge, 1.5, 5.0)
+	else:
+		draw_polyline(pts, edge, 1.5, true)
+
+
+func _draw() -> void:
+	var x: float = data.x
+	var y: float = data.y
+	var w: float = data.w
+	var d: float = data.d
+	var h0: float = data.level - (0.1 if data.kind == "boat" else 0.0)
+	var h1: float = h0 + data.h
+	var top := [P(x, y, h1), P(x + w, y, h1), P(x + w, y + d, h1), P(x, y + d, h1)]
+	var right := [P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)]
+	var left := [P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)]
+	match data.kind:
+		"house":
+			_poly(right, Color("5a4030"))
+			_poly(left, Color("4a3426"))
+			var r0 := P(x + w / 2, y, h1 + 1.6)
+			var r1 := P(x + w / 2, y + d, h1 + 1.6)
+			_poly([top[0], top[3], r1, r0], Color("6a2f22"))
+			_poly([top[1], top[2], r1, r0], Color("8a4636"))
+			_poly([top[3], top[2], r1], Color("5a4030"))
+		"tree":
+			var b := P(x + 0.5, y + 0.5, h0)
+			draw_rect(Rect2(b.x - 2, b.y - 18, 4, 18), Color("5a4030"))
+			for i in 4:
+				var yy := b.y - (14 + i * (h1 - h0) * Iso.LH * 0.21)
+				var r := 26.0 - i * 5.0
+				_poly([Vector2(b.x - r, yy), Vector2(b.x + r, yy), Vector2(b.x, yy - (h1 - h0) * Iso.LH * 0.34)], Color("2f5a3a"))
+		"npc":
+			_person(P(x + 0.5, y + 0.5, h0), data.h, Color("b9a98a"))
+		"boat":
+			_poly(left, Color("6a4a2c"))
+			_poly(right, Color("5a3c22"))
+			_poly(top, Color("8a6a42"))
+		_:
+			_poly(right, Color("6a5034"))
+			_poly(left, Color("5a4228"))
+			_poly(top, Color("8a6a46"))
+
+
+func _person(b: Vector2, tall: float, col: Color) -> void:
+	var hh := tall * Iso.LH
+	var body := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		body.append(b + Vector2(cos(a) * 6.0, -hh * 0.42 + sin(a) * hh * 0.38))
+	draw_colored_polygon(body, col)
+	body.append(body[0])
+	draw_polyline(body, Color("120c06"), 1.0, true)
+	draw_circle(b + Vector2(0, -hh * 0.88), 5.0, col)
+	draw_arc(b + Vector2(0, -hh * 0.88), 5.0, 0, TAU, 20, Color("120c06"), 1.0, true)

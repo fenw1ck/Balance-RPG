@@ -1,0 +1,6 @@
+# Godot
+game/.godot/
+*.import
+# web build (made by GitHub)
+play/
+_site/
