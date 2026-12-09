@@ -26,15 +26,16 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 - 8 Dec 2026: the game engine is **Godot**.
 - 8 Dec 2026: scale: distances are shrunk like Skyrim's, with switchbacks and climbs making routes feel longer, and travel is part of play (ships, Bird's pilots, lighthouse routes, later portals). Once the path is open, walking Capital to Good Road without stopping takes about 20 minutes; with the things a player stops for, about 40 (docs/world.md, Scale).
 - 8 Dec 2026: Cotyledon is an irrigated river valley like the Nile (the climate model puts it in a rain shadow).
-- 8 Dec 2026: Godot's web export will be built by GitHub and played in the browser from Pages, as one option beside the downloaded editor.
+- 8 Dec 2026: Godot's web export is built by GitHub and played in the browser from Pages (`/play/`), as one option beside the downloaded editor. Godot is free (MIT licence).
+- 9 Dec 2026: the world map wireframe (Art-Assets section 12) and the first Godot project (`game/`, the Good Road waterfront) are made.
 - 8 Dec 2026: skills in three layers (abilities, shared techniques, professions); eight mechanic families (docs/mechanics.md).
 
 ## Next up (always five)
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. World map wireframe in Art-Assets: zoom levels, cities, routes drawn to the agreed scale, the Grime's spread, fog over unexplored places, the summer passage and lighthouses.
-2. Scale in numbers: walking speed, route lengths in chunks for Capital to Good Road, town sizes, and what fills a route (switchbacks, climbs, stops).
-3. Relationship map builder in Art-Assets: the economy first (resources, loops, sinks, with a stock-and-flow simulation), then the quests, then the skill trees.
-4. Godot: set up the project (isometric tile map, the Good Road chunk, joystick and tap to walk).
-5. Godot web build: GitHub builds the browser version on every push and puts it on Pages.
+1. Relationship map builder in Art-Assets: the economy first (resources, loops, sinks, with a stock-and-flow simulation), then the quests, then the skill trees.
+2. Godot: the first route chunks out of Good Road toward the Capital, from reusable pieces (switchback, ford, bridge, overlook, camp, ruin), with chunk loading.
+3. Godot: art in place of the placeholder blocks (tiles and the garden infocards' footprints), and the day clock with time of day.
+4. World map in Godot: the map screen from the wireframe (fog, routes, Grime by date), opened with M or a button.
+5. Render the moss, willow and scene images left from the art engine.
