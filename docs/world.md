@@ -61,7 +61,7 @@ Each city plays differently, so every player can find their own "optimal" city t
 - **Good Road** (the start): full of odd people with mysterious pasts; solving mysteries and uncovering lost secrets.
 - **Cotyledon:** the classic farm RPG.
 - **Acorn:** treehouses and ziplines.
-- **Basket:** one part cowboy, one part prairie-dog tunnels.
+- **Basket:** cowboys and ranching.
 - **Research Station:** high-octane horror in the spirit of Dead Space while Grime holds it. Once repaired, its focus on technology makes it a place to settle for players who like combat.
 - **Coldspot:** the climax of the main story. Once retaken, like Research Station, a high-tech home for players who like combat.
 - **Bird:** flight school (from the sheet).
@@ -69,18 +69,28 @@ Each city plays differently, so every player can find their own "optimal" city t
 - **Crystal:** hygge: snow and warmth; people go sledding and jump from upstairs windows into snow without damage, and everyone has a favourite hot drink.
 - **Tidal:** a beach town on stilts and boats, full of relaxing, satisfying tasks; fishing, tides and estuary life.
 - **Pirate's Cove:** sailing, smuggling, treasure maps and the hidden islands.
-- Still to choose: Capital (proposed: court intrigue and politics; a busy hub of research, jewellers, bards and tinkers).
+- **Capital:** tall buildings and people living tight together, bustling markets and lots to see and do; a hub of research, jewellers, bards and tinkers. Court intrigue and politics is still only a proposal.
+- **Shops in the Capital (10 Dec 2026):** unlike anywhere else, every kind of shop is open at any hour. No single shop is open 24 hours; there are several of each kind (several grocers and so on) with staggered hours.
 
 ### Buildings: how each town looks (9 Dec 2026)
 
-Every town's buildings look different, so a player knows where they are from one screen. Drawings: Art-Assets `wireframes-rpg.html`, sections 14 to 16. Set by the owner so far:
+Every town's buildings look different, so a player knows where they are from one screen. Drawings: Art-Assets `wireframes-rpg.html`, sections 14 to 17. All set by the owner:
 
 - **Tidal:** real ocean-going ships (keel, rudder, masts, rigging), lived in and raised on stilts over the estuary; floods pass underneath.
 - **Cotyledon:** hanging gardens: planted roofs, window boxes at every window, vines down every wall; the silhouette is nothing like a basic home.
 - **Basket:** farmhouses far apart, with wraparound porches (arches between the posts, rocking chairs) and gable windows; the stores on one old-west street (false fronts, boardwalk, hitching rails).
 - **Ruby:** inside a blown-out volcanic cone: homes on ledges round the inner walls, lava tubes as optional slides from higher ledges to lower ones, stalactites and stalagmites. The mine mouth is at the bottom, a head start on every other mine. A tube found from ground level as mining improves leads deeper into the mines.
-- **Coldspot:** carved into the glacier. Much was destroyed in the inciting incident; outside the blast radius, homes remain with dogleg entrances and natural light reflected deep into the ice.
+  - **Slides (10 Dec 2026):** three tubes are open to everyone from the start. The other tubes are town shortcuts, each opened (made safe) once for a small cost.
+  - **The deep tube** works like the elevator in Stardew Valley's mines: it opens a stop for every 5 levels, and the price of each stop is reaching 5 levels deeper in a single run. Stops come only in steps of 5.
+- **Coldspot:** facades carved into the glacier's ice cliff like Al-Khazneh at Petra, built shallowly into the ice, not tunnelled. Every entry: one step through the door, five steps right, two forward, three left, into the room. Much was destroyed in the inciting incident; outside the blast radius the homes remain, with natural light reflected into the ice.
 - **Pirate's Cove:** a harbour with a cave: huts, stilt boats and cave dwellings, sea-glass windows and fences, a crow's nest far above a tropical treeline.
+- **Capital:** an old European city: concentric walls climbing to a castle at the centre; tall buildings with elaborate facades (Prague, Budapest); squares everywhere like Salamanca's, with market stalls under the arcades on the ground floor and flats above, and the middle of each square left open; little parks and alleys. The museum and the university have a cathedral's grandeur but no cross plan and no religious iconography (Balance has no religion).
+- **Good Road:** an old fishing village, cheap, run-down and not built to code, but very well insulated.
+- **Crystal:** bright Norwegian colours on A-frame houses in a row along the flood wall.
+- **Acorn:** spiral stairs round the trunks to canopy houses; the ground-floor homes' doors are in the great roots, attached to the tree.
+- **Research Station:** about ten domes, joined by corridors on the ground.
+- **Bird:** ladders run to the top of the cliff and only one down to the waterline; paths on the outside of the cliff join neighbouring rooms, and the rooms join up inside. Puffins nest on the ledges; scraggly, bonsai-shaped plants cling to the rock.
+- **Your wagon:** one step fixed to the door, clear of the ground and the wheels; walls reaching higher, under a curved roof with depth.
 
 ### Scale (8 Dec 2026)
 
