@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the files in `docs/` only for the part your work touches.
 
-Updated: 9 Dec 2026 (playable in the browser at https://fenw1ck.github.io/Balance-RPG/play/)
+Updated: 10 Dec 2026 (playable in the browser at https://fenw1ck.github.io/Balance-RPG/play/)
 
 ## Goal
 
@@ -17,6 +17,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Decisions
 
+- 10 Dec 2026: the whole road to the Capital is in the game (116 chunks following the map road, ending at the Capital's gate); Good Road's inland side and Bud's farm are places; a first 3D test scene (`?view=3d`) shows the art engine's willow and moss at true size.
 - 8 Dec 2026: one world, two views: a single world description (terrain, biomes, placements, chunks) read by both a 2D isometric view and, later, a 3D view.
 - 8 Dec 2026: isometric view first: 2:1 tiles, 1 tile = 1 m, fixed camera (rotation is on the wishlist), height levels like Stardew Valley (raised areas reached by stairs, front walls block walking up), time of day and weather.
 - 8 Dec 2026: start with one chunk of one biome, in mobile and browser layouts; the 3D section starts as diagrams, then a live demo.
@@ -43,8 +44,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. Godot: the rest of the road toward the Capital from route pieces, and towns as places (Good Road's inland side, Bud's farm).
-2. Art-Assets wireframes: the plant families as things to interact with (forage, harvest, cut, plant, archive).
-3. Godot 3D view: load the art engine's glTF plants (moss, willow and the rest) into a first 3D test scene.
-4. Relationship maps: the skill trees map (docs/skills.md: abilities, techniques, professions).
-5. Godot: art for the ground and each town's buildings in place of the placeholder blocks; plants from the art engine on every chunk.
+1. Coldspot windows: place them in the carved front's trunk, branches, leaves and niches (Art-Assets wireframes).
+2. Godot: the plant actions from Art-Assets section 18 (forage, harvest, cut, plant, archive) on the living layer, starting at Bud's farm.
+3. Godot: art for the ground and each town's buildings in place of the placeholder blocks, starting with Good Road and Bud's farm.
+4. Relationship maps: confirm or change the skill-tree proposals (the new professions' techniques, and which abilities each technique trains), then each profession's own tiers.
+5. Godot 3D view: more of the art engine's plants as models (with the new leaf cards), and the 3D chunk from the same world description as the 2D view.

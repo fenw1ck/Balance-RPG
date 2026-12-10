@@ -131,12 +131,62 @@ static func wild(seed: int, road := false) -> ChunkData:
 	return c
 
 
-## A route piece: the road enters at the north edge and leaves at the south edge, both at PATH_X, level 0.
-static func route(kind: String, seed: int) -> ChunkData:
+## A route piece. Straight pieces enter at the north edge and leave at the south edge, both at PATH_X,
+## level 0. A bend joins any two edges through the middle (PATH_X across, PATH_Y down), so the road
+## can step east or west where the map road drifts.
+const PATH_Y := 16
+
+static func edge_point(d: Vector2i) -> Vector2i:
+	if d == Vector2i(0, -1):
+		return Vector2i(PATH_X, 0)
+	if d == Vector2i(0, 1):
+		return Vector2i(PATH_X, N - 1)
+	if d == Vector2i(-1, 0):
+		return Vector2i(0, PATH_Y)
+	return Vector2i(N - 1, PATH_Y)
+
+
+## Carve a path from an edge to the middle of the chunk (PATH_X, PATH_Y).
+func path_to_middle(d: Vector2i) -> void:
+	var a := edge_point(d)
+	var m := Vector2i(PATH_X, PATH_Y)
+	var p := a
+	while p != m:
+		if tiles[p.y][p.x] == "grass":
+			setv(p.x, p.y, "path")
+		p += Vector2i(signi(m.x - p.x), 0) if p.x != m.x else Vector2i(0, signi(m.y - p.y))
+	setv(m.x, m.y, "path")
+
+
+static func route(kind: String, seed: int, entry := Vector2i(0, -1), exit := Vector2i(0, 1)) -> ChunkData:
 	var c := wild(seed, false)
 	c.piece = kind
 	var P := PATH_X
+	if entry != Vector2i(0, -1) or exit != Vector2i(0, 1):
+		kind = "bend"
+		c.piece = "bend"
 	match kind:
+		"bend":  # the road turns: in from one edge, out of another, through the middle
+			c.path_to_middle(entry)
+			if exit != Vector2i.ZERO:
+				c.path_to_middle(exit)
+			c.add("rock", PATH_X + 3, PATH_Y + 3, 1, 1, 0.8, 0, "waymarker stone")
+		"woods":  # deep spruce wood close on both sides
+			for y in N:
+				c.setv(P, y, "path")
+			var r := RandomNumberGenerator.new()
+			r.seed = seed + 17
+			for i in 36:
+				var x := r.randi_range(0, N - 1)
+				var y := r.randi_range(0, N - 1)
+				if abs(x - P) > 1:
+					c.add("tree", x, y, 1, 1, r.randf_range(6.0, 8.5), 0, "spruce", true)
+		"meadow":  # an open clearing: wildflowers, a few boulders
+			for y in N:
+				c.setv(P, y, "path")
+			c.things.clear()
+			c.add("rock", P - 6, 9, 2, 1, 0.9, 0, "boulder")
+			c.add("rock", P + 4, 21, 1, 1, 0.7, 0, "boulder")
 		"switchback":  # a ridge across the way: up at the road, along the top to the west, down again
 			for y in range(12, 20):
 				for x in N:
@@ -201,7 +251,95 @@ static func route(kind: String, seed: int) -> ChunkData:
 			c.add("crate", P - 6, 13, 1, 1, 0.6, 0, "fallen stones", false, true)
 			c.grime_patch(P - 6, 14, 9.0)  # the Grime has found the ruin first: a glimpse of what is coming
 	# keep the trees off the road and off the piece's own ground
-	c.things = c.things.filter(func(t): return t.kind != "tree" or (c.tiles[t.y][t.x] == "grass" and abs(t.x - P) > 1))
+	c.things = c.things.filter(func(t): return t.kind != "tree" or (c.tiles[t.y][t.x] == "grass" and (kind == "bend" or abs(t.x - P) > 1) and not c._near_path(t.x, t.y)))
+	return c
+
+
+func _near_path(x: int, y: int) -> bool:
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := kind(x + dx, y + dy)
+			if k == "path" or k == "stairs" or k == "bridge" or k == "stones":
+				return true
+	return false
+
+
+## Good Road's inland side: the road climbs out of the waterfront past the townsfolk's homes (the
+## explosion broke most of them), the smithy and the ranch yard; a lane turns east to Bud's farm.
+static func good_road_inland() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "Good Road inland"
+	for y in N:
+		c.setv(PATH_X, y, "path")
+	for x in range(PATH_X, N):
+		c.setv(x, PATH_Y, "path")  # the lane to Bud's farm
+	for x in range(4, PATH_X):
+		c.setv(x, 8, "path")  # the town's back street
+	c.add("house", 4, 3, 4, 4, 3.2, 0, "Bon Chance's house (damaged)", true, true)
+	c.add("house", 10, 3, 5, 4, 3.6, 0, "Ida Knot's smithy (damaged)", true, true)
+	c.add("crate", 15, 6, 1, 1, 0.9, 0, "anvil")
+	c.add("house", 16, 2, 4, 4, 3.0, 0, "Quinn Tuple's house", true)
+	c.add("house", 4, 11, 4, 4, 3.4, 0, "Dale Ease's house (damaged)", true, true)
+	c.add("house", 24, 4, 5, 4, 3.4, 0, "Hank O'Hare's house", true)
+	c.add("fence", 24, 9, 6, 1, 1.0, 0, "ranch yard fence")
+	c.add("fence", 29, 10, 1, 4, 1.0, 0, "ranch yard fence")
+	c.add("crate", 12, 10, 1, 1, 1.0, 0, "well")
+	c.add("npc", 13, 9, 1, 1, 1.7, 0, "Ida Knot")
+	c.add("npc", 26, 11, 1, 1, 1.8, 0, "Hank O'Hare")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Bud's farm (east), the Capital (inland)")
+	for p in [[2, 20], [8, 24], [12, 28], [3, 29], [28, 26], [26, 22], [30, 30], [16, 22]]:
+		c.add("tree", p[0], p[1], 1, 1, 6.5, 0, "spruce", true)
+	return c
+
+
+## Bud Early's farm, east of the inland town: farmhouse, barn, the fields (your own western field and
+## the southern field you must never enter), beehives and a small orchard.
+static func buds_farm() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "Bud's farm"
+	for x in range(0, 14):
+		c.setv(x, PATH_Y, "path")
+	for y in range(6, PATH_Y + 1):
+		c.setv(13, y, "path")
+	c.add("house", 11, 1, 5, 4, 3.6, 0, "Bud Early's farmhouse", true)
+	c.add("house", 18, 1, 6, 5, 4.4, 0, "barn", true)
+	c.add("npc", 14, 7, 1, 1, 1.8, 0, "Bud Early")
+	# the western field (the player's own bed), worked rows
+	for y in range(19, 27):
+		for x in range(2, 10):
+			c.setv(x, y, "field")
+	c.add("fence", 1, 18, 10, 1, 1.0, 0, "field fence")
+	# the southern field: fenced off (never enter; it opens the quest Don't go South)
+	for y in range(28, 32):
+		for x in range(12, 30):
+			c.setv(x, y, "field")
+	c.add("fence", 12, 27, 18, 1, 1.2, 0, "the southern field's fence (keep out)")
+	# beehives and the orchard
+	for i in 4:
+		c.add("crate", 22 + i * 2, 10, 1, 1, 0.9, 0, "beehive")
+	for p in [[18, 16], [21, 16], [24, 16], [18, 20], [21, 20], [24, 20], [27, 18]]:
+		c.add("tree", p[0], p[1], 1, 1, 4.5, 0, "apple tree", true)
+	c.add("plant", 16, 12, 1, 1, 1.5, 0, "garden pea (Bud's trellis)", false, false, "pea-mature")
+	c.add("plant", 17, 12, 1, 1, 0.6, 0, "nasturtium (by the door)", false, false, "nasturtium-mature")
+	return c
+
+
+## The road's end for now: the Capital's outer wall across the way, with its gate (the city itself is
+## still to build). The road comes in from the north.
+static func capital_gate(entry: Vector2i) -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the Capital's outer gate"
+	c.path_to_middle(entry)
+	for y in range(PATH_Y, 24):
+		c.setv(PATH_X, y, "path")
+	c.add("fence", 0, 24, PATH_X - 1, 1, 6.0, 0, "the Capital's outer wall", true)
+	c.add("fence", PATH_X + 2, 24, N - PATH_X - 2, 1, 6.0, 0, "the Capital's outer wall", true)
+	c.add("house", PATH_X - 2, 25, 1, 2, 8.0, 0, "gate tower", true)
+	c.add("house", PATH_X + 2, 25, 1, 2, 8.0, 0, "gate tower", true)
+	c.add("npc", PATH_X + 1, 22, 1, 1, 1.8, 0, "gate warden")
+	for y in range(24, N):
+		c.setv(PATH_X, y, "path")
+		c.setv(PATH_X + 1, y, "path")
 	return c
 
 
