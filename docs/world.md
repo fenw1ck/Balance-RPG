@@ -71,6 +71,17 @@ Each city plays differently, so every player can find their own "optimal" city t
 - **Pirate's Cove:** sailing, smuggling, treasure maps and the hidden islands.
 - Still to choose: Capital (proposed: court intrigue and politics; a busy hub of research, jewellers, bards and tinkers).
 
+### Buildings: how each town looks (9 Dec 2026)
+
+Every town's buildings look different, so a player knows where they are from one screen. Drawings: Art-Assets `wireframes-rpg.html`, sections 14 to 16. Set by the owner so far:
+
+- **Tidal:** real ocean-going ships (keel, rudder, masts, rigging), lived in and raised on stilts over the estuary; floods pass underneath.
+- **Cotyledon:** hanging gardens: planted roofs, window boxes at every window, vines down every wall; the silhouette is nothing like a basic home.
+- **Basket:** farmhouses far apart, with wraparound porches (arches between the posts, rocking chairs) and gable windows; the stores on one old-west street (false fronts, boardwalk, hitching rails).
+- **Ruby:** inside a blown-out volcanic cone: homes on ledges round the inner walls, lava tubes as optional slides from higher ledges to lower ones, stalactites and stalagmites. The mine mouth is at the bottom, a head start on every other mine. A tube found from ground level as mining improves leads deeper into the mines.
+- **Coldspot:** carved into the glacier. Much was destroyed in the inciting incident; outside the blast radius, homes remain with dogleg entrances and natural light reflected deep into the ice.
+- **Pirate's Cove:** a harbour with a cave: huts, stilt boats and cave dwellings, sea-glass windows and fences, a crow's nest far above a tropical treeline.
+
 ### Scale (8 Dec 2026)
 
 Distances are shrunk, as in Skyrim (about 37 square kilometres of map for a whole province): what makes the world feel big is the route, not its true size. Routes use switchbacks, climbs and descents, and hills that hide what is ahead, so a walk takes longer than the straight line and the far side of the map is out of sight. Long distances are part of play: ships, Bird's pilots, the lighthouse routes on the deep sea and, late, the repaired portals.
