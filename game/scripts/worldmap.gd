@@ -18,6 +18,7 @@ var zoom := 1.0
 var center := Vector2(600, 375)
 var drag_from = null
 var today := 0
+var here := 0.0  # how far along the road to the Capital the player is (0 to 1)
 var seen := ["Good Road"]  # towns the player has been to (the fog clears around them)
 
 
@@ -49,8 +50,9 @@ func _ready() -> void:
 	grime_src = (load("res://assets/worldmap/grime.png") as Texture2D).get_image()
 
 
-func open(day: int) -> void:
+func open(day: int, along := 0.0) -> void:
 	today = day
+	here = along
 	# the Grime by today: grime.png holds the arrival day / 4 for every land cell (255: never)
 	var img := Image.create(grime_src.get_width(), grime_src.get_height(), false, Image.FORMAT_RGBA8)
 	for y in img.get_height():
@@ -102,7 +104,7 @@ func _draw_map() -> void:
 		var col := Color("c050d0") if hit != null and hit <= today else Color("fff3d6")
 		canvas.draw_circle(p, (6 if known else 4) / s, col)
 		canvas.draw_string(font, p + Vector2(7, -5) / s, name if known else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 / s) + 1, Color.WHITE)
-	var gr := to_px(towns.cities["Good Road"][0], towns.cities["Good Road"][1])
+	var gr := _along_road(here)
 	canvas.draw_arc(gr, 12 / s, 0, TAU, 32, Color("ffd27a"), 2 / s)
 	canvas.draw_string(font, gr + Vector2(-30, 26) / s, "you are here", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 / s) + 1, Color("ffd27a"))
 	canvas.draw_set_transform_matrix(Transform2D())
@@ -133,3 +135,26 @@ func _input_map(e: InputEvent) -> void:
 		canvas.queue_redraw()
 	elif e is InputEventMagnifyGesture:
 		_zoom(e.factor, e.position)
+
+
+## The point a fraction t of the way along the Good Road to Capital road, in map pixels.
+func _along_road(t: float) -> Vector2:
+	var pts: Array = []
+	for r in routes.get("roads", []):
+		if r.a == "Good Road" and r.b == "Capital":
+			pts = r.pts
+	if pts.size() < 2 or t <= 0.0:
+		return to_px(towns.cities["Good Road"][0], towns.cities["Good Road"][1])
+	var total := 0.0
+	for k in pts.size() - 1:
+		total += Vector2(pts[k][0], pts[k][1]).distance_to(Vector2(pts[k + 1][0], pts[k + 1][1]))
+	var want := total * clampf(t, 0.0, 1.0)
+	for k in pts.size() - 1:
+		var a := Vector2(pts[k][0], pts[k][1])
+		var b := Vector2(pts[k + 1][0], pts[k + 1][1])
+		var l := a.distance_to(b)
+		if want <= l:
+			var p := a.lerp(b, want / maxf(l, 0.0001))
+			return to_px(p.x, p.y)
+		want -= l
+	return to_px(pts[-1][0], pts[-1][1])

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless checks: godot --headless --path game -s tests/walk_test.gd
-## Tap to walk up the stairs, walls stop the player, the road into the next chunk climbs the switchback.
+## Tap to walk up the stairs, walls stop the player, the road climbs the switchback, the road joins up
+## chunk to chunk all the way to the Capital's gate, and the lane reaches Bud's farm.
 var m
 var n := 0
 func _initialize():
@@ -29,16 +30,50 @@ func _process(_d):
 		m.player.step(Vector2(-1, 0), 1.0 / 60.0)
 	var b: bool = m.player.pos.x > 11.0 and m.player.pos.x < 11.5
 	print("west into the lane wall stops at the wall: ", m.player.pos, " ", b)
-	m.player.pos = Vector2(22.5, 30.5)
+	m.player.pos = Vector2(22.5, 62.5)
 	m._on_moved()
-	walk(Vector2i(22, 32 + 13))
-	var c: bool = m.world.level(m.player.cell().x, m.player.cell().y) == 1 and m.player.cell() == Vector2i(22, 45)
+	walk(Vector2i(22, 64 + 13))
+	var c: bool = m.world.level(m.player.cell().x, m.player.cell().y) == 1 and m.player.cell() == Vector2i(22, 77)
 	print("up the switchback in the next chunk: ", m.player.pos, " ", c, " loaded ", m.loaded.size(), " chunks")
-	walk(Vector2i(22, 32 + 26))
+	walk(Vector2i(22, 64 + 26))
 	m._on_moved()
-	var d: bool = m.player.cell() == Vector2i(22, 58) and m.world.level(22, 58) == 0
+	var d: bool = m.player.cell() == Vector2i(22, 90) and m.world.level(22, 90) == 0
 	print("over the ridge and down again: ", m.player.pos, " ", d)
-	ok = a and b and c and d
+	# the road: every chunk's exit meets the next chunk's entry, and both edge tiles can be stood on
+	var w: World = m.world
+	var joined := true
+	var tiles := 0
+	for k in w.road_list.size():
+		var cc: Vector2i = w.road_list[k]
+		var r: Dictionary = w.road[cc]
+		var ch: ChunkData = w.get_chunk(cc)
+		for y in ChunkData.N:
+			for x in ChunkData.N:
+				if ch.tiles[y][x] in ["path", "stairs", "bridge", "stones"]:
+					tiles += 1
+		var pin := ChunkData.edge_point(r.in)
+		if not ch.standable(pin.x, pin.y):
+			joined = false
+			print("  blocked entry at ", cc, " ", r.piece)
+		if r.out != Vector2i.ZERO:
+			var nxt: Vector2i = w.road_list[k + 1]
+			if nxt != cc + r.out or w.road[nxt].in != -r.out:
+				joined = false
+				print("  break after ", cc)
+			var pout := ChunkData.edge_point(r.out)
+			if not ch.standable(pout.x, pout.y):
+				joined = false
+				print("  blocked exit at ", cc, " ", r.piece)
+	var last: ChunkData = w.get_chunk(w.road_list[-1])
+	var e: bool = joined and last.piece == "the Capital's outer gate"
+	print("road joined to the Capital's gate: ", w.road_list.size(), " chunks, about ", tiles, " tiles of road: ", e)
+	w.forget_far([])
+	m.player.pos = Vector2(22.5, 40.5)
+	m._on_moved()
+	walk(Vector2i(32 + 14, 32 + 8), 60.0)
+	var f: bool = m.player.cell() == Vector2i(46, 40)
+	print("the lane to Bud's farm: ", m.player.pos, " ", f)
+	ok = a and b and c and d and e and f
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 	return true

@@ -34,7 +34,7 @@ class Patch extends Node2D:
 const COL := {
 	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
 	"stairs": Color("5f7b46"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"), "river": Color("3f7896"),
-	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"),
+	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"),
 }
 
 var chunk: ChunkData
@@ -104,6 +104,9 @@ func _tile(tx: int, ty: int) -> void:
 			B.outline([a, b, c, d], Color(1, 0.9, 0.7, 0.14))
 	else:
 		_quad([a, b, c, d], COL.get(t, Color.MAGENTA), Color(1, 0.9, 0.7, 0.18) if show_grid else Color(0, 0, 0, 0))
+	if t == "field":  # worked rows
+		for k in 3:
+			B.line(S(tx + 0.1, ty + 0.2 + k * 0.3, h + 0.02), S(tx + 0.9, ty + 0.2 + k * 0.3, h + 0.02), Color("4a3422"))
 	if t == "stones":
 		for k in 3:
 			B.dot(S(tx + 0.3 + k * 0.2, ty + 0.25 + k * 0.25, h + 0.05), 5.0, Color("b0aca0"))

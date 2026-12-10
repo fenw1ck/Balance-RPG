@@ -7,20 +7,121 @@ class_name World
 ## whole walk is about 4,800 tiles (20 minutes); these first chunks show the pieces it is built from.
 
 const N := ChunkData.N
+## The first eight pieces out of town, placed by hand for the story (the ruin shows the Grime early).
 const ROUTE := ["switchback", "ford", "overlook", "camp", "bridge", "ruin", "switchback", "ford"]
-const WEST := -1   # the world's edges for this test
-const EAST := 1
+## After them the road is built from the same pieces plus woods and meadows, in a fixed order.
+const MORE := ["woods", "meadow", "switchback", "ford", "woods", "overlook", "meadow", "bridge", "woods", "camp", "switchback", "meadow", "ford", "woods"]
+## The road's chunk rows from the inland town to the Capital's gate. At 32 tiles a chunk the straight-line
+## distance is about 2,700 tiles; with the sideways stretches and climbs the walk is about 4,800.
+const ROWS := 84
+const S := Vector2i(0, 1)
+const NORTH := Vector2i(0, -1)
+const E := Vector2i(1, 0)
+const W := Vector2i(-1, 0)
 
 var chunks := {}   # Vector2i -> ChunkData
+var road := {}     # Vector2i -> {"in": Vector2i, "out": Vector2i, "piece": String, "i": int}
+var road_list: Array = []  # the road's chunks in walking order
+var west := -1
+var east := 1
+
+
+func _init() -> void:
+	_build_road()
+
+
+## Lay the road chunk by chunk: it follows the shape of the Good Road to Capital road on the world map
+## (Art-Assets tools/worldmap, assets/worldmap/routes.json), shrunk to ROWS rows. Where the map road
+## drifts east or west the road turns and runs sideways a chunk or two, then carries on inland.
+func _build_road() -> void:
+	var pts: Array = []
+	var f := FileAccess.get_file_as_string("res://assets/worldmap/routes.json")
+	var data = JSON.parse_string(f) if f != "" else null
+	if data:
+		for r in data.get("roads", []):
+			if (r.a == "Good Road" and r.b == "Capital") or (r.a == "Capital" and r.b == "Good Road"):
+				pts = r.pts
+				if r.a == "Capital":
+					pts.reverse()
+				break
+	var cols := {}
+	if pts.size() > 1:
+		var y0: float = pts[0][1]
+		var y1: float = pts[pts.size() - 1][1]
+		var x0: float = pts[0][0]
+		var per: float = float(ROWS) / absf(y0 - y1)  # chunks per map unit, the same both ways
+		for row in range(2, ROWS + 2):
+			var my := y0 + (y1 - y0) * float(row - 2) / float(ROWS - 1)
+			var mx: float = pts[0][0]
+			for k in pts.size() - 1:
+				var a: Array = pts[k]
+				var b: Array = pts[k + 1]
+				if (my <= a[1] and my >= b[1]) or (my >= a[1] and my <= b[1]):
+					var t: float = 0.0 if absf(b[1] - a[1]) < 0.001 else (my - a[1]) / (b[1] - a[1])
+					mx = a[0] + (b[0] - a[0]) * t
+					break
+			cols[row] = 0 if row < 11 else int(round((mx - x0) * per))
+	var cur := Vector2i(0, 2)
+	var entry := NORTH
+	var straight := 0
+	var i := 0
+	for row in range(2, ROWS + 2):
+		var target: int = cols.get(row, 0)
+		while cur.x != target:
+			var d := E if target > cur.x else W
+			_lay(cur, entry, d, "bend", i)
+			i += 1
+			cur += d
+			entry = -d
+		var last := row == ROWS + 1
+		var piece: String = "capital gate" if last else ("bend" if entry != NORTH else
+			(ROUTE[straight] if straight < ROUTE.size() else MORE[(straight - ROUTE.size()) % MORE.size()]))
+		if entry == NORTH and not last:
+			straight += 1
+		_lay(cur, entry, Vector2i.ZERO if last else S, piece, i)
+		i += 1
+		cur += S
+		entry = NORTH
+
+
+func _lay(c: Vector2i, entry: Vector2i, exit: Vector2i, piece: String, i: int) -> void:
+	road[c] = {"in": entry, "out": exit, "piece": piece, "i": i}
+	road_list.append(c)
+	west = mini(west, c.x - 1)
+	east = maxi(east, c.x + 1)
+
+
+## How far along the road to the Capital a tile is, 0 at Good Road to 1 at the gate (for the map).
+func progress(x: int, y: int) -> float:
+	var c := chunk_of(x, y)
+	if road.has(c):
+		return float(road[c].i) / float(road_list.size() - 1)
+	if c.y <= 1:
+		return 0.0
+	var best := 0.0
+	var bd := 1e9
+	for rc in road_list:
+		var dd: float = (rc - c).length_squared()
+		if dd < bd:
+			bd = dd
+			best = float(road[rc].i) / float(road_list.size() - 1)
+	return best
 
 
 func layout(c: Vector2i) -> ChunkData:
-	if c.x < WEST or c.x > EAST or c.y < 0 or c.y > ROUTE.size():
+	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 2:
 		return null
 	if c == Vector2i(0, 0):
 		return ChunkData.good_road_waterfront()
-	if c.x == 0:
-		return ChunkData.route(ROUTE[c.y - 1], c.y * 7919)
+	if c == Vector2i(0, 1):
+		return ChunkData.good_road_inland()
+	if c == Vector2i(1, 1):
+		return ChunkData.buds_farm()
+	if road.has(c):
+		var r: Dictionary = road[c]
+		if r.piece == "capital gate":
+			return ChunkData.capital_gate(r.in)
+		return ChunkData.route(r.piece, c.x * 104729 + c.y * 7919, r.in, r.out)
 	var w := ChunkData.wild(c.x * 104729 + c.y * 7919)
 	if c.y == 0:  # beside the waterfront: the same shore
 		for ty in N:

@@ -123,7 +123,8 @@ func _ready() -> void:
 
 
 ## Options in the page address (web) or after -- on the command line, for sharing a view and for
-## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300.
+## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300,
+## view=3d (the 3D test scene).
 func _apply_link_options() -> void:
 	var q := ""
 	if OS.has_feature("web"):
@@ -147,6 +148,8 @@ func _apply_link_options() -> void:
 		cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
 	if o.get("grid", "0") == "1":
 		show_grid = true
+	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
+		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
 	if o.get("map", "0") == "1":
 		_toggle_map.call_deferred()
 	cam.position_smoothing_enabled = not o.has("x")
@@ -271,7 +274,7 @@ func _hud() -> void:
 func _toggle_map() -> void:
 	worldmap.visible = not worldmap.visible
 	if worldmap.visible:
-		worldmap.open(day)
+		worldmap.open(day, world.progress(player.cell().x, player.cell().y))
 
 
 func _zoom(d: int) -> void:
