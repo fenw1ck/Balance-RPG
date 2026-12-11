@@ -29,8 +29,54 @@ var damage_fixed := {}  # damage index -> true
 var east := 1
 
 
+var branch := {}   # the roads beyond the Capital: Vector2i -> {"in", "out", "piece"}
+var south := 0     # the furthest chunk row with a road
+
+
 func _init() -> void:
 	_build_road()
+	_build_branches()
+
+
+## Beyond the Capital (owner, 10 Dec 2026): one split, three roads: west to Acorn, east to Ruby, and the
+## north road to the foot of the mountains and on to Crystal. Map scale as the Good Road road (ROWS rows
+## for the 162 map units Good Road to the Capital): the Capital to Crystal is 120 units, about 62 rows,
+## the mountains' foot about 33 (the range runs through Ruby). Acorn and Ruby end in "to come" for now.
+const CRYSTAL_ROWS := 62
+const MOUNTAINS_AT := 33
+const STUB := 3
+
+
+func capital_square() -> Vector2i:
+	return road_list[-1] + Vector2i(0, 1)
+
+
+func _build_branches() -> void:
+	var fork := capital_square() + Vector2i(0, 1)
+	branch[fork] = {"in": NORTH, "out": Vector2i.ZERO, "piece": "the three roads"}
+	var cur := fork + S
+	for k in CRYSTAL_ROWS:
+		var piece: String
+		if k == CRYSTAL_ROWS - 1:
+			piece = "the edge of Crystal"
+		elif k == MOUNTAINS_AT:
+			piece = "the foot of the mountains"
+		elif k > MOUNTAINS_AT:
+			piece = "mountain road"
+		else:
+			piece = MORE[k % MORE.size()]
+		branch[cur] = {"in": NORTH, "out": Vector2i.ZERO if k == CRYSTAL_ROWS - 1 else S, "piece": piece}
+		cur += S
+	south = cur.y
+	for side in [[W, "Acorn"], [E, "Ruby"]]:
+		var d: Vector2i = side[0]
+		var at := fork + d
+		for k in STUB:
+			branch[at] = {"in": -d, "out": Vector2i.ZERO if k == STUB - 1 else d,
+				"piece": ("the road to %s" % side[1]) if k == STUB - 1 else "bend"}
+			west = mini(west, at.x - 1)
+			east = maxi(east, at.x + 1)
+			at += d
 
 
 ## Lay the road chunk by chunk: it follows the shape of the Good Road to Capital road on the world map
@@ -135,7 +181,7 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.mine_level(ml)
 	if ml < 0:
 		return ChunkData.solid_rock()
-	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 2:
+	if c.x < west or c.x > east or c.y < 0 or c.y > maxi(ROWS + 5, south + 1):
 		return null
 	if c == Vector2i(0, 0):
 		return ChunkData.good_road_waterfront()
@@ -143,6 +189,21 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.good_road_inland()
 	if c == Vector2i(1, 1):
 		return ChunkData.buds_farm()
+	if not road_list.is_empty() and c == road_list[-1] + Vector2i(0, 1):  # through the outer gate
+		return ChunkData.capital_square()
+	if branch.has(c):
+		var b: Dictionary = branch[c]
+		var sd: int = c.x * 104729 + c.y * 7919
+		match String(b.piece):
+			"the three roads":
+				return ChunkData.three_roads()
+			"the foot of the mountains", "mountain road":
+				return ChunkData.mountain_road(sd, b.piece == "the foot of the mountains")
+			"the edge of Crystal":
+				return ChunkData.crystal_edge()
+			var p when String(p).begins_with("the road to"):
+				return ChunkData.road_end(b.in, String(p))
+		return ChunkData.route(b.piece, sd, b.in, b.out)
 	if road.has(c):
 		var r: Dictionary = road[c]
 		if r.piece == "capital gate":

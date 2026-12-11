@@ -80,6 +80,8 @@ var play_time := 0.0
 var saves := preload("res://scripts/save_screen.gd").new()
 var shot: Image  # the last place, taken as the Saves screen opens (before it covers the view)
 var repaired := {}         # houses mended with Joinery (by name and place), kept in the save
+var compost := {"layers": [], "ready": -1}  # Bud's compost heap: "g"/"b" layers; the day it's soil
+var fed := {}              # food item -> the last day it was shipped (the town eats what you ship)
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
@@ -203,6 +205,8 @@ func _ready() -> void:
 	bag.skills = skills
 	bag.quests = quests
 	bag.people = people
+	bag.town = func(): return Town.report(world, repaired, people, quests, day)
+	bag.health = func(): return Town.health(world, fed, repaired, day)
 	bag.learned.connect(func(t): _say(t); _apply_skills())
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
@@ -292,6 +296,23 @@ func _apply_link_options() -> bool:
 				if t.data.name == "ice box":
 					_open_icebox(t.data)
 					return).call_deferred()
+	if o.has("compost"):  # compost=N: N layers in Bud's heap, and a few tilled tiles (screenshots)
+		for i in int(o.compost):
+			compost.layers.append("b" if i % 2 == 0 else "g")
+		for x in range(34, 40):
+			uses.tilled[Vector2i(x, 52)] = true
+		_load_around.call_deferred(true)
+	if o.has("windows"):  # windows=mix: every other building glazed, every third with boxes too (screenshots)
+		var k := 0
+		for h in Town.homes(world, repaired):
+			if o.windows == "all" or k % 2 == 0:
+				repaired["glass:" + h.key] = true
+				if o.windows == "all" or k % 3 == 0:
+					repaired["boxes:" + h.key] = true
+				if o.windows == "all" or k % 4 == 0:
+					repaired["shutters:" + h.key] = true
+			k += 1
+		_load_around.call_deferred(true)
 	if o.get("forge", "") == "1":  # open the anvil's menu, for screenshots
 		_open_forge_menu.call_deferred()
 	if o.has("saveto"):  # save to a slot a second in, picture and all (for trying the Saves screen)
@@ -521,8 +542,15 @@ func _load_around(force := false) -> void:
 			var gd: Dictionary = d.duplicate()
 			gd.x += c.x * N
 			gd.y += c.y * N
-			if repaired.has("%s@%d,%d" % [gd.name, gd.x, gd.y]):
+			var key := "%s@%d,%d" % [gd.name, gd.x, gd.y]
+			if repaired.has(key):
 				gd.damaged = false
+			gd["glass"] = repaired.has("glass:" + key) or not Town.GOOD_ROAD.has(c)  # the blast broke Good Road's glass
+			gd["boxes"] = repaired.has("boxes:" + key)
+			gd["shutters"] = repaired.has("shutters:" + key)
+			if gd.name == "compost heap":
+				gd["layers"] = compost.layers
+				gd["ready"] = int(compost.ready) >= 0 and day >= int(compost.ready)
 			if gd.kind == "npc" and quests.where(gd.name) != "" and quests.where(gd.name) != ch.piece:
 				continue  # someone who is elsewhere just now
 			if gd.kind == "npc" and int(quests.step.get("Start", -1)) >= 0:
@@ -531,6 +559,10 @@ func _load_around(force := false) -> void:
 		for at in uses.planted:  # crops the player planted
 			if world.chunk_of(at.x, at.y) == c:
 				all.append(_crop(at, uses.planted[at]))
+		for at in uses.tilled:  # hoed ground waiting for seed
+			if world.chunk_of(at.x, at.y) == c and not uses.planted.has(at):
+				all.append({"kind": "tilled", "x": at.x, "y": at.y, "w": 1, "d": 1, "h": 0.0, "level": world.level(at.x, at.y),
+					"name": "tilled soil", "blocks": false, "hides": false, "damaged": false, "sprite": ""})
 	things.clear()
 	for d in back_to_front(all):
 		var t := preload("res://scripts/thing.gd").new()
@@ -619,9 +651,13 @@ func _find_target() -> void:
 	else:
 		var c := player.cell()
 		var sp := uses.seed_in_bag()
-		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
-			target = c
-			act = "Plant %s" % PlantUse.SPECIES[sp].name
+		if world.kind(c.x, c.y) == "field" and not uses.planted.has(c) and _plantable(c):
+			if not uses.tilled.has(c) and uses.count("Hoe") > 0:  # till first (owner)
+				target = c
+				act = "Till"
+			elif uses.tilled.has(c) and sp != "":
+				target = c
+				act = "Plant %s" % PlantUse.SPECIES[sp].name
 	if act == "":  # the mine
 		for t in things:
 			var d: Dictionary = t.data
@@ -645,6 +681,14 @@ func _find_target() -> void:
 				if act == "":
 					target = null
 				break
+	if act == "":  # the windows (owner): glass, storm shutters, window boxes, from a menu with the costs
+		for t in things:
+			var d: Dictionary = t.data
+			if Thing.window_count(d) > 0 and not d.damaged and not (d.get("glass", false) and d.get("shutters", false) and d.get("boxes", false)) \
+					and Rect2(d.x - 1.5, d.y - 1.5, d.w + 3, d.d + 3).has_point(player.pos):
+				target = t
+				act = "Windows"
+				break
 	if act == "":
 		for t in things:
 			var d: Dictionary = t.data
@@ -658,6 +702,9 @@ func _find_target() -> void:
 				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
 					target = t
 					act = "Open"
+			elif d.kind == "crate" and d.name == "compost heap" and Rect2(d.x - 1, d.y - 1, d.w + 2, d.d + 2).has_point(player.pos):
+				target = t
+				act = "Compost"
 			elif d.kind == "crate" and d.name == "ice box" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.8:
 				target = t
 				act = "Ice box"
@@ -739,6 +786,21 @@ func _use() -> void:
 			_say(lv)
 		_find_target()
 		return
+	if use_btn.text == "Windows":
+		win_target = target
+		var d: Dictionary = target.data
+		var n := Thing.window_count(d)
+		var ch: Array = []
+		if not d.get("glass", false):
+			ch.append(["Replace the glass: %d pane%s of window glass" % [n, "" if n == 1 else "s"], "win:glass"])
+		else:
+			if not d.get("shutters", false):
+				ch.append(["Storm shutters: %d birch logs (gales can't break the glass)" % (2 * n), "win:shutters"])
+			if not d.get("boxes", false):
+				ch.append(["Window boxes: %d birch logs, %d soil, %d seed packets" % [n, n, n], "win:boxes"])
+		ch.append(["Not now", ""])
+		talk.say([["", "%s: %d window%s%s." % [d.name, n, "" if n == 1 else "s", ", glazed" if d.get("glass", false) else ", the glass broken"]]], ch)
+		return
 	if use_btn.text == "Open":  # a cache left on a ledge: money, seeds or charcoal wood, once
 		var d: Dictionary = target.data
 		repaired["opened@%d,%d" % [d.x, d.y]] = true
@@ -774,26 +836,37 @@ func _use() -> void:
 		return
 	if use_btn.text == "Talk":
 		var who: String = target.data.name
+		quests.day_now = day
+		quests.seed_in_bag = uses.count(Quests.seed_stock(day)) > 0
+		quests.bud_gift = ""
+		for it in uses.bag:  # the first thing Bud likes or loves, for Make It Up to Bud
+			if people.reaction("Bud Early", it.n) in ["liked", "loved"]:
+				quests.bud_gift = it.n
+				break
 		var said: Array = quests.talk(who)
 		people.chat(who, day)
 		var ch: Array = said[1].duplicate()
-		if ch.is_empty() and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
-			ch = [["Give a gift", "gift:" + who], ["Goodbye", ""]]
+		var menu: bool = not ch.is_empty() and ch[-1][0] == "Goodbye"  # a shop or wants menu: a gift fits in it
+		if (ch.is_empty() or menu) and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
+			ch = ch.filter(func(c): return c[1] != "") + [["Give a gift", "gift:" + who], ["Goodbye", ""]]
 		talk.say(said[0], ch)
 		if who == "Bud Early" and not quests.step.has("Budding Friendship") and quests.step.has("Start"):
 			_say(quests.start("Budding Friendship"))  # "If you have a second, come to the farm"
 			if not int(quests.step.get("Start", -1)) >= 0:  # met at the farm: his lines and the kit now
 				var again: Array = quests.talk(who)
 				talk.say(again[0], again[1])
-		var rep_before := int(quests.step.get("Earning our Reputation", -1))
+		var rep_before := int(quests.step.get("Capital Idea", -1))
 		if who != "Bud Early" or int(quests.step.get("Budding Friendship", -1)) != 0:
 			_quest("talk:" + who)
-		if rep_before == 1 and quests.is_done("Earning our Reputation"):
+		if rep_before == 1 and quests.is_done("Capital Idea"):
 			money += 500
-			_say("Lee pays you $ 500 more")
+			_say("Lee pays you $ 500")
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
+		return
+	if use_btn.text == "Compost":
+		_compost_menu()
 		return
 	if use_btn.text == "Ice box":
 		_open_icebox(target.data)
@@ -819,6 +892,11 @@ func _use() -> void:
 		return
 	var said := ""
 	var kind := ""
+	if target is Vector2i and use_btn.text == "Till":
+		_say(uses.till(target, randf()))
+		energy_bar.value -= 2.0
+		_load_around(true)
+		return
 	if target is Vector2i:
 		said = uses.plant(target, day)
 		kind = "plant"
@@ -970,6 +1048,21 @@ func _open_forge_menu() -> void:
 					money -= Smithy.make(w, uses, false)
 					_say("Ida forges you a %s" % w[0].to_lower()))
 			cook_menu.add_child(b)
+	# Glassblowing (Fire and heat): window glass at the forge, from glass sand (Carrie knows a man) and coal
+	var gb := Button.new()
+	var gwhy := Smithy.glass_blocked(uses, skills)
+	gb.text = "Window glass (blow it yourself): %d glass sand + %d coal%s" % [Smithy.GLASS[0], Smithy.GLASS[1], "" if gwhy == "" else "  (" + gwhy + ")"]
+	gb.disabled = gwhy != ""
+	gb.custom_minimum_size = Vector2(420, 34)
+	gb.pressed.connect(func():
+		cook_menu.visible = false
+		Smithy.blow_glass(uses)
+		energy_bar.value -= 4.0
+		_say("You blow a pane of window glass (worth $ 100 at Dale's)")
+		var lv := skills.gain("Fire and heat", 3)
+		if lv != "":
+			_say(lv))
+	cook_menu.add_child(gb)
 	var close := Button.new()
 	close.text = "Not now"
 	close.pressed.connect(func(): cook_menu.visible = false)
@@ -1288,7 +1381,22 @@ func _hud() -> void:
 
 
 ## What learned skills change (the ones marked * in Bag › Skills).
+## A patch on the cape for each technique you've learned a skill in (docs/mechanics.md).
+const PATCH := {"Knots and rope": Color("c8b89a"), "Edges": Color("b8c0c8"), "Fire and heat": Color("e0703a"),
+	"Weather reading": Color("8ab8e0"), "Navigation": Color("ffd27a"), "Reading animals": Color("a07a4a"),
+	"Preserving food": Color("6aa0a0"), "Measuring and mixing": Color("c8a0e0"), "Joinery and building": Color("8a6a46"),
+	"Mending and stitching": Color("e0a0b0"), "Growing": Color("6fa046"), "Rhythm and performance": Color("d9534f"),
+	"Bargaining and reading people": Color("d4a73a"), "Grime handling": Color("43d6c8")}
+
+
 func _apply_skills() -> void:
+	player.patches = []
+	for t in PATCH:
+		for h in skills.have:
+			if String(h).begins_with(t + " › "):
+				player.patches.append(PATCH[t])
+				break
+	player.queue_redraw()
 	var climb := skills.has("Knots and rope", "Climbing rope")
 	if climb != world.climb:  # the walking graph changes: rebuild it
 		world.climb = climb
@@ -1354,6 +1462,7 @@ func _load_slot(slot: String) -> void:
 ## Bud's starter things (Budding Friendship gives them in the story; shared views and tests get them now).
 func _give_kit(rod: bool) -> void:
 	uses.give("Axe", "Tools", 1)
+	uses.give("Hoe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
 	uses.give("Pea seeds", "Crops and forage", 3)
 	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
@@ -1394,6 +1503,148 @@ func _update_tracker() -> void:
 	quest_label.text = quests.tracker()
 
 
+## Compost (owner: the lasagna method): layers of greens and browns, alternating, in Bud's bay by the
+## western field. Six layers make a heap; two weeks later it is soil: six sacks.
+const COMPOST_LAYERS := 6
+const COMPOST_DAYS := 14
+
+
+func _greens() -> Array:  # fresh plant stuff: produce, greens, berries (not seed)
+	return uses.bag.filter(func(it): return it.t == "Crops and forage" and not String(it.n).contains("seed") and it.n != "Soil" and int(it.c) > 0).map(func(it): return it.n)
+
+
+func _compost_menu() -> void:
+	var lay: Array = compost.layers
+	var ch: Array = []
+	var lines := "The heap: %d of %d layers." % [lay.size(), COMPOST_LAYERS]
+	if int(compost.ready) >= 0:
+		if day >= int(compost.ready):
+			ch.append(["Turn out the compost: %d sacks of soil" % COMPOST_LAYERS, "compost:turn"])
+			lines = "The heap has gone dark and crumbly: it's soil."
+		else:
+			lines = "The heap is rotting down: soil in %d days." % (int(compost.ready) - day)
+	else:
+		var last: String = lay[-1] if lay else ""
+		var g := _greens()
+		if last != "g":
+			ch.append(["Add a green layer (%s)" % (g[0].to_lower() if g else "no greens in your bag"), "compost:g"])
+		if last != "b":
+			ch.append(["Add a brown layer (1 birch log, shredded)", "compost:b"])
+		lines += " Greens and browns in turn, like a lasagna: wet green stuff, then dry brown stuff."
+	ch.append(["Not now", ""])
+	talk.say([["", lines]], ch)
+
+
+func _compost(what: String) -> void:
+	match what:
+		"turn":
+			uses.give("Soil", "Crops and forage", COMPOST_LAYERS)
+			compost = {"layers": [], "ready": -1}
+			_say("You turn out the compost: %d sacks of soil" % COMPOST_LAYERS)
+		"g":
+			var g := _greens()
+			if g.is_empty():
+				_say("You need something green: produce, greens or berries")
+				return
+			uses.give(g[0], "", -1)
+			compost.layers.append("g")
+			_say("A green layer: %s" % g[0].to_lower())
+		"b":
+			if uses.count("Birch logs") < 1:
+				_say("You need a birch log for the brown layer")
+				return
+			uses.give("Birch logs", "", -1)
+			compost.layers.append("b")
+			_say("A brown layer: shredded birch")
+	if compost.layers.size() >= COMPOST_LAYERS and int(compost.ready) < 0:
+		compost.ready = day + COMPOST_DAYS
+		_say("The heap is built. Soil in %d days" % COMPOST_DAYS)
+	var lv := skills.gain("Growing", 1)
+	if lv != "":
+		_say(lv)
+	_load_around(true)
+
+
+## Glass, storm shutters or window boxes on the building chosen in the Windows menu (owner, 10 Dec 2026).
+var win_target: Node2D = null
+
+
+func _windows(what: String) -> void:
+	if win_target == null:
+		return
+	var d: Dictionary = win_target.data
+	var n := Thing.window_count(d)
+	var key := "%s@%d,%d" % [d.name, d.x, d.y]
+	var packets: Array = uses.bag.filter(func(it): return String(it.n).ends_with(" seeds") and int(it.c) > 0).map(func(it): return it.n)
+	var seeds := 0
+	for p in packets:
+		seeds += uses.count(p)
+	var need := ""
+	match what:
+		"glass":
+			if uses.count("Window glass") < n:
+				need = "%d panes of window glass (you have %d; Dale sells them)" % [n, uses.count("Window glass")]
+		"shutters":
+			if uses.count("Birch logs") < 2 * n:
+				need = "%d birch logs" % (2 * n)
+		"boxes":
+			if uses.count("Birch logs") < n or uses.count("Soil") < n or seeds < n:
+				need = "%d birch logs, %d soil (Bud sells it) and %d seed packets" % [n, n, n]
+	if need != "":
+		_say("You need " + need)
+		return
+	var before: Dictionary = Town.report(world, repaired, people, quests, day)
+	match what:
+		"glass":
+			uses.give("Window glass", "", -n)
+			_say("You glaze %s: %d pane%s" % [d.name, n, "" if n == 1 else "s"])
+		"shutters":
+			uses.give("Birch logs", "", -2 * n)
+			_say("Storm shutters on %s: the next gale won't break the glass" % d.name)
+		"boxes":
+			uses.give("Birch logs", "", -n)
+			uses.give("Soil", "", -n)
+			var left := n
+			for p in packets:
+				var k := mini(left, uses.count(p))
+				uses.give(p, "", -k)
+				left -= k
+			_say("Window boxes on %s, sown and watered" % d.name)
+	repaired["%s:%s" % [what, key]] = true
+	d[what] = true
+	win_target.queue_redraw()
+	energy_bar.value -= 3.0
+	_town_changed(before)
+	var lv := skills.gain("Joinery and building", 2)
+	if lv != "":
+		_say(lv)
+	_find_target()
+
+
+## A gale on the coast breaks glazed windows that have no storm shutters (owner): half the buildings, by chance.
+func _gale_night() -> void:
+	if Weather.of(day).wind != "a gale":
+		return
+	var before: Dictionary = Town.report(world, repaired, people, quests, day)
+	var broke: Array = []
+	for h in Town.homes(world, repaired):
+		if h.glass and not h.shutters and absi(hash([day, h.key])) % 2 == 0:
+			repaired.erase("glass:" + h.key)
+			broke.append(h.name)
+	if not broke.is_empty():
+		_say("The gale broke the glass at %s. Storm shutters would have saved it." % ", ".join(broke))
+		_load_around(true)
+		_town_changed(before)
+
+
+## Good Road's mood moved: say so (the town level, owner 10 Dec 2026).
+func _town_changed(before: Dictionary) -> void:
+	var now: Dictionary = Town.report(world, repaired, people, quests, day)
+	var dh := int(now.happiness) - int(before.happiness)
+	if dh != 0:
+		_say("Good Road: happiness %s%d (%s, %d of 100)" % ["+" if dh > 0 else "", dh, now.word, now.happiness])
+
+
 ## A choice in the talk box.
 func _chose(e: String) -> void:
 	match e:
@@ -1423,11 +1674,55 @@ func _chose(e: String) -> void:
 		var gp when String(gp).begins_with("gift:"):
 			_gift_menu(String(gp).trim_prefix("gift:"))
 		"reputation":
-			_say(quests.start("Earning our Reputation"))
-			money += 500
-			_say("Lee pays you $ 500 for the journey")
+			_say(quests.start("Capital Idea"))
+			_say("Lee will pay $ 500 when you bring back an answer")
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)
+		"seedlings":  # Bud's worry starts the town-level tutorial
+			_say(quests.start("Seedlings"))
+			var rep: Dictionary = Town.report(world, repaired, people, quests, day)
+			talk.say([["Bud Early", "Planning, %s. Summer 1 is the first day of summer. After that the ground's too warm for what I've got." % quests.PLAYER],
+				["", "Good Road is a town, and a town has a mood. Bud's worry is part of it."],
+				["", "Right now Good Road is %s (%d of 100). Bag › Towns shows why: damaged homes, broken windows, the road, friendships, and whether people's needs are met." % [rep.word, rep.happiness]],
+				["", "Glass in the windows, window boxes and mended homes all lift it. Dale sells window glass; storm shutters keep a gale from breaking it again."],
+				["", "A happy town works harder: while Good Road is happy (60 or more), what you ship pays 10% more."]])
+		"seeds":
+			uses.give(Quests.seed_stock(day), "", -1)
+			var before: Dictionary = Town.report(world, repaired, people, quests, day)
+			_quest("seeds")
+			people.bond("Bud Early", 50)
+			talk.say([["Bud Early", "Summer seed, before summer! I could kiss you. I won't. But I could."]])
+			_town_changed(before)
+		"makeup":  # Seedlings missed, made up: less friendship than in time, and Seedlings counts as done
+			uses.give(quests.bud_gift, "", -1)
+			uses.give(Quests.seed_stock(day), "", -1)
+			var before: Dictionary = Town.report(world, repaired, people, quests, day)
+			_quest("makeup")
+			people.bond("Bud Early", 20)
+			talk.say([["Bud Early", "%s, and %s! You remembered. All right. All right, we're square. Next season I'll be ahead of it, you watch." % [quests.bud_gift, Quests.seed_stock(day).to_lower()]]])
+			_town_changed(before)
+		"budseed":  # Bud's want every season: seed for the season after
+			uses.give(Quests.seed_stock(day), "", -1)
+			quests.bud_seasons.append(Quests.season_key(day))
+			people.bond("Bud Early", 30)
+			_say("Bud is glad of the %s (friendship +30)" % Quests.seed_stock(day).to_lower())
+			talk.say([["Bud Early", "Ahead of the season! Look at us. Planning!"]])
+		var cp when String(cp).begins_with("compost:"):
+			_compost(String(cp).trim_prefix("compost:"))
+		var wn when String(wn).begins_with("win:"):
+			_windows(String(wn).trim_prefix("win:"))
+		var b when String(b).begins_with("buy:"):
+			var parts: PackedStringArray = String(b).split(":")
+			var price := int(parts[2])
+			if money < price:
+				_say("You need $ %d" % price)
+			else:
+				money -= price
+				uses.give(parts[1], "Crops and forage" if parts[1].contains("seed") or parts[1] == "Soil" else "Materials", 1)
+				_say("Bought 1 %s for $ %d" % [parts[1].to_lower(), price])
+				var lv := skills.gain("Bargaining and reading people", 1)
+				if lv != "":
+					_say(lv)
 		"":
 			pass
 		_:
@@ -1471,7 +1766,7 @@ func _boat_tick(delta: float) -> void:
 				player.visible = true
 				player.pos = Vector2(18.5, 6.5)
 				player._place()
-				talk.say([["Lee Starbeard", "Get some sleep. Tomorrow, the road."]])
+				talk.say(Quests.KEEP_ROD.map(func(l): return [quests.PLAYER if l[0] == "" else l[0], l[1]]) + [["Lee Starbeard", "Get some sleep. Tomorrow, the road."]])
 				talk.finished.connect(func(): _sleep(Vector2(5.5, 21.5)), CONNECT_ONE_SHOT)
 				return
 	boat_node.position = Iso.to_screen(at.x, at.y, -0.1)
@@ -1634,11 +1929,26 @@ func _clock(delta: float) -> void:
 		day += 1
 		uses.new_day(day)
 		_food_night()
+		var ln := quests.lee_day(day)
+		if ln != "":
+			_say(ln)
+		_gale_night()
+		var sd_before: Dictionary = Town.report(world, repaired, people, quests, day)
+		var sl := quests.seed_day(day)
+		if sl != "":
+			_say(sl)
+			_town_changed(sd_before)
 		if not shipping.is_empty():
 			var n := 0
 			for x in shipping:
+				if Icebox.keeps(x[0]) >= 0:  # food: the town eats what you ship
+					fed[x[0]] = day
 				n += int(x[1])
 			var paid := Economy.pay(shipping, skills)
+			var tb := Town.bonus(Town.report(world, repaired, people, quests, day))
+			if tb > 0.0:
+				paid = int(round(paid * (1.0 + tb)))
+				_say("Good Road is happy: shipping pays 10% more")
 			money += paid
 			_say("Bud sold %d things from the chest: $ %d" % [n, paid])
 			var lvb := skills.gain("Bargaining and reading people", 2)
@@ -1700,10 +2010,17 @@ func _on_moved() -> void:
 	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
 		_quest("moved")
 	var cdh: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
-	if cdh and cdh.piece.begins_with("the Capital"):
-		_quest("capital")
+	if cdh and cdh.piece == "the edge of Crystal":
+		_quest("crystal")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
+	var sti := int(quests.step.get("Start", -1))
+	if sti >= 4 and (world.chunk_of(c.x, c.y) != Vector2i.ZERO or c.y > 13):  # the shore until Lee: "Ready to go now"
+		player.pos = Vector2(player.pos.x, minf(player.pos.y, 13.4)) if world.chunk_of(c.x, c.y) == Vector2i.ZERO else Vector2(16.5, 11.5)
+		player.path = PackedVector2Array()
+		player._place()
+		_say("Not now: Lee's waiting at the pier")
+		c = player.cell()
 	var kc := world.kind(c.x, c.y)
 	if (kc == "sand" or kc == "pier") and world.chunk_of(c.x, c.y) == Vector2i.ZERO:
 		_quest("shore")

@@ -852,10 +852,12 @@
       "items": [
        "Glass",
        "Bottle",
-       "Window pane"
+       "Window glass"
       ],
       "map": [],
-      "can": [],
+      "can": [
+       "window glass at a forge: 2 glass sand and 1 coal a pane"
+      ],
       "needs": []
      },
      {

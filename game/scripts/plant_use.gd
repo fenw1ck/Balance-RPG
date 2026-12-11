@@ -34,8 +34,9 @@ const SPECIES := {
 	"nasturtium": {"name": "nasturtium", "use": "harvest", "item": "Nasturtium flowers", "t": "Crops and forage",
 		"again": true, "grow": [0, 3, 6], "ripe_for": 10, "yield": 3, "seasons": [1, 2]},
 	# rocks with ore (10 Dec 2026): mined with a pickaxe, a few strokes, back after a while (fresh faces
-	# weather out). Iron veins under the turf show only with Navigation › Dip needle; starmetal-flecked
-	# stone (from the sky) lies on crags, where only climbers go.
+	# weather out). What lies where follows the land (docs/world.md, Geology): around Good Road, coal and
+	# copper in the old mine and the crags, bog iron where the ground is wet, iron veins under the turf
+	# that only Navigation › Dip needle shows.
 	"copper_rock": {"name": "copper-stained rock", "use": "mine", "item": "Copper ore", "t": "Materials", "tool": "Pickaxe",
 		"strokes": 4, "yield": 2, "regrow": 14, "fleck": Color("4fa88a")},
 	"iron_rock": {"name": "rust-stained rock", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
@@ -44,6 +45,9 @@ const SPECIES := {
 		"strokes": 3, "yield": 3, "regrow": 14, "fleck": Color("1e1e22")},
 	"iron_vein": {"name": "iron vein (dip needle)", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
 		"strokes": 5, "yield": 4, "regrow": 28, "fleck": Color("b0582e"), "hidden": "Navigation › Dip needle"},
+	"bog_iron": {"name": "bog iron", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 2, "yield": 1, "regrow": 21, "fleck": Color("9a5a2a")},
+	# starmetal only at Ruby (owner, 10 Dec 2026): not placed near Good Road
 	"starmetal_rock": {"name": "starmetal-flecked stone", "use": "mine", "item": "Starmetal", "t": "Materials", "tool": "Pickaxe",
 		"strokes": 6, "yield": 1, "regrow": 56, "fleck": Color("c8d8ff")},
 	"birch": {"name": "silver birch", "use": "cut", "item": "Birch logs", "t": "Materials", "tool": "Axe",
@@ -63,6 +67,7 @@ static func season(day: int) -> int:
 
 var state := {}     # Vector2i (world tile) -> {"day0": planted or reset day, "left": count, "hits": strokes, "cut": day}
 var planted := {}   # Vector2i -> species, for crops the player planted (re-added when a chunk loads)
+var tilled := {}    # Vector2i -> true: field tiles hoed and ready to plant (owner: till, then plant)
 var sampled := {}   # species -> true: the codex
 var bag: Array = [] # [{"n": item, "t": type, "c": count}]
 var edge_bonus := 0  # Edges › Strop and hone: one fewer stroke to fell a tree
@@ -187,6 +192,7 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 		"Clear":
 			state.erase(at)
 			planted.erase(at)
+			tilled.erase(at)
 			return "Cleared the dead crop"
 		"Harvest":
 			var got := 0
@@ -202,6 +208,7 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 				else:  # one-time crop: bare soil, ready to plant
 					state.erase(p)
 					planted.erase(p)
+					tilled.erase(p)  # the ground settles: till again to replant
 			give(s.item, s.t, got)
 			return "+%d %s" % [got, s.item.to_lower()]
 		"Mine":  # each stroke chips; the last one breaks the ore free
@@ -270,6 +277,18 @@ func next_seed() -> String:
 		return ""
 	seed_pick = all[(all.find(seed_in_bag()) + 1) % all.size()]
 	return seed_pick
+
+
+## Till a field tile with the hoe (owner): ready to plant, and one time in six a sack of good soil.
+const SOIL_CHANCE := 1.0 / 6.0
+
+
+func till(at: Vector2i, roll: float) -> String:
+	tilled[at] = true
+	if roll < SOIL_CHANCE:
+		give("Soil", "Crops and forage", 1)
+		return "Tilled. You turn up a good sack of soil"
+	return "Tilled"
 
 
 func plant(at: Vector2i, day: int) -> String:

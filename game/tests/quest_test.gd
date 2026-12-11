@@ -21,7 +21,7 @@ func _initialize() -> void:
 		q.event(e)
 	check(q.current("Start").begins_with("Talk to Lee"), "tutorial done; now Lee")
 	var lee: Array = q.talk("Lee Starbeard")
-	check(lee[1][0][0] == "Go now" and lee[1][1][0].begins_with("Check on"), "Lee: Go now, or check on the others")
+	check(lee[1][0][0] == "Ready to go now" and lee[1][1][0].begins_with("Check on"), "Lee: Ready to go now, or check on the others")
 	check(str(q.talk("Bud Early")[0]).contains("come to the farm"), "Bud on the dock: come to the farm")
 	var said := q.event("gonow")
 	check(q.is_done("Start") and int(q.step["Closer Look"]) == 0, "Go now: Start ends, Closer Look begins (%s)" % [said])
@@ -71,7 +71,9 @@ func _initialize() -> void:
 	var r2 := pp.give("Hank O'Hare", "Bird cliff-goat cashmere", 3)
 	check(r2[0] == People.LOVED and String(r2[1]).contains("hair"), "Hank's love, in his own words (%s)" % r2[1])
 	check(pp.give("Ida Knot", "Carrot", 3)[0] == People.NEUTRAL, "a carrot: kindly received")
+	check(pp.give("Bon Chance", "Wild blueberries", 3)[0] == People.DISLIKED and pp.learned("Bon Chance", "disliked") == ["Wild blueberries"] and pp.learned("Hank O'Hare", "loved").size() == 1 and pp.learned("Ida Knot", "loved").is_empty(), "reactions are learned by giving, and only then shown")
 	pp.chat("Bud Early", 5)
+	check(pp.give("Bon Chance", "Wild blueberries", 3)[0] == People.DISLIKED and pp.learned("Bon Chance", "disliked") == ["Wild blueberries"] and pp.learned("Hank O'Hare", "loved").size() == 1 and pp.learned("Ida Knot", "loved").is_empty(), "reactions are learned by giving, and only then shown")
 	pp.chat("Bud Early", 5)
 	check(int(pp.friendship["Bud Early"]) == 2, "a chat a day: +2, once")
 
@@ -106,12 +108,120 @@ func _initialize() -> void:
 	var qr := Quests.new()
 	qr.step = {"Start": -1, "Closer Look": -1, "Fix the Road": -1}
 	var offer: Array = qr.talk("Lee Starbeard")
-	check(offer[1][0][1] == "reputation", "Lee offers $500 to go to the Capital")
-	qr.start("Earning our Reputation")
-	qr.event("capital")
+	check(offer[1][0][1] == "reputation", "Capital Idea: Lee offers $500 to find out what the Capital knows")
+	qr.start("Capital Idea")
+	check(String(qr.talk("Carrie Drop")[0][1][1]).contains("not one of them knows") and String(qr.talk("Carrie Drop")[0][2][1]).contains("Crystal"), "Carrie Drop: the Capital doesn't know; try Crystal")
+	qr.event("talk:Carrie Drop")
 	check(String(qr.talk("Lee Starbeard")[0][0][1]).contains("What did they say"), "back with news")
 	qr.event("talk:Lee Starbeard")
-	check(qr.is_done("Earning our Reputation"), "Earning our Reputation done")
+	check(qr.is_done("Capital Idea") and int(qr.step.get("Crystal Clarity", -1)) == 0, "Capital Idea done; Crystal Clarity begins")
+	check(String(qr.talk("Carrie Drop")[0][0][1]).contains("Crystal expects you"), "Carrie has written ahead")
+	qr.event("talk:Carrie Drop")
+	check(qr.current("Crystal Clarity").contains("three roads"), "then the north road")
+
+	# Lee (docs/rules.md): told the Capital doesn't know, he sails for Bird; unheard by Spring 1 of Year 2, he goes and is contaminated
+	var ql := Quests.new()
+	ql.step = {"Capital Idea": -1}
+	check(ql.lee_day(20).contains("Gone to Bird") and ql.where("Lee Starbeard") == "away", "after Capital Idea Lee sails for Bird")
+	var ql2 := Quests.new()
+	check(ql2.lee_day(111) == "" and ql2.lee_day(112) != "" and ql2.lee == "contaminated", "unheard by Spring 1, Year 2: he goes alone, contaminated")
+
+	# Seedlings (owner): Bud's line after Budding Friendship; summer seeds before Summer 1, or he's let down
+	var qs := Quests.new()
+	qs.step = {"Start": -1, "Budding Friendship": -1}
+	qs.day_now = 5
+	var bud: Array = qs.talk("Bud Early")
+	check(String(bud[0][0][1]).begins_with("Farming is all about planning") and String(bud[0][1][1]).contains("before the 1st of summer") and bud[1][0][1] == "seedlings", "Bud: summer seeds before the 1st of summer")
+	qs.start("Seedlings")
+	check(qs.talk("Dale Ease")[1].any(func(c): return c[1] == "buy:Summer seed stock:120") and qs.talk("Dale Ease")[1][0][1] == "buy:Window glass:100", "Dale sells window glass ($ 100) and the next season's seed")
+	check(Quests.seed_stock(5) == "Summer seed stock" and Quests.seed_stock(100) == "Spring seed stock", "Bud plans a season ahead")
+	qs.seed_in_bag = true
+	check(qs.talk("Bud Early")[1][0][1] == "seeds", "with summer seed in the bag: give it to Bud")
+	qs.event("seeds")
+	check(qs.is_done("Seedlings") and qs.bud == "pleased", "in time: Bud is pleased")
+	var qs2 := Quests.new()
+	qs2.step = {"Seedlings": 0}
+	check(qs2.seed_day(27) == "" and qs2.seed_day(28) != "" and qs2.bud == "let down" and int(qs2.step.get("Make It Up to Bud", -1)) == 0, "Summer 1 first: Bud is let down; Make It Up to Bud begins")
+	qs2.step["Budding Friendship"] = -1
+	qs2.day_now = 30
+	check(qs2.talk("Bud Early")[1].is_empty(), "nothing to make it up with yet")
+	qs2.seed_in_bag = true
+	qs2.bud_gift = "Cod"
+	var mk: Array = qs2.talk("Bud Early")
+	check(mk[1][0][1] == "makeup" and String(mk[1][0][0]).contains("fall seed stock"), "a liked gift and fall seed: make it up")
+	qs2.event("makeup")
+	check(qs2.bud == "made up" and qs2.is_done("Seedlings") and qs2.is_done("Make It Up to Bud"), "made up: Seedlings counts as done")
+	qs2.day_now = 60
+	check(qs2.talk("Bud Early")[1][0][1] == "budseed", "every season Bud wants the next season's seed")
+	qs2.bud_seasons.append(Quests.season_key(60))
+	check(qs2.talk("Bud Early")[1][0][1] != "budseed", "once a season")
+	var pr := People.new()
+	check(pr.reaction("Bud Early", "Cotyledon dates") == "loved" and pr.reaction("Bud Early", Fishing.FISH[0][0]) == "liked" and pr.reaction("Bud Early", "Coal") == "disliked", "reactions without giving")
+
+	# The town level: Good Road's mood from windows, the road, friends and Bud; a happy town ships for 10% more
+	var tw := World.new()
+	var tq := Quests.new()
+	var tp := People.new()
+	var rep: Dictionary = Town.report(tw, {}, tp, tq, 0)
+	var hs: Array = rep.homes
+	check(hs.size() >= 8 and hs.all(func(h): return not h.glass and int(h.panes) > 0), "every Good Road building starts with broken glass (%d buildings)" % hs.size())
+	var fixed := {}
+	for h in hs:
+		fixed[h.key] = true
+		fixed["glass:" + h.key] = true
+		fixed["boxes:" + h.key] = true
+	var rep2: Dictionary = Town.report(tw, fixed, tp, tq, 0)
+	check(int(rep2.happiness) > int(rep.happiness) and Town.bonus(rep2) > 0.0 and Town.bonus(rep) == 0.0, "glass and window boxes everywhere: Good Road is happy (%d → %d)" % [rep.happiness, rep2.happiness])
+	tq.bud = "let down"
+	check(int(Town.report(tw, fixed, tp, tq, 0).happiness) < int(rep2.happiness), "a let-down Bud lowers the town")
+	check(Thing.window_count({"kind": "house", "style": "goodroad"}) == 2 and Thing.window_count({"kind": "house", "style": "netshed"}) == 0, "panes per building")
+
+	# The Capital, through the outer gate: the inner wall, the square of flags, Carrie Drop's grocery
+	var cw := World.new()
+	var sq: ChunkData = cw.get_chunk(cw.road_list[-1] + Vector2i(0, 1))
+	check(sq != null and sq.piece == "the Capital" and sq.things.any(func(t): return t.name == "Carrie Drop") and sq.things.any(func(t): return t.name == "Carrie Drop's grocery" and t.style == "capital"), "the Capital's square past the gate, with Carrie Drop")
+	var reach := {Vector2i(ChunkData.PATH_X, 0): true}
+	var todo2: Array = [Vector2i(ChunkData.PATH_X, 0)]
+	while not todo2.is_empty():
+		var p2: Vector2i = todo2.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n3: Vector2i = p2 + o
+			if not reach.has(n3) and sq.standable(n3.x, n3.y):
+				reach[n3] = true
+				todo2.append(n3)
+	check(reach.has(Vector2i(7, 22)) and reach.has(Vector2i(16, 20)), "from the gate, through the inner gate, to Carrie's stall")
+
+	# Beyond the Capital: one split, three roads; the north road to the mountains and Crystal
+	var bw := World.new()
+	var fork: Vector2i = bw.capital_square() + Vector2i(0, 1)
+	var fk: ChunkData = bw.get_chunk(fork)
+	check(fk.piece == "the three roads" and fk.kind(0, ChunkData.PATH_Y) == "path" and fk.kind(ChunkData.N - 1, ChunkData.PATH_Y) == "path" and fk.kind(ChunkData.PATH_X, ChunkData.N - 1) == "path", "the three roads: west, east and north")
+	check(bw.get_chunk(fork + Vector2i(-World.STUB, 0)).piece.begins_with("the road to Acorn") and bw.get_chunk(fork + Vector2i(World.STUB, 0)).piece.begins_with("the road to Ruby"), "Acorn west, Ruby east (to come)")
+	check(bw.get_chunk(fork + Vector2i(0, 1 + World.MOUNTAINS_AT)).piece == "the foot of the mountains" and bw.get_chunk(fork + Vector2i(0, World.CRYSTAL_ROWS)).piece == "the edge of Crystal", "the north road: the mountains' foot, then Crystal")
+	var ok_road := true
+	for k in range(1, World.CRYSTAL_ROWS + 1):
+		var ch2: ChunkData = bw.get_chunk(fork + Vector2i(0, k))
+		if ch2 == null or not ch2.standable(ChunkData.PATH_X, 0) or not ch2.standable(ChunkData.PATH_X, ChunkData.PATH_Y):
+			ok_road = false
+	check(ok_road, "the north road can be walked all the way")
+	check(bw.get_chunk(fork + Vector2i(3, 5)) != null, "land beside the new roads")
+	var qc := Quests.new()
+	check(qc.sand_price() == 70, "glass sand: $ 70 while the summer passage is shut")
+	qc.step["Cross the summer passage"] = -1
+	check(qc.sand_price() == 40, "$ 40 with the passage open")
+	qc.step["Reopen the portals"] = -1
+	check(qc.sand_price() == 10, "$ 10 when the main mission is done")
+	var pu := PlantUse.new()
+	pu.till(Vector2i(1, 1), 0.9)
+	pu.till(Vector2i(2, 1), 0.1)
+	check(pu.tilled.size() == 2 and pu.count("Soil") == 1, "tilling: ready to plant; one time in six, soil")
+	var hl: Dictionary = Town.health(bw, {"Carrot": 3, "Peas": 5}, {}, 10)
+	check(int(hl.health) > 0 and str(hl.lines).contains("2 different foods"), "health: the town eats what you ship (%d)" % hl.health)
+
+	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
+	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy"]:
+		var res: GDScript = load("res://scripts/%s.gd" % sc)
+		check(res != null and res.can_instantiate(), "%s.gd compiles" % sc)
 
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

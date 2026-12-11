@@ -32,6 +32,24 @@ static func can_reach(u: PlantUse) -> int:  # crops watered at once (before skil
 	return n
 
 
+## Glassblowing (Fire and heat): one pane of window glass from glass sand and coal, at the forge.
+const GLASS := [2, 1]  # glass sand, coal
+
+
+static func glass_blocked(u: PlantUse, sk: Skills) -> String:
+	if not sk.has("Fire and heat", "Glassblowing"):
+		return "needs Fire and heat › Glassblowing"
+	if u.count("Glass sand") < GLASS[0] or u.count("Coal") < GLASS[1]:
+		return "%d glass sand and %d coal" % GLASS
+	return ""
+
+
+static func blow_glass(u: PlantUse) -> void:
+	u.give("Glass sand", "Materials", -GLASS[0])
+	u.give("Coal", "Materials", -GLASS[1])
+	u.give("Window glass", "Materials", 1)
+
+
 ## Why this work can't be done now ("" when it can). self_made: working the forge yourself.
 static func blocked(w: Array, u: PlantUse, money: int, sk: Skills, self_made: bool) -> String:
 	if u.count(w[0]) > 0:

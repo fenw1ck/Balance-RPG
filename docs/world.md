@@ -92,6 +92,26 @@ Every town's buildings look different, so a player knows where they are from one
 - **Bird:** ladders run to the top of the cliff and only one down to the waterline; paths on the outside of the cliff join neighbouring rooms, and the rooms join up inside. Nesting puffins and scraggly, bonsai-shaped plants are ornament on the cliff face, not its top.
 - **Your wagon:** one step fixed to the door, clear of the ground and the wheels; walls reaching higher, under a curved roof with depth; both wheels the same size; the far-side wheels show behind, joined to the near ones by axles; shafts fixed to the wagon.
 
+### Geology: what lies where (proposed, 10 Dec 2026)
+
+Every city has mining (owner), and ore is not spread evenly through the earth. Each region's minerals follow from its land, as on Earth:
+
+| Region | The land | What is found there | Why (on Earth) |
+|---|---|---|---|
+| Ruby | a blown-out volcanic cone on the central mountain range | **starmetal** (only here, owner), copper, gold and silver veins, gems, obsidian, sulfur | mountain ranges over subduction zones carry porphyry copper and gold veins; volcanoes leave obsidian and sulfur |
+| The mountain range (western continent; its line runs on to Bird and across the untouched continent) | old folded rock | iron, copper, quartz, slate | the spine of the continent: metal veins along faults |
+| Good Road (southern polar coast) | glacial till, a crenulated shore, the marsh to the north | coal and copper in the old mine and outcrops; **bog iron** in wet ground; black sand on the beaches (magnetite) | coal is old swamp forest (Antarctica has coal); bog iron forms where iron-rich groundwater seeps into wetlands; glaciers and waves sort heavy minerals onto beaches |
+| The marsh (between Good Road and the Capital) | wetland | bog iron, peat, clay | the classic sources of medieval iron and fuel |
+| Cotyledon, Basket (temperate prairies) | sedimentary basins | coal, clay, limestone, salt, flint | former shallow seas and swamps laid down in layers |
+| Crystal (arctic north) | an old granite shield under tundra | iron (banded iron), nickel, **rock crystal** (quartz), garnet | the oldest continental crust holds banded iron and big quartz |
+| Acorn (old-growth forest peninsula) | deep soil, little exposed rock | amber, clay | fossil resin from ancient forests |
+| Bird (where the mountains meet the sea) | sea cliffs of granite and slate | granite, slate, guano (phosphate) | seabird colonies build up phosphate |
+| Tidal (estuary) | silt and sand | clay, sand for glass, salt | rivers drop fine sediment where they meet the sea |
+| Coldspot (glacier) | ice | ice; whatever the glacier carries | glaciers move rock but cover it |
+| The mid-ocean islands | young volcanoes | basalt, obsidian, sulfur | volcanoes on the mid-ocean ridge |
+
+In the game now: Good Road's outcrops, bog iron, hidden veins and the old mine follow the Good Road row; starmetal waits for Ruby.
+
 ### Planting (10 Dec 2026)
 
 Plants make orderly sense where people plan them and follow nature's rules on wild land (Art-Assets `research/rendering/planting-rules.md`). Beds: low plants in front, medium in the middle, tall at the back, groups of 3, 5 or 7 repeated along the bed, one colour scheme per bed (analogous or complementary). Fields: straight rows. Wild land: water decides first (wetland plants such as cattail, sedge and marsh marigold grow only near water and show where it is), plants grow in clumps and drifts rather than evenly, and edges between habitats are richest.

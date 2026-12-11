@@ -16,7 +16,7 @@ const QUESTS := {
 		["Look around: zoom with + and − (or the mouse wheel)", "zoom"],
 		["Open your bag (the Bag button, I or Tab)", "bag"],
 		["Go down to the shore, where everyone is looking", "shore"],
-		["Talk to Lee when you're ready to go (or check on the others first)", "gonow"]]},
+		["Talk to Lee on the pier when you're ready to go (or check on the others first)", "gonow"]]},
 	# Closer Look (owner, 10 Dec 2026): straight from Start, that night, in Lee's boat
 	"Closer Look": {"title": "Closer Look", "main": true, "steps": [
 		["Look across the water with Lee", "something"],
@@ -25,11 +25,22 @@ const QUESTS := {
 		["Ask Lee to go back", "back"]]},
 	"Budding Friendship": {"title": "Budding Friendship", "main": false, "steps": [
 		["Go to Bud's farm, east of the inland town, and talk to Bud", "talk:Bud Early"],
-		["Plant something in your western field", "planted"]]},
-	# Earning our Reputation (the quests map): Lee pays $500 to go to the Capital and $500 to come back
-	# with news. Offered after Closer Look; the Capital is past the mended road.
-	"Earning our Reputation": {"title": "Earning our Reputation", "main": false, "steps": [
-		["Go to the Capital for news of the explosion", "capital"],
+		["Till a row in your western field with the hoe, then plant something", "planted"]]},
+	# Seedlings (owner, 10 Dec 2026): Bud is behind; summer seeds before Summer 1. The town level's tutorial.
+	"Seedlings": {"title": "Seedlings", "main": false, "steps": [
+		["Bring Bud summer seeds before Summer 1", "seeds"]]},
+	# Missing Summer 1 doesn't fail Seedlings for good (owner): a gift Bud likes or loves and seed for the
+	# coming season make it up to him, for less friendship, and turn Seedlings from missed to done.
+	"Make It Up to Bud": {"title": "Make It Up to Bud", "main": false, "steps": [
+		["Bring Bud something he likes or loves, and seed for the coming season", "makeup"]]},
+	# Crystal Clarity (the quests map): Carrie Drop's word sends you north to Crystal's glassmakers.
+	"Crystal Clarity": {"title": "Crystal Clarity", "main": true, "steps": [
+		["Go back to Carrie Drop in the Capital", "talk:Carrie Drop"],
+		["Take the road south of the square: at the three roads, north to the mountains and Crystal", "crystal"]]},
+	# Capital Idea (owner, 10 Dec 2026): Lee pays $500 to find out whether the Capital knows what the
+	# explosion was about. Offered after Closer Look; the Capital is past the mended road.
+	"Capital Idea": {"title": "Capital Idea", "main": true, "steps": [
+		["Ask in the Capital's square: Carrie Drop's grocery, under the arcade", "talk:Carrie Drop"],
 		["Bring the news back to Lee", "talk:Lee Starbeard"]]},
 	# Fix the Road (owner): the road out of Good Road toward Cotyledon and the Capital is too broken to
 	# travel. Five places, in walking order (World.DAMAGE).
@@ -41,13 +52,18 @@ const QUESTS := {
 		["Replank the broken bridge (6 birch logs and Joinery › Pegs and joints)", "fixed:4"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
-const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
+const TO_COME := [
 	"Cross the summer passage", "Retake the Research Station", "Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
 var step := {}      # quest -> index of the current step; absent: not started; -1: done
 var talked := {}    # people talked to during the current step
 var log_lines: Array = []
+## Lee (docs/rules.md): told that the Capital doesn't know, he sails for Bird to see for himself; if he
+## hasn't heard from you by Spring 1 of Year 2 (day 112), he goes anyway and comes back contaminated.
+var lee := "home"  # "home", "bird" or "contaminated"
+var bud := ""       # Seedlings: "", "pleased" (seeds in time) or "let down" (Summer 1 came first)
+const SUMMER_1 := 28  # day 28 of each year
 
 
 func start(q: String) -> String:
@@ -109,7 +125,17 @@ func _after(q: String) -> Array:
 		"Start":
 			return [start("Closer Look")]
 		"Fix the Road":
+			return ["The road to the Capital is open"]
+		"Capital Idea":
+			return [start("Crystal Clarity")]
+		"Seedlings":
+			if bud != "made up":
+				bud = "pleased"
+		"Crystal Clarity":
 			return ["Next: " + TO_COME[0] + " (to come)"]
+		"Make It Up to Bud":
+			bud = "made up"
+			step["Seedlings"] = -1
 	return []
 
 
@@ -117,12 +143,40 @@ func _after(q: String) -> Array:
 func where(person: String) -> String:
 	if int(step.get("Start", -1)) >= 0:
 		return "Good Road waterfront"
+	if person == "Lee Starbeard" and lee != "home":
+		return "away"
 	return {"Bud Early": "Bud's farm", "Lee Starbeard": "Good Road waterfront", "Bon Chance": "Good Road waterfront",
 		"Ida Knot": "Good Road inland", "Hank O'Hare": "Good Road inland", "Quinn Tuple": "Good Road inland",
 		"Dale Ease": "Good Road inland"}.get(person, "")
 
 
 ## What someone says now: [lines ([speaker, text]), choices ([label, event])].
+var day_now := 0               # main keeps these current, so people can speak to the date and the bag
+var seed_in_bag := false     # the next season's seed stock is in the bag
+var bud_gift := ""            # something in the bag Bud likes or loves ("" if none)
+var bud_seasons: Array = []   # the seasons Bud has had his seed for (year * 4 + season)
+const SEASONS := ["Spring", "Summer", "Fall", "Winter"]
+
+
+## Glass sand (owner): it comes across the summer passage, so it is dear until the passage reopens,
+## and cheapest once the main mission is complete.
+func sand_price() -> int:
+	if is_done("Reopen the portals"):
+		return 10
+	if is_done("Cross the summer passage"):
+		return 40
+	return 70
+
+
+## The seed Bud is planning for: the season after this one's (owner).
+static func seed_stock(day: int) -> String:
+	return SEASONS[(day % 112 / 28 + 1) % 4] + " seed stock"
+
+
+static func season_key(day: int) -> int:
+	return day / 28
+
+
 func talk(person: String) -> Array:
 	var P := PLAYER
 	if int(step.get("Start", -1)) >= 0:
@@ -133,7 +187,7 @@ func talk(person: String) -> Array:
 			"Lee Starbeard":
 				return [[["Lee Starbeard", "Do you think they are ok? Whoever's out there."],
 					["Lee Starbeard", "I'm taking the boat out for a closer look. I'd be glad of a second pair of eyes."]],
-					[["Go now", "gonow"], ["Check on the others first", ""]]]
+					[["Ready to go now", "gonow"], ["Check on the others first", ""]]]
 			"Ida Knot":
 				return [[["Ida Knot", "What could it be? It's... did I bank the forge? I banked the forge. I think. What was I saying?"]], []]
 			"Bon Chance":
@@ -161,14 +215,15 @@ func talk(person: String) -> Array:
 				return [[["Lee Starbeard", "Cast where it's open. Wait for the float to go under, then strike."]], []]
 			if i == 3:
 				return [[["Lee Starbeard", "Good fish. That's breakfast, anyway."]], [["Can we go back?", "back"]]]
-			if is_done("Closer Look") and not step.has("Earning our Reputation"):
-				return [[["Lee Starbeard", "I've been thinking. Somebody has to go to the Capital and ask what happened. When the road's mended, that somebody could be you."],
-					["Lee Starbeard", "Five hundred to go, and five hundred more when you come back with news. It's honest pay for an honest errand."]],
+			if is_done("Closer Look") and not step.has("Capital Idea"):
+				return [[["Lee Starbeard", "I've been thinking. Somebody has to go to the Capital and find out whether they know what that explosion was. When the road's mended, that somebody could be you."],
+					["Lee Starbeard", "Five hundred when you come back with an answer. It's honest pay for an honest errand."]],
 					[["I'll go", "reputation"], ["Not yet", ""]]]
-			if int(step.get("Earning our Reputation", -1)) == 1:
+			if int(step.get("Capital Idea", -1)) == 1:
 				return [[["Lee Starbeard", "You're back. What did they say?"],
-					[PLAYER, "The Capital's as much in the dark as we are. Nobody's come from over the water, and the gate wardens say the light's been seen from their walls too."],
-					["Lee Starbeard", "Then nobody's coming to help. We'll have to find out for ourselves. Here, as promised. You've earned it."]], []]
+					[PLAYER, "The Capital is as much in the dark as we are."],
+					["Lee Starbeard", "The summer passage is on the other side of the world. If only my boat could handle deeper waters. There must be more we can do."],
+					["Lee Starbeard", "Here, as promised. You've earned it."]], []]
 			if is_done("Closer Look") and not is_done("Fix the Road"):
 				return [[["Lee Starbeard", "The road first. Nothing gets to the Capital till it's mended. Bud has logs, Ida has tools."]], []]
 			return [[["Lee Starbeard", "Fair winds, %s." % P]], []]
@@ -177,9 +232,30 @@ func talk(person: String) -> Array:
 				return [[["Bud Early", "There they are! Come in, come in. Now. Show me your tools."],
 					["Bud Early", "You don't even own an ax? %s, c'mon, we aren't kids anymore." % P],
 					["Bud Early", "These were my grandpa's. They aren't the most modern or sturdy, but it is better than nothing."],
-					["Bud Early", "Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
+					["Bud Early", "Axe, hoe, watering can, seeds. Till before you sow. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
 					[["Thank you, Bud", "kit"]]]
-			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], []]
+			var sd := int(step.get("Seedlings", -2))
+			var next_seed := seed_stock(day_now)
+			if is_done("Budding Friendship") and sd == -2 and day_now % 112 < SUMMER_1:
+				return [[["Bud Early", "Farming is all about planning. I am already behind. I can't keep up!"],
+					["Bud Early", "But if you could get me some summer seeds before the 1st of summer, I wouldn't be so unhappy."]],
+					[["I'll find some", "seedlings"], ["Not now", ""]]]
+			if sd == 0:
+				if seed_in_bag:
+					return [[["Bud Early", "Is that... summer seed? Oh, you beauty. Give it here!"]], [["Give Bud the summer seeds", "seeds"], ["Not yet", ""]]]
+				return [[["Bud Early", "Any luck with those summer seeds? Dale knows people, and travellers come up the road when it's open."]], []]
+			if int(step.get("Make It Up to Bud", -1)) == 0:  # Seedlings missed: a gift he likes and the next season's seed
+				if seed_in_bag and bud_gift != "":
+					return [[["Bud Early", "What's this, then?"]], [["Give Bud the %s and the %s" % [bud_gift.to_lower(), next_seed.to_lower()], "makeup"], ["Not yet", ""]]]
+				return [[["Bud Early", "Summer came and the field's half bare. Can't be helped. Next year I start in winter."]], []]
+			var want: Array = []  # every season: seed for the season after (owner), a friendship option
+			if seed_in_bag and bud_seasons.find(season_key(day_now)) == -1 and is_done("Budding Friendship"):
+				want = [["Give Bud the %s" % next_seed.to_lower(), "budseed"]]
+			var soil := [["A sack of soil, $ 5", "buy:Soil:5"]]
+			if bud == "pleased" or bud == "made up":
+				return [[["Bud Early", "Look at that field coming up! Planning, see? Well. Your planning."],
+					["Bud Early", "If you see %s, I'm always buying. Always planning!" % next_seed.to_lower()]], want + soil + [["Goodbye", ""]]]
+			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], want + soil + [["Goodbye", ""]]]
 		"Ida Knot":
 			return [[["Ida Knot", "Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?"]], []]
 		"Bon Chance":
@@ -187,15 +263,68 @@ func talk(person: String) -> Array:
 		"Quinn Tuple":
 			return [[["Quinn Tuple", "Work goes faster with a song. One, two, and pull..."]], []]
 		"Dale Ease":
-			return [[["Dale Ease", "Ah, a person of enterprise! Anything you grow, I can move. For a modest consideration."]], []]
+			var buy: Array = [["Window glass, $ 100 a pane", "buy:Window glass:100"],
+				["%s? ($ 120)" % seed_stock(day_now), "buy:%s:120" % seed_stock(day_now)], ["Goodbye", ""]]
+			return [[["Dale Ease", "Ah, a person of enterprise! Anything you grow, I can move. For a modest consideration."],
+				["Dale Ease", "Glass? The blast took every pane in town, and I, by remarkable foresight, have a crate. A hundred a pane, and that's me robbing myself."]], buy]
+		"traveller":
+			var buy2: Array = [["%s, $ 40" % seed_stock(day_now), "buy:%s:40" % seed_stock(day_now)], ["Goodbye", ""]]
+			return [[["traveller", "Cotyledon's market had seed going cheap when I came through, whatever's next to sow. Cheaper than any shop on the coast."]], buy2]
+		"Carrie Drop":  # the Capital grocer: busy and connected (owner); she sends you to Crystal
+			if int(step.get("Capital Idea", -1)) == 0:
+				return [[["Carrie Drop", "Two for one on the pears, Mags, the small ones. Sorry, love, with you in a moment. Good Road? You walked the whole road? Hold that thought."],
+					["Carrie Drop", "The explosion. I've had the harbourmaster, two council clerks and the bishop's cook in here since dawn, and not one of them knows. The council's notice says they're 'looking into it'."],
+					["Carrie Drop", "If anyone knows, it's the glassmakers out at Crystal. They watch the sky for a living, and I send them their tea. I'll put word on the next cart that you're a friend of mine."],
+					["Carrie Drop", "But go home first and tell your people. No sense leaving them wondering. Next! Yes, the onions..."]], []]
+			if int(step.get("Crystal Clarity", -1)) == 0:
+				return [[["Carrie Drop", "There you are. My letter's gone up with the tea; Crystal expects you. Here, the carter's directions, and a copy of my note in case it went astray."],
+					["Carrie Drop", "Out the bottom of the square to the three roads. Acorn's west, Ruby's east; you want the north road, to the foot of the mountains and over. Keep the cold on your face. Next!"]], []]
+			if int(step.get("Crystal Clarity", -1)) > 0:
+				return [[["Carrie Drop", "Still here? Crystal's north. Go! And bring me back word, I've half the square asking."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
+			return [[["Carrie Drop", "Fresh in from the prairies this morning. Mind the pears. Glass sand? It comes over the summer passage, so it's dear, but I know a man."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
+		"a glassmaker":  # at the edge of Crystal; the city itself is to come
+			return [[["a glassmaker", "Carrie's friend? Her letter came up with the tea. You've walked a long way from the sea."],
+				["a glassmaker", "Come in out of the cold. Crystal's still to build, mind (the city is to come)."]], []]
+		"a stallholder":
+			return [[["a stallholder", "Candles, lamp oil, wicks! The council's buying lamp oil by the barrel since the light in the sky. Makes you think."]], []]
+		"a council clerk":
+			return [[["a council clerk", "The council is looking into it. That is the official position. I am not permitted to have an unofficial one."]], []]
+		"a carter":
+			return [[["a carter", "Road from the coast was out all winter, they say. You came up it? Then it's open. I'll tell the others."]], []]
+		"gate warden":
+			return [[["gate warden", "Through the outer gate, along the street, through the inner gate: the square. Market's under the arcades."]], []]
 		"Hank O'Hare":
 			return [[["Hank O'Hare", "Feel this wool. No, really, feel it. Almost as soft as my hair."]], []]
 	return [[[person, "Hello."]], []]
 
 
+## Each new day: Bud's deadline (Seedlings). Returns a line for the toast, or "".
+func seed_day(day: int) -> String:
+	if int(step.get("Seedlings", -1)) == 0 and day % 112 >= SUMMER_1:
+		step["Seedlings"] = -1
+		bud = "let down"
+		return "Summer 1: Bud planted what he had. Seedlings missed. " + start("Make It Up to Bud")
+	return ""
+
+
+## Each new day: Lee's choice (docs/rules.md). Returns a line for the toast, or "".
+func lee_day(day: int) -> String:
+	if lee != "home":
+		return ""
+	if is_done("Capital Idea"):
+		lee = "bird"
+		return "Lee's boat is gone from the pier. A note on the post: \"Gone to Bird to see for myself. Mind the nets. L.\""
+	if day >= 112:
+		lee = "contaminated"
+		return "Lee's boat is gone: he waited for news, then sailed for Bird alone."
+	return ""
+
+
 ## Closer Look, in the boat (owner, 10 Dec 2026).
 const CLOSER := [["Lee Starbeard", "Not in this boat. Past the shelf the water goes deep and the currents run hard. Deep water wants charts, a lit coast and a bigger hull."],
 	["Lee Starbeard", "The lighthouses used to light the way. They've been dark for years. Light them again and the deep sea opens up. Not tonight, though."]]
+## Back at the pier after Closer Look (owner).
+const KEEP_ROD := [["", "Here's your rod back."], ["Lee Starbeard", "Nah, keep it. Just keep track of it this time!"]]
 const ACCEPTED := [["Lee Starbeard", "Nothing we can do about it from here. Might as well do some fishing."],
 	["", "Oh. I, uh, didn't bring my fishing rod."],
 	["Lee Starbeard", "I always bring a spare. It was Gil Netter's, the second to last fisher in Good Road."]]
@@ -210,10 +339,13 @@ const LIKE_WHAT := [
 
 
 func pack() -> Dictionary:
-	return {"step": step}
+	return {"step": step, "lee": lee, "bud": bud, "bud_seasons": bud_seasons}
 
 
 func unpack(d: Dictionary) -> void:
+	lee = d.get("lee", "home")
+	bud = d.get("bud", "")
+	bud_seasons = d.get("bud_seasons", []).map(func(v): return int(v))
 	step = {}
 	for q in d.get("step", {}):
 		step[q] = int(d.step[q])

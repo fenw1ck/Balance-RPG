@@ -181,6 +181,41 @@ func _draw() -> void:
 			draw_line(b + Vector2(-12, -29), b + Vector2(10, -29), Color("8a8a92"), 1.5)
 			draw_line(b + Vector2(12, 0), b + Vector2(16, -20), Color("2a2a2e"), 1.5)
 			draw_line(b + Vector2(14, 0), b + Vector2(16, -20), Color("2a2a2e"), 1.5)
+		"crate" when data.name == "signpost":  # a post with an arm for each road, lettered
+			var b := P(x + 0.5, y + 0.5, h0)
+			draw_line(b, b + Vector2(0, -64), Color("5a4030"), 3.0)
+			var arms: Array = [["CRYSTAL", Vector2(0, -60)]] if data.get("arms", []).is_empty() else data.arms
+			var k := 0
+			for a in arms:
+				var at: Vector2 = b + Vector2(0, -58 + k * 12)
+				var dx: float = 1.0 if k % 2 == 0 else -1.0
+				var bd := [at, at + Vector2(dx * 46, 3), at + Vector2(dx * 46, 12), at + Vector2(0, 9)]
+				_flat(bd, Color("a8845a"))
+				_frame(bd, Color("5a4030"), 1.0)
+				draw_string(ThemeDB.fallback_font, at + Vector2(4 if dx > 0 else -44, 9), a[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("2e2418"))
+				k += 1
+		"crate" when data.name == "compost heap":  # a board bay; the heap in layers, green and brown (lasagna)
+			var lay: Array = data.get("layers", [])
+			for side in [[P(x, y, h0), P(x, y + d, h0), P(x, y + d, h0 + 0.9), P(x, y, h0 + 0.9)]]:
+				_flat(side, Color("6e5236"))
+			var lh := 0.12
+			for i in lay.size():
+				var z0 := h0 + i * lh
+				var col := Color("6a8a3a") if lay[i] == "g" else Color("7a5a36")
+				_flat([P(x + 0.1, y + d, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + lh), P(x + 0.1, y + d, z0 + lh)], col)
+				_flat([P(x + w, y + 0.1, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + lh), P(x + w, y + 0.1, z0 + lh)], col.darkened(0.2))
+			if data.get("ready", false):  # dark, finished compost on top
+				var z := h0 + lay.size() * lh
+				_flat([P(x + 0.1, y + 0.1, z), P(x + w, y + 0.1, z), P(x + w, y + d, z), P(x + 0.1, y + d, z)], Color("3a2a1e"))
+			var bk := [P(x, y, h0), P(x + w, y, h0), P(x + w, y, h0 + 0.9), P(x, y, h0 + 0.9)]
+			_frame(bk, Color("4a3624"), 1.5)
+			for f in [0.3, 0.6]:  # the front boards, low so the layers show
+				draw_line(P(x, y + d, h0 + f * 0.5), P(x + w, y + d, h0 + f * 0.5), Color("5a4030"), 2.0)
+		"tilled":  # hoed soil, dark, in furrows
+			_flat([P(x, y, h0 + 0.02), P(x + 1, y, h0 + 0.02), P(x + 1, y + 1, h0 + 0.02), P(x, y + 1, h0 + 0.02)], Color("4a3222"))
+			for k in 3:
+				var v := 0.2 + k * 0.3
+				draw_line(P(x + 0.08, y + v, h0 + 0.03), P(x + 0.92, y + v, h0 + 0.03), Color("2e1e14"), 1.5)
 		"crate" when data.name == "well":  # a stone ring with a roof on two posts
 			var b := P(x + 0.5, y + 0.5, h0)
 			for r in [[16.0, 9.0, Color("8c877c")], [12.0, 6.5, Color("2a3a44")]]:
@@ -211,7 +246,15 @@ func _draw() -> void:
 			var col: Color = PEOPLE_COL.get(data.name, Color("b9a98a"))
 			if data.get("pajamas", false):
 				col = col.lerp(Color("e8e4dc"), 0.6)
-			_person(P(x + 0.5, y + 0.5, h0), data.h, col)
+			var bb := P(x + 0.5, y + 0.5, h0)
+			var hh2: float = data.h * Iso.LH
+			if not data.get("pajamas", false):  # everyone's cape, with patches for their trades
+				draw_colored_polygon(PackedVector2Array([bb + Vector2(-7, -hh2 * 0.72), bb + Vector2(7, -hh2 * 0.72), bb + Vector2(9, -hh2 * 0.1), bb + Vector2(-9, -hh2 * 0.1)]), col.darkened(0.35))
+			_person(bb, data.h, col)
+			if not data.get("pajamas", false):
+				var pats: Array = NPC_PATCHES.get(data.name, [])
+				for i in pats.size():
+					draw_rect(Rect2(bb + Vector2(-6 + i * 4.5, -hh2 * 0.5), Vector2(3.5, 3.5)), pats[i])
 			if data.get("pajamas", false):
 				var b := P(x + 0.5, y + 0.5, h0)
 				for k in 3:
@@ -226,6 +269,11 @@ func _draw() -> void:
 			_poly(top, Color("8a6a46"))
 
 
+## Their trades' patches (docs/story.md: Bud farms, keeps bees, heals; Lee sails and fishes; ...).
+const NPC_PATCHES := {"Bud Early": [Color("6fa046"), Color("a07a4a"), Color("e0a0b0")], "Lee Starbeard": [Color("ffd27a"), Color("c8b89a"), Color("8ab8e0")],
+	"Ida Knot": [Color("e0703a"), Color("b8c0c8"), Color("c8a0e0")], "Quinn Tuple": [Color("b8c0c8"), Color("d9534f")],
+	"Dale Ease": [Color("d4a73a"), Color("8a6a46")], "Bon Chance": [Color("d9534f"), Color("b8c0c8"), Color("c8b89a")],
+	"Hank O'Hare": [Color("a07a4a"), Color("e0a0b0")]}
 const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
 	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a")}
 
@@ -237,6 +285,8 @@ const STYLE := {
 		"trim": Color("e8e0cc"), "win": Vector2(0.6, 0.7), "rise": 1.2},
 	"farm": {"wall": Color("c9b48a"), "board": Color("a8946c"), "roof": Color("5a3a2e"), "edge": Color("3e2820"),
 		"trim": Color("f0e8d8"), "win": Vector2(0.9, 1.2), "rise": 1.8},
+	"capital": {"wall": Color("e4dccb"), "board": Color("cfc4ae"), "roof": Color("5f9a8a"), "edge": Color("3e6a60"),
+		"trim": Color("f4efe4"), "win": Vector2(0.7, 1.3), "rise": 2.6},
 	"barn": {"wall": Color("8a3a2a"), "board": Color("6e2c20"), "roof": Color("4a4440"), "edge": Color("2e2a28"),
 		"trim": Color("f0e8d8"), "win": Vector2(0.8, 0.8), "rise": 2.2},
 }
@@ -248,6 +298,10 @@ func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> 
 	var wall: Color = st.wall
 	var E := wall.darkened(0.18)  # the east face is in shade
 	var barn: bool = data.style == "barn" or data.style == "budbarn"
+	var cap: bool = data.style == "capital"
+	if cap:  # each facade its own pale colour, as on a Prague or Budapest square
+		wall = CAPITAL_FACADES[int(_rnd(11) * CAPITAL_FACADES.size()) % CAPITAL_FACADES.size()]
+		E = wall.darkened(0.18)
 	# walls
 	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)], E)
 	_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)], wall)
@@ -266,6 +320,11 @@ func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> 
 			draw_line(P(x + k * 0.5, y + d, h0), P(x + k * 0.5, y + d, h1), st.board, 1.0)
 		for k in range(1, int(d / 0.5)):
 			draw_line(P(x + w, y + k * 0.5, h0), P(x + w, y + k * 0.5, h1), st.board.darkened(0.18), 1.0)
+	elif cap:  # stone: a string course over the arcade and at each floor, a cornice under the eaves
+		for z in [h0 + 3.0, h0 + 5.5, h1 - 0.2]:
+			if z < h1:
+				draw_line(P(x, y + d, z), P(x + w, y + d, z), wall.darkened(0.25), 1.5)
+				draw_line(P(x + w, y, z), P(x + w, y + d, z), E.darkened(0.25), 1.5)
 	else:
 		var z := h0 + 0.5
 		while z < h1:
@@ -277,7 +336,9 @@ func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> 
 	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h0 + 0.4), P(x + w, y, h0 + 0.4)], Color("767268"))
 	# the door, in the gable end; the barn's big double doors with their X braces and the hay door above
 	var mx := x + w / 2.0
-	if barn:
+	if cap:
+		_capital_faces(x, y, w, d, h0, h1, st)
+	elif barn:
 		var dw := 1.4
 		_flat([P(mx - dw, y + d, h0), P(mx + dw, y + d, h0), P(mx + dw, y + d, h0 + 3.0), P(mx - dw, y + d, h0 + 3.0)], st.board)
 		for s0 in [-dw, 0.0]:
@@ -301,20 +362,22 @@ func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> 
 		spots.append(["s", x + w * 0.2])
 		spots.append(["s", x + w * 0.8])
 	var n := 0
+	if cap:
+		spots = []
 	for sp in spots:
 		var q: Array
 		if sp[0] == "e":
 			q = [P(x + w, sp[1] - ww / 2, wz), P(x + w, sp[1] + ww / 2, wz), P(x + w, sp[1] + ww / 2, wz + wh), P(x + w, sp[1] - ww / 2, wz + wh)]
 		else:
 			q = [P(sp[1] - ww / 2, y + d, wz), P(sp[1] + ww / 2, y + d, wz), P(sp[1] + ww / 2, y + d, wz + wh), P(sp[1] - ww / 2, y + d, wz + wh)]
-		var lit := Color("e8c878") if not dmg else Color("1a1814")
-		_flat(q, lit.darkened(0.35))
-		_frame(q, st.trim, 2.5)
-		draw_line((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, st.trim, 1.2)  # the mullions
-		draw_line((q[0] + q[3]) / 2, (q[1] + q[2]) / 2, st.trim, 1.2)
-		if dmg and n % 2 == 0:  # boarded up after the blast
-			draw_line(q[0], q[2], Color("8a6a46"), 3.0)
-			draw_line(q[1], q[3], Color("8a6a46"), 3.0)
+		if dmg:  # dark, and every other one boarded up after the blast
+			_flat(q, Color("1a1814"))
+			_frame(q, st.trim, 2.5)
+			if n % 2 == 0:
+				draw_line(q[0], q[2], Color("8a6a46"), 3.0)
+				draw_line(q[1], q[3], Color("8a6a46"), 3.0)
+		else:
+			_window(q, st.trim, n)
 		n += 1
 	# the roof: the ridge runs back to front over the middle
 	var rise: float = st.rise
@@ -427,7 +490,17 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float, farm :
 	draw_circle(P(mx + 0.65 + lean * 0.5, y + d, h0 + 1.0), 1.6, Color("c8a04a"))
 	var ph := P(x + w * (0.82 if farm else 0.2), y + d, h0 + 1.5)
 	draw_circle(ph, 6.0, Color("4a4a44"))
-	draw_circle(ph, 4.2, Color("7fc8c0") if not dmg else Color("2a3a3a"))
+	if data.get("glass", false):
+		draw_circle(ph, 4.2, Color("7fc8c0"))
+		draw_line(ph + Vector2(-2, -2), ph + Vector2(0, -3), Color(1, 1, 1, 0.7), 1.0)
+	else:  # the blast took the glass: a dark hole with a shard left in the rim
+		draw_circle(ph, 4.2, Color("1e2428"))
+		_flat([ph + Vector2(-4, -1), ph + Vector2(-1, -4), ph + Vector2(-2, 0)], Color(0.75, 0.86, 0.9, 0.6))
+	if data.get("shutters", false):  # a hinged deadlight hung open beside the porthole
+		draw_circle(ph + Vector2(11, 1), 5.0, Color("4e6460"))
+		draw_arc(ph + Vector2(11, 1), 5.0, 0, TAU, 16, Color("2e3a38"), 1.0)
+	if data.get("boxes", false):
+		_planter(ph + Vector2(-7, 6), ph + Vector2(7, 6), 77)
 	if farm:  # real windows with green shutters, lit; a porch of driftwood posts under a plank roof
 		for f in [0.25, 0.72]:
 			for side in ["s", "e"]:
@@ -439,11 +512,8 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float, farm :
 				else:
 					var wy0: float = y + d * f
 					q = [P(x + w, wy0 - 0.45, h0 + 1.0), P(x + w, wy0 + 0.45, h0 + 1.0), P(x + w, wy0 + 0.45, h0 + 2.1), P(x + w, wy0 - 0.45, h0 + 2.1)]
-				_flat(q, Color("e8c878").darkened(0.3))
-				_frame(q, Color("efe6d2"), 2.5)
-				draw_line((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Color("efe6d2"), 1.2)
-				draw_line((q[0] + q[3]) / 2, (q[1] + q[2]) / 2, Color("efe6d2"), 1.2)
 				draw_line(q[0] + (q[0] - q[1]) * 0.35, q[3] + (q[3] - q[2]) * 0.35, Color("5a7a5a"), 4.0)  # a shutter
+				_window(q, Color("efe6d2"), int(f * 10) + (0 if side == "s" else 5))
 		var pz := h0 + 2.3
 		_flat([P(x + w * 0.3, y + d, pz), P(x + w * 0.85, y + d, pz), P(x + w * 0.85, y + d + 0.9, pz - 0.2), P(x + w * 0.3, y + d + 0.9, pz - 0.2)], Color("8a7a64"))
 		for f in [0.32, 0.83]:
@@ -451,9 +521,9 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float, farm :
 	else:
 		var wy := y + d * 0.5
 		var win := [P(x + w, wy - 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.8), P(x + w, wy - 0.45, h0 + 1.8)]
-		_flat(win, Color("5a6a7a"))
-		_frame(win, Color("3a3a34"))
-		draw_line(win[0], win[2], Color("a07a5a"), 3.5)  # a board nailed across
+		_window(win, Color("3a3a34"), 3)
+		if not data.get("glass", false):
+			draw_line(win[0], win[2], Color("a07a5a"), 3.5)  # a board nailed across till the glass is in
 	# the roof: thick seaweed thatch, sagging in the middle, deep rounded eaves
 	var o := 0.55
 	var rise := 2.4 if farm else 1.6
@@ -498,6 +568,119 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float, farm :
 
 
 ## Tarred net sheds: tall, narrow and black, with a dark door (section 14).
+## Windows (owner, 10 Dec 2026): the blast broke the glass in every window in Good Road; "Replace the
+## glass" mends a whole house's windows at once, and any window can then have a window box of flowers.
+## How many panes a house needs (the porthole counts): kept in step with the drawing below.
+static func window_count(d: Dictionary) -> int:
+	if d.get("kind", "") != "house":
+		return 0
+	match String(d.get("style", "")):
+		"goodroad":
+			return 2  # the east window and the porthole
+		"budfarm":
+			return 4  # two east windows, one south, and the porthole
+		"farm", "turf", "barn", "budbarn":
+			var barn: bool = d.style == "barn" or d.style == "budbarn"
+			return (2 if int(d.d) >= 4 else 1) + (2 if int(d.w) >= 5 and not barn else 0)
+	return 0
+
+
+## One window, q = [bottom left, bottom right, top right, top left] on screen: broken or glazed, and its box.
+func _window(q: Array, trim: Color, k: int) -> void:
+	if data.get("glass", false):
+		_flat(q, Color("e8c878").darkened(0.35))
+		draw_line(q[3].lerp(q[2], 0.2) + Vector2(1, 2), q[3].lerp(q[0], 0.3) + Vector2(3, 0), Color(1, 1, 0.9, 0.5), 1.0)  # a glint
+	else:  # dark inside, a few shards left in the frame
+		_flat(q, Color("1e2428"))
+		var glass := Color(0.75, 0.86, 0.9, 0.55)
+		_flat([q[3], q[3].lerp(q[2], 0.45), q[3].lerp(q[0], 0.25).lerp(q[2], 0.1)], glass)
+		_flat([q[1], q[1].lerp(q[0], 0.3 + _rnd(k + 600) * 0.2), q[1].lerp(q[2], 0.45).lerp(q[0], 0.12)], glass)
+	_frame(q, trim, 2.5)
+	draw_line((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, trim, 1.2)  # the mullions
+	draw_line((q[0] + q[3]) / 2, (q[1] + q[2]) / 2, trim, 1.2)
+	if data.get("shutters", false):  # storm shutters, folded open each side: planks and a Z brace
+		for side in [[q[0], q[3], q[0] - (q[1] - q[0]) * 0.5, q[3] - (q[2] - q[3]) * 0.5], [q[1], q[2], q[1] + (q[1] - q[0]) * 0.5, q[2] + (q[2] - q[3]) * 0.5]]:
+			var sh := [side[0], side[2], side[3], side[1]]
+			_flat(sh, Color("4e6460"))
+			_frame(sh, Color("2e3a38"), 1.0)
+			draw_line(sh[0].lerp(sh[3], 0.15), sh[1].lerp(sh[2], 0.85), Color("2e3a38"), 1.0)
+	if data.get("boxes", false):
+		_planter(q[0] + (q[0] - q[1]) * 0.1, q[1] + (q[1] - q[0]) * 0.1, k)
+
+
+const BLOOMS := [Color("d9534f"), Color("e8c040"), Color("e0a0c0"), Color("f4f0e6"), Color("9a6aa8"), Color("e07a3a")]
+
+
+## A window box hung under the sill from a to b: boards, soil, leaves and flowers.
+func _planter(a: Vector2, b: Vector2, k: int) -> void:
+	var dn := Vector2(0, 7)
+	_flat([a, b, b + dn, a + dn], Color("7a5a3a"))
+	draw_line(a, b, Color("5a3e26"), 1.5)
+	var n := maxi(3, int(a.distance_to(b) / 5.0))
+	for i in n:
+		var at := a.lerp(b, (i + 0.5) / n)
+		draw_circle(at + Vector2(0, -1.5), 2.6, Color("5a7a3a"))
+		draw_circle(at + Vector2(0.5, -3.5), 1.7, BLOOMS[int(_rnd(k * 13 + i + 700) * BLOOMS.size()) % BLOOMS.size()])
+
+
+const CAPITAL_FACADES := [Color("e4dccb"), Color("e8d4a0"), Color("e6c8bc"), Color("cfdcc4"), Color("efe6d0"), Color("d8c8d8")]
+const AWNINGS := [Color("b04a3a"), Color("3a6a8a"), Color("c89a3a"), Color("4a7a4a"), Color("8a4a6a")]
+
+
+## The Capital's faces: an arcade on the ground floor (round arches on pillars, the stalls under them),
+## then two or three floors of tall windows. Carrie Drop's grocery has its sign over the arches.
+func _capital_faces(x: float, y: float, w: float, d: float, h0: float, h1: float, st: Dictionary) -> void:
+	var bay := 1.6
+	var k := 0
+	for face in ["s", "e"]:
+		var length: float = w if face == "s" else d
+		var nb := int(length / bay)
+		var off: float = (length - nb * bay) / 2.0
+		for i in nb:
+			var u0: float = off + i * bay + 0.25
+			var u1: float = u0 + bay - 0.5
+			var um: float = (u0 + u1) / 2.0
+			var at := func(u: float, z: float) -> Vector2:
+				return P(x + u, y + d, z) if face == "s" else P(x + w, y + u, z)
+			var out := func(u: float, z: float, o: float) -> Vector2:
+				return P(x + u, y + d + o, z) if face == "s" else P(x + w + o, y + u, z)
+			# the arch: straight sides to the springing, then a half round
+			var arch: Array = [at.call(u0, h0), at.call(u1, h0), at.call(u1, h0 + 2.0)]
+			for j in range(1, 6):
+				var a := PI * j / 6.0
+				arch.append(at.call(um + cos(a) * (u1 - um), h0 + 2.0 + sin(a) * (u1 - um)))
+			arch.append(at.call(u0, h0 + 2.0))
+			_flat(arch, Color("3a332c"))
+			var shop := _rnd(k + 800) < 0.6
+			if shop:  # a stall in the arch: a striped awning out over a counter of goods
+				var col: Color = AWNINGS[int(_rnd(k + 900) * AWNINGS.size()) % AWNINGS.size()]
+				var aw := [at.call(u0, h0 + 2.1), at.call(u1, h0 + 2.1), out.call(u1, h0 + 1.7, 0.8), out.call(u0, h0 + 1.7, 0.8)]
+				_flat(aw, col)
+				for j in range(1, 4):
+					var v: float = j / 4.0
+					draw_line(aw[0].lerp(aw[1], v), aw[3].lerp(aw[2], v), col.lightened(0.35), 2.0)
+				var ct := [out.call(u0 + 0.05, h0 + 0.9, 0.15), out.call(u1 - 0.05, h0 + 0.9, 0.15), out.call(u1 - 0.05, h0 + 0.9, 0.6), out.call(u0 + 0.05, h0 + 0.9, 0.6)]
+				_flat([ct[2], ct[3], out.call(u0 + 0.05, h0, 0.6), out.call(u1 - 0.05, h0, 0.6)], Color("8a6a46"))
+				_flat(ct, Color("a8845a"))
+				for j in 4:  # produce, cloth or candles
+					var pc: Color = BLOOMS[int(_rnd(k * 7 + j + 950) * BLOOMS.size()) % BLOOMS.size()]
+					draw_circle(ct[0].lerp(ct[2], 0.5).lerp(ct[1].lerp(ct[2], 0.5), (j + 0.5) / 4.0) + Vector2(0, -2), 2.2, pc)
+			# the floors above: tall windows over each arch
+			var fz := h0 + 3.4
+			while fz + 1.4 < h1:
+				var q := [at.call(um - 0.35, fz), at.call(um + 0.35, fz), at.call(um + 0.35, fz + 1.4), at.call(um - 0.35, fz + 1.4)]
+				_window(q, st.trim, k)
+				draw_line(at.call(um - 0.45, fz + 1.55), at.call(um + 0.45, fz + 1.55), st.trim, 2.5)  # a pediment line
+				fz += 2.5
+			k += 1
+	if String(data.name).contains("grocery"):  # the shop sign over the arcade, east face
+		var sg := [P(x + w, y + 1.0, h0 + 2.9), P(x + w, y + d - 1.0, h0 + 2.9), P(x + w, y + d - 1.0, h0 + 3.5), P(x + w, y + 1.0, h0 + 3.5)]
+		_flat(sg, Color("2e4a3a"))
+		_frame(sg, Color("d8b860"), 1.5)
+		var mid: Vector2 = (sg[0] + sg[2]) / 2.0
+		draw_string(ThemeDB.fallback_font, mid + Vector2(-24, 4), "C. DROP · GROCER", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("d8b860"))
+
+
 func _netshed(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
 	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)], Color("1e1e1e"))
 	_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)], Color("2a2a2a"))
@@ -575,7 +758,7 @@ func _plant_art(b: Vector2) -> bool:
 			for k in 4:
 				draw_circle(b + Vector2(-8 + k * 5, -2 - (k % 2) * 2), 3.0, Color("7a766e"))
 			return true
-		var vein: bool = data.sp == "iron_vein"
+		var vein: bool = data.sp == "iron_vein" or data.sp == "bog_iron"
 		var rock := Color("6e6a62") if not vein else Color("5f7b46")
 		var pts := PackedVector2Array([b + Vector2(-16, 0), b + Vector2(-12, -14), b + Vector2(-2, -20), b + Vector2(11, -15), b + Vector2(16, -2), b + Vector2(6, 5), b + Vector2(-10, 4)])
 		if vein:  # a low grassy hump with rust showing where the turf has slipped

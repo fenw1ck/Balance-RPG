@@ -132,7 +132,7 @@ static func good_road_waterfront() -> ChunkData:
 	c.add("boat", 23, 3, 3, 1, 0.8, 0, "Lee's boat")
 	# the people of Good Road (docs/story.md): on the shore the night of the explosion (Bud, Ida, Quinn,
 	# Dale and Hank go home after; Lee and Bon stay by the water). Quests.where() decides who shows.
-	for p in [["Bud Early", 16, 10, 1.8], ["Lee Starbeard", 18, 8, 1.8], ["Bon Chance", 13, 9, 1.7], ["Quinn Tuple", 15, 8, 1.6],
+	for p in [["Bud Early", 19, 8, 1.8], ["Lee Starbeard", 18, 6, 1.8], ["Bon Chance", 13, 9, 1.7], ["Quinn Tuple", 15, 8, 1.6],
 			["Ida Knot", 14, 10, 1.65], ["Dale Ease", 11, 10, 1.75], ["Hank O'Hare", 20, 11, 1.85]]:
 		c.add("npc", p[1], p[2], 1, 1, p[3], 0, p[0])
 	c.add("crate", 21, 10, 1, 1, 0.8, 0, "crate")
@@ -299,17 +299,24 @@ func place_wild(cpos: Vector2i) -> void:
 		animals.append([a[0], spot.x, spot.y])
 
 
-## Ore (10 Dec 2026): a few stained rocks on open ground in wild chunks (copper, iron, coal), a hidden
-## iron vein now and then (the dip needle shows it), and starmetal-flecked stone on top of crags.
+## Ore (10 Dec 2026), by the land (docs/world.md, Geology): around Good Road, the southern polar coast
+## with the marsh to the north, coal and copper show in outcrops, bog iron lies in wet ground near water,
+## and iron veins hide under the turf (the dip needle shows them). No starmetal: that is Ruby's.
 func _ore(cpos: Vector2i) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(cpos) + 777
-	var kinds := ["copper_rock", "iron_rock", "coal_rock", "iron_vein"]
+	var kinds := ["copper_rock", "coal_rock", "coal_rock", "iron_vein", "bog_iron"]
 	for k in r.randi_range(0, 3):
-		for attempt in 10:
+		for attempt in 16:
 			var x := r.randi_range(2, N - 3)
 			var y := r.randi_range(2, N - 3)
 			if kind(x, y) != "grass" or level(x, y) != 0:
+				continue
+			var sp: String = kinds[r.randi_range(0, kinds.size() - 1)]
+			var wet := moisture(x, y)
+			if sp == "bog_iron" and wet < 0.6:
+				continue  # bog iron forms only where groundwater seeps
+			if sp != "bog_iron" and wet > 0.8:
 				continue
 			var clear := true
 			for t in things:
@@ -320,12 +327,12 @@ func _ore(cpos: Vector2i) -> void:
 					if kind(px, py) == "path":
 						clear = false
 			if clear:
-				add_plant(kinds[r.randi_range(0, kinds.size() - 1)], x, y, 0.8, "ore")
+				add_plant(sp, x, y, 0.8, "ore")
 				things[-1]["blocks"] = true
 				break
-	for t in things.duplicate():  # a crag's cache shares its ledge with starmetal, sometimes
+	for t in things.duplicate():  # a crag's cache shares its ledge with a copper outcrop, sometimes
 		if String(t.name).begins_with("an old cache") and r.randf() < 0.6:
-			add_plant("starmetal_rock", t.x + 1, t.y, 0.8, "ore")
+			add_plant("copper_rock", t.x + 1, t.y, 0.8, "ore")
 			things[-1]["level"] = 1
 			things[-1]["blocks"] = true
 
@@ -368,7 +375,7 @@ static func solid_rock() -> ChunkData:
 
 ## A mine level (10 Dec 2026): tunnels and chambers dug by random walks out from the middle, where you
 ## arrive; a ladder down at the far end of the longest tunnel; ore by depth (copper near the top, iron
-## from level 5, coal all through, starmetal rare below 15); every 5th level a lift stop.
+## from level 5, coal all through); every 5th level a lift stop.
 static func mine_level(level: int) -> ChunkData:
 	var c := ChunkData.new()
 	c.piece = "the mine, level %d" % level
@@ -421,8 +428,7 @@ static func mine_level(level: int) -> ChunkData:
 		if c.kind(x, y) != "cave" or Vector2(Vector2i(x, y) - mid).length() < 3 or Vector2i(x, y) == far:
 			continue
 		var sp: String = kinds[r.randi_range(0, kinds.size() - 1)]
-		if level >= 15 and r.randf() < 0.12:
-			sp = "starmetal_rock"
+		# Good Road's old mine: coal throughout, copper above 10, iron from 5; no starmetal (Ruby's)
 		c.add_plant(sp, x, y, 0.8, "ore")
 		c.things[-1]["blocks"] = true
 		n += 1
@@ -660,6 +666,7 @@ static func buds_farm() -> ChunkData:
 	c.add_prop("kindling", 6, 8, 0.3, "kindling")
 	c.add_prop("chest", 17, 6, 0.6, "the shipping chest")
 	c.add("crate", 16, 3, 1, 1, 1.0, 0, "ice box")  # Bud's ice box
+	c.add("crate", 11, 21, 2, 2, 1.0, 0, "compost heap")  # by the western field: greens and browns in layers
 	c.add("npc", 14, 7, 1, 1, 1.8, 0, "Bud Early")
 	# the western field (the player's own bed), worked rows
 	for y in range(19, 27):
@@ -703,6 +710,99 @@ static func capital_gate(entry: Vector2i) -> ChunkData:
 	for y in range(24, N):
 		c.setv(PATH_X, y, "path")
 		c.setv(PATH_X + 1, y, "path")
+	return c
+
+
+## The Capital, inside the outer gate (owner, 10 Dec 2026; section 14: an old European city, Prague and
+## Budapest facades, pale limestone, copper roofs). Concentric walls: the outer wall is the gate chunk's;
+## here the street runs to the inner wall and its gate, then opens into the square. The stalls are under
+## the ground-floor arcades all round, none in the middle. Carrie Drop's grocery is on the west side.
+static func capital_square() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the Capital"
+	for y in N:
+		for x in N:
+			if y >= 9 and x >= 3:
+				c.setv(x, y, "flags")
+	for y in 9:
+		c.setv(PATH_X, y, "flags")
+		c.setv(PATH_X + 1, y, "flags")
+	# the outer ring: tall houses along the street in from the gate
+	c.add("house", 14, 0, 6, 5, 8.5, 0, "a merchant's house", true)
+	c.add("house", 25, 0, 6, 5, 9.0, 0, "the toll house", true)
+	# the inner wall and its gate
+	c.add("fence", 0, 7, PATH_X - 1, 1, 5.0, 0, "the inner wall", true)
+	c.add("fence", PATH_X + 3, 7, N - PATH_X - 3, 1, 5.0, 0, "the inner wall", true)
+	c.add("house", PATH_X - 1, 6, 1, 2, 7.0, 0, "gate tower", true)
+	c.add("house", PATH_X + 2, 6, 1, 2, 7.0, 0, "gate tower", true)
+	# the square: arcaded houses on the north and west sides face it; the east side closes it
+	c.add("house", 4, 9, 5, 4, 8.0, 0, "the guildhall", true)
+	c.add("house", 10, 9, 5, 4, 9.0, 0, "the council house", true)
+	c.add("house", 16, 9, 5, 4, 8.0, 0, "a chandler's", true)
+	c.add("house", 25, 9, 5, 4, 8.5, 0, "a draper's", true)
+	c.add("house", 0, 14, 5, 5, 8.0, 0, "a baker's", true)
+	c.add("house", 0, 20, 5, 5, 8.5, 0, "Carrie Drop's grocery", true)
+	c.add("house", 0, 26, 5, 5, 8.0, 0, "an apothecary", true)
+	c.add("house", 28, 16, 4, 5, 8.0, 0, "a counting house", true)
+	c.add("house", 28, 23, 4, 5, 8.5, 0, "a printer's", true)
+	c.style_houses("capital")
+	c.add("npc", 6, 22, 1, 1, 1.7, 0, "Carrie Drop")
+	c.add("npc", 6, 15, 1, 1, 1.7, 0, "a stallholder")
+	c.add("npc", 18, 14, 1, 1, 1.7, 0, "a council clerk")
+	c.add("npc", 13, 25, 1, 1, 1.7, 0, "a carter")
+	return c
+
+
+## The three roads (owner, 10 Dec 2026): south of the Capital's square the road splits once, three
+## ways: west to Acorn, east to Ruby, straight on (north on the world map) to the mountains and Crystal.
+static func three_roads() -> ChunkData:
+	var c := wild(41, false)
+	c.piece = "the three roads"
+	for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
+		c.path_to_middle(d)
+	c.add("crate", PATH_X + 1, PATH_Y - 2, 1, 1, 2.4, 0, "signpost")
+	c.things[-1]["arms"] = [["ACORN, WEST", 0], ["RUBY, EAST", 0], ["CRYSTAL, NORTH", 0]]
+	return c
+
+
+## Where the Acorn and Ruby roads stop for now: the road runs on into a barrier and a sign.
+static func road_end(entry: Vector2i, name: String) -> ChunkData:
+	var c := wild(name.hash() & 0xffff, false)
+	c.piece = name + " (to come)"
+	c.path_to_middle(entry)
+	c.add("fence", PATH_X - 1, PATH_Y + 1, 3, 1, 1.0, 0, "a barrier: the road beyond is to come")
+	return c
+
+
+## The north road climbs: at the foot of the mountains the land rises in rock on both sides; beyond,
+## the mountain road winds between rock faces (levels you can climb with Knots and rope).
+static func mountain_road(seed: int, foot: bool) -> ChunkData:
+	var c := route("switchback" if not foot else "meadow", seed)
+	c.piece = "the foot of the mountains" if foot else "the mountain road"
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	for y in N:
+		var wl := (10 if foot else 13) + r.randi_range(-1, 1)
+		var wr := (28 if foot else 26) + r.randi_range(-1, 1)
+		for x in N:
+			if (x < wl or x > wr) and abs(x - PATH_X) > 2:
+				c.setv(x, y, "rock")
+				var into: int = (wl - x) if x < wl else (x - wr)  # how far into the rock: it climbs in steps
+				c.levels[y][x] = clampi(1 + into / (3 if foot else 2), 1, 5)
+	c.things = c.things.filter(func(t): return c.kind(t.x, t.y) != "rock")
+	return c
+
+
+## The edge of Crystal: tundra, the city still to build (owner: Crystal is the arctic north). Reaching it
+## finishes Crystal Clarity's road.
+static func crystal_edge() -> ChunkData:
+	var c := wild(97, false)
+	c.piece = "the edge of Crystal"
+	c.path_to_middle(Vector2i(0, -1))
+	for y in range(PATH_Y, N):
+		c.setv(PATH_X, y, "path")
+	c.add("crate", PATH_X + 1, PATH_Y - 2, 1, 1, 2.4, 0, "signpost")
+	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.7, 0, "a glassmaker")
 	return c
 
 

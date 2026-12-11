@@ -35,9 +35,10 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 
 1. **Start**: the explosion night; the basic game mechanics tutorial; the shoreline conversation (Main Story, above).
 2. **Closer Look**, straight after: Lee Starbeard teaches boating and fishing; from the boat, a boat's silhouette crosses the explosion's glow. (**Budding Friendship**, Bud's starter quest, runs beside it in the early days.)
-3. **Fix the road** from Good Road to Cotyledon.
-4. **Go to the Capital.**
-5. A **grocer in the Capital** sends you to **Crystal**.
+3. **Fix the Road** from Good Road toward Cotyledon and the Capital (plain names are best, owner: this was the idea behind "Earning our Reputation", a nod to Good Road's name).
+4. **Capital Idea**: Lee pays $500 to find out whether the Capital knows what the explosion was about. It doesn't: "The Capital is as much in the dark as we are." Lee: "The summer passage is on the other side of the world. If only my boat could handle deeper waters. There must be more we can do." (Upgrading Lee's deep-sea skills and his boat is a later path to the eastern continent, gated by the lighthouses; the main line's urgency points across the summer passage.)
+   - In the Capital's square (built): Carrie Drop, the grocer: "The council's posted a notice saying they're 'looking into it', which means they don't know either. Nobody here knows. If anyone does, it's the glassmakers out at Crystal. They watch the sky for a living. But go home first and tell your people." (proposed lines)
+5. A **grocer in the Capital** (Carrie Drop) sends you to **Crystal**.
 6. From Crystal, **cross the summer passage** and **retake the Research Station**.
 7. Two threads at once from the Research Station:
    - **Research the Grime**: expands the remediation options and improves Magic's efficiency, so Magic makes less Grime.
@@ -48,19 +49,27 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
    - providing a **power source**;
    - **testing** the working portal by sending an inanimate object through before walking through oneself.
 
+**Seedlings** (owner, 10 Dec 2026), a side quest after Budding Friendship and the tutorial for the town level: Bud: "Farming is all about planning. I am already behind. I can't keep up! But if you could get me some summer seeds before the 1st of summer, I wouldn't be so unhappy." Missing Summer 1 doesn't fail it for good: **Make It Up to Bud** asks for something he likes or loves along with seed for the coming season, and turns Seedlings from missed to done, for less friendship. Every season Bud also wants seed for the season after, a standing way to raise his friendship.
+
+**Carrie Drop**, the Capital grocer (owner): busy and connected. She talks while serving, knows who has been in her shop, and can send word ahead.
+
 Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
 
 ## The people of Good Road (owner, 10 Dec 2026)
 
-| Person | Personality | Loves (from far away; proposed, to confirm) |
-|---|---|---|
-| Bud Early | gregarious and hard working | dates from Cotyledon's hanging gardens |
-| Lee Starbeard | honorable and calm | cloudberry preserves from Crystal |
-| Ida Knot | frazzled and distracted | strong coffee beans from the Capital's all-night shops |
-| Quinn Tuple | a throwback; sings work songs | old songbooks from Basket's store street |
-| Dale Ease | a salesman and dealmaker | sea glass from Pirate's Cove |
-| Bon Chance | a braggart; sings sea shanties | a ship in a bottle from Tidal |
-| Hank O'Hare | obsessed with fiber arts; proud of his full head of handsome man hair | cliff-goat cashmere from Bird |
+| Person | Personality | Loves (from far away) | Dislikes |
+|---|---|---|---|
+| Bud Early | gregarious and hard working | dates from Cotyledon's hanging gardens | coal |
+| Lee Starbeard | honorable and calm | cloudberry preserves from Crystal | ice blocks |
+| Ida Knot | frazzled and distracted | strong coffee beans from the Capital's all-night shops | birch logs |
+| Quinn Tuple | a throwback; sings work songs | old songbooks from Basket's store street | copper ore |
+| Dale Ease | a salesman and dealmaker | sea glass from Pirate's Cove | peas |
+| Bon Chance | a braggart; sings sea shanties | a ship in a bottle from Tidal | wild blueberries |
+| Hank O'Hare | obsessed with fiber arts; proud of his full head of handsome man hair | cliff-goat cashmere from Bird | coal |
+
+Loves and dislikes are proposals until the owner confirms. The player learns each one only by giving it; Bag › People shows what has been learned.
+
+**Names follow a pattern** (owner): ordinary names that make up words for the person's work, personality, home or looks: Bud Early (budding early), Lee Starbeard (leeward, starboard), Ida Knot, Quinn Tuple, Dale Ease (dailies), Bon Chance (bonne chance), Hank O'Hare (a hank of hair), Carrie Drop, Chance Encounter. The player's default is **Wren Ovate** (renovate; owner, 10 Dec 2026); the second to last fisher, whose rod Lee keeps as a spare, was **Gil Netter** (gillnetter).
 
 Everyone in Good Road likes fish and fish dishes. Each also has one item from far away that they love (the column above: proposals until the owner confirms).
 
