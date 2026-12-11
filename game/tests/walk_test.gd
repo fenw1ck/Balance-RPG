@@ -70,8 +70,8 @@ func _process(_d):
 	w.forget_far([])
 	m.player.pos = Vector2(22.5, 40.5)
 	m._on_moved()
-	walk(Vector2i(32 + 14, 32 + 8), 60.0)
-	var f: bool = m.player.cell() == Vector2i(46, 40)
+	walk(Vector2i(32 + 13, 32 + 7), 60.0)
+	var f: bool = m.player.cell() == Vector2i(45, 39)
 	print("the lane to Bud's farm: ", m.player.pos, " ", f)
 	ok = a and b and c and d and e and f
 	print("PASS" if ok else "FAIL")

@@ -77,6 +77,15 @@ func _draw() -> void:
 				var yy := b.y - (14 + i * (h1 - h0) * Iso.LH * 0.21)
 				var r := 26.0 - i * 5.0
 				_poly([Vector2(b.x - r, yy), Vector2(b.x + r, yy), Vector2(b.x, yy - (h1 - h0) * Iso.LH * 0.34)], Color("2f5a3a"))
+		"bedplant":  # a planted clump: leaves, then flower heads at its tier's height, in the bed's colour
+			var b := P(x + 0.5, y + 0.5, h0)
+			var tall: float = data.h * Iso.LH
+			var col: Color = data.get("colour", Color("8f6fd8"))
+			for k in 7:
+				var dx := (k - 3) * 2.6
+				draw_line(b + Vector2(dx * 0.4, 0), b + Vector2(dx, -tall * (0.75 + 0.05 * (k % 3))), Color("4f7a3a"), 1.4)
+				draw_circle(b + Vector2(dx, -tall * (0.8 + 0.06 * (k % 3))), 2.2 + data.get("tier", 0) * 0.5, col)
+			draw_circle(b + Vector2(0, -2), 5.0, Color("4a6e36"))
 		"npc":
 			_person(P(x + 0.5, y + 0.5, h0), data.h, Color("b9a98a"))
 		"boat":

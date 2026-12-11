@@ -1,13 +1,16 @@
 extends Node3D
 ## The first 3D test (docs/roadmap.md: one world, two views). The art engine's own 3D plants, as
 ## glTF from Art-Assets (art/plants/<id>/gltf/), at true size: the weeping willow with haircap moss
-## breaking up the ground round its roots, as in the engine's willow garden scene. The engine models
+## breaking up the ground round its roots and nasturtiums beyond, as in the engine's willow garden scene,
+## and a row of peas. Every model is within its game-model budget (Art-Assets engine/scene.py GAME_RULES). The engine models
 ## in centimetres and its glTF files carry a 0.01 scale, so they arrive in metres (1 unit = 1 m = 1 tile,
 ## as in the 2D view) and are placed as they are.
 ## Open it with ?view=3d. Drag to turn the camera, wheel or pinch to zoom, Esc or Back to leave.
 
 const WILLOW := "res://assets/plants3d/weeping_willow-mature.glb"
 const MOSS := "res://assets/plants3d/haircap_moss-mature.glb"
+const NASTURTIUM := "res://assets/plants3d/nasturtium-mature.glb"
+const PEA := "res://assets/plants3d/pea-mature.glb"
 
 var cam := Camera3D.new()
 var yaw := 0.6
@@ -29,6 +32,11 @@ func _ready() -> void:
 		var a := r.randf() * TAU
 		var d := r.randf_range(1.2, 4.5)
 		_place(MOSS, Vector3(cos(a) * d, 0, sin(a) * d), r.randf() * TAU, r.randf_range(0.8, 1.4))
+	for i in 8:  # nasturtiums round the base, beyond the moss (the engine's willow garden)
+		var a := i * TAU / 8 + 0.3
+		_place(NASTURTIUM, Vector3(cos(a) * 5.4, 0, sin(a) * 5.4), r.randf() * TAU)
+	for i in 3:  # a short row of peas on their supports, off to one side
+		_place(PEA, Vector3(-6.5 + i * 0.6, 0, 4.0), 0.0)
 	_person(Vector3(2.5, 0, 5.5))
 	add_child(cam)
 	cam.fov = 50
@@ -121,7 +129,7 @@ func _overlay() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	var l := Label.new()
-	l.text = "3D test: the art engine's weeping willow and haircap moss at true size (grid: 1 m tiles; the figure is 1.7 m).\nDrag to turn, wheel or pinch to zoom. Esc or Back: the 2D game."
+	l.text = "3D test: the art engine's weeping willow, haircap moss, nasturtiums and peas at true size (grid: 1 m tiles; the figure is 1.7 m).\nDrag to turn, wheel or pinch to zoom. Esc or Back: the 2D game."
 	l.position = Vector2(16, 12)
 	l.add_theme_color_override("font_color", Color("fff3d6"))
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))

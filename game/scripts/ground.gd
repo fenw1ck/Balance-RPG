@@ -34,7 +34,7 @@ class Patch extends Node2D:
 const COL := {
 	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
 	"stairs": Color("5f7b46"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"), "river": Color("3f7896"),
-	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"),
+	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"), "bed": Color("5a4030"),
 }
 
 var chunk: ChunkData
@@ -99,7 +99,7 @@ func _tile(tx: int, ty: int) -> void:
 			_quad([d, c, S(tx + 1, ty + 1, 0), S(tx, ty + 1, 0)], Color("3d3122"), wall)
 	if t == "grass" or t == "lane" or t == "rise":
 		Nature.draw_tile(B, S, tx, ty, cpos.x * ChunkData.N + tx, cpos.y * ChunkData.N + ty, h,
-			chunk.worked_at(tx, ty), chunk.grime.get(Vector2i(tx, ty), 0.0))
+			chunk.worked_at(tx, ty), chunk.grime.get(Vector2i(tx, ty), 0.0), chunk.moisture(tx, ty))
 		if show_grid:
 			B.outline([a, b, c, d], Color(1, 0.9, 0.7, 0.14))
 	else:

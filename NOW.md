@@ -10,6 +10,9 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 10 Dec 2026: meadow speed. The user saw 2 fps on the Good Road harbour stairs. A meadow chunk drew 20,000 triangles and 32,000 lines; grass tufts are now one thin triangle each (fewer of them), flower heads use 3 discs, discs are diamonds, and lines are thin primitive lines. Same spot on the software renderer: 12–16 fps → 22–26 fps; the ground went from ~50 ms to ~15 ms a frame.
+- 10 Dec 2026: planting rules in the game. Beds by tier and colour scheme (Quinn's bed, Bud's farm bed); wild flowers in clumps and drifts; marsh marigold, sedge and cattail mark water. See docs/world.md Planting.
+- 10 Dec 2026: skills. Jeweler stays its own profession; docs/skills.md has where points go (technique ladders, ability ranks).
 - Structure before story: build the systems (world, chunks, inventory, saves, interface) as general cases for any open-world RPG, then hang the story on them.
 - Everything reusable: art, wireframes and engine parts are made in Art-Assets as general pieces; this repository holds this game's design and, later, its code.
 - Design pillars (details in `docs/rules.md`): Magic always makes Grime, never zero; humor is never at someone's expense; scenes use the 60/30/10 colour rule.
