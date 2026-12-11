@@ -186,7 +186,7 @@ func _ready() -> void:
 		var u: float = boat_node.get_meta("u", 0.0)
 		if u > 0.25 and u < 0.75:  # the silhouette, crossing in front of the glow
 			var g := glow.position - boat_node.position
-			var sx := g + Vector2(lerpf(-160, 160, (u - 0.25) / 0.5), 40)
+			var sx := g * 0.55 + Vector2(lerpf(-220, 220, (u - 0.25) / 0.5), 0)  # far off, against the light
 			boat_node.draw_colored_polygon(PackedVector2Array([sx + Vector2(-30, 0), sx + Vector2(30, 0), sx + Vector2(22, 8), sx + Vector2(-22, 8)]), Color(0.05, 0.06, 0.08, 0.95))
 			boat_node.draw_line(sx + Vector2(0, 0), sx + Vector2(0, -34), Color(0.05, 0.06, 0.08, 0.95), 2.0)
 			boat_node.draw_colored_polygon(PackedVector2Array([sx + Vector2(1, -32), sx + Vector2(18, -6), sx + Vector2(1, -6)]), Color(0.05, 0.06, 0.08, 0.95)))
@@ -263,6 +263,8 @@ func _apply_link_options() -> bool:
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
+	if o.get("boat", "") == "1":  # Closer Look's boat trip, for screenshots
+		_boat_trip.call_deferred()
 	if o.get("story", "") == "1":
 		story = true
 	if o.has("money"):
@@ -1191,7 +1193,7 @@ func _boat_tick(delta: float) -> void:
 	boat_t += delta
 	var u := clampf(boat_t / 12.0, 0.0, 1.0)
 	var out := sin(u * PI)  # out and back
-	var at := Vector2(19.5, 5.0).lerp(Vector2(34.0, -6.0), out)
+	var at := Vector2(18.5, 4.0).lerp(Vector2(12.0, -3.0), out)  # out past the point, toward the glow
 	boat_node.position = Iso.to_screen(at.x, at.y, -0.1)
 	boat_node.set_meta("u", u)
 	boat_node.queue_redraw()
