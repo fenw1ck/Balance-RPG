@@ -37,6 +37,7 @@ var state := {}     # Vector2i (world tile) -> {"day0": planted or reset day, "l
 var planted := {}   # Vector2i -> species, for crops the player planted (re-added when a chunk loads)
 var sampled := {}   # species -> true: the codex
 var bag: Array = [] # [{"n": item, "t": type, "c": count}]
+var edge_bonus := 0  # Edges › Strop and hone: one fewer stroke to fell a tree
 
 
 func count(item: String) -> int:
@@ -166,8 +167,8 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 			var st: Dictionary = state.get(at, {})
 			st.hits = int(st.get("hits", 0)) + 1
 			state[at] = st
-			if st.hits < s.strokes:
-				return "Chop (%d of %d)" % [st.hits, s.strokes]
+			if st.hits < s.strokes - edge_bonus:
+				return "Chop (%d of %d)" % [st.hits, s.strokes - edge_bonus]
 			state[at] = {"cut": day}  # a stump; it resprouts
 			give(s.item, s.t, s.yield)
 			return "Timber! +%d %s" % [s.yield, s.item.to_lower()]

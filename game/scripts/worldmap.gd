@@ -19,6 +19,7 @@ var center := Vector2(600, 375)
 var drag_from = null
 var today := 0
 var here := 0.0  # how far along the road to the Capital the player is (0 to 1)
+var surveyed := false  # Navigation › Survey: the road you have walked is drawn in
 var seen := ["Good Road"]  # towns the player has been to (the fog clears around them)
 
 
@@ -104,6 +105,12 @@ func _draw_map() -> void:
 		var col := Color("c050d0") if hit != null and hit <= today else Color("fff3d6")
 		canvas.draw_circle(p, (6 if known else 4) / s, col)
 		canvas.draw_string(font, p + Vector2(7, -5) / s, name if known else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 / s) + 1, Color.WHITE)
+	if surveyed and here > 0.0:  # the stretch of road you have walked, surveyed
+		var sp := PackedVector2Array()
+		for k in 41:
+			sp.append(_along_road(here * k / 40.0))
+		canvas.draw_polyline(sp, Color("ffd27a"), 5.0 / s, true)
+		canvas.draw_string(font, sp[sp.size() / 2] + Vector2(6, 14) / s, "surveyed", HORIZONTAL_ALIGNMENT_LEFT, -1, int(11 / s) + 1, Color("ffd27a"))
 	var gr := _along_road(here)
 	canvas.draw_arc(gr, 12 / s, 0, TAU, 32, Color("ffd27a"), 2 / s)
 	canvas.draw_string(font, gr + Vector2(-30, 26) / s, "you are here", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 / s) + 1, Color("ffd27a"))

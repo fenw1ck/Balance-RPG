@@ -40,6 +40,10 @@ var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after
 var day := 0
 var fps_t := 0.0
 var fps_label := Label.new()
+var skills := Skills.new()  # techniques and skills (10 Dec 2026)
+var walked := {}             # chunks the player has walked (Navigation experience; Survey draws them)
+var heading := Vector2(0, 1)
+var last_pos := Vector2.ZERO
 var uses := PlantUse.new()  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
 var use_btn := Button.new()
 var sample_btn := Button.new()
@@ -131,6 +135,8 @@ func _ready() -> void:
 	worldmap.visible = false
 	add_child(bag)
 	bag.uses = uses
+	bag.skills = skills
+	bag.learned.connect(func(t): _say(t); _apply_skills())
 	# Bud's starter kit (until the quest gives it): an axe and two seed packets
 	uses.give("Axe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
@@ -169,6 +175,12 @@ func _apply_link_options() -> void:
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
+	if o.has("bag"):  # open the bag on a tab (bag=Skills), for screenshots
+		bag.tab = o.bag
+		bag.toggle.call_deferred()
+	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
+		for t in skills.techniques():
+			skills.gain(t, int(o.xp))
 	if o.get("map", "0") == "1":
 		_toggle_map.call_deferred()
 	cam.position_smoothing_enabled = not o.has("x")
@@ -332,7 +344,15 @@ func _use() -> void:
 		if was_crop and not uses.planted.has(at):
 			_load_around(true)  # one-time crops leave bare soil
 	energy_bar.value -= PlantUse.ENERGY.get(kind, 1.0)
-	_say(said)
+	var lv := skills.gain("Growing", 2 if kind != "plant" else 3)
+	if said == "Watered" and skills.has("Growing", "Watering can") and target is Node2D:  # the can waters three
+		var at0 := Vector2i(target.data.x, target.data.y)
+		for dx in [-1, 1]:
+			var nb := at0 + Vector2i(dx, 0)
+			if uses.planted.has(nb) and uses.action(nb, uses.planted[nb], day) == "Water":
+				uses.use(nb, uses.planted[nb], day)
+		said = "Watered three"
+	_say(said if lv == "" else lv)
 	_refresh_plants()
 
 
@@ -344,13 +364,18 @@ func _stroke(good: bool) -> void:
 	if not good:
 		_say("A glancing blow")
 		return
-	_say(uses.use(Vector2i(d.x, d.y), d.sp, day))
+	var said := uses.use(Vector2i(d.x, d.y), d.sp, day)
+	var lv := skills.gain("Edges", 3)
+	_say(said if lv == "" else lv)
 	_refresh_plants()
 
 
 func _sample() -> void:
 	if target is Node2D:
 		_say(uses.sample(target.data.sp))
+		var lv := skills.gain("Growing", 1)
+		if lv != "":
+			_say(lv)
 		energy_bar.value -= PlantUse.ENERGY.sample
 		_refresh_plants()
 
@@ -452,9 +477,16 @@ func _hud() -> void:
 	root.add_child(bar_box)
 
 
+## What learned skills change (the ones marked * in Bag › Skills).
+func _apply_skills() -> void:
+	uses.edge_bonus = 1 if skills.has("Edges", "Strop and hone") else 0
+	_on_moved()
+
+
 func _toggle_map() -> void:
 	worldmap.visible = not worldmap.visible
 	if worldmap.visible:
+		worldmap.surveyed = skills.has("Navigation", "Survey")
 		worldmap.open(day, world.progress(player.cell().x, player.cell().y))
 
 
@@ -560,6 +592,17 @@ func _on_moved() -> void:
 		t.set_faded(front and covers)
 	_find_target()
 	var c := player.cell()
+	if player.pos.distance_to(last_pos) > 0.05:
+		heading = (player.pos - last_pos).normalized()
+		last_pos = player.pos
+	var wc := world.chunk_of(c.x, c.y)
+	if not walked.has(wc):  # a new stretch of land: Navigation experience
+		walked[wc] = true
+		var lv := skills.gain("Navigation", 3)
+		if lv != "":
+			_say(lv)
+	minimap.north = skills.has("Navigation", "Lodestone needle")
+	minimap.heading = heading if skills.has("Navigation", "Compass") else Vector2.ZERO
 	minimap.follow(c)
 	var ch := world.chunk_of(c.x, c.y)
 	var cd: ChunkData = world.get_chunk(ch)

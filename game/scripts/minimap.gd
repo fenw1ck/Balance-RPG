@@ -15,6 +15,8 @@ const COL := {
 
 var world: World
 var center := Vector2i.ZERO
+var north := false            # Navigation › Lodestone needle: an arrow to north
+var heading := Vector2.ZERO   # Navigation › Compass: the way you are going
 
 
 func _ready() -> void:
@@ -50,6 +52,15 @@ func _draw() -> void:
 			c = c.lightened(0.12 * world.level(x, y))
 			var p := mid + Vector2((dx - dy) * PX, (dx + dy) * PX / 2.0)
 			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -PX / 2), p + Vector2(PX, 0), p + Vector2(0, PX / 2), p + Vector2(-PX, 0)]), c)
+	if north:  # north is up the tile y axis: on screen, up and to the right
+		var nd := Vector2(PX, -PX / 2.0).normalized()
+		var at := Vector2(size.x - 18, 18)
+		draw_line(at - nd * 10, at + nd * 10, Color("fff3d6"), 2.0)
+		draw_colored_polygon(PackedVector2Array([at + nd * 12, at + nd * 5 + nd.orthogonal() * 4, at + nd * 5 - nd.orthogonal() * 4]), Color("d9534f"))
+		draw_string(ThemeDB.fallback_font, at + nd * 14 + Vector2(-4, -2), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("fff3d6"))
+	if heading != Vector2.ZERO:  # the compass: a needle from you the way you are walking
+		var hd := Vector2((heading.x - heading.y) * PX, (heading.x + heading.y) * PX / 2.0).normalized()
+		draw_line(mid, mid + hd * 16, Color("ffd54a"), 2.0)
 	draw_circle(mid, 3.5, Color("ffd54a"))
 	draw_arc(mid, 3.5, 0, TAU, 12, Color(0, 0, 0, 0.6), 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color("c08a2a"), false, 2.0)

@@ -35,6 +35,9 @@ var items := [
 		["Use", "Eat: +8 energy · Cook: blueberry pie · Dry: keeps a season"], ["Quests", "none"]]},
 ]
 var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
+var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
+var tech_sel := "Navigation"
+signal learned(text: String)
 var tab := "Bag"
 var sub := "All"
 var sel := 0
@@ -102,6 +105,9 @@ func _label(text: String, p: Vector2, col := INK, sz := 14, w := 0.0) -> Label:
 func _build() -> void:
 	for n in body.get_children():
 		n.queue_free()
+	if tab == "Skills" and skills:
+		_skills_tab()
+		return
 	if tab != "Bag":
 		_label(tab, Vector2(0, 0), GOLD, 22)
 		_label(OTHER[tab], Vector2(0, 40), INK, 15, 600)
@@ -177,3 +183,74 @@ func _build() -> void:
 		b.text = a
 		b.disabled = true  # actions arrive with the item systems
 		acts.add_child(b)
+
+
+## Skills: the techniques down the left (level, experience, points), the chosen technique's branches
+## across. A gold skill is learned; a bright one can be learned now (tap it); a dim one says why not.
+const WORKS := ["Navigation › Lodestone needle", "Navigation › Compass", "Navigation › Survey",
+	"Growing › Watering can", "Edges › Strop and hone"]  # the skills that already do something in the game
+
+
+func _skills_tab() -> void:
+	_label("Skills", Vector2(0, 0), GOLD, 22)
+	_label("Use a technique to level it; each level is a point for its tree. Skills marked * already work in the game.", Vector2(110, 6), INK, 12)
+	var col := VBoxContainer.new()
+	col.position = Vector2(0, 40)
+	col.add_theme_constant_override("separation", 3)
+	body.add_child(col)
+	for t in skills.techniques():
+		var b := Button.new()
+		var lv := int(skills.level.get(t, 0))
+		b.text = "%s  %d  (%d/%d)%s" % [t, lv, int(skills.xp.get(t, 0)), Skills.need(lv), "  +%d" % skills.points(t) if skills.points(t) > 0 else ""]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(250, 28)
+		b.add_theme_font_size_override("font_size", 12)
+		if t == tech_sel:
+			b.add_theme_color_override("font_color", GOLD)
+		b.pressed.connect(func(): tech_sel = t; _build())
+		col.add_child(b)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(262, 40)
+	scroll.size = Vector2(get_viewport().get_visible_rect().size.x - 262 - 130, get_viewport().get_visible_rect().size.y - 70)
+	body.add_child(scroll)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	scroll.add_child(row)
+	var tech: Dictionary = skills.data.techniques[tech_sel]
+	for br in tech.branches:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 4)
+		row.add_child(v)
+		var h := Label.new()
+		h.text = br
+		h.add_theme_color_override("font_color", GOLD)
+		v.add_child(h)
+		var sk: Array = tech.branches[br]
+		for i in sk.size():
+			var s: Dictionary = sk[i]
+			var why := skills.blocked(tech_sel, br, i)
+			var b := Button.new()
+			var works := WORKS.has(tech_sel + " › " + s.skill)
+			b.text = "%d. %s%s" % [i + 1, s.skill, " *" if works else ""]
+			b.tooltip_text = "%s\n%s%s%s" % [s.does, ("items: " + ", ".join(s.items) + "\n") if s.items else "",
+				("map: " + ", ".join(s.map) + "\n") if s.map else "", "" if why == "" else "(" + why + ")"]
+			b.custom_minimum_size = Vector2(190, 30)
+			b.add_theme_font_size_override("font_size", 12)
+			if why == "learned":
+				b.add_theme_color_override("font_color", GOLD)
+				b.add_theme_color_override("font_disabled_color", GOLD)
+				b.disabled = true
+			elif why != "":
+				b.disabled = true
+			b.pressed.connect(func():
+				if skills.learn(tech_sel, br, i):
+					learned.emit("Learned %s (%s)" % [s.skill, tech_sel])
+					_build())
+			v.add_child(b)
+			var d := Label.new()
+			d.text = s.does
+			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d.custom_minimum_size = Vector2(190, 0)
+			d.add_theme_font_size_override("font_size", 10)
+			d.add_theme_color_override("font_color", Color(1, 0.95, 0.84, 0.55))
+			v.add_child(d)
