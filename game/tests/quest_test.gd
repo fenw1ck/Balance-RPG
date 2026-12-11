@@ -64,5 +64,16 @@ func _initialize() -> void:
 			if t.kind == "damage":
 				m += 1
 	check(m == 0, "none outside a story game (shared views, tests)")
+	# gifts: everyone likes fish; each loves one far-away thing; one gift a day
+	var pp := People.new()
+	var r1 := pp.give("Lee Starbeard", "Pacific cod", 3)
+	check(r1[0] == People.LIKED and not pp.can_gift("Lee Starbeard", 3) and pp.can_gift("Lee Starbeard", 4), "a fish: liked; one gift a day")
+	var r2 := pp.give("Hank O'Hare", "Bird cliff-goat cashmere", 3)
+	check(r2[0] == People.LOVED and String(r2[1]).contains("hair"), "Hank's love, in his own words (%s)" % r2[1])
+	check(pp.give("Ida Knot", "Carrot", 3)[0] == People.NEUTRAL, "a carrot: kindly received")
+	pp.chat("Bud Early", 5)
+	pp.chat("Bud Early", 5)
+	check(int(pp.friendship["Bud Early"]) == 2, "a chat a day: +2, once")
+
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

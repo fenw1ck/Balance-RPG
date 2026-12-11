@@ -62,6 +62,7 @@ var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
 var quests := Quests.new()
+var people := People.new()
 var title := preload("res://scripts/title.gd").new()
 var family_name := "Ovate"
 var story_form := false  # link option newgame=1 shows the new-game form (for screenshots)
@@ -200,6 +201,7 @@ func _ready() -> void:
 	bag.uses = uses
 	bag.skills = skills
 	bag.quests = quests
+	bag.people = people
 	bag.learned.connect(func(t): _say(t); _apply_skills())
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
@@ -699,7 +701,11 @@ func _use() -> void:
 	if use_btn.text == "Talk":
 		var who: String = target.data.name
 		var said: Array = quests.talk(who)
-		talk.say(said[0], said[1])
+		people.chat(who, day)
+		var ch: Array = said[1].duplicate()
+		if ch.is_empty() and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
+			ch = [["Give a gift", "gift:" + who], ["Goodbye", ""]]
+		talk.say(said[0], ch)
 		if who == "Bud Early" and not quests.step.has("Budding Friendship") and quests.step.has("Start"):
 			_say(quests.start("Budding Friendship"))  # "If you have a second, come to the farm"
 			if not int(quests.step.get("Start", -1)) >= 0:  # met at the farm: his lines and the kit now
@@ -955,6 +961,36 @@ func _open_icebox(d: Dictionary) -> void:
 		cook_menu.add_child(b)
 	var close := Button.new()
 	close.text = "Close"
+	close.pressed.connect(func(): cook_menu.visible = false)
+	cook_menu.add_child(close)
+	cook_menu.visible = true
+	_centre_menu.call_deferred()
+
+
+## Choosing a gift: everything that isn't a tool or seed.
+func _gift_menu(who: String) -> void:
+	for c in cook_menu.get_children():
+		c.queue_free()
+	var head := Label.new()
+	head.text = "A gift for %s (%d hearts)" % [who, people.hearts(who)]
+	head.add_theme_color_override("font_color", Color("ffd27a"))
+	cook_menu.add_child(head)
+	for item in people.giftable(uses):
+		var b := Button.new()
+		b.text = item
+		b.custom_minimum_size = Vector2(320, 32)
+		b.pressed.connect(func():
+			cook_menu.visible = false
+			uses.give(item, "", -1)
+			var r := people.give(who, item, day)
+			talk.say([[who, r[1]]])
+			_say("%s: +%d friendship" % [who, r[0]])
+			var lv := skills.gain("Bargaining and reading people", 1)
+			if lv != "":
+				_say(lv))
+		cook_menu.add_child(b)
+	var close := Button.new()
+	close.text = "Not now"
 	close.pressed.connect(func(): cook_menu.visible = false)
 	cook_menu.add_child(close)
 	cook_menu.visible = true
@@ -1303,6 +1339,8 @@ func _chose(e: String) -> void:
 			_give_kit(false)
 			_say("Bud gives you his grandpa's axe, a watering can and a box of seeds")
 			_quest("talk:Bud Early")
+		var gp when String(gp).begins_with("gift:"):
+			_gift_menu(String(gp).trim_prefix("gift:"))
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)
 		"":
