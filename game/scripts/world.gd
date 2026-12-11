@@ -181,12 +181,17 @@ func standable(x: int, y: int) -> bool:
 
 ## Can someone step from tile a to the neighbouring tile b? Levels change only on stairs:
 ## the top step meets the tile one step along the stairs' direction.
+var climb := false  # Knots and rope › Climbing rope: up and down one level anywhere, straight on (not diagonally)
+
+
 func can_step(a: Vector2i, b: Vector2i) -> bool:
 	if not standable(b.x, b.y):
 		return false
 	var la := level(a.x, a.y)
 	var lb := level(b.x, b.y)
 	if la == lb:
+		return true
+	if climb and absi(la - lb) == 1 and (a.x == b.x or a.y == b.y):
 		return true
 	var da := stair_dir(a.x, a.y)
 	if da != Vector2i.ZERO and b == a + da and lb == la + 1:

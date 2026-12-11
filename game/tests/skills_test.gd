@@ -36,5 +36,15 @@ func _initialize() -> void:
 	u.edge_bonus = 1
 	u.use(t, "birch", 0)
 	check(u.use(t, "birch", 0).begins_with("Timber"), "Strop and hone: a birch falls in two strokes")
+	# Climbing rope: up a one-level wall without stairs (Good Road's waterfront lane is level 1 at x <= 10)
+	var w := World.new()
+	var lo := Vector2i(11, 16)
+	var hi := Vector2i(10, 16)
+	check(w.level(hi.x, hi.y) == 1 and w.level(lo.x, lo.y) == 0, "a one-level wall at the waterfront")
+	check(not w.can_step(lo, hi), "no climbing without the rope")
+	w.climb = true
+	check(w.can_step(lo, hi) and w.can_step(hi, lo), "Climbing rope: up and down the wall")
+	check(not w.can_step(lo, Vector2i(10, 15)), "not diagonally")
+
 	print("skills: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

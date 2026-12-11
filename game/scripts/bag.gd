@@ -38,6 +38,7 @@ var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
+signal ate(item: String)
 var tab := "Bag"
 var sub := "All"
 var sel := 0
@@ -129,7 +130,17 @@ func _build() -> void:
 	var all := items.duplicate()
 	if uses:
 		for it in uses.bag:
-			all.append({"n": it.n, "t": it.t, "q": "", "c": it.c, "ledger": [["Use", "from Bud's farm (plant actions)"]]})
+			var led: Array = []
+			var e := Economy.energy(it.n)
+			if e > 0:
+				led.append(["Eat", "+%d energy" % e])
+			if Economy.is_fish(it.n):
+				led.append(["Cook", "at a fire or the stew pot: grilled fish, fish stew"])
+			var pr := Economy.price(it.n, skills)
+			if pr > 0:
+				var appraised: bool = skills and skills.has("Bargaining and reading people", "Appraisal")
+				led.append(["Sell", ("$ %d each in the shipping chest at Bud's farm (paid overnight)" % pr) if appraised else "the shipping chest at Bud's farm (Appraisal shows the price)"])
+			all.append({"n": it.n, "t": it.t if it.t != "" else "Food", "q": "", "c": it.c, "ledger": led})
 	var shown := all.filter(func(it): return sub == "All" or it.t == sub)
 	if sel < 0 or sel >= shown.size():
 		sel = 0
@@ -188,10 +199,12 @@ func _build() -> void:
 	var acts := HBoxContainer.new()
 	acts.position = Vector2(lx, y + 6)
 	body.add_child(acts)
-	for a in ["Use", "Give", "Drop", "Track"]:
+	for a in ["Eat", "Give", "Drop", "Track"]:
 		var b := Button.new()
 		b.text = a
-		b.disabled = true  # actions arrive with the item systems
+		b.disabled = not (a == "Eat" and Economy.energy(it.n) > 0 and uses and uses.count(it.n) > 0)
+		if a == "Eat":
+			b.pressed.connect(func(): ate.emit(it.n); _build())
 		acts.add_child(b)
 
 
@@ -200,7 +213,8 @@ func _build() -> void:
 const WORKS := ["Navigation › Lodestone needle", "Navigation › Compass", "Navigation › Survey",
 	"Growing › Watering can", "Edges › Strop and hone", "Weather reading › Clouds",
 	"Weather reading › Red skies and halos", "Weather reading › Frost hollows", "Reading animals › Tracks",
-	"Reading animals › Calm", "Reading animals › Taming", "Reading animals › Feeding signs"]  # the skills that already do something in the game
+	"Reading animals › Calm", "Reading animals › Taming", "Reading animals › Feeding signs",
+	"Measuring and mixing › Standard measures", "Knots and rope › Climbing rope", "Joinery and building › Pegs and joints", "Bargaining and reading people › Haggle", "Bargaining and reading people › Appraisal"]  # the skills that already do something in the game
 
 
 func _skills_tab() -> void:

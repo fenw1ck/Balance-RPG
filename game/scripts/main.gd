@@ -54,6 +54,15 @@ var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
 var bar := preload("res://scripts/timing_bar.gd").new()  # the chop timing bar
+var bar_mode := "chop"     # what the timing bar is for: chop, cast, reel or cook
+var cook_recipe: Array = []
+var fish := {}             # the fishing in progress: {"state": wait/bite, "spot", "t", "good"}
+var bobber := Node2D.new()
+var fish_rng := RandomNumberGenerator.new()
+var money := 0
+var repaired := {}         # houses mended with Joinery (by name and place), kept in the save
+var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
+var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
 
 
@@ -127,6 +136,15 @@ func _ready() -> void:
 	add_child(grounds)
 	add_child(wilds)
 	add_child(fauna)
+	bobber.visible = false
+	bobber.z_index = 0
+	bobber.draw.connect(func():  # the line from the rod tip, then a red and white float
+		var tip := Iso.to_screen(player.pos.x, player.pos.y, player.height()) + Vector2(10, -2.2 * Iso.LH) - bobber.position
+		bobber.draw_line(tip, Vector2(0, -4), Color(0.95, 0.95, 0.9, 0.6), 1.0)
+		bobber.draw_circle(Vector2(0, -3), 3.5, Color("e8e2d4"))
+		bobber.draw_circle(Vector2(0, -5), 3.5, Color("d9534f"))
+		bobber.draw_arc(Vector2(0, 0), 7.0, 0, TAU, 16, Color(1, 1, 1, 0.5), 1.0))
+	add_child(bobber)  # over the water, under the things
 	add_child(things_layer)
 	player.world = world
 	player.moved.connect(_on_moved)
@@ -140,6 +158,10 @@ func _ready() -> void:
 	bag.uses = uses
 	bag.skills = skills
 	bag.learned.connect(func(t): _say(t); _apply_skills())
+	bag.ate.connect(func(item):
+		uses.give(item, "", -1)
+		energy_bar.value += Economy.energy(item)
+		_say("Ate the %s: +%d energy" % [item.to_lower(), Economy.energy(item)]))
 	# Bud's starter kit (until the quest gives it): an axe and two seed packets
 	uses.give("Axe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
@@ -147,7 +169,14 @@ func _ready() -> void:
 	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
 		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
 	uses.give("Watering can", "Tools", 1)
-	_apply_link_options()
+	uses.give("Fishing rod", "Tools", 1)
+	var placed := _apply_link_options()
+	if not placed:  # carry on from the last save
+		var d := Save.read()
+		if not d.is_empty():
+			Save.unpack(self, d)
+			player._place()
+			_apply_skills.call_deferred()
 	_load_around(true)
 	_weather_morning.call_deferred()
 	_on_moved()
@@ -156,7 +185,7 @@ func _ready() -> void:
 ## Options in the page address (web) or after -- on the command line, for sharing a view and for
 ## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300,
 ## view=3d (the 3D test scene).
-func _apply_link_options() -> void:
+func _apply_link_options() -> bool:
 	var q := ""
 	if OS.has_feature("web"):
 		q = str(JavaScriptBridge.eval("window.location.search")).trim_prefix("?")
@@ -192,6 +221,13 @@ func _apply_link_options() -> void:
 				uses.planted[at] = sps[i]
 				var g: Array = PlantUse.SPECIES[sps[i]].grow
 				uses.state[at] = {"sown": day, "grown": [g[1] - 1, g[1] + 1, g[2]][j], "watered": -1}
+	if o.get("demo", "") == "fish":  # a line already out, for screenshots
+		(func():
+			var sp := Fishing.spot(world, player.cell())
+			if not sp.is_empty():
+				fish = {"state": "wait", "spot": sp, "good": true, "t": 999.0}
+				_show_bobber(sp.at)
+				_find_target()).call_deferred()
 	if o.has("learn"):  # learn a technique's whole tree at once (learn=Reading%20animals), for trying it
 		var t: String = o.learn.uri_decode()
 		if skills.data.techniques.has(t):
@@ -199,12 +235,17 @@ func _apply_link_options() -> void:
 				for sk in skills.data.techniques[t].branches[b]:
 					skills.have[t + " › " + sk.skill] = true
 		_apply_skills.call_deferred()
+	if o.has("give"):  # items to start with, for trying things: give=Birch%20logs*3
+		for g in o.give.uri_decode().split("+"):
+			var parts: PackedStringArray = g.split("*")
+			uses.give(parts[0], "Materials", int(parts[1]) if parts.size() > 1 else 1)
 	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
 		for t in skills.techniques():
 			skills.gain(t, int(o.xp))
 	if o.get("map", "0") == "1":
 		_toggle_map.call_deferred()
 	cam.position_smoothing_enabled = not o.has("x")
+	return not o.is_empty()
 
 
 ## Load the chunks in the ring around the player; forget the rest. Rebuilds drawing and paths.
@@ -269,6 +310,8 @@ func _load_around(force := false) -> void:
 			var gd: Dictionary = d.duplicate()
 			gd.x += c.x * N
 			gd.y += c.y * N
+			if repaired.has("%s@%d,%d" % [gd.name, gd.x, gd.y]):
+				gd.damaged = false
 			all.append(gd)
 		for at in uses.planted:  # crops the player planted
 			if world.chunk_of(at.x, at.y) == c:
@@ -335,11 +378,37 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	if act == "" and skills.has("Joinery and building", "Pegs and joints"):  # mend a house the blast damaged
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind == "house" and d.damaged and Rect2(d.x - 2, d.y - 2, d.w + 4, d.d + 4).has_point(player.pos):
+				target = t
+				act = "Repair" if uses.count("Birch logs") >= 3 else ""
+				if act == "":
+					target = null
+				break
+	if act == "":
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind == "prop" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.8:
+				if d.sprite == "cauldron" or d.sprite == "campfire":
+					target = t
+					act = "Cook"
+				elif d.name == "the shipping chest":
+					target = t
+					act = "Ship"
+	if act == "" and uses.count("Fishing rod") > 0 and fish.is_empty():
+		var sp := Fishing.spot(world, player.cell())
+		if not sp.is_empty():
+			target = sp
+			act = "Fish"
+	if not fish.is_empty():
+		act = "Strike!" if fish.state == "bite" else "Reel in"
 	seed_btn.visible = target is Vector2i and uses.seeds_in_bag().size() > 1
 	seed_btn.text = "Seed ▸"
 	use_btn.text = act
 	use_btn.visible = act != ""
-	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and not uses.sampled.has(target.data.sp)
+	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and target.data.has("sp") and not uses.sampled.has(target.data.sp)
 
 
 ## Only the player's own bed: the western field at Bud's farm (the southern field is off limits).
@@ -371,7 +440,37 @@ func _use() -> void:
 		_find_target()
 		return
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
+		bar_mode = "chop"
 		bar.start(int(Time.get_ticks_msec()))
+		return
+	if use_btn.text == "Repair":  # three birch logs: new boards, the hole patched, the windows unboarded
+		var d: Dictionary = target.data
+		uses.give("Birch logs", "", -3)
+		repaired["%s@%d,%d" % [d.name, d.x, d.y]] = true
+		d.damaged = false
+		target.queue_redraw()
+		energy_bar.value -= 5.0
+		_say("You mend %s" % d.name)
+		var lv := skills.gain("Joinery and building", 5)
+		if lv != "":
+			_say(lv)
+		_find_target()
+		return
+	if use_btn.text == "Ship":
+		var n := Economy.ship_all(uses, shipping, skills)
+		_say(("%d things in the chest: paid tonight" % n) if n > 0 else "Nothing to sell")
+		_find_target()
+		return
+	if use_btn.text == "Cook":
+		_open_cook_menu()
+		return
+	if use_btn.text == "Fish":  # cast: a timing bar; a good cast reaches better water
+		fish = {"state": "cast", "spot": target}
+		bar_mode = "cast"
+		bar.start(int(Time.get_ticks_msec()))
+		return
+	if not fish.is_empty():
+		_fish_press()
 		return
 	var said := ""
 	var kind := ""
@@ -408,6 +507,36 @@ func _use() -> void:
 
 
 func _stroke(good: bool) -> void:
+	if bar_mode == "cook":
+		_cooked(cook_recipe, good)
+		return
+	if bar_mode == "cast":
+		fish.good = good
+		fish.state = "wait"
+		var near_sign := false
+		for an in fauna.get_children():
+			if (an.kind == "gull" or an.kind == "heron") and an.pos.distance_to(Vector2(fish.spot.at) + Vector2(0.5, 0.5)) < 5.0:
+				near_sign = true
+		fish.t = fish_rng.randf_range(2.0, 6.0) * (0.5 if near_sign else 1.0)
+		_show_bobber(fish.spot.at)
+		_say("A fine cast" if good else "A short cast")
+		energy_bar.value -= 0.5
+		_find_target()
+		return
+	if bar_mode == "reel":
+		var water: String = fish.spot.water
+		var got := Fishing.bite(water, day, fmod(minutes / 60.0, 24.0), fish_rng, fish.good)
+		_end_fishing()
+		if good and got != "":
+			uses.give(got, "Fish", 1)
+			_say("Caught a %s!" % got.to_lower())
+			var lv := skills.gain("Reading animals", 3)
+			var lk := skills.gain("Knots and rope", 1)
+			if lv != "" or lk != "":
+				_say(lv if lv != "" else lk)
+		else:
+			_say("It slipped the hook")
+		return
 	if not (target is Node2D):
 		return
 	var d: Dictionary = target.data
@@ -421,8 +550,98 @@ func _stroke(good: bool) -> void:
 	_refresh_plants()
 
 
+## The cook menu: one button per recipe you have the ingredients for.
+func _open_cook_menu() -> void:
+	for c in cook_menu.get_children():
+		c.queue_free()
+	var any := false
+	for r in Economy.RECIPES:
+		if Economy.pick(r, uses).is_empty():
+			continue
+		any = true
+		var b := Button.new()
+		b.text = "%s (+%d energy)" % [r[0], r[2]]
+		b.custom_minimum_size = Vector2(240, 36)
+		b.pressed.connect(func():
+			cook_menu.visible = false
+			if skills.has("Measuring and mixing", "Standard measures"):  # from the card: always well cooked
+				_cooked(r, true)
+			else:
+				bar_mode = "cook"
+				cook_recipe = r
+				bar.start(int(Time.get_ticks_msec())))
+		cook_menu.add_child(b)
+	var close := Button.new()
+	close.text = "Not now"
+	close.pressed.connect(func(): cook_menu.visible = false)
+	cook_menu.add_child(close)
+	cook_menu.visible = true
+	if not any:
+		cook_menu.visible = false
+		_say("Nothing to cook: try a fish, or carrots and a parsnip")
+
+
+func _cooked(r: Array, well: bool) -> void:
+	var dish := Economy.cook(r, uses, well)
+	if dish != "":
+		_say("Cooked: " + dish.to_lower())
+		energy_bar.value -= 1.0
+		for t in ["Fire and heat", "Measuring and mixing"]:
+			var lv := skills.gain(t, 2)
+			if lv != "":
+				_say(lv)
+	_find_target()
+
+
+func _fish_press() -> void:
+	if fish.state == "bite":  # struck in time: now reel it in
+		fish.state = "reel"
+		bar_mode = "reel"
+		bar.period = 0.8  # a fish fights: the marker runs faster
+		bar.start(int(Time.get_ticks_msec()))
+	elif fish.state == "wait":  # pulled in too soon
+		_end_fishing()
+		_say("You reel in an empty line")
+
+
+func _show_bobber(at: Vector2i) -> void:
+	bobber.position = Iso.to_screen(at.x + 0.5, at.y + 0.5, -0.1)
+	bobber.visible = true
+	bobber.queue_redraw()
+
+
+func _end_fishing() -> void:
+	fish = {}
+	bobber.visible = false
+	bar.period = 1.1
+	_find_target()
+
+
+func _fish_tick(delta: float) -> void:
+	if fish.is_empty():
+		return
+	if player.pos.distance_to(Vector2(fish.spot.at) + Vector2(0.5, 0.5)) > Fishing.REACH + 1.5:
+		_end_fishing()  # walked away: the line comes in
+		return
+	if fish.state == "wait":
+		fish.t -= delta
+		bobber.position.y = Iso.to_screen(fish.spot.at.x + 0.5, fish.spot.at.y + 0.5, -0.1).y + sin(Time.get_ticks_msec() / 300.0) * 1.5
+		bobber.queue_redraw()
+		if fish.t <= 0.0:
+			fish.state = "bite"
+			fish.t = 1.2  # strike within this
+			bobber.position.y += 5.0  # the float dips under
+			_say("A bite! Strike!")
+			_find_target()
+	elif fish.state == "bite":
+		fish.t -= delta
+		if fish.t <= 0.0:
+			_end_fishing()
+			_say("It got away")
+
+
 func _sample() -> void:
-	if target is Node2D:
+	if target is Node2D and target.get("data") and target.data.has("sp"):
 		_say(uses.sample(target.data.sp))
 		var lv := skills.gain("Growing", 1)
 		if lv != "":
@@ -533,6 +752,10 @@ func _hud() -> void:
 	rain.texture = ImageTexture.create_from_image(streak)
 	rain.particle_flag_align_y = true
 	root.add_child(rain)
+	cook_menu.set_anchors_preset(Control.PRESET_CENTER)
+	cook_menu.position = Vector2(-120, -120)
+	cook_menu.visible = false
+	root.add_child(cook_menu)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
@@ -548,6 +771,12 @@ func _hud() -> void:
 
 ## What learned skills change (the ones marked * in Bag › Skills).
 func _apply_skills() -> void:
+	var climb := skills.has("Knots and rope", "Climbing rope")
+	if climb != world.climb:  # the walking graph changes: rebuild it
+		world.climb = climb
+		for c in player.path_chunks.duplicate():
+			player._drop_chunk_paths(c)
+		player.build_paths(loaded)
 	uses.edge_bonus = 1 if skills.has("Edges", "Strop and hone") else 0
 	for an in fauna.get_children():
 		an.queue_redraw()
@@ -602,6 +831,11 @@ func screen_to_tile_dir(v: Vector2) -> Vector2:
 	return t.normalized() * v.length()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:  # closing the game saves it
+		Save.write(self)
+
+
 func _process(delta: float) -> void:
 	_clock(delta)
 	# draw new ground a few patches a frame, nearest first, so walking never stalls
@@ -621,6 +855,7 @@ func _process(delta: float) -> void:
 			p.build()
 	if build_queue.is_empty():
 		player.build_some()
+	_fish_tick(delta)
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast.modulate.a = clampf(toast_t, 0.0, 1.0)
@@ -646,6 +881,17 @@ func _clock(delta: float) -> void:
 		minutes = 6.0 * 60.0
 		day += 1
 		uses.new_day(day)
+		if not shipping.is_empty():
+			var n := 0
+			for x in shipping:
+				n += int(x[1])
+			var paid := Economy.pay(shipping, skills)
+			money += paid
+			_say("Bud sold %d things from the chest: $ %d" % [n, paid])
+			var lvb := skills.gain("Bargaining and reading people", 2)
+			if lvb != "":
+				_say(lvb)
+		Save.write(self)  # the night's save
 		_weather_morning()
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
@@ -654,7 +900,7 @@ func _clock(delta: float) -> void:
 	var ampm := "am" if hh < 12 else "pm"
 	clock_label.text = "Year %d, %s %d · %d:%02d %s" % [day / 112 + 1, seasons[day % 112 / 28], day % 28 + 1,
 		(hh + 11) % 12 + 1, int(fmod(minutes, 60.0)) / 10 * 10, ampm]
-	clock_label.text += " · " + Weather.say(day).split(",")[0]
+	clock_label.text += " · " + Weather.say(day).split(",")[0] + " · $ %d" % money
 	var night := Color(0.42, 0.47, 0.68)
 	var warm := Color(1.0, 0.82, 0.68)
 	var c := Color.WHITE
@@ -729,6 +975,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_use()
 		elif e.keycode == KEY_F:
 			_sample()
+		elif e.keycode == KEY_F5:
+			_say("Saved" if Save.write(self) else "Could not save")
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():

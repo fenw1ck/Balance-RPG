@@ -82,6 +82,10 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"house" when data.get("style", "") == "goodroad":
 			_shack(x, y, w, d, h0, h1)
+		"house" when data.get("style", "") == "budfarm":
+			_shack(x, y, w, d, h0, h1, true)
+		"house" when data.get("style", "") == "budbarn":
+			_building(x, y, w, d, h0, h1)
 		"house" when data.get("style", "") == "netshed":
 			_netshed(x, y, w, d, h0, h1)
 		"house" when data.has("style"):
@@ -167,14 +171,23 @@ const STYLE := {
 
 
 func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
-	var st: Dictionary = STYLE[data.style]
+	var st: Dictionary = STYLE["barn" if data.style == "budbarn" else data.style]
 	var dmg: bool = data.damaged
 	var wall: Color = st.wall
 	var E := wall.darkened(0.18)  # the east face is in shade
-	var barn: bool = data.style == "barn"
+	var barn: bool = data.style == "barn" or data.style == "budbarn"
 	# walls
 	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)], E)
 	_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)], wall)
+	if data.style == "budbarn":  # Bud's barn (section 14): faded red boards patched with grey salvage
+		for k in int(w / 0.4):
+			var c: Color = BARN_BOARDS[int(_rnd(k + 300) * BARN_BOARDS.size()) % BARN_BOARDS.size()]
+			var x0 := x + k * 0.4
+			_flat([P(x0, y + d, h0), P(x0 + 0.4, y + d, h0), P(x0 + 0.4, y + d, h1), P(x0, y + d, h1)], c)
+		for k in int(d / 0.4):
+			var c: Color = BARN_BOARDS[int(_rnd(k + 400) * BARN_BOARDS.size()) % BARN_BOARDS.size()].darkened(0.18)
+			var y0 := y + k * 0.4
+			_flat([P(x + w, y0, h0), P(x + w, y0 + 0.4, h0), P(x + w, y0 + 0.4, h1), P(x + w, y0, h1)], c)
 	# boards: clapboard runs across; the barn's boards stand upright
 	if barn:
 		for k in range(1, int(w / 0.5)):
@@ -254,6 +267,10 @@ func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> 
 		_flat([eE0, eE1, bE1, bE0], roof.darkened(0.2))
 		for e in [[eW1, bW1], [bW1, r1], [r1, bE1], [bE1, eE1]]:
 			draw_line(e[0], e[1], st.edge, 2.0)
+		if data.style == "budbarn":  # tin patches and a tarp on the roof
+			for pt in [[0.3, 0.35, Color("9aa0a4")], [0.7, 0.6, Color("a8a0a0")], [0.5, 0.2, Color("3a6a8a")]]:
+				var c0: Vector2 = eE0.lerp(eE1, pt[0]).lerp(bE0.lerp(bE1, pt[0]), pt[1])
+				_flat([c0, c0 + Vector2(16, -5), c0 + Vector2(18, 6), c0 + Vector2(2, 10)], pt[2])
 		var hy := h1 + 0.2  # the hay door, in the gable
 		var hq := [P(mx - 0.6, y + d, hy), P(mx + 0.6, y + d, hy), P(mx + 0.6, y + d, hy + 1.1), P(mx - 0.6, y + d, hy + 1.1)]
 		_flat(hq, st.board.darkened(0.3))
@@ -302,13 +319,20 @@ func _rnd(k: int) -> float:
 	return float(absi(hash([data.x, data.y, k])) % 1000) / 1000.0
 
 
-func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+## farm: Bud's farmhouse (section 14, "Bud's farm"): the same salvaged boards and seaweed thatch, but a
+## farmhouse's shape: warmer boards, real shuttered windows, a porch, a steeper and bigger roof.
+const FARM_BOARDS := [Color("c9b48a"), Color("b8a47c"), Color("a8946c"), Color("9a8a78"), Color("8a8a80"), Color("cfc0a0"), Color("7a8a90")]
+const BARN_BOARDS := [Color("8a3a2a"), Color("9a4632"), Color("7a3426"), Color("a0503a"), Color("93402e"), Color("7a7a72"), Color("9a8a78")]
+
+
+func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float, farm := false) -> void:
+	var pal: Array = FARM_BOARDS if farm else BOARDS
 	var dmg: bool = data.damaged
 	var bw := 0.32  # board width, metres
 	# walls: one quad per board, each its own salvaged colour and height
 	var nb := int(w / bw)
 	for k in nb:
-		var c: Color = BOARDS[int(_rnd(k) * 6) % 6]
+		var c: Color = pal[int(_rnd(k) * pal.size()) % pal.size()]
 		var top := h1 - _rnd(k + 50) * 0.15
 		var x0 := x + k * bw
 		_flat([P(x0, y + d, h0), P(x0 + bw, y + d, h0), P(x0 + bw, y + d, top), P(x0, y + d, top)], c)
@@ -317,7 +341,7 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float) -> voi
 			draw_circle(P(x0, y + d, h0 + (h1 - h0) * 0.55), 2.2, Color("d8c8a0"))
 	var ne := int(d / bw)
 	for k in ne:
-		var c: Color = BOARDS[int(_rnd(k + 200) * 6) % 6].darkened(0.2)
+		var c: Color = pal[int(_rnd(k + 200) * pal.size()) % pal.size()].darkened(0.2)
 		var y0 := y + k * bw
 		_flat([P(x + w, y0, h0), P(x + w, y0 + bw, h0), P(x + w, y0 + bw, h1), P(x + w, y0, h1)], c)
 		draw_line(P(x + w, y0, h0), P(x + w, y0, h1), Color("3a3a34"), 0.8)
@@ -329,18 +353,39 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float) -> voi
 	var lean := (_rnd(7) - 0.5) * 0.3
 	_flat([P(mx, y + d, h0), P(mx + 0.8, y + d, h0), P(mx + 0.8 + lean, y + d, h0 + 1.95), P(mx + lean, y + d, h0 + 1.95)], Color("5a4a3a"))
 	draw_circle(P(mx + 0.65 + lean * 0.5, y + d, h0 + 1.0), 1.6, Color("c8a04a"))
-	var ph := P(x + w * 0.2, y + d, h0 + 1.5)
+	var ph := P(x + w * (0.82 if farm else 0.2), y + d, h0 + 1.5)
 	draw_circle(ph, 6.0, Color("4a4a44"))
 	draw_circle(ph, 4.2, Color("7fc8c0") if not dmg else Color("2a3a3a"))
-	var wy := y + d * 0.5
-	var win := [P(x + w, wy - 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.8), P(x + w, wy - 0.45, h0 + 1.8)]
-	_flat(win, Color("5a6a7a"))
-	_frame(win, Color("3a3a34"))
-	draw_line(win[0], win[2], Color("a07a5a"), 3.5)  # a board nailed across
+	if farm:  # real windows with green shutters, lit; a porch of driftwood posts under a plank roof
+		for f in [0.25, 0.72]:
+			for side in ["s", "e"]:
+				var q: Array
+				if side == "s":
+					if f > 0.5:
+						continue
+					q = [P(x + w * 0.15, y + d, h0 + 1.0), P(x + w * 0.15 + 0.9, y + d, h0 + 1.0), P(x + w * 0.15 + 0.9, y + d, h0 + 2.1), P(x + w * 0.15, y + d, h0 + 2.1)]
+				else:
+					var wy0: float = y + d * f
+					q = [P(x + w, wy0 - 0.45, h0 + 1.0), P(x + w, wy0 + 0.45, h0 + 1.0), P(x + w, wy0 + 0.45, h0 + 2.1), P(x + w, wy0 - 0.45, h0 + 2.1)]
+				_flat(q, Color("e8c878").darkened(0.3))
+				_frame(q, Color("efe6d2"), 2.5)
+				draw_line((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Color("efe6d2"), 1.2)
+				draw_line((q[0] + q[3]) / 2, (q[1] + q[2]) / 2, Color("efe6d2"), 1.2)
+				draw_line(q[0] + (q[0] - q[1]) * 0.35, q[3] + (q[3] - q[2]) * 0.35, Color("5a7a5a"), 4.0)  # a shutter
+		var pz := h0 + 2.3
+		_flat([P(x + w * 0.3, y + d, pz), P(x + w * 0.85, y + d, pz), P(x + w * 0.85, y + d + 0.9, pz - 0.2), P(x + w * 0.3, y + d + 0.9, pz - 0.2)], Color("8a7a64"))
+		for f in [0.32, 0.83]:
+			draw_line(P(x + w * f, y + d + 0.85, h0), P(x + w * f, y + d + 0.85, pz - 0.2), Color("a89a82"), 3.0)
+	else:
+		var wy := y + d * 0.5
+		var win := [P(x + w, wy - 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.8), P(x + w, wy - 0.45, h0 + 1.8)]
+		_flat(win, Color("5a6a7a"))
+		_frame(win, Color("3a3a34"))
+		draw_line(win[0], win[2], Color("a07a5a"), 3.5)  # a board nailed across
 	# the roof: thick seaweed thatch, sagging in the middle, deep rounded eaves
 	var o := 0.55
-	var rise := 1.6
-	var sag := 0.35
+	var rise := 2.4 if farm else 1.6
+	var sag := 0.25 if farm else 0.35
 	var r0 := P(x + w / 2, y - o, h1 + rise)
 	var rm := P(x + w / 2, y + d / 2, h1 + rise - sag)
 	var r1 := P(x + w / 2, y + d + o, h1 + rise)
@@ -349,7 +394,7 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float) -> voi
 	var eE0 := P(x + w + o, y - o, h1 - 0.25)
 	var eE1 := P(x + w + o, y + d + o, h1 - 0.25)
 	var thatch := Color("5a5048")
-	_flat([P(x, y + d, h1), P(x + w, y + d, h1), P(x + w / 2, y + d, h1 + rise)], BOARDS[2])  # the gable boards
+	_flat([P(x, y + d, h1), P(x + w, y + d, h1), P(x + w / 2, y + d, h1 + rise)], pal[2])  # the gable boards
 	_flat([eW0, eW1, r1, rm, r0], thatch.lightened(0.06))
 	_flat([eE0, eE1, r1, rm, r0], thatch.darkened(0.12))
 	var thick := Vector2(0, 7)  # the thatch's depth at the eaves: very thick
