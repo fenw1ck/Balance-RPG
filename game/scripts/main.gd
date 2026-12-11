@@ -178,7 +178,7 @@ func _ready() -> void:
 	saves.load_slot.connect(_load_slot)
 	saves.save_slot.connect(func(slot): _say("Saved to slot " + slot if Save.write(self, slot, shot) else "Could not save"))
 	var placed := _apply_link_options()
-	if not placed:  # carry on from the newest save (Continue)
+	if not placed and get_tree().current_scene == self:  # carry on from the newest save (not in tests)
 		var newest := Save.newest()
 		if newest != "":
 			Save.unpack(self, Save.read(newest))
@@ -412,6 +412,9 @@ func _find_target() -> void:
 				elif d.name == "the shipping chest":
 					target = t
 					act = "Ship"
+				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
+					target = t
+					act = "Open"
 			elif d.kind == "crate" and d.name == "anvil" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
 				target = t
 				act = "Forge"
@@ -470,6 +473,28 @@ func _use() -> void:
 		energy_bar.value -= 5.0
 		_say("You mend %s" % d.name)
 		var lv := skills.gain("Joinery and building", 5)
+		if lv != "":
+			_say(lv)
+		_find_target()
+		return
+	if use_btn.text == "Open":  # a cache left on a ledge: money, seeds or charcoal wood, once
+		var d: Dictionary = target.data
+		repaired["opened@%d,%d" % [d.x, d.y]] = true
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([d.x, d.y])
+		var roll := r.randi_range(0, 2)
+		if roll == 0:
+			var m := r.randi_range(60, 180)
+			money += m
+			_say("The cache holds $ %d in old coins" % m)
+		elif roll == 1:
+			var sp: String = ["romanesco", "celeriac", "cauliflower"][r.randi_range(0, 2)]
+			uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 3)
+			_say("The cache holds 3 %s" % PlantUse.SPECIES[sp].seed.to_lower())
+		else:
+			uses.give("Birch logs", "Materials", 4)
+			_say("The cache holds 4 dry birch logs")
+		var lv := skills.gain("Knots and rope", 3)
 		if lv != "":
 			_say(lv)
 		_find_target()

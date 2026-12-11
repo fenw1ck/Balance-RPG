@@ -237,6 +237,7 @@ const MAX_WILD := 70
 func place_wild(cpos: Vector2i) -> void:
 	if piece.begins_with("Good Road") or piece.begins_with("Bud") or piece.begins_with("the Capital"):
 		return  # planned spaces: their plants are planted (beds, fields), not wild
+	_crag(cpos)
 	var taken := {}
 	for t in things:
 		for yy in range(t.y - (1 if t.kind == "tree" else 0), t.y + t.d + (1 if t.kind == "tree" else 0)):
@@ -294,6 +295,34 @@ func place_wild(cpos: Vector2i) -> void:
 		animals.append([a[0], spot.x, spot.y])
 
 
+## A crag (10 Dec 2026): a 4 x 3 ledge one level up with no stairs, in some wild chunks, on open grass
+## at least 3 tiles from any path, water or thing; an old cache on top that only a climber can reach
+## (Knots and rope › Climbing rope).
+func _crag(cpos: Vector2i) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(cpos) + 4242
+	if r.randf() > 0.4:
+		return
+	for attempt in 12:
+		var lx := r.randi_range(3, N - 8)
+		var ly := r.randi_range(3, N - 7)
+		var ok := true
+		for yy in range(ly - 3, ly + 6):
+			for xx in range(lx - 3, lx + 7):
+				if kind(xx, yy) != "grass" or level(xx, yy) != 0:
+					ok = false
+		for t in things:
+			if Rect2(lx - 2, ly - 2, 8, 7).intersects(Rect2(t.x, t.y, t.w, t.d)):
+				ok = false
+		if not ok:
+			continue
+		for yy in range(ly, ly + 3):
+			for xx in range(lx, lx + 4):
+				setv(xx, yy, "rise", 1)
+		add_prop("chest", lx + 1, ly + 1, 0.6, "an old cache (climbers only)", 1)
+		return
+
+
 static func wild(seed: int, road := false) -> ChunkData:
 	var c := ChunkData.new()
 	c.piece = "wild"
@@ -305,7 +334,7 @@ static func wild(seed: int, road := false) -> ChunkData:
 	for i in r.randi_range(10, 18):
 		var x := r.randi_range(0, N - 1)
 		var y := r.randi_range(0, N - 1)
-		if abs(x - PATH_X) > 1 or not road:
+		if (abs(x - PATH_X) > 1 or not road) and c.level(x, y) == 0:
 			c.add("tree", x, y, 1, 1, r.randf_range(5.0, 7.5), 0, "spruce", true)
 	return c
 
