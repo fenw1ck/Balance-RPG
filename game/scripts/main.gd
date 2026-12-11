@@ -60,6 +60,7 @@ var fish := {}             # the fishing in progress: {"state": wait/bite, "spot
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
+var repaired := {}         # houses mended with Joinery (by name and place), kept in the save
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
@@ -234,6 +235,10 @@ func _apply_link_options() -> bool:
 				for sk in skills.data.techniques[t].branches[b]:
 					skills.have[t + " › " + sk.skill] = true
 		_apply_skills.call_deferred()
+	if o.has("give"):  # items to start with, for trying things: give=Birch%20logs*3
+		for g in o.give.uri_decode().split("+"):
+			var parts: PackedStringArray = g.split("*")
+			uses.give(parts[0], "Materials", int(parts[1]) if parts.size() > 1 else 1)
 	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
 		for t in skills.techniques():
 			skills.gain(t, int(o.xp))
@@ -305,6 +310,8 @@ func _load_around(force := false) -> void:
 			var gd: Dictionary = d.duplicate()
 			gd.x += c.x * N
 			gd.y += c.y * N
+			if repaired.has("%s@%d,%d" % [gd.name, gd.x, gd.y]):
+				gd.damaged = false
 			all.append(gd)
 		for at in uses.planted:  # crops the player planted
 			if world.chunk_of(at.x, at.y) == c:
@@ -371,6 +378,15 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	if act == "" and skills.has("Joinery and building", "Pegs and joints"):  # mend a house the blast damaged
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind == "house" and d.damaged and Rect2(d.x - 2, d.y - 2, d.w + 4, d.d + 4).has_point(player.pos):
+				target = t
+				act = "Repair" if uses.count("Birch logs") >= 3 else ""
+				if act == "":
+					target = null
+				break
 	if act == "":
 		for t in things:
 			var d: Dictionary = t.data
@@ -426,6 +442,19 @@ func _use() -> void:
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
 		bar_mode = "chop"
 		bar.start(int(Time.get_ticks_msec()))
+		return
+	if use_btn.text == "Repair":  # three birch logs: new boards, the hole patched, the windows unboarded
+		var d: Dictionary = target.data
+		uses.give("Birch logs", "", -3)
+		repaired["%s@%d,%d" % [d.name, d.x, d.y]] = true
+		d.damaged = false
+		target.queue_redraw()
+		energy_bar.value -= 5.0
+		_say("You mend %s" % d.name)
+		var lv := skills.gain("Joinery and building", 5)
+		if lv != "":
+			_say(lv)
+		_find_target()
 		return
 	if use_btn.text == "Ship":
 		var n := Economy.ship_all(uses, shipping, skills)
@@ -742,6 +771,12 @@ func _hud() -> void:
 
 ## What learned skills change (the ones marked * in Bag › Skills).
 func _apply_skills() -> void:
+	var climb := skills.has("Knots and rope", "Climbing rope")
+	if climb != world.climb:  # the walking graph changes: rebuild it
+		world.climb = climb
+		for c in player.path_chunks.duplicate():
+			player._drop_chunk_paths(c)
+		player.build_paths(loaded)
 	uses.edge_bonus = 1 if skills.has("Edges", "Strop and hone") else 0
 	for an in fauna.get_children():
 		an.queue_redraw()
