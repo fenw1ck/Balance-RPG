@@ -37,6 +37,11 @@ const COL := {
 	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"), "bed": Color("5a4030"),
 }
 
+## Palettes from the Euclid art (Art-Assets floors.js: oak planks, limestone flags), and dirt.
+const OAK := [Color("b0814f"), Color("a47548"), Color("bb8c58"), Color("9a6c40")]
+const STONE := [Color("cfc6b2"), Color("c2b8a2"), Color("d8d0bd"), Color("b9ae97")]
+const DIRT := [Color("8a7a5c"), Color("857558"), Color("8f7f60")]
+
 var chunk: ChunkData
 var show_grid := true
 var cpos := Vector2i.ZERO
@@ -104,6 +109,25 @@ func _tile(tx: int, ty: int) -> void:
 			B.outline([a, b, c, d], Color(1, 0.9, 0.7, 0.14))
 	else:
 		_quad([a, b, c, d], COL.get(t, Color.MAGENTA), Color(1, 0.9, 0.7, 0.18) if show_grid else Color(0, 0, 0, 0))
+	var gx := cpos.x * ChunkData.N + tx
+	var gy := cpos.y * ChunkData.N + ty
+	var hsh := absi((gx * 73856093) ^ (gy * 19349663)) % 997
+	if t == "pier" or t == "bridge":  # planks across the walkway, oak from Euclid's floors.js palette
+		B.poly([a, b, c, d], OAK[hsh % 4])
+		for k in range(1, 4):
+			B.line(S(tx, ty + k * 0.25, h + 0.01), S(tx + 1, ty + k * 0.25, h + 0.01), Color("4f3524"))
+	elif t == "path" and chunk.piece.begins_with("Good Road"):  # laid stones in the village (Euclid limestone)
+		B.poly([a, b, c, d], STONE[hsh % 4])
+		var off := 0.3 if (gy % 2) == 0 else 0.7
+		B.line(S(tx, ty + 0.5, h + 0.01), S(tx + 1, ty + 0.5, h + 0.01), Color("8a8270"))
+		B.line(S(tx + off, ty, h + 0.01), S(tx + off, ty + 0.5, h + 0.01), Color("8a8270"))
+		B.line(S(tx + 1.0 - off, ty + 0.5, h + 0.01), S(tx + 1.0 - off, ty + 1, h + 0.01), Color("8a8270"))
+	elif t == "path":  # a dirt road: two wheel ruts and the odd stone
+		B.poly([a, b, c, d], DIRT[hsh % 3])
+		if hsh % 5 == 0:
+			B.dot(S(tx + 0.3 + (hsh % 7) * 0.06, ty + 0.4, h + 0.01), 2.0, Color("a89a7c"))
+	elif t == "sand" and hsh % 2 == 0:  # ripples
+		B.line(S(tx + 0.15, ty + 0.3 + (hsh % 5) * 0.1, h + 0.01), S(tx + 0.85, ty + 0.4 + (hsh % 5) * 0.1, h + 0.01), Color("a68e62"))
 	if t == "field":  # worked rows
 		for k in 3:
 			B.line(S(tx + 0.1, ty + 0.2 + k * 0.3, h + 0.02), S(tx + 0.9, ty + 0.2 + k * 0.3, h + 0.02), Color("4a3422"))
