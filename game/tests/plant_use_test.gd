@@ -26,12 +26,12 @@ func _initialize() -> void:
 	# forage: 6 berries, picks stop at half; back to full after the regrow days
 	var b := Vector2i(60, 36)
 	var picked := 0
-	while u.action(b, "blueberry", 0) == "Forage" and picked < 20:
-		u.use(b, "blueberry", 0)
+	while u.action(b, "blueberry", 30) == "Forage" and picked < 20:
+		u.use(b, "blueberry", 30)
 		picked += 1
-	check(picked == 3 and u.left(b, "blueberry", 0) == 3, "forage takes 3 of 6 and keeps half (took %d)" % picked)
+	check(picked == 3 and u.left(b, "blueberry", 30) == 3, "forage (summer) takes 3 of 6 and keeps half (took %d)" % picked)
 	check(u.count("Wild blueberries") == 3, "3 blueberries in the bag")
-	check(u.left(b, "blueberry", 4) == 6 and u.action(b, "blueberry", 4) == "Forage", "the patch is full again 4 days later")
+	check(u.left(b, "blueberry", 34) == 6 and u.action(b, "blueberry", 34) == "Forage", "the patch is full again 4 days later")
 
 	# plant: carrots in a row, ripe after 9 days, one sweep harvests the row and leaves bare soil
 	u.give("Carrot seeds", "Crops and forage", 3)
@@ -41,10 +41,31 @@ func _initialize() -> void:
 		check(u.plant(at, 0) != "", "planted a carrot at %s" % at)
 		row.append(at)
 	check(u.count("Carrot seeds") == 0, "the seed packets are used up")
-	check(u.stage(row[0], "carrot", 0) == "seedling" and u.stage(row[0], "carrot", 5) == "growing", "carrots grow")
-	check(u.action(row[0], "carrot", 9) == "Harvest", "carrots are ripe on day 9")
-	var said := u.use(row[0], "carrot", 9, [row[1], row[2]])
+	check(u.action(row[0], "carrot", 0) == "", "no watering can: nothing to do")
+	u.give("Watering can", "Tools", 1)
+	check(u.action(row[0], "carrot", 0) == "Water", "with a can: Water")
+	# water every day but day 3: nine watered days by day 10
+	for dday in range(0, 11):
+		if dday != 3:
+			for at in row:
+				if u.action(at, "carrot", dday) == "Water":
+					u.use(at, "carrot", dday)
+		u.new_day(dday + 1)
+		if dday == 5:
+			check(u.stage(row[0], "carrot", dday + 1) == "growing", "carrots grow on watered days")
+	check(u.action(row[0], "carrot", 10) == "Harvest", "ripe after nine watered days (a dry day costs a day)")
+	var said := u.use(row[0], "carrot", 10, [row[1], row[2]])
 	check(u.count("Carrots") == 3 and u.planted.is_empty(), "one sweep: +3 carrots and bare soil (%s)" % said)
+
+	# seasons: no peas in summer; blueberries only in summer and fall; crops die at the first winter day
+	u.give("Pea seeds", "Crops and forage", 1)
+	check(u.plant(Vector2i(40, 52), 30).contains("won't grow in summer"), "peas won't sow in summer")
+	check(u.plant(Vector2i(40, 52), 60) == "Planted garden pea", "peas sow in fall")
+	check(u.stage(Vector2i(40, 52), "pea", 84) == "dead" and u.action(Vector2i(40, 52), "pea", 84) == "Clear", "winter kills it; Clear")
+	u.use(Vector2i(40, 52), "pea", 84)
+	check(not u.planted.has(Vector2i(40, 52)), "cleared")
+	var b2 := Vector2i(61, 37)
+	check(u.action(b2, "blueberry", 0) == "" and u.action(b2, "blueberry", 30) == "Forage", "blueberries: none in spring, ripe in summer")
 
 	# harvest again: the pea goes back a stage and fruits again; left too long gives less
 	var p := Vector2i(50, 44)
@@ -68,13 +89,26 @@ func _initialize() -> void:
 	# archive: once per species, and the ring stops being gold
 	check(u.ring(b, "blueberry", 0) == Color("ffd27a"), "unrecorded plants ring gold")
 	check(u.sample("blueberry") != "" and u.sample("blueberry") == "", "one sample per species")
-	check(u.ring(b, "blueberry", 4) == Color("7fe07a"), "recorded and ripe: green")
+	check(u.ring(b, "blueberry", 34) == Color("7fe07a"), "recorded and ripe: green")
 
 	# the storage rule: a plant's state is a few numbers
 	var biggest := 0
 	for k in u.state:
 		biggest = maxi(biggest, var_to_bytes(u.state[k]).size())
 	check(biggest <= 128, "each plant's saved state is small (%d bytes at most)" % biggest)
+
+	# the timing bar: a strike in the gold zone is good, outside it is a glancing blow
+	var tb = load("res://scripts/timing_bar.gd").new()
+	var got: Array = []
+	tb.struck.connect(func(g): got.append(g))
+	tb.start(1)
+	tb.t = tb.centre * tb.period  # the marker at the zone's centre
+	tb.strike()
+	tb.start(1)
+	tb.t = fmod(tb.centre + 0.3, 1.0) * tb.period
+	tb.strike()
+	check(got == [true, false], "timing bar: gold is a stroke, elsewhere a glancing blow (%s)" % [got])
+	tb.free()
 
 	print("plant actions: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

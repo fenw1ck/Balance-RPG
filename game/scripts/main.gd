@@ -46,6 +46,7 @@ var sample_btn := Button.new()
 var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
+var bar := preload("res://scripts/timing_bar.gd").new()  # the chop timing bar
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
 
 
@@ -134,6 +135,7 @@ func _ready() -> void:
 	uses.give("Axe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
 	uses.give("Pea seeds", "Crops and forage", 3)
+	uses.give("Watering can", "Tools", 1)
 	_apply_link_options()
 	_load_around(true)
 	_on_moved()
@@ -261,6 +263,7 @@ func _refresh_plants() -> void:
 		d.stage = uses.stage(at, d.sp, day)
 		d.ring = uses.ring(at, d.sp, day)
 		d.left = uses.left(at, d.sp, day) if PlantUse.SPECIES[d.sp].use == "forage" else 0
+		d.wet = int(uses.state.get(at, {}).get("watered", -1)) == day
 		t.queue_redraw()
 	_find_target()
 
@@ -299,7 +302,13 @@ func _plantable(c: Vector2i) -> bool:
 
 
 func _use() -> void:
+	if bar.running:  # the second press is the stroke
+		bar.strike()
+		return
 	if target == null or not use_btn.visible:
+		return
+	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
+		bar.start(int(Time.get_ticks_msec()))
 		return
 	var said := ""
 	var kind := ""
@@ -324,6 +333,18 @@ func _use() -> void:
 			_load_around(true)  # one-time crops leave bare soil
 	energy_bar.value -= PlantUse.ENERGY.get(kind, 1.0)
 	_say(said)
+	_refresh_plants()
+
+
+func _stroke(good: bool) -> void:
+	if not (target is Node2D):
+		return
+	var d: Dictionary = target.data
+	energy_bar.value -= PlantUse.ENERGY.cut
+	if not good:
+		_say("A glancing blow")
+		return
+	_say(uses.use(Vector2i(d.x, d.y), d.sp, day))
 	_refresh_plants()
 
 
@@ -418,6 +439,10 @@ func _hud() -> void:
 	toast.add_theme_constant_override("outline_size", 4)
 	toast.modulate.a = 0.0
 	root.add_child(toast)
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.position = Vector2(-150, -150)
+	bar.struck.connect(_stroke)
+	root.add_child(bar)
 	for s in ["Map", "Bag"]:
 		var b := Button.new()
 		b.text = s
@@ -490,6 +515,7 @@ func _clock(delta: float) -> void:
 	if minutes >= 26.0 * 60.0:  # 2 am: the day ends (as in Stardew Valley), the next starts at 6
 		minutes = 6.0 * 60.0
 		day += 1
+		uses.new_day(day)
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
 	var seasons := ["Spring", "Summer", "Fall", "Winter"]

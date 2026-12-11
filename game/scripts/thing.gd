@@ -56,6 +56,12 @@ func _draw() -> void:
 	match data.kind:
 		"plant":
 			if data.has("sp"):
+				if data.get("wet", false):  # watered today: dark, wet soil
+					var c := P(x + 0.5, y + 0.5, h0)
+					var pts := PackedVector2Array()
+					for i in 12:
+						pts.append(c + Vector2(cos(TAU * i / 12.0) * 13.0, sin(TAU * i / 12.0) * 6.5))
+					draw_colored_polygon(pts, Color(0.16, 0.11, 0.07, 0.55))
 				_ring(P(x + 0.5, y + 0.5, h0))
 				if _plant_art(P(x + 0.5, y + 0.5, h0)):
 					return
@@ -330,14 +336,20 @@ func _plant_art(b: Vector2) -> bool:
 				_blob(b + Vector2(cl[0], -tall * cl[1]), 12.0, 10.0, Color("74a24c").darkened(cl[2]))
 			return true
 		"carrot":
-			var n: int = {"seedling": 2, "growing": 5, "ripe": 7, "past": 7}[stg]
+			var n: int = {"seedling": 2, "growing": 5, "ripe": 7, "past": 7, "dead": 4}[stg]
 			var leaf := Color("6fa046") if stg != "past" else Color("a8a046")
+			if stg == "dead":
+				leaf = Color("6a5a3a")
 			for k in n:
 				var a := -PI / 2 + (k - (n - 1) / 2.0) * 0.28
 				var L := 5.0 if stg == "seedling" else 13.0
 				draw_line(b, b + Vector2(cos(a), sin(a)) * L, leaf, 1.6)
 			if stg == "ripe" or stg == "past":  # the orange shoulder at the soil
 				draw_circle(b + Vector2(0, 1), 3.2, Color("e07a2a"))
+			return true
+		"pea", "nasturtium" when stg == "dead":
+			for k in 4:
+				draw_line(b, b + Vector2((k - 1.5) * 3.0, -5.0), Color("6a5a3a"), 1.4)
 			return true
 		"pea":
 			if stg == "seedling":

@@ -11,18 +11,27 @@ class_name PlantUse
 
 const SPECIES := {
 	"blueberry": {"name": "wild blueberry", "use": "forage", "item": "Wild blueberries", "t": "Crops and forage",
-		"max": 6, "regrow": 4},
+		"max": 6, "regrow": 4, "seasons": [1, 2]},
 	"pea": {"name": "garden pea", "use": "harvest", "item": "Peas", "t": "Crops and forage", "again": true,
-		"grow": [0, 3, 7], "ripe_for": 5, "yield": 4, "seed": "Pea seeds"},
+		"grow": [0, 3, 7], "ripe_for": 5, "yield": 4, "seed": "Pea seeds", "seasons": [0, 2]},
 	"carrot": {"name": "carrot", "use": "harvest", "item": "Carrots", "t": "Crops and forage", "again": false,
-		"grow": [0, 4, 9], "ripe_for": 8, "yield": 1, "seed": "Carrot seeds"},
+		"grow": [0, 4, 9], "ripe_for": 8, "yield": 1, "seed": "Carrot seeds", "seasons": [0, 1, 2]},
 	"nasturtium": {"name": "nasturtium", "use": "harvest", "item": "Nasturtium flowers", "t": "Crops and forage",
-		"again": true, "grow": [0, 3, 6], "ripe_for": 10, "yield": 3},
+		"again": true, "grow": [0, 3, 6], "ripe_for": 10, "yield": 3, "seasons": [1, 2]},
 	"birch": {"name": "silver birch", "use": "cut", "item": "Birch logs", "t": "Materials", "tool": "Axe",
 		"strokes": 3, "yield": 3, "regrow": 28},
 }
 const STAGES := ["seedling", "growing", "ripe", "past"]
-const ENERGY := {"forage": 1.0, "harvest": 1.0, "cut": 4.0, "plant": 2.0, "sample": 0.5}
+const ENERGY := {"forage": 1.0, "harvest": 1.0, "cut": 4.0, "plant": 2.0, "sample": 0.5, "water": 0.5}
+## Seasons (28 days each, day 0 = Spring 1): 0 spring, 1 summer, 2 fall, 3 winter. "seasons" lists when a
+## plant grows and fruits: peas are a cool-season crop (spring and fall), blueberries ripen in summer and
+## fall, carrots go spring to fall. Planted crops die in winter. A planted crop grows only on days it was
+## watered (a can, or rain when weather comes).
+const SEASON_NAMES := ["spring", "summer", "fall", "winter"]
+
+
+static func season(day: int) -> int:
+	return day % 112 / 28
 
 var state := {}     # Vector2i (world tile) -> {"day0": planted or reset day, "left": count, "hits": strokes, "cut": day}
 var planted := {}   # Vector2i -> species, for crops the player planted (re-added when a chunk loads)
@@ -55,9 +64,20 @@ func stage(at: Vector2i, sp: String, day: int) -> String:
 	if s.use == "cut":
 		return "stump" if st.has("cut") and day - st.cut < s.regrow else "ripe"
 	if s.use == "forage":
+		if not s.seasons.has(season(day)):
+			return "growing"  # out of season: leaves, no fruit
 		return "ripe" if left(at, sp, day) > s.max / 2 else "growing"
+	if planted.has(at):  # the player's crops grow by watered days
+		if season(day) == 3 and season(int(st.get("sown", day))) != 3:
+			return "dead"  # frost
+		var g := int(st.get("grown", 0))
+		if g >= s.grow[2] + s.ripe_for:
+			return "past"
+		if g >= s.grow[2]:
+			return "ripe"
+		return "growing" if g >= s.grow[1] else "seedling"
 	if not st.has("day0"):  # plants placed by the world start ripe
-		return "ripe"
+		return "ripe" if s.seasons.has(season(day)) else "growing"
 	var age := day - int(st.day0)
 	if age >= s.grow[2] + s.ripe_for:
 		return "past"
@@ -95,7 +115,13 @@ func action(at: Vector2i, sp: String, day: int) -> String:
 		"forage":
 			return "Forage" if stg == "ripe" else ""
 		"harvest":
-			return "Harvest" if stg == "ripe" or stg == "past" else ""
+			if stg == "ripe" or stg == "past":
+				return "Harvest"
+			if stg == "dead":
+				return "Clear"
+			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and count("Watering can") > 0:
+				return "Water"
+			return ""
 		"cut":
 			if stg == "stump":
 				return ""
@@ -113,6 +139,13 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 			state[at] = {"left": n - 1, "day0": day}
 			give(s.item, s.t, 1)
 			return "+1 %s" % s.item.to_lower()
+		"Water":
+			state[at].watered = day
+			return "Watered"
+		"Clear":
+			state.erase(at)
+			planted.erase(at)
+			return "Cleared the dead crop"
 		"Harvest":
 			var got := 0
 			for p in [at] + row:
@@ -120,7 +153,9 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 				if stg != "ripe" and stg != "past":
 					continue
 				got += s.yield if stg == "ripe" else maxi(1, s.yield / 2)  # left too long: less
-				if s.again:  # back a stage, to fruit again
+				if s.again and planted.has(p):  # back a stage, to fruit again
+					state[p].grown = s.grow[1]
+				elif s.again:
 					state[p] = {"day0": day - s.grow[1]}
 				else:  # one-time crop: bare soil, ready to plant
 					state.erase(p)
@@ -137,6 +172,14 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 			give(s.item, s.t, s.yield)
 			return "Timber! +%d %s" % [s.yield, s.item.to_lower()]
 	return ""
+
+
+## A new day: every planted crop watered yesterday grows a day.
+func new_day(day: int) -> void:
+	for at in planted:
+		var st: Dictionary = state[at]
+		if int(st.get("watered", -1)) == day - 1:
+			st.grown = int(st.get("grown", 0)) + 1
 
 
 ## Archive: one sample per species (a pressed leaf; no harm to the plant).
@@ -160,7 +203,9 @@ func plant(at: Vector2i, day: int) -> String:
 	var sp := seed_in_bag()
 	if sp == "" or planted.has(at):
 		return ""
+	if not SPECIES[sp].seasons.has(season(day)):
+		return "%s won't grow in %s" % [SPECIES[sp].name.capitalize(), SEASON_NAMES[season(day)]]
 	give(SPECIES[sp].seed, "Crops and forage", -1)
 	planted[at] = sp
-	state[at] = {"day0": day}
+	state[at] = {"sown": day, "grown": 0, "watered": -1}
 	return "Planted %s" % SPECIES[sp].name
