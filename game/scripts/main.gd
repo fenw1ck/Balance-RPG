@@ -333,6 +333,13 @@ func _apply_link_options() -> bool:
 		(func():
 			for d in dogs.team:
 				d.hp = 220
+			if o.sled == "climb":
+				sled.start({"name": "The ice wall", "sections": [], "climb": 60}, dogs.team, {"hp": 6000.0})
+				sled.state = "climb"
+				sled.climb_h = 20.0
+				sled.calve_col = 1
+				sled.calve_t = 1.0
+				return
 			if o.sled == "cross":
 				sled.bridged = true
 				sled.start(Sled.crossing(), dogs.team, {"hp": 8000.0, "cold": 0.55, "food": [["Pemmican", 600], ["Fish stew", 450]], "booties": 40, "wax": true})
@@ -451,6 +458,10 @@ func _fix_road(d: Dictionary) -> void:
 
 ## The mine (10 Dec 2026): ladders between levels; the lift (as the Stardew elevator, in steps of 5)
 ## goes to any fifth level you have reached, or back to the surface.
+func in_station() -> bool:
+	return world.chunk_of(player.cell().x, player.cell().y) == World.STATION_IN
+
+
 func mine_level() -> int:
 	return maxi(0, World.mine_level_at(world.chunk_of(player.cell().x, player.cell().y)))
 
@@ -573,6 +584,11 @@ func _load_around(force := false) -> void:
 				var an := preload("res://scripts/animal.gd").new()
 				an.setup(a[0], Vector2(c.x * N + a[1] + 0.5, c.y * N + a[2] + 0.5), world, player, hash([c, a[1], a[2]]))
 				an.skills = skills
+				if repaired.has("down:%s@%d,%d" % [a[0], c.x * N + a[1], c.y * N + a[2]]):
+					if a[0] != "researcher":
+						an.queue_free()
+						continue
+					an.knocked = true
 				an.injured = a.size() > 3 and a[3] == "injured"
 				if an.injured:
 					an.hp = 1
@@ -592,6 +608,8 @@ func _load_around(force := false) -> void:
 			var key := "%s@%d,%d" % [gd.name, gd.x, gd.y]
 			if repaired.has(key):
 				gd.damaged = false
+			if gd.kind == "door" and repaired.has("station:outer" if String(gd.name).begins_with("the outer") else "station:inner"):
+				gd.name = String(gd.name).replace("(broken)", "(working)")
 			gd["glass"] = repaired.has("glass:" + key) or not Town.GOOD_ROAD.has(c)  # the blast broke Good Road's glass
 			gd["boxes"] = repaired.has("boxes:" + key)
 			gd["shutters"] = repaired.has("shutters:" + key)
@@ -707,9 +725,13 @@ func _find_target() -> void:
 				break
 	if act == "" and target == null:  # hunting (owner): the walking stick; capture what's injured
 		for an in fauna.get_children():
-			if not an.tame and Animal_HP(an.kind) > 0 and player.pos.distance_to(an.pos) < 1.7:
+			if an.knocked and player.pos.distance_to(an.pos) < 1.7 and uses.count("Slapdash cure") > 0 and int(repaired.get("dosed:%s" % an.get_meta("key"), -1)) != day:
 				target = an
-				act = "Capture" if an.injured and an.kind != "wolf" else "Strike"
+				act = "Dose"
+				break
+			if not an.tame and not an.knocked and Animal_HP(an.kind) > 0 and player.pos.distance_to(an.pos) < 1.7:
+				target = an
+				act = "Capture" if an.injured and not (an.kind in ["wolf", "researcher", "wolverine", "weasel", "raccoon", "monkey", "grimed rabbit"]) else "Strike"
 				break
 	if act == "" and target == null and skills.has("Reading animals", "Taming"):
 		for an in fauna.get_children():
@@ -785,6 +807,21 @@ func _find_target() -> void:
 			elif d.kind == "dogcircle" and place_name() == "Crystal" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.6:
 				target = t
 				act = "Dog yard"
+			elif d.kind == "crate" and d.name == "the station's door" and player.pos.distance_to(Vector2(d.x + 1.0, d.y + 0.5)) < 2.2:
+				target = t
+				act = "Enter the station"
+			elif d.kind == "door" and String(d.name).begins_with("the outer door") and player.pos.distance_to(Vector2(d.x + 1.0, d.y + 0.5)) < 2.0:
+				target = t
+				act = "Fix the door" if not repaired.has("station:outer") and quests.step.get("Retake the Research Station", -1) == 3 else "Leave the station"
+			elif d.kind == "door" and String(d.name).begins_with("the inner door") and not repaired.has("station:inner") and player.pos.distance_to(Vector2(d.x + 1.0, d.y + 0.5)) < 2.0 and quests.step.get("Retake the Research Station", -1) == 3:
+				target = t
+				act = "Fix the door"
+			elif d.kind == "journal" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.6:
+				target = t
+				act = "Read the journal"
+			elif d.kind == "crate" and d.name == "the lab bench" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.0:
+				target = t
+				act = "Mix the cure"
 			elif d.kind == "carcass" and not butchered.has("%d,%d" % [d.x, d.y]) and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.6:
 				target = t
 				act = "Butcher"
@@ -990,6 +1027,53 @@ func _use() -> void:
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
+		return
+	if use_btn.text == "Enter the station":
+		_go(Vector2(World.STATION_IN.x * N + 22.0, World.STATION_IN.y * N + 29.5))
+		_quest("inside")
+		_say("Inside the Research Station. Lights flicker. Something moves in the living room.")
+		return
+	if use_btn.text == "Leave the station":
+		var st := world.station
+		_go(Vector2(st.x * N + 16.0, st.y * N + 22.5))
+		_say("Out into the cold")
+		return
+	if use_btn.text == "Fix the door":  # with the survivors' help (owner: anyone not Grimed helps)
+		var d: Dictionary = target.data
+		if uses.count("Iron bars") < 2 or uses.count("Copper ore") < 3:
+			_say("The door needs 2 iron bars and 3 copper ore (wiring)")
+			return
+		uses.give("Iron bars", "", -2)
+		uses.give("Copper ore", "", -3)
+		repaired["station:outer" if String(d.name).begins_with("the outer") else "station:inner"] = true
+		_say("Ty holds the light; you fix the %s. It seals." % ("outer door" if String(d.name).begins_with("the outer") else "inner door"))
+		_station_check()
+		return
+	if use_btn.text == "Read the journal":
+		var d: Dictionary = target.data
+		var k := int(String(d.name).trim_prefix("journal ")) - 1
+		repaired["journal:%d" % k] = true
+		talk.say([["", ChunkData.JOURNALS[k]]])
+		if k >= 4 and not quests.step.has("Remediation"):
+			_say(quests.start("Remediation"))
+		return
+	if use_btn.text == "Mix the cure":  # the slapdash cure (owner): a stopgap, taken every day
+		if uses.count("Coal") < 1 or uses.count("Wild blueberries") < 2 or uses.count("Ice block") < 1:
+			_say("The slapdash cure: 1 coal (charcoal), 2 wild blueberries, 1 ice block to keep it cold")
+			return
+		uses.give("Coal", "", -1)
+		uses.give("Wild blueberries", "", -2)
+		uses.give("Ice block", "", -1)
+		uses.give("Slapdash cure", "Materials", 2)
+		_say("Two doses of the slapdash cure. Petra: \"Every day. Don't miss one.\"")
+		_quest("slapdash")
+		return
+	if use_btn.text == "Dose":
+		var an: Node2D = target
+		uses.give("Slapdash cure", "", -1)
+		repaired["dosed:%s" % an.get_meta("key")] = day
+		_say("You give the researcher a dose. Their breathing settles.")
+		_station_check()
 		return
 	if use_btn.text == "Butcher":  # what a predator left: rancid meat for the dogs
 		var d: Dictionary = target.data
@@ -1707,6 +1791,21 @@ func _hunt(an: Node2D, capture: bool) -> void:
 		_find_target()
 		return
 	an.hp -= 1
+	if an.hp <= 0 and an.kind == "researcher":  # contaminated people can't be killed: knocked out (owner)
+		an.knocked = true
+		repaired["down:%s" % an.get_meta("key")] = true
+		an.queue_redraw()
+		_say("The researcher goes down, out cold. Not dead: there may be a way back.")
+		_station_check()
+		_find_target()
+		return
+	if an.hp <= 0 and preload("res://scripts/animal.gd").GRIMED.has(an.kind) or (an.hp <= 0 and an.kind == "wolf" and in_station()):
+		repaired["down:%s" % an.get_meta("key")] = true
+		_say("The Grimed %s is down." % an.kind)
+		an.queue_free()
+		_station_check.call_deferred()
+		_find_target()
+		return
 	if an.hp <= 0:
 		var gives: Dictionary = preload("res://scripts/animal.gd").GIVES.get(an.kind, {})
 		var got: Array = []
@@ -1762,6 +1861,25 @@ func _shot(part: String, hit: bool) -> void:
 	if lv != "":
 		_say(lv)
 	_find_target()
+
+
+## Securing the station (owner): both doors working and every Grimed thing down. Knocked-out researchers
+## need the slapdash cure every day.
+func _station_check() -> void:
+	if repaired.has("station:outer") and repaired.has("station:inner"):
+		_quest("doors")
+	var down := 0
+	for e in ChunkData.STATION_ENEMIES:
+		if repaired.has("down:%s@%d,%d" % [e[0], World.STATION_IN.x * N + e[1], World.STATION_IN.y * N + e[2]]):
+			down += 1
+	if down >= ChunkData.STATION_ENEMIES.size():
+		_quest("cleared")
+	var dosed := 0
+	for e in ChunkData.STATION_ENEMIES:
+		if e[0] == "researcher" and int(repaired.get("dosed:%s@%d,%d" % [e[0], World.STATION_IN.x * N + e[1], World.STATION_IN.y * N + e[2]], -1)) == day:
+			dosed += 1
+	if dosed >= 3:
+		_quest("dosed")
 
 
 ## Ken Nell's menu: puppies, leaving food, meat for sale (owner: animal handlers sell meat), the training
@@ -2406,6 +2524,7 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_clock(delta)
+	_flicker(delta)
 	# draw new ground a few patches a frame, nearest first, so walking never stalls
 	var t0 := Time.get_ticks_usec()
 	while build_queue.size() > 0 and Time.get_ticks_usec() - t0 < 6000:
@@ -2510,8 +2629,24 @@ func _clock(delta: float) -> void:
 		c = c.darkened(0.18)
 	if mine_level() > 0:  # lamplight underground, whatever the hour
 		c = Color(0.62, 0.55, 0.48)
-	rain.visible = mine_level() == 0
+	if in_station():  # emergency light, cold and blue
+		c = Color(0.42, 0.48, 0.56)
+	rain.visible = mine_level() == 0 and not in_station()
 	tint.color = c
+
+
+var _flick := 0.0
+
+
+## The station's lights flicker (owner).
+func _flicker(delta: float) -> void:
+	_flick += delta
+	if _flick < 0.12 or not in_station():
+		return
+	_flick = 0.0
+	for t in things:
+		if t.data.kind == "flicker":
+			t.modulate.a = 1.0 if randf() > 0.3 else 0.15
 
 
 func _on_moved() -> void:

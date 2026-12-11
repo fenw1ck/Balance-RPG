@@ -886,17 +886,59 @@ func _draw_kind(k: String, u: float, vv: float, hh: float, i: int) -> void:
 					view.draw_circle(_p(u + (j % 3) * 0.5, vv - 2.0 + j * 0.6, hh) + Vector2(0, -14 * kk), 22.0 * kk + 3, Color("ffffff"))
 
 
+## The ice wall, close: you're on it, looking up past your axes. Three lines of ascent; a crack shows above
+## one before it calves, and a slab comes down it.
+var _slab := -1.0
+var _slab_col := -1
+
+
 func _draw_climb(sz: Vector2) -> void:
-	view.draw_rect(Rect2(Vector2.ZERO, sz), Color("a9c9d9"))
-	var cw := sz.x / 3.0
-	for c in 3:
-		view.draw_rect(Rect2(c * cw + 6, 0, cw - 12, sz.y), Color("c4dde8"))
+	view.draw_rect(Rect2(Vector2.ZERO, sz), Color("c9d6e0"))
+	var left_b := sz.x * 0.08
+	var right_b := sz.x * 0.92
+	var top_y := sz.y * 0.06
+	var rim := clampf(1.0 - (float(course.climb) - climb_h) / 24.0, 0.0, 1.0)  # the top comes into view near the end
+	var wall := PackedVector2Array([Vector2(left_b, sz.y), Vector2(right_b, sz.y), Vector2(sz.x * 0.72, top_y + rim * 120.0), Vector2(sz.x * 0.28, top_y + rim * 120.0)])
+	view.draw_colored_polygon(wall, Color("a9c9d9"))
+	# ice texture: bands that scroll down as you climb
+	for k in 22:
+		var yy := fmod(k * 40.0 + climb_h * 26.0, sz.y)
+		var f := (yy - top_y) / (sz.y - top_y)
+		var xl := lerpf(sz.x * 0.28, left_b, f)
+		var xr := lerpf(sz.x * 0.72, right_b, f)
+		view.draw_line(Vector2(xl, yy), Vector2(xr, yy + 6 * sin(k)), Color(0.85, 0.94, 1.0, 0.6), 1.5)
+		if k % 3 == 0:
+			view.draw_line(Vector2(lerpf(xl, xr, 0.3), yy), Vector2(lerpf(xl, xr, 0.36), yy + 30), Color(0.55, 0.72, 0.84, 0.7), 1.0)
+	for c in 3:  # the three lines up, and the crack before ice calves
+		var f0 := 0.2 + c * 0.3
+		var xb := lerpf(left_b, right_b, f0)
+		var xt := lerpf(sz.x * 0.28, sz.x * 0.72, f0)
+		view.draw_line(Vector2(xb, sz.y), Vector2(xt, top_y + rim * 120.0), Color(0.75, 0.88, 0.95, 0.5), 2.0)
 		if c == calve_col:
-			view.draw_rect(Rect2(c * cw + 6, 0, cw - 12, 80), Color("e8f4fa"))
-			view.draw_line(Vector2(c * cw + 20, 70), Vector2(c * cw + cw - 20, 82), Color("3a5a6a"), 3.0)
-	var me := Vector2(climb_col * cw + cw / 2, sz.y * 0.7)
-	view.draw_circle(me, 10.0, Color("c8402a"))
-	view.draw_line(me + Vector2(-10, -6), me + Vector2(-18, -24), Color("3a3a3e"), 3.0)
-	view.draw_line(me + Vector2(10, -6), me + Vector2(18, -24), Color("3a3a3e"), 3.0)
-	var top := sz.y * 0.7 - (float(course.climb) - climb_h) * 10.0
-	view.draw_line(Vector2(0, top), Vector2(sz.x, top), Color("ffffff"), 3.0)
+			var cy := sz.y * 0.25
+			var cx := lerpf(xt, xb, (cy - top_y) / (sz.y - top_y))
+			view.draw_polyline(PackedVector2Array([Vector2(cx - 50, cy), Vector2(cx - 20, cy + 8), Vector2(cx + 5, cy - 4), Vector2(cx + 50, cy + 6)]), Color("2a4a6a"), 3.0)
+			view.draw_rect(Rect2(Vector2(cx - 48, cy + 6), Vector2(96, 60)), Color(1, 1, 1, 0.25 + 0.4 * (1.6 - calve_t)))
+			_slab_col = c
+	if rim > 0.0:  # the top edge and the sky over it
+		view.draw_rect(Rect2(Vector2(sz.x * 0.28, 0), Vector2(sz.x * 0.44, top_y + rim * 120.0)), Color("dfe8ee"))
+		view.draw_line(Vector2(sz.x * 0.28, top_y + rim * 120.0), Vector2(sz.x * 0.72, top_y + rim * 120.0), Color("ffffff"), 4.0)
+	# you: close, from below and behind, axes up, crampons in
+	var xme := lerpf(left_b, right_b, 0.2 + climb_col * 0.3)
+	var me := Vector2(xme, sz.y * 0.82)
+	view.draw_colored_polygon(PackedVector2Array([me + Vector2(-26, 0), me + Vector2(26, 0), me + Vector2(20, -90), me + Vector2(-20, -90)]), Color("c8402a"))
+	view.draw_circle(me + Vector2(0, -104), 18.0, Color("6a4a30"))  # the fur hood, from behind
+	var swing := 1.0 if last_axe == "haw" else -1.0
+	for side in [-1.0, 1.0]:
+		var hand := me + Vector2(side * 30, -86 - (24 if side == swing * -1.0 else 0))
+		view.draw_line(me + Vector2(side * 18, -80), hand, Color("c8402a"), 9.0)
+		view.draw_line(hand, hand + Vector2(side * 6, -46), Color("4a3a2e"), 5.0)  # the axe shaft
+		view.draw_line(hand + Vector2(side * 6, -46), hand + Vector2(side * 22, -40), Color("9aa0a8"), 5.0)  # the pick
+	for side in [-1.0, 1.0]:  # boots with crampons
+		var ft := me + Vector2(side * 14, 18)
+		view.draw_rect(Rect2(ft + Vector2(-10, -10), Vector2(20, 22)), Color("3a2e26"))
+		for k in 3:
+			view.draw_line(ft + Vector2(-8 + k * 8, 12), ft + Vector2(-8 + k * 8, 18), Color("9aa0a8"), 2.0)
+	# stamina, and how far up
+	view.draw_rect(Rect2(Vector2(16, sz.y - 150), Vector2(200, 12)), Color(0, 0, 0, 0.3))
+	view.draw_rect(Rect2(Vector2(16, sz.y - 150), Vector2(2.0 * climb_stam, 12)), Color("e8c040"))

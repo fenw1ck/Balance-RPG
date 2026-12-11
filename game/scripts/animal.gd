@@ -12,12 +12,22 @@ const KINDS := {
 	"gull": {"shy": 2.5, "step": 1.0, "every": 2.5, "speed": 4.0},
 	"raven": {"shy": 3.0, "step": 1.0, "every": 3.5, "speed": 4.0},
 	"wolf": {"shy": 0.0, "step": 1.2, "every": 4.0, "speed": 4.5},
+	# the Research Station's Grimed (owner, 11 Dec 2026): test animals and contaminated researchers
+	"grimed rabbit": {"shy": 0.0, "step": 1.0, "every": 2.0, "speed": 3.5},
+	"weasel": {"shy": 0.0, "step": 1.0, "every": 1.5, "speed": 4.0},
+	"raccoon": {"shy": 0.0, "step": 1.0, "every": 2.5, "speed": 3.0},
+	"monkey": {"shy": 0.0, "step": 1.2, "every": 2.0, "speed": 4.0},
+	"wolverine": {"shy": 0.0, "step": 1.0, "every": 3.0, "speed": 3.6},
+	"researcher": {"shy": 0.0, "step": 0.8, "every": 3.0, "speed": 2.4},
 }
+const GRIMED := ["grimed rabbit", "weasel", "raccoon", "monkey", "wolverine", "researcher"]
+const LARGE := ["wolf", "wolverine"]  # too big for the air ducts
+const BITE := {"wolf": 10.0, "wolverine": 12.0, "researcher": 6.0, "monkey": 6.0, "raccoon": 5.0, "weasel": 4.0, "grimed rabbit": 3.0}
 ## Hunting (owner, 10 Dec 2026): the walking stick is the default weapon. Prey flees; predators fight back.
 ## Strokes to bring each down, and what it gives.
-const HP := {"rabbit": 1, "deer": 4, "wolf": 5}
+const HP := {"rabbit": 1, "deer": 4, "wolf": 5, "grimed rabbit": 1, "weasel": 2, "raccoon": 3, "monkey": 3, "researcher": 4, "wolverine": 7}
 const GIVES := {"rabbit": {"Meat": 1}, "deer": {"Meat": 4, "Hide": 2}, "wolf": {"Hide": 2}}
-const PREDATORS := ["wolf"]
+const PREDATORS := ["wolf", "grimed rabbit", "weasel", "raccoon", "monkey", "wolverine", "researcher"]
 signal bit(damage: float)
 
 var kind := "rabbit"
@@ -40,6 +50,7 @@ var hp := 0
 var injured := false       # left by a predator: slow, and won't run far (capture or kill)
 var bite_wait := 0.0
 var wounded := false       # hit: it leaves a blood trail
+var knocked := false       # a contaminated researcher, down but not dead (owner: they can't be killed)
 
 
 func setup(k: String, at: Vector2, w: World, pl: Node2D, seed: int) -> void:
@@ -61,12 +72,18 @@ func _place() -> void:
 
 func _ok(p: Vector2) -> bool:
 	var t := world.kind(int(p.x), int(p.y))
+	if GRIMED.has(kind) or (kind == "wolf" and (t == "flags" or t == "duct")):  # inside the station
+		if t == "duct":
+			return not LARGE.has(kind) and world.standable(int(p.x), int(p.y))
+		return t == "flags" and world.standable(int(p.x), int(p.y))
 	if kind == "frog" or kind == "heron":
 		return t == "grass" or t == "sand" or t == "river" or t == "lane"
 	return (t == "grass" or t == "lane" or t == "sand" or t == "rise") and world.standable(int(p.x), int(p.y))
 
 
 func _process(delta: float) -> void:
+	if knocked:
+		return
 	var k: Dictionary = KINDS[kind].duplicate()
 	var pp: Vector2 = player.pos
 	var away := pos - pp
@@ -76,11 +93,13 @@ func _process(delta: float) -> void:
 	if PREDATORS.has(kind) and not tame:  # a wolf comes for you, and bites when close
 		var dist := away.length()
 		if dist < 7.0 and dist > 0.9:
-			goal = pos - away.normalized() * minf(1.0, dist - 0.8)
+			var g2 := pos - away.normalized() * minf(1.0, dist - 0.8)
+			if _ok(g2):
+				goal = g2
 		bite_wait -= delta
 		if dist <= 1.1 and bite_wait <= 0.0:
 			bite_wait = 1.5
-			bit.emit(8.0)
+			bit.emit(BITE.get(kind, 8.0))
 	var shy: float = k.shy * (0.5 if skills and skills.has("Reading animals", "Calm") else 1.0)
 	if tame:
 		shy = 0.0
@@ -131,7 +150,47 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-3, -21), Vector2(6, -21), Vector2(1.5, -16)]), Color("d9534f"))
 	if injured:  # limping: a red mark
 		draw_circle(Vector2(0, -6), 2.0, Color("c03a2a"))
+	var grime := Color(0.5, 0.25, 0.55, 0.8)
 	match kind:
+		"researcher":  # a lab coat, Grime blotched; knocked out: lying down
+			if knocked:
+				draw_colored_polygon(PackedVector2Array([Vector2(-16, -2), Vector2(16, -2), Vector2(16, -9), Vector2(-16, -9)]), Color("e8e8e4"))
+				draw_circle(Vector2(19, -6), 4.5, Color("c8a888"))
+				draw_circle(Vector2(-4, -6), 3.0, grime)
+				return
+			draw_colored_polygon(PackedVector2Array([Vector2(-6, 0), Vector2(6, 0), Vector2(5, -30), Vector2(-5, -30)]), Color("e8e8e4"))
+			draw_circle(Vector2(0, -35), 5.0, Color("c8a888"))
+			for g in [Vector2(-2, -12), Vector2(3, -22), Vector2(-1, -36)]:
+				draw_circle(g, 2.5, grime)
+			draw_line(Vector2(5, -26), Vector2(11 * f, -20), Color("e8e8e4"), 3.0)  # arms out
+		"weasel":
+			_ell(Vector2(0, -3), 9.0, 2.6, Color("6a4a2a"))
+			_ell(Vector2(9 * f, -4), 3.0, 2.2, Color("6a4a2a"))
+			draw_circle(Vector2(-2, -4), 2.0, grime)
+		"raccoon":
+			_ell(Vector2(0, -6), 8.0, 5.0, Color("7a7a7e"))
+			_ell(Vector2(8 * f, -8), 4.0, 3.2, Color("7a7a7e"))
+			draw_line(Vector2(6 * f, -9), Vector2(11 * f, -9), Color("1e1e22"), 2.0)  # the mask
+			for k2 in 3:
+				draw_line(Vector2((-9 - k2 * 3) * f, -6), Vector2((-9 - k2 * 3) * f, -3), Color("2a2a2e"), 2.0)  # the ringed tail
+			draw_circle(Vector2(0, -8), 2.5, grime)
+		"monkey":
+			_ell(Vector2(0, -12), 5.0, 7.0, Color("7a5a3a"))
+			draw_circle(Vector2(0, -22), 4.5, Color("7a5a3a"))
+			draw_circle(Vector2(1.5 * f, -21), 2.5, Color("d8b898"))
+			draw_arc(Vector2(-6 * f, -8), 6.0, 0, PI, 8, Color("6a4a2a"), 2.0)
+			draw_circle(Vector2(0, -12), 2.5, grime)
+		"wolverine":
+			_ell(Vector2(0, -9), 12.0, 6.0, Color("3a2e26"))
+			draw_line(Vector2(-10, -11), Vector2(10, -11), Color("b89a6a"), 2.5)  # the pale stripe
+			_ell(Vector2(11 * f, -10), 4.5, 3.8, Color("3a2e26"))
+			for lx in [-7.0, -3.0, 4.0, 8.0]:
+				draw_line(Vector2(lx * f, -5), Vector2(lx * f, 0), Color("2a2018"), 3.0)
+			draw_circle(Vector2(0, -12), 3.0, grime)
+		"grimed rabbit":
+			_ell(Vector2(0, -5), 6.0, 4.2, Color("8a7a8e"))
+			_ell(Vector2(5 * f, -9), 3.0, 2.6, Color("8a7a8e"))
+			draw_circle(Vector2(0, -5), 2.5, grime)
 		"rabbit":
 			_ell(Vector2(0, -5), 6.0, 4.2, Color("9a8468"))
 			_ell(Vector2(5 * f, -9), 3.0, 2.6, Color("9a8468"))

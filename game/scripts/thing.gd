@@ -333,6 +333,40 @@ func _draw() -> void:
 			_frame(bk, Color("4a3624"), 1.5)
 			for f in [0.3, 0.6]:  # the front boards, low so the layers show
 				draw_line(P(x, y + d, h0 + f * 0.5), P(x + w, y + d, h0 + f * 0.5), Color("5a4030"), 2.0)
+		"door":  # a station door: a heavy slab in a frame; broken, it hangs open with sparks
+			var fr := [P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)]
+			_flat(fr, Color("2a3036"))
+			_frame(fr, Color("8a949c"), 3.0)
+			if String(data.name).ends_with("(broken)"):
+				_flat([P(x + 0.1, y + d, h0), P(x + 0.7, y + d, h0 + 0.2), P(x + 0.7, y + d, h1 - 0.3), P(x + 0.1, y + d, h1 - 0.1)], Color("6a7278"))
+				draw_circle(P(x + w * 0.8, y + d, h0 + 1.8), 2.0, Color("ffe27a"))
+			else:
+				_flat([P(x + 0.1, y + d, h0), P(x + w - 0.1, y + d, h0), P(x + w - 0.1, y + d, h1 - 0.1), P(x + 0.1, y + d, h1 - 0.1)], Color("6a7278"))
+		"journal":  # a notebook left open on the floor
+			var b := P(x + 0.5, y + 0.5, h0)
+			_flat([b + Vector2(-9, 0), b + Vector2(0, -4), b + Vector2(9, 0), b + Vector2(0, 4)], Color("f0ead8"))
+			draw_line(b + Vector2(0, -4), b + Vector2(0, 4), Color("8a6a46"), 1.0)
+			for k in 3:
+				draw_line(b + Vector2(-7 + k, -1 + k), b + Vector2(-2, -3 + k), Color("6a6a70"), 0.8)
+		"flicker":  # an emergency light on the floor's edge, flickering
+			var b := P(x + 0.5, y + 0.5, h0 + 2.6)
+			draw_circle(b, 14.0, Color(0.7, 0.85, 1.0, 0.18))
+			draw_circle(b, 4.0, Color("d8ecff"))
+		"bandage":  # used bandages, dark at the middle
+			var b := P(x + 0.5, y + 0.5, h0)
+			for k in 3:
+				draw_line(b + Vector2(-8 + k * 4, -2 + k), b + Vector2(-2 + k * 4, 2 - k), Color("efe8e0"), 3.0)
+			draw_circle(b, 2.0, Color(0.5, 0.25, 0.55, 0.8))
+		"crate" when data.name == "the station's door":  # the living room dome's entrance
+			var b := P(x + 1.0, y + 0.5, h0)
+			_flat([b + Vector2(-16, 0), b + Vector2(16, 0), b + Vector2(16, -30), b + Vector2(-16, -30)], Color("2a3036"))
+			_frame([b + Vector2(-16, 0), b + Vector2(16, 0), b + Vector2(16, -30), b + Vector2(-16, -30)], Color("8a949c"), 2.0)
+			draw_circle(b + Vector2(10, -16), 2.0, Color("ffe27a"))
+		"crate" when data.name == "the lab bench":
+			var b := P(x + 0.5, y + 0.5, h0)
+			_flat([b + Vector2(-16, -14), b + Vector2(16, -14), b + Vector2(16, 0), b + Vector2(-16, 0)], Color("8a949c"))
+			for k in 3:
+				draw_circle(b + Vector2(-8 + k * 8, -18), 3.0, [Color("6fa046"), Color("c8402a"), Color("4a8ac8")][k])
 		"carcass":  # what a predator left: ribs and a hide, ravens' work
 			var b := P(x + 0.5, y + 0.5, h0)
 			_blob(b + Vector2(0, -3), 14.0, 6.0, Color("7a5a3e"))

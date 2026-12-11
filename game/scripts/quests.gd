@@ -48,7 +48,17 @@ const QUESTS := {
 	# Retake the Research Station (the main mission): the station is held by the Grime. A first step.
 	"Retake the Research Station": {"title": "Retake the Research Station", "main": true, "steps": [
 		["Search the six dwellings round the living room", "dwellings"],
-		["Face what holds the living room (to come)", "livingroom"]]},
+		["Go inside: the door at the front of the living room", "inside"],
+		["Find anyone who isn't Grimed", "talk:Petra Dish"],
+		["Get both doors working, the outer and the inner (2 iron bars and 3 copper ore each)", "doors"],
+		["Bring down every Grimed thing in the station (the researchers only get knocked out)", "cleared"],
+		["Make the slapdash cure at the lab bench", "slapdash"]]},
+	# Remediation (owner, 11 Dec 2026): opened by the journals. The slapdash cure must be taken daily; the
+	# total cure is one time but has to be researched and developed; the weekly cure is the efficient one.
+	"Remediation": {"title": "Remediation", "main": true, "steps": [
+		["Make the slapdash cure at the lab bench (1 coal, 2 wild blueberries, 1 ice block)", "slapdash"],
+		["Dose the knocked-out researchers: the slapdash cure every day", "dosed"],
+		["Research the total cure (to come)", "totalcure"]]},
 	# Capital Idea (owner, 10 Dec 2026): Lee pays $500 to find out whether the Capital knows what the
 	# explosion was about. Offered after Closer Look; the Capital is past the mended road.
 	"Capital Idea": {"title": "Capital Idea", "main": true, "steps": [
@@ -147,6 +157,8 @@ func _after(q: String) -> Array:
 			return [start("Summer Passage")]
 		"Summer Passage":
 			return [start("Retake the Research Station")]
+		"Retake the Research Station":
+			return ["The station is secure. Next: " + TO_COME[0] + " (to come)"]
 		"Make It Up to Bud":
 			bud = "made up"
 			step["Seedlings"] = -1
@@ -302,6 +314,14 @@ func talk(person: String) -> Array:
 			if not ce.is_empty():
 				return ce
 			return [[["Chance Encounter", "Still in one piece? Good. Stay that way."]], []]
+		"Petra Dish":  # a researcher who escaped the Grime (names proposed: petri dish, titration)
+			if not is_done("Retake the Research Station") and int(step.get("Retake the Research Station", -1)) <= 2:
+				return [[["Petra Dish", "Don't... oh. You're not Grimed. You're not Grimed! Ty, it's a person!"],
+					["Petra Dish", "We've been in here since the full cure failed. The others... they're not themselves. Don't kill them, please: knock them down, they can come back."],
+					["Petra Dish", "We'll help you secure the station. Both doors have to work again, outer and inner, and everything Grimed has to be down. Then the stopgap: it has to be taken every day."]], []]
+			return [[["Petra Dish", "Every day. The stopgap only holds it a day at a time. The real cure is in the notes somewhere. We'll find it."]], []]
+		"Ty Tration":
+			return [[["Ty Tration", "I'll hold the light, you fix the wiring. The big ones can't follow you into the ducts, but the weasels live up there. Mind your fingers."]], []]
 		"Ken Nell":  # the dog handler at Crystal's yard (owner: an animal handler who trains dogs); name proposed
 			return [[["Ken Nell", "Mind the circles, they'll lick you to death. Eight circles, nobody's chain reaches the next."],
 				["Ken Nell", "You want to cross with a team? Start with pups. A pup's small yet; it needs feeding twice a day to grow, and training to grow past what it'd grow anyway. Gee is right, haw is left, whoa to stop, and 'Let's go!' to go."],

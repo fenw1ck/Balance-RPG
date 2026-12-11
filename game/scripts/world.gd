@@ -201,7 +201,13 @@ static func mine_level_at(c: Vector2i) -> int:  # 0 when not in the mine
 	return -1  # solid rock between levels
 
 
+## Inside the Research Station (owner, 11 Dec 2026): its own chunk, far off, sealed in rock like the mine.
+const STATION_IN := Vector2i(3000, 3000)
+
+
 func layout(c: Vector2i) -> ChunkData:
+	if c == STATION_IN:
+		return ChunkData.station_inside()
 	var ml := mine_level_at(c)
 	if ml > 0:
 		return ChunkData.mine_level(ml)

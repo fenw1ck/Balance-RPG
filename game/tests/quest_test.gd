@@ -335,6 +335,41 @@ func _initialize() -> void:
 	var sw := World.new()
 	check(sw.get_chunk(sw.station + Vector2i(0, 2)) != null and sw.get_chunk(sw.station + Vector2i(0, 2)).piece.begins_with("the taiga"), "taiga round the station, to forage")
 
+	# Inside the Research Station (owner): rooms reached from the door; ducts the big ones can't use
+	var si := ChunkData.station_inside()
+	var rs := {Vector2i(22, 29): true}
+	var rq: Array = [Vector2i(22, 29)]
+	while not rq.is_empty():
+		var p6: Vector2i = rq.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n6: Vector2i = p6 + o
+			if not rs.has(n6) and si.standable(n6.x, n6.y):
+				rs[n6] = true
+				rq.append(n6)
+	var all_rooms := true
+	for room in ChunkData.STATION_ROOMS:
+		var rc: Rect2i = ChunkData.STATION_ROOMS[room]
+		if not rs.has(rc.position + rc.size / 2):
+			all_rooms = false
+			print("  unreached: ", room)
+	check(all_rooms, "every room in the station can be reached from the door")
+	var ducts := 0
+	for y in ChunkData.N:
+		for x in ChunkData.N:
+			if si.kind(x, y) == "duct":
+				ducts += 1
+	check(ducts > 40 and si.things.filter(func(t): return t.kind == "journal").size() == 6 and si.animals.filter(func(a): return a[0] == "weasel").all(func(a): return si.kind(a[1], a[2]) == "duct"), "ducts, six journals, the weasels in the ducts")
+	check(si.animals.filter(func(a): return a[0] == "researcher").size() == 3 and si.things.any(func(t): return t.name == "Petra Dish"), "three contaminated researchers; Petra and Ty in the supply room")
+	var qs3 := Quests.new()
+	qs3.step = {"Summer Passage": 1}
+	qs3.event("crossed")
+	for e in ["dwellings", "inside", "talk:Petra Dish", "doors", "cleared"]:
+		qs3.event(e)
+	check(qs3.current("Retake the Research Station").contains("slapdash"), "retake: dwellings, inside, survivors, doors, cleared, then the cure")
+	qs3.start("Remediation")
+	qs3.event("slapdash")
+	check(qs3.is_done("Retake the Research Station") and qs3.current("Remediation").contains("every day"), "the cure secures the station and starts the daily doses")
+
 	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
 	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy", "dogs", "save", "sled", "favours", "animal", "aim"]:
 		var res: GDScript = load("res://scripts/%s.gd" % sc)

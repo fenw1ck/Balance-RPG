@@ -947,6 +947,7 @@ static func research_station(yard: bool) -> ChunkData:
 	# three rooms opening straight off the living room: the kitchen, the workshop, the supply room
 	var mid := Vector2(15.5, 15.5)
 	c.add("dome", 12, 12, 8, 8, 4.8, 0, "the living room", true)
+	c.add("crate", 15, 20, 2, 1, 0.4, 0, "the station's door")
 	for k in 6:
 		var a := TAU * k / 6.0 + PI / 6.0
 		var at := mid + Vector2(cos(a), sin(a)) * 11.0
@@ -986,6 +987,74 @@ static func plateau(seed: int, rise: int) -> ChunkData:
 		var by := r.randi_range(1, N - 3)
 		if c.kind(bx, by) != "stairs":
 			c.add("rock", bx, by, 1, 1, 0.9, c.levels[by][bx], "boulder")
+	return c
+
+
+## Inside the Research Station (owner, 11 Dec 2026). Before the Grime the researchers tested it on
+## rabbits, weasels and a wolf (and raccoons, wolverines, monkeys: anything could be in a lab). Now the
+## Grime holds it: flickering lights, knocked-over furniture, used bandages, journals. The living room in
+## the middle with the big ones in it; the kitchen, workshop and supply room off it; six dwellings round
+## about; air ducts (one tile wide) that the big ones can't follow you into, where the weasels live. Two
+## doors to get working: the outer door and the inner one. Two researchers who escaped the Grime hide in
+## the supply room. Contaminated researchers attack but can only be knocked out.
+const STATION_ROOMS := {
+	"the living room": Rect2i(10, 10, 12, 12), "the kitchen": Rect2i(24, 11, 6, 8), "the workshop": Rect2i(2, 11, 6, 8),
+	"the supply room": Rect2i(12, 25, 8, 5), "dwelling 1": Rect2i(2, 2, 5, 5), "dwelling 2": Rect2i(13, 2, 6, 5),
+	"dwelling 3": Rect2i(25, 2, 5, 5), "dwelling 4": Rect2i(1, 24, 5, 5), "dwelling 5": Rect2i(25, 24, 5, 5), "dwelling 6": Rect2i(7, 26, 4, 4),
+}
+const STATION_ENEMIES := [["wolf", 14, 15], ["wolverine", 18, 12], ["researcher", 26, 14], ["raccoon", 27, 16],
+	["researcher", 4, 14], ["monkey", 5, 16], ["grimed rabbit", 3, 3], ["researcher", 27, 4], ["monkey", 27, 26],
+	["weasel", 10, 8], ["weasel", 1, 15], ["weasel", 30, 18]]
+const JOURNALS := [
+	"Day 12. The new filtration rig works! We'll have the whole sample catalogued by midwinter. Celebrated with burnt pancakes.",
+	"Day 40. Exposure trials: the rabbits first, then the weasels. The Grime binds to fat, not bone. Fascinating. Ty bet me a week of dishes the wolf would be immune. He lost.",
+	"Day 71. Everyone's tired but we're close. Movie night in the living room; somebody made popcorn on the soldering plate.",
+	"Day 96. The wolf got out of its pen. Nobody hurt. Nobody laughing, either.",
+	"Day 103. Three of us are showing signs. We're mixing a stopgap: charcoal, berries, ice to keep it cold. It holds the Grime back a day at a time. It is not a cure.",
+	"Day 110. We rushed the full cure. It failed. Petra and I have locked ourselves in the supply room. If you read this: the stopgap works if it's taken every day. The real cure needs proper work. Please. (Ty)",
+]
+
+
+static func station_inside() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "inside the Research Station"
+	for y in N:
+		for x in N:
+			c.setv(x, y, "wall", 1)
+	var cut := func(r: Rect2i, kind: String):
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if c.inside(x, y) and (kind != "duct" or c.kind(x, y) == "wall"):
+					c.setv(x, y, kind, 0)
+	for room in STATION_ROOMS:
+		cut.call(STATION_ROOMS[room], "flags")
+	for r in [Rect2i(8, 14, 2, 2), Rect2i(22, 14, 2, 2), Rect2i(15, 22, 2, 3), Rect2i(15, 7, 2, 3),  # corridors
+			Rect2i(4, 7, 2, 4), Rect2i(27, 7, 2, 4), Rect2i(3, 19, 2, 5), Rect2i(27, 19, 2, 5), Rect2i(10, 27, 2, 2),
+			Rect2i(21, 22, 2, 10)]:  # the airlock corridor out to the south
+		cut.call(r, "flags")
+	for r in [Rect2i(3, 8, 26, 1), Rect2i(1, 8, 1, 16), Rect2i(30, 8, 1, 16), Rect2i(1, 23, 9, 1), Rect2i(23, 23, 8, 1)]:  # the ducts
+		cut.call(r, "duct")
+	c.add("door", 21, 30, 2, 1, 2.6, 0, "the outer door (broken)")
+	c.things[-1]["blocks"] = false  # a door you walk through; fixed, it seals behind you
+	c.add("door", 21, 23, 2, 1, 2.6, 0, "the inner door (broken)")
+	c.things[-1]["blocks"] = false
+	for k in JOURNALS.size():
+		var at: Array = [[4, 3], [15, 3], [26, 13], [12, 12], [5, 12], [16, 27]][k]
+		c.add("journal", at[0], at[1], 1, 1, 0.3, 0, "journal %d" % (k + 1))
+		c.things[-1]["blocks"] = false
+	for at in [[12, 11], [20, 20], [27, 12], [4, 17], [15, 4], [26, 25]]:
+		c.add("flicker", at[0], at[1], 1, 1, 0.1, 0, "a flickering light")
+		c.things[-1]["blocks"] = false
+	for f in [["an overturned table", 17, 17], ["a knocked-over chair", 13, 19], ["a knocked-over chair", 25, 16], ["an overturned table", 3, 16], ["a toppled shelf", 28, 4]]:
+		c.add("crate", f[1], f[2], 1, 1, 0.5, 0, f[0])
+	for at in [[11, 20], [19, 11], [26, 17], [6, 15], [14, 28]]:
+		c.add("bandage", at[0], at[1], 1, 1, 0.05, 0, "used bandages")
+		c.things[-1]["blocks"] = false
+	c.add("crate", 6, 12, 1, 1, 1.0, 0, "the lab bench")
+	c.add("npc", 14, 26, 1, 1, 1.7, 0, "Petra Dish")
+	c.add("npc", 17, 27, 1, 1, 1.7, 0, "Ty Tration")
+	for e in STATION_ENEMIES:
+		c.animals.append([e[0], e[1], e[2]])
 	return c
 
 
