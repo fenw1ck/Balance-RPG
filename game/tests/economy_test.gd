@@ -33,5 +33,21 @@ func _initialize() -> void:
 	var n := Economy.ship_all(u, chest, sk)
 	check(n == 2 and u.count("Carrot seeds") == 3, "the chest takes the carrot and the stew, not the seeds (%d)" % n)
 	check(Economy.pay(chest, sk) > 0 and chest.is_empty(), "paid overnight; the chest is empty")
+	# the smithy: Ida forges an iron axe for money and charcoal; the axe tier makes chopping quicker
+	var v := PlantUse.new()
+	var sk2 := Skills.new()
+	v.give("Axe", "Tools", 1)
+	v.give("Watering can", "Tools", 1)
+	var iron_axe: Array = Smithy.WORK[0]
+	check(Smithy.blocked(iron_axe, v, 300, sk2, false).contains("birch logs"), "Ida needs charcoal wood")
+	v.give("Birch logs", "Materials", 5)
+	check(Smithy.blocked(iron_axe, v, 100, sk2, false) == "$ 250", "and $ 250")
+	check(Smithy.blocked(iron_axe, v, 300, sk2, true).contains("Forge heat"), "forging it yourself needs Forge heat")
+	check(Smithy.blocked(iron_axe, v, 300, sk2, false) == "" and Smithy.make(iron_axe, v, false) == 250, "Ida forges it for $ 250")
+	check(v.count("Iron axe") == 1 and v.count("Axe") == 0 and v.count("Birch logs") == 0, "the old axe and the logs go; the iron axe is yours")
+	v.use(Vector2i(35, 38), "birch", 0)
+	check(v.use(Vector2i(35, 38), "birch", 0).begins_with("Timber"), "an iron axe fells a birch in two strokes")
+	check(Smithy.blocked(Smithy.WORK[2], v, 9999, sk2, false).contains("White heat"), "starmetal needs White heat")
+
 	print("economy: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

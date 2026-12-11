@@ -56,6 +56,7 @@ var energy_bar: ProgressBar
 var bar := preload("res://scripts/timing_bar.gd").new()  # the chop timing bar
 var bar_mode := "chop"     # what the timing bar is for: chop, cast, reel or cook
 var cook_recipe: Array = []
+var forge_work: Array = []
 var fish := {}             # the fishing in progress: {"state": wait/bite, "spot", "t", "good"}
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
@@ -216,6 +217,10 @@ func _apply_link_options() -> bool:
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
+	if o.has("money"):
+		money = int(o.money)
+	if o.get("forge", "") == "1":  # open the anvil's menu, for screenshots
+		_open_forge_menu.call_deferred()
 	if o.has("saveto"):  # save to a slot a second in, picture and all (for trying the Saves screen)
 		get_tree().create_timer(1.0).timeout.connect(func(): Save.write(self, o.saveto, get_viewport().get_texture().get_image()))
 	if o.get("saves", "") == "1":  # open the Saves screen, for screenshots
@@ -407,6 +412,9 @@ func _find_target() -> void:
 				elif d.name == "the shipping chest":
 					target = t
 					act = "Ship"
+			elif d.kind == "crate" and d.name == "anvil" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
+				target = t
+				act = "Forge"
 	if act == "" and uses.count("Fishing rod") > 0 and fish.is_empty():
 		var sp := Fishing.spot(world, player.cell())
 		if not sp.is_empty():
@@ -474,6 +482,9 @@ func _use() -> void:
 	if use_btn.text == "Cook":
 		_open_cook_menu()
 		return
+	if use_btn.text == "Forge":
+		_open_forge_menu()
+		return
 	if use_btn.text == "Fish":  # cast: a timing bar; a good cast reaches better water
 		fish = {"state": "cast", "spot": target}
 		bar_mode = "cast"
@@ -505,13 +516,17 @@ func _use() -> void:
 			_load_around(true)  # one-time crops leave bare soil
 	energy_bar.value -= PlantUse.ENERGY.get(kind, 1.0)
 	var lv := skills.gain("Growing", 2 if kind != "plant" else 3)
-	if said == "Watered" and skills.has("Growing", "Watering can") and target is Node2D:  # the can waters three
+	var reach := Smithy.can_reach(uses) + (2 if skills.has("Growing", "Watering can") else 0)  # crops in a row
+	if said == "Watered" and reach > 1 and target is Node2D:
 		var at0 := Vector2i(target.data.x, target.data.y)
-		for dx in [-1, 1]:
-			var nb := at0 + Vector2i(dx, 0)
-			if uses.planted.has(nb) and uses.action(nb, uses.planted[nb], day) == "Water":
-				uses.use(nb, uses.planted[nb], day)
-		said = "Watered three"
+		var n := 1
+		for k in range(1, reach):
+			for dx in [-k, k]:
+				var nb := at0 + Vector2i(dx, 0)
+				if n < reach and uses.planted.has(nb) and uses.action(nb, uses.planted[nb], day) == "Water":
+					uses.use(nb, uses.planted[nb], day)
+					n += 1
+		said = "Watered %d" % n
 	_say(said if lv == "" else lv)
 	_refresh_plants()
 
@@ -519,6 +534,17 @@ func _use() -> void:
 func _stroke(good: bool) -> void:
 	if bar_mode == "cook":
 		_cooked(cook_recipe, good)
+		return
+	if bar_mode == "forge":
+		if good:
+			money -= Smithy.make(forge_work, uses, true)
+			_say("You forge a %s" % forge_work[0].to_lower())
+			var lv := skills.gain("Fire and heat", 5)
+			if lv != "":
+				_say(lv)
+		else:
+			_say("The iron cooled too soon: try again")
+		energy_bar.value -= 4.0
 		return
 	if bar_mode == "cast":
 		fish.good = good
@@ -586,9 +612,48 @@ func _open_cook_menu() -> void:
 	close.pressed.connect(func(): cook_menu.visible = false)
 	cook_menu.add_child(close)
 	cook_menu.visible = true
+	_centre_menu.call_deferred()
 	if not any:
 		cook_menu.visible = false
 		_say("Nothing to cook: try a fish, or carrots and a parsnip")
+
+
+## Ida's anvil: what she can forge for you, and what you can forge yourself (with Forge heat).
+func _open_forge_menu() -> void:
+	for c in cook_menu.get_children():
+		c.queue_free()
+	for w in Smithy.WORK:
+		for self_made in [false, true]:
+			var why := Smithy.blocked(w, uses, money, skills, self_made)
+			if why == "you have it":
+				continue
+			var b := Button.new()
+			var cost: int = w[3] if self_made else w[2]
+			b.text = "%s %s: $ %d + %d logs%s" % [w[0], "(forge it yourself)" if self_made else "(Ida)", cost, w[4], "" if why == "" else "  (" + why + ")"]
+			b.tooltip_text = w[6]
+			b.disabled = why != ""
+			b.custom_minimum_size = Vector2(420, 34)
+			b.pressed.connect(func():
+				cook_menu.visible = false
+				if self_made:  # your own work: the heat on a timing bar
+					bar_mode = "forge"
+					forge_work = w
+					bar.start(int(Time.get_ticks_msec()))
+				else:
+					money -= Smithy.make(w, uses, false)
+					_say("Ida forges you a %s" % w[0].to_lower()))
+			cook_menu.add_child(b)
+	var close := Button.new()
+	close.text = "Not now"
+	close.pressed.connect(func(): cook_menu.visible = false)
+	cook_menu.add_child(close)
+	cook_menu.visible = true
+	_centre_menu.call_deferred()
+
+
+func _centre_menu() -> void:  # the menu in the middle of the screen, on a dark panel
+	cook_menu.reset_size()
+	cook_menu.position = (get_viewport().get_visible_rect().size - cook_menu.size) / 2.0
 
 
 func _cooked(r: Array, well: bool) -> void:
@@ -762,8 +827,6 @@ func _hud() -> void:
 	rain.texture = ImageTexture.create_from_image(streak)
 	rain.particle_flag_align_y = true
 	root.add_child(rain)
-	cook_menu.set_anchors_preset(Control.PRESET_CENTER)
-	cook_menu.position = Vector2(-120, -120)
 	cook_menu.visible = false
 	root.add_child(cook_menu)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

@@ -135,13 +135,13 @@ func action(at: Vector2i, sp: String, day: int) -> String:
 				return "Harvest"
 			if stg == "dead":
 				return "Clear"
-			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and not Weather.of(day).rain and count("Watering can") > 0:
+			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and not Weather.of(day).rain and Smithy.can_reach(self) > 0:
 				return "Water"
 			return ""
 		"cut":
 			if stg == "stump":
 				return ""
-			return "Chop" if count(s.tool) > 0 else ""
+			return "Chop" if Smithy.axe_tier(self) >= 0 else ""
 	return ""
 
 
@@ -182,8 +182,9 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 			var st: Dictionary = state.get(at, {})
 			st.hits = int(st.get("hits", 0)) + 1
 			state[at] = st
-			if st.hits < s.strokes - edge_bonus:
-				return "Chop (%d of %d)" % [st.hits, s.strokes - edge_bonus]
+			var need: int = maxi(1, s.strokes - edge_bonus - maxi(0, Smithy.axe_tier(self)))
+			if st.hits < need:
+				return "Chop (%d of %d)" % [st.hits, need]
 			state[at] = {"cut": day}  # a stump; it resprouts
 			give(s.item, s.t, s.yield)
 			return "Timber! +%d %s" % [s.yield, s.item.to_lower()]
