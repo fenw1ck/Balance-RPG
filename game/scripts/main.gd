@@ -54,10 +54,14 @@ var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
 var bar := preload("res://scripts/timing_bar.gd").new()  # the chop timing bar
-var bar_mode := "chop"     # what the timing bar is for: chop, cast or reel
+var bar_mode := "chop"     # what the timing bar is for: chop, cast, reel or cook
+var cook_recipe: Array = []
 var fish := {}             # the fishing in progress: {"state": wait/bite, "spot", "t", "good"}
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
+var money := 0
+var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
+var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
 
 
@@ -153,6 +157,10 @@ func _ready() -> void:
 	bag.uses = uses
 	bag.skills = skills
 	bag.learned.connect(func(t): _say(t); _apply_skills())
+	bag.ate.connect(func(item):
+		uses.give(item, "", -1)
+		energy_bar.value += Economy.energy(item)
+		_say("Ate the %s: +%d energy" % [item.to_lower(), Economy.energy(item)]))
 	# Bud's starter kit (until the quest gives it): an axe and two seed packets
 	uses.give("Axe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
@@ -363,6 +371,16 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	if act == "":
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind == "prop" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.8:
+				if d.sprite == "cauldron" or d.sprite == "campfire":
+					target = t
+					act = "Cook"
+				elif d.name == "the shipping chest":
+					target = t
+					act = "Ship"
 	if act == "" and uses.count("Fishing rod") > 0 and fish.is_empty():
 		var sp := Fishing.spot(world, player.cell())
 		if not sp.is_empty():
@@ -374,7 +392,7 @@ func _find_target() -> void:
 	seed_btn.text = "Seed ▸"
 	use_btn.text = act
 	use_btn.visible = act != ""
-	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and not uses.sampled.has(target.data.sp)
+	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and target.data.has("sp") and not uses.sampled.has(target.data.sp)
 
 
 ## Only the player's own bed: the western field at Bud's farm (the southern field is off limits).
@@ -408,6 +426,14 @@ func _use() -> void:
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
 		bar_mode = "chop"
 		bar.start(int(Time.get_ticks_msec()))
+		return
+	if use_btn.text == "Ship":
+		var n := Economy.ship_all(uses, shipping, skills)
+		_say(("%d things in the chest: paid tonight" % n) if n > 0 else "Nothing to sell")
+		_find_target()
+		return
+	if use_btn.text == "Cook":
+		_open_cook_menu()
 		return
 	if use_btn.text == "Fish":  # cast: a timing bar; a good cast reaches better water
 		fish = {"state": "cast", "spot": target}
@@ -452,6 +478,9 @@ func _use() -> void:
 
 
 func _stroke(good: bool) -> void:
+	if bar_mode == "cook":
+		_cooked(cook_recipe, good)
+		return
 	if bar_mode == "cast":
 		fish.good = good
 		fish.state = "wait"
@@ -490,6 +519,49 @@ func _stroke(good: bool) -> void:
 	var lv := skills.gain("Edges", 3)
 	_say(said if lv == "" else lv)
 	_refresh_plants()
+
+
+## The cook menu: one button per recipe you have the ingredients for.
+func _open_cook_menu() -> void:
+	for c in cook_menu.get_children():
+		c.queue_free()
+	var any := false
+	for r in Economy.RECIPES:
+		if Economy.pick(r, uses).is_empty():
+			continue
+		any = true
+		var b := Button.new()
+		b.text = "%s (+%d energy)" % [r[0], r[2]]
+		b.custom_minimum_size = Vector2(240, 36)
+		b.pressed.connect(func():
+			cook_menu.visible = false
+			if skills.has("Measuring and mixing", "Standard measures"):  # from the card: always well cooked
+				_cooked(r, true)
+			else:
+				bar_mode = "cook"
+				cook_recipe = r
+				bar.start(int(Time.get_ticks_msec())))
+		cook_menu.add_child(b)
+	var close := Button.new()
+	close.text = "Not now"
+	close.pressed.connect(func(): cook_menu.visible = false)
+	cook_menu.add_child(close)
+	cook_menu.visible = true
+	if not any:
+		cook_menu.visible = false
+		_say("Nothing to cook: try a fish, or carrots and a parsnip")
+
+
+func _cooked(r: Array, well: bool) -> void:
+	var dish := Economy.cook(r, uses, well)
+	if dish != "":
+		_say("Cooked: " + dish.to_lower())
+		energy_bar.value -= 1.0
+		for t in ["Fire and heat", "Measuring and mixing"]:
+			var lv := skills.gain(t, 2)
+			if lv != "":
+				_say(lv)
+	_find_target()
 
 
 func _fish_press() -> void:
@@ -540,7 +612,7 @@ func _fish_tick(delta: float) -> void:
 
 
 func _sample() -> void:
-	if target is Node2D:
+	if target is Node2D and target.get("data") and target.data.has("sp"):
 		_say(uses.sample(target.data.sp))
 		var lv := skills.gain("Growing", 1)
 		if lv != "":
@@ -651,6 +723,10 @@ func _hud() -> void:
 	rain.texture = ImageTexture.create_from_image(streak)
 	rain.particle_flag_align_y = true
 	root.add_child(rain)
+	cook_menu.set_anchors_preset(Control.PRESET_CENTER)
+	cook_menu.position = Vector2(-120, -120)
+	cook_menu.visible = false
+	root.add_child(cook_menu)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
@@ -770,6 +846,16 @@ func _clock(delta: float) -> void:
 		minutes = 6.0 * 60.0
 		day += 1
 		uses.new_day(day)
+		if not shipping.is_empty():
+			var n := 0
+			for x in shipping:
+				n += int(x[1])
+			var paid := Economy.pay(shipping, skills)
+			money += paid
+			_say("Bud sold %d things from the chest: $ %d" % [n, paid])
+			var lvb := skills.gain("Bargaining and reading people", 2)
+			if lvb != "":
+				_say(lvb)
 		Save.write(self)  # the night's save
 		_weather_morning()
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
@@ -779,7 +865,7 @@ func _clock(delta: float) -> void:
 	var ampm := "am" if hh < 12 else "pm"
 	clock_label.text = "Year %d, %s %d · %d:%02d %s" % [day / 112 + 1, seasons[day % 112 / 28], day % 28 + 1,
 		(hh + 11) % 12 + 1, int(fmod(minutes, 60.0)) / 10 * 10, ampm]
-	clock_label.text += " · " + Weather.say(day).split(",")[0]
+	clock_label.text += " · " + Weather.say(day).split(",")[0] + " · $ %d" % money
 	var night := Color(0.42, 0.47, 0.68)
 	var warm := Color(1.0, 0.82, 0.68)
 	var c := Color.WHITE

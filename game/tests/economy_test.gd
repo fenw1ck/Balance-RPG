@@ -1,0 +1,37 @@
+extends SceneTree
+## Cooking, eating and selling (scripts/economy.gd).
+
+var fails := 0
+
+
+func check(ok: bool, what: String) -> void:
+	print(("ok   " if ok else "FAIL ") + what)
+	if not ok:
+		fails += 1
+
+
+func _initialize() -> void:
+	var u := PlantUse.new()
+	var sk := Skills.new()
+	u.give("Dolly Varden", "Fish", 1)
+	u.give("Carrot", "Crops and forage", 2)
+	u.give("Celeriac", "Crops and forage", 1)
+	var stew: Array = Economy.RECIPES.filter(func(r): return r[0] == "Fish stew")[0]
+	var roast: Array = Economy.RECIPES.filter(func(r): return r[0] == "Roast roots")[0]
+	check(not Economy.pick(stew, u).is_empty(), "fish stew: any fish, a carrot and a celeriac are in the bag")
+	check(Economy.pick(roast, u).is_empty(), "roast roots needs a parsnip too")
+	check(Economy.cook(stew, u, true) == "Fish stew (well cooked)", "cooked well")
+	check(u.count("Dolly Varden") == 0 and u.count("Carrot") == 1 and u.count("Celeriac") == 0, "the ingredients are used")
+	check(Economy.energy("Fish stew (well cooked)") > Economy.energy("Fish stew"), "well cooked gives more energy")
+	check(Economy.energy("Dolly Varden") == 0 and Economy.energy("Carrot") > 0, "raw fish isn't eaten; a carrot is")
+	var p0 := Economy.price("Romanesco", sk)
+	sk.have["Bargaining and reading people › Haggle"] = true
+	check(Economy.price("Romanesco", sk) == int(round(p0 * 1.1)), "Haggle: 10%% more (%d -> %d)" % [p0, Economy.price("Romanesco", sk)])
+	check(Economy.price("Pacific halibut", null) > Economy.price("Great sculpin", null), "a halibut is worth more than a sculpin")
+	u.give("Carrot seeds", "Crops and forage", 3)
+	var chest: Array = []
+	var n := Economy.ship_all(u, chest, sk)
+	check(n == 2 and u.count("Carrot seeds") == 3, "the chest takes the carrot and the stew, not the seeds (%d)" % n)
+	check(Economy.pay(chest, sk) > 0 and chest.is_empty(), "paid overnight; the chest is empty")
+	print("economy: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
+	quit(1 if fails else 0)

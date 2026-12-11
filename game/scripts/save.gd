@@ -32,7 +32,7 @@ static func pack(g: Node) -> Dictionary:
 		"energy": g.energy_bar.value if g.energy_bar else 80.0,
 		"bag": u.bag, "state": st, "planted": pl, "sampled": u.sampled.keys(), "seed_pick": u.seed_pick,
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
-		"friends": g.friends.keys(), "walked": walked}
+		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping}
 
 
 static func unpack(g: Node, d: Dictionary) -> void:
@@ -74,6 +74,8 @@ static func unpack(g: Node, d: Dictionary) -> void:
 	g.friends = {}
 	for f in d.friends:
 		g.friends[f] = true
+	g.money = int(d.get("money", 0))
+	g.shipping = d.get("shipping", [])
 	g.walked = {}
 	for c in d.walked:
 		g.walked[_kv(c)] = true
