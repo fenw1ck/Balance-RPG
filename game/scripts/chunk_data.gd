@@ -712,6 +712,46 @@ static func capital_gate(entry: Vector2i) -> ChunkData:
 	return c
 
 
+## The Capital, inside the outer gate (owner, 10 Dec 2026; section 14: an old European city, Prague and
+## Budapest facades, pale limestone, copper roofs). Concentric walls: the outer wall is the gate chunk's;
+## here the street runs to the inner wall and its gate, then opens into the square. The stalls are under
+## the ground-floor arcades all round, none in the middle. Carrie Drop's grocery is on the west side.
+static func capital_square() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the Capital"
+	for y in N:
+		for x in N:
+			if y >= 9 and x >= 3:
+				c.setv(x, y, "flags")
+	for y in 9:
+		c.setv(PATH_X, y, "flags")
+		c.setv(PATH_X + 1, y, "flags")
+	# the outer ring: tall houses along the street in from the gate
+	c.add("house", 14, 0, 6, 5, 8.5, 0, "a merchant's house", true)
+	c.add("house", 25, 0, 6, 5, 9.0, 0, "the toll house", true)
+	# the inner wall and its gate
+	c.add("fence", 0, 7, PATH_X - 1, 1, 5.0, 0, "the inner wall", true)
+	c.add("fence", PATH_X + 3, 7, N - PATH_X - 3, 1, 5.0, 0, "the inner wall", true)
+	c.add("house", PATH_X - 1, 6, 1, 2, 7.0, 0, "gate tower", true)
+	c.add("house", PATH_X + 2, 6, 1, 2, 7.0, 0, "gate tower", true)
+	# the square: arcaded houses on the north and west sides face it; the east side closes it
+	c.add("house", 4, 9, 5, 4, 8.0, 0, "the guildhall", true)
+	c.add("house", 10, 9, 5, 4, 9.0, 0, "the council house", true)
+	c.add("house", 16, 9, 5, 4, 8.0, 0, "a chandler's", true)
+	c.add("house", 25, 9, 5, 4, 8.5, 0, "a draper's", true)
+	c.add("house", 0, 14, 5, 5, 8.0, 0, "a baker's", true)
+	c.add("house", 0, 20, 5, 5, 8.5, 0, "Carrie Drop's grocery", true)
+	c.add("house", 0, 26, 5, 5, 8.0, 0, "an apothecary", true)
+	c.add("house", 28, 16, 4, 5, 8.0, 0, "a counting house", true)
+	c.add("house", 28, 23, 4, 5, 8.5, 0, "a printer's", true)
+	c.style_houses("capital")
+	c.add("npc", 6, 22, 1, 1, 1.7, 0, "Carrie Drop")
+	c.add("npc", 6, 15, 1, 1, 1.7, 0, "a stallholder")
+	c.add("npc", 18, 14, 1, 1, 1.7, 0, "a council clerk")
+	c.add("npc", 13, 25, 1, 1, 1.7, 0, "a carter")
+	return c
+
+
 func inside(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < N and y < N
 

@@ -203,6 +203,7 @@ func _ready() -> void:
 	bag.skills = skills
 	bag.quests = quests
 	bag.people = people
+	bag.town = func(): return Town.report(world, repaired, people, quests, day)
 	bag.learned.connect(func(t): _say(t); _apply_skills())
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
@@ -292,6 +293,15 @@ func _apply_link_options() -> bool:
 				if t.data.name == "ice box":
 					_open_icebox(t.data)
 					return).call_deferred()
+	if o.has("windows"):  # windows=mix: every other building glazed, every third with boxes too (screenshots)
+		var k := 0
+		for h in Town.homes(world, repaired):
+			if o.windows == "all" or k % 2 == 0:
+				repaired["glass:" + h.key] = true
+				if o.windows == "all" or k % 3 == 0:
+					repaired["boxes:" + h.key] = true
+			k += 1
+		_load_around.call_deferred(true)
 	if o.get("forge", "") == "1":  # open the anvil's menu, for screenshots
 		_open_forge_menu.call_deferred()
 	if o.has("saveto"):  # save to a slot a second in, picture and all (for trying the Saves screen)
@@ -521,8 +531,11 @@ func _load_around(force := false) -> void:
 			var gd: Dictionary = d.duplicate()
 			gd.x += c.x * N
 			gd.y += c.y * N
-			if repaired.has("%s@%d,%d" % [gd.name, gd.x, gd.y]):
+			var key := "%s@%d,%d" % [gd.name, gd.x, gd.y]
+			if repaired.has(key):
 				gd.damaged = false
+			gd["glass"] = repaired.has("glass:" + key) or not Town.GOOD_ROAD.has(c)  # the blast broke Good Road's glass
+			gd["boxes"] = repaired.has("boxes:" + key)
 			if gd.kind == "npc" and quests.where(gd.name) != "" and quests.where(gd.name) != ch.piece:
 				continue  # someone who is elsewhere just now
 			if gd.kind == "npc" and int(quests.step.get("Start", -1)) >= 0:
@@ -645,6 +658,19 @@ func _find_target() -> void:
 				if act == "":
 					target = null
 				break
+	if act == "":  # the windows (owner): glass back in, then window boxes
+		for t in things:
+			var d: Dictionary = t.data
+			var panes := Thing.window_count(d)
+			if panes > 0 and not d.damaged and Rect2(d.x - 1.5, d.y - 1.5, d.w + 3, d.d + 3).has_point(player.pos):
+				if not d.get("glass", false) and uses.count("Window glass") >= panes:
+					target = t
+					act = "Replace the glass"
+				elif d.get("glass", false) and not d.get("boxes", false) and uses.count("Birch logs") >= panes:
+					target = t
+					act = "Add window boxes"
+				if act != "":
+					break
 	if act == "":
 		for t in things:
 			var d: Dictionary = t.data
@@ -739,6 +765,29 @@ func _use() -> void:
 			_say(lv)
 		_find_target()
 		return
+	if use_btn.text == "Replace the glass" or use_btn.text == "Add window boxes":
+		var d: Dictionary = target.data
+		var panes := Thing.window_count(d)
+		var key := "%s@%d,%d" % [d.name, d.x, d.y]
+		var town_before: Dictionary = Town.report(world, repaired, people, quests, day)
+		if use_btn.text == "Replace the glass":
+			uses.give("Window glass", "", -panes)
+			repaired["glass:" + key] = true
+			d["glass"] = true
+			_say("You glaze %s: %d pane%s" % [d.name, panes, "" if panes == 1 else "s"])
+		else:
+			uses.give("Birch logs", "", -panes)
+			repaired["boxes:" + key] = true
+			d["boxes"] = true
+			_say("Window boxes on %s, planted up with flowers" % d.name)
+		target.queue_redraw()
+		energy_bar.value -= 3.0
+		_town_changed(town_before)
+		var lv := skills.gain("Joinery and building", 2)
+		if lv != "":
+			_say(lv)
+		_find_target()
+		return
 	if use_btn.text == "Open":  # a cache left on a ledge: money, seeds or charcoal wood, once
 		var d: Dictionary = target.data
 		repaired["opened@%d,%d" % [d.x, d.y]] = true
@@ -774,11 +823,14 @@ func _use() -> void:
 		return
 	if use_btn.text == "Talk":
 		var who: String = target.data.name
+		quests.day_now = day
+		quests.has_summer_seeds = uses.count("Summer seed stock") > 0
 		var said: Array = quests.talk(who)
 		people.chat(who, day)
 		var ch: Array = said[1].duplicate()
-		if ch.is_empty() and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
-			ch = [["Give a gift", "gift:" + who], ["Goodbye", ""]]
+		var shop := not ch.is_empty() and ch.all(func(c): return String(c[1]).begins_with("buy:") or c[1] == "")
+		if (ch.is_empty() or shop) and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
+			ch = ch.filter(func(c): return c[1] != "") + [["Give a gift", "gift:" + who], ["Goodbye", ""]]
 		talk.say(said[0], ch)
 		if who == "Bud Early" and not quests.step.has("Budding Friendship") and quests.step.has("Start"):
 			_say(quests.start("Budding Friendship"))  # "If you have a second, come to the farm"
@@ -1409,6 +1461,14 @@ func _update_tracker() -> void:
 	quest_label.text = quests.tracker()
 
 
+## Good Road's mood moved: say so (the town level, owner 10 Dec 2026).
+func _town_changed(before: Dictionary) -> void:
+	var now: Dictionary = Town.report(world, repaired, people, quests, day)
+	var dh := int(now.happiness) - int(before.happiness)
+	if dh != 0:
+		_say("Good Road: happiness %s%d (%s, %d of 100)" % ["+" if dh > 0 else "", dh, now.word, now.happiness])
+
+
 ## A choice in the talk box.
 func _chose(e: String) -> void:
 	match e:
@@ -1442,6 +1502,32 @@ func _chose(e: String) -> void:
 			_say("Lee will pay $ 500 when you bring back an answer")
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)
+		"seedlings":  # Bud's worry starts the town-level tutorial
+			_say(quests.start("Seedlings"))
+			var rep: Dictionary = Town.report(world, repaired, people, quests, day)
+			talk.say([["Bud Early", "Planning, %s. Summer 1 is the first day of summer. After that the ground's too warm for what I've got." % quests.PLAYER],
+				["", "Good Road is a town, and a town has a mood. Bud's worry is part of it."],
+				["", "Right now Good Road is %s (%d of 100). Bag › Towns shows why: damaged homes, broken windows, the road, friendships, and whether people's needs are met." % [rep.word, rep.happiness]],
+				["", "Glass in the windows, window boxes and mended homes all lift it. Dale sells window glass."],
+				["", "A happy town works harder: while Good Road is happy (60 or more), what you ship pays 10% more."]])
+		"seeds":
+			uses.give("Summer seed stock", "", -1)
+			var before: Dictionary = Town.report(world, repaired, people, quests, day)
+			_quest("seeds")
+			talk.say([["Bud Early", "Summer seed, before summer! I could kiss you. I won't. But I could."]])
+			_town_changed(before)
+		var b when String(b).begins_with("buy:"):
+			var parts: PackedStringArray = String(b).split(":")
+			var price := int(parts[2])
+			if money < price:
+				_say("You need $ %d" % price)
+			else:
+				money -= price
+				uses.give(parts[1], "Crops and forage" if parts[1].contains("seed") else "Materials", 1)
+				_say("Bought 1 %s for $ %d" % [parts[1].to_lower(), price])
+				var lv := skills.gain("Bargaining and reading people", 1)
+				if lv != "":
+					_say(lv)
 		"":
 			pass
 		_:
@@ -1651,11 +1737,20 @@ func _clock(delta: float) -> void:
 		var ln := quests.lee_day(day)
 		if ln != "":
 			_say(ln)
+		var sd_before: Dictionary = Town.report(world, repaired, people, quests, day)
+		var sl := quests.seed_day(day)
+		if sl != "":
+			_say(sl)
+			_town_changed(sd_before)
 		if not shipping.is_empty():
 			var n := 0
 			for x in shipping:
 				n += int(x[1])
 			var paid := Economy.pay(shipping, skills)
+			var tb := Town.bonus(Town.report(world, repaired, people, quests, day))
+			if tb > 0.0:
+				paid = int(round(paid * (1.0 + tb)))
+				_say("Good Road is happy: shipping pays 10% more")
 			money += paid
 			_say("Bud sold %d things from the chest: $ %d" % [n, paid])
 			var lvb := skills.gain("Bargaining and reading people", 2)
@@ -1717,8 +1812,6 @@ func _on_moved() -> void:
 	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
 		_quest("moved")
 	var cdh: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
-	if cdh and cdh.piece.begins_with("the Capital"):
-		_quest("capital")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
 	var sti := int(quests.step.get("Start", -1))

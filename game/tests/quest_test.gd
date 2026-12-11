@@ -110,7 +110,8 @@ func _initialize() -> void:
 	var offer: Array = qr.talk("Lee Starbeard")
 	check(offer[1][0][1] == "reputation", "Capital Idea: Lee offers $500 to find out what the Capital knows")
 	qr.start("Capital Idea")
-	qr.event("capital")
+	check(String(qr.talk("Carrie Drop")[0][1][1]).contains("they don't know either") and String(qr.talk("Carrie Drop")[0][2][1]).contains("Crystal"), "Carrie Drop: the Capital doesn't know; try Crystal")
+	qr.event("talk:Carrie Drop")
 	check(String(qr.talk("Lee Starbeard")[0][0][1]).contains("What did they say"), "back with news")
 	qr.event("talk:Lee Starbeard")
 	check(qr.is_done("Capital Idea"), "Capital Idea done")
@@ -121,6 +122,55 @@ func _initialize() -> void:
 	check(ql.lee_day(20).contains("Gone to Bird") and ql.where("Lee Starbeard") == "away", "after Capital Idea Lee sails for Bird")
 	var ql2 := Quests.new()
 	check(ql2.lee_day(111) == "" and ql2.lee_day(112) != "" and ql2.lee == "contaminated", "unheard by Spring 1, Year 2: he goes alone, contaminated")
+
+	# Seedlings (owner): Bud's line after Budding Friendship; summer seeds before Summer 1, or he's let down
+	var qs := Quests.new()
+	qs.step = {"Start": -1, "Budding Friendship": -1}
+	qs.day_now = 5
+	var bud: Array = qs.talk("Bud Early")
+	check(String(bud[0][0][1]).begins_with("Farming is all about planning") and String(bud[0][1][1]).contains("before the 1st of summer") and bud[1][0][1] == "seedlings", "Bud: summer seeds before the 1st of summer")
+	qs.start("Seedlings")
+	check(qs.talk("Dale Ease")[1].any(func(c): return c[1] == "buy:Summer seed stock:120") and qs.talk("Dale Ease")[1][0][1] == "buy:Window glass:25", "Dale sells window glass, and summer seed while Bud needs it")
+	qs.has_summer_seeds = true
+	check(qs.talk("Bud Early")[1][0][1] == "seeds", "with summer seed in the bag: give it to Bud")
+	qs.event("seeds")
+	check(qs.is_done("Seedlings") and qs.bud == "pleased", "in time: Bud is pleased")
+	var qs2 := Quests.new()
+	qs2.step = {"Seedlings": 0}
+	check(qs2.seed_day(27) == "" and qs2.seed_day(28) != "" and qs2.bud == "let down", "Summer 1 first: Bud is let down")
+
+	# The town level: Good Road's mood from windows, the road, friends and Bud; a happy town ships for 10% more
+	var tw := World.new()
+	var tq := Quests.new()
+	var tp := People.new()
+	var rep: Dictionary = Town.report(tw, {}, tp, tq, 0)
+	var hs: Array = rep.homes
+	check(hs.size() >= 8 and hs.all(func(h): return not h.glass and int(h.panes) > 0), "every Good Road building starts with broken glass (%d buildings)" % hs.size())
+	var fixed := {}
+	for h in hs:
+		fixed[h.key] = true
+		fixed["glass:" + h.key] = true
+		fixed["boxes:" + h.key] = true
+	var rep2: Dictionary = Town.report(tw, fixed, tp, tq, 0)
+	check(int(rep2.happiness) > int(rep.happiness) and Town.bonus(rep2) > 0.0 and Town.bonus(rep) == 0.0, "glass and window boxes everywhere: Good Road is happy (%d → %d)" % [rep.happiness, rep2.happiness])
+	tq.bud = "let down"
+	check(int(Town.report(tw, fixed, tp, tq, 0).happiness) < int(rep2.happiness), "a let-down Bud lowers the town")
+	check(Thing.window_count({"kind": "house", "style": "goodroad"}) == 2 and Thing.window_count({"kind": "house", "style": "netshed"}) == 0, "panes per building")
+
+	# The Capital, through the outer gate: the inner wall, the square of flags, Carrie Drop's grocery
+	var cw := World.new()
+	var sq: ChunkData = cw.get_chunk(cw.road_list[-1] + Vector2i(0, 1))
+	check(sq != null and sq.piece == "the Capital" and sq.things.any(func(t): return t.name == "Carrie Drop") and sq.things.any(func(t): return t.name == "Carrie Drop's grocery" and t.style == "capital"), "the Capital's square past the gate, with Carrie Drop")
+	var reach := {Vector2i(ChunkData.PATH_X, 0): true}
+	var todo2: Array = [Vector2i(ChunkData.PATH_X, 0)]
+	while not todo2.is_empty():
+		var p2: Vector2i = todo2.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n3: Vector2i = p2 + o
+			if not reach.has(n3) and sq.standable(n3.x, n3.y):
+				reach[n3] = true
+				todo2.append(n3)
+	check(reach.has(Vector2i(7, 22)) and reach.has(Vector2i(16, 20)), "from the gate, through the inner gate, to Carrie's stall")
 
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

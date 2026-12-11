@@ -35,7 +35,7 @@ const COL := {
 	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
 	"stairs": Color("5f7b46"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"), "river": Color("3f7896"),
 	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"), "bed": Color("5a4030"),
-	"cave": Color("4a4238"), "wall": Color("1e1a16"),
+	"cave": Color("4a4238"), "wall": Color("1e1a16"), "flags": Color("cfc6b2"),
 }
 
 ## Palettes from the Euclid art (Art-Assets floors.js: oak planks, limestone flags), and dirt.
@@ -122,6 +122,10 @@ func _tile(tx: int, ty: int) -> void:
 		B.poly([a, b, c, d], OAK[hsh % 4] if t == "bridge" else Color("8a7a64").darkened(0.08 * (hsh % 3)))
 		for k in range(1, 4):
 			B.line(S(tx, ty + k * 0.25, h + 0.01), S(tx + 1, ty + k * 0.25, h + 0.01), Color("4f3524"))
+	elif t == "flags":  # the Capital's paving: limestone flags (Euclid floors.js), laid in courses
+		B.poly([a, b, c, d], STONE[hsh % 4])
+		B.line(a, b, Color("a89e88"))
+		B.line(S(tx + (0.5 if ty % 2 == 0 else 0.0), ty, h + 0.01), S(tx + (0.5 if ty % 2 == 0 else 0.0), ty + 1, h + 0.01), Color("a89e88"))
 	elif t == "path" and chunk.piece.begins_with("Good Road"):  # trodden shingle and mud (section 14: nothing paved)
 		B.poly([a, b, c, d], SHINGLE[hsh % 3].darkened(0.18))
 		if hsh % 3 == 0:

@@ -135,7 +135,7 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.mine_level(ml)
 	if ml < 0:
 		return ChunkData.solid_rock()
-	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 2:
+	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 5:
 		return null
 	if c == Vector2i(0, 0):
 		return ChunkData.good_road_waterfront()
@@ -143,6 +143,8 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.good_road_inland()
 	if c == Vector2i(1, 1):
 		return ChunkData.buds_farm()
+	if not road_list.is_empty() and c == road_list[-1] + Vector2i(0, 1):  # through the outer gate
+		return ChunkData.capital_square()
 	if road.has(c):
 		var r: Dictionary = road[c]
 		if r.piece == "capital gate":

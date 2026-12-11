@@ -37,7 +37,8 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 2. **Closer Look**, straight after: Lee Starbeard teaches boating and fishing; from the boat, a boat's silhouette crosses the explosion's glow. (**Budding Friendship**, Bud's starter quest, runs beside it in the early days.)
 3. **Fix the Road** from Good Road toward Cotyledon and the Capital (plain names are best, owner: this was the idea behind "Earning our Reputation", a nod to Good Road's name).
 4. **Capital Idea**: Lee pays $500 to find out whether the Capital knows what the explosion was about. It doesn't: "The Capital is as much in the dark as we are." Lee: "The summer passage is on the other side of the world. If only my boat could handle deeper waters. There must be more we can do." (Upgrading Lee's deep-sea skills and his boat is a later path to the eastern continent, gated by the lighthouses; the main line's urgency points across the summer passage.)
-5. A **grocer in the Capital** sends you to **Crystal**.
+   - In the Capital's square (built): Carrie Drop, the grocer: "The council's posted a notice saying they're 'looking into it', which means they don't know either. Nobody here knows. If anyone does, it's the glassmakers out at Crystal. They watch the sky for a living. But go home first and tell your people." (proposed lines)
+5. A **grocer in the Capital** (Carrie Drop) sends you to **Crystal**.
 6. From Crystal, **cross the summer passage** and **retake the Research Station**.
 7. Two threads at once from the Research Station:
    - **Research the Grime**: expands the remediation options and improves Magic's efficiency, so Magic makes less Grime.
@@ -47,6 +48,8 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
    - **restoring each of the rings** (Coldspot's broken gateway ring among them);
    - providing a **power source**;
    - **testing** the working portal by sending an inanimate object through before walking through oneself.
+
+**Seedlings** (owner, 10 Dec 2026), a side quest after Budding Friendship and the tutorial for the town level: Bud: "Farming is all about planning. I am already behind. I can't keep up! But if you could get me some summer seeds before the 1st of summer, I wouldn't be so unhappy." Summer seed from Dale (dear) or the traveller on the road (Cotyledon's market). Missing Summer 1 lets Bud down and lowers Good Road's happiness.
 
 Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
 

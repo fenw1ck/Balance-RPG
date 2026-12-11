@@ -37,6 +37,7 @@ var items := [
 var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
 var quests: Quests
 var people: People
+var town: Callable  # main: Good Road's mood (Town.report)
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
@@ -141,7 +142,8 @@ func _build() -> void:
 			if not quests.step.has(q):
 				continue
 			var done := quests.is_done(q)
-			_label(("✓ " if done else "• ") + Quests.QUESTS[q].title + ("  (main)" if Quests.QUESTS[q].main else ""), Vector2(0, y), GOLD if not done else Color(1, 0.95, 0.84, 0.5), 16)
+			var missed: bool = q == "Seedlings" and quests.bud == "let down"
+			_label(("✗ " if missed else "✓ " if done else "• ") + Quests.QUESTS[q].title + ("  (missed)" if missed else "") + ("  (main)" if Quests.QUESTS[q].main else ""), Vector2(0, y), GOLD if not done else Color(1, 0.95, 0.84, 0.5), 16)
 			y += 24
 			if not done:
 				_label("   " + quests.current(q), Vector2(0, y), INK, 14, 700)
@@ -152,6 +154,9 @@ func _build() -> void:
 		for t in Quests.TO_COME:
 			_label("   " + t, Vector2(0, y), Color(1, 0.95, 0.84, 0.55), 13)
 			y += 20
+		return
+	if tab == "Towns" and town.is_valid():
+		_towns_tab()
 		return
 	if tab == "Skills" and skills:
 		_skills_tab()
@@ -264,6 +269,37 @@ const WORKS := ["Navigation › Lodestone needle", "Navigation › Compass", "Na
 	"Weather reading › Red skies and halos", "Weather reading › Frost hollows", "Reading animals › Tracks",
 	"Reading animals › Calm", "Reading animals › Taming", "Reading animals › Feeding signs",
 	"Measuring and mixing › Standard measures", "Knots and rope › Climbing rope", "Navigation › Dip needle", "Joinery and building › Pegs and joints", "Bargaining and reading people › Haggle", "Bargaining and reading people › Appraisal"]  # the skills that already do something in the game
+
+
+## Towns (the town level, owner 10 Dec 2026): Good Road's mood, what makes it, and each building's windows.
+func _towns_tab() -> void:
+	var r: Dictionary = town.call()
+	_label("Towns", Vector2(0, 0), GOLD, 22)
+	_label("Good Road", Vector2(0, 40), GOLD, 18)
+	var pb := ProgressBar.new()
+	pb.max_value = 100
+	pb.value = r.happiness
+	pb.show_percentage = false
+	pb.position = Vector2(120, 47)
+	pb.size = Vector2(200, 12)
+	pb.modulate = Color("e8c040")
+	body.add_child(pb)
+	var bonus := "  ·  happy: shipping pays 10% more" if int(r.happiness) >= Town.HAPPY else "  ·  at %d it's happy, and shipping pays 10%% more" % Town.HAPPY
+	_label("%s, %d of 100%s" % [String(r.word).capitalize(), r.happiness, bonus], Vector2(330, 43), INK, 14)
+	var y := 76.0
+	for l in r.lines:
+		var pts := int(l[1])
+		_label(("+%d" % pts) if pts > 0 else str(pts), Vector2(10, y), Color("8fc47a") if pts > 0 else Color("e07a6a"), 14)
+		_label(l[0], Vector2(60, y), INK, 14, 700)
+		y += 22
+	y += 12
+	_label("Windows", Vector2(0, y), GOLD, 16)
+	y += 26
+	for h in r.homes:
+		var st: String = "damaged: repair it first" if h.damaged else "window boxes" if h.boxes else "glazed" if h.glass else "broken glass: needs %d pane%s" % [h.panes, "" if h.panes == 1 else "s"]
+		_label("   %s · %s" % [h.name, st], Vector2(0, y), INK, 13, 800)
+		y += 20
+	_label("Health, Grime and the other towns: to come", Vector2(0, y + 10), Color(1, 0.95, 0.84, 0.55), 13)
 
 
 func _skills_tab() -> void:
