@@ -65,7 +65,7 @@ var mine_reached := 0      # the deepest mine level reached (the lift stops at 5
 var quests := Quests.new()
 var people := People.new()
 var title := preload("res://scripts/title.gd").new()
-var family_name := "Ovate"
+var family_name := "Assan"
 var story_form := false  # link option newgame=1 shows the new-game form (for screenshots)
 var talk := preload("res://scripts/dialogue.gd").new()
 var flash := ColorRect.new()  # the explosion's white light
