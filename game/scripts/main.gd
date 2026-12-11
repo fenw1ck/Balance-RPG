@@ -80,6 +80,8 @@ var play_time := 0.0
 var saves := preload("res://scripts/save_screen.gd").new()
 var shot: Image  # the last place, taken as the Saves screen opens (before it covers the view)
 var repaired := {}         # houses mended with Joinery (by name and place), kept in the save
+var compost := {"layers": [], "ready": -1}  # Bud's compost heap: "g"/"b" layers; the day it's soil
+var fed := {}              # food item -> the last day it was shipped (the town eats what you ship)
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
@@ -204,6 +206,7 @@ func _ready() -> void:
 	bag.quests = quests
 	bag.people = people
 	bag.town = func(): return Town.report(world, repaired, people, quests, day)
+	bag.health = func(): return Town.health(world, fed, repaired, day)
 	bag.learned.connect(func(t): _say(t); _apply_skills())
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
@@ -293,6 +296,12 @@ func _apply_link_options() -> bool:
 				if t.data.name == "ice box":
 					_open_icebox(t.data)
 					return).call_deferred()
+	if o.has("compost"):  # compost=N: N layers in Bud's heap, and a few tilled tiles (screenshots)
+		for i in int(o.compost):
+			compost.layers.append("b" if i % 2 == 0 else "g")
+		for x in range(34, 40):
+			uses.tilled[Vector2i(x, 52)] = true
+		_load_around.call_deferred(true)
 	if o.has("windows"):  # windows=mix: every other building glazed, every third with boxes too (screenshots)
 		var k := 0
 		for h in Town.homes(world, repaired):
@@ -539,6 +548,9 @@ func _load_around(force := false) -> void:
 			gd["glass"] = repaired.has("glass:" + key) or not Town.GOOD_ROAD.has(c)  # the blast broke Good Road's glass
 			gd["boxes"] = repaired.has("boxes:" + key)
 			gd["shutters"] = repaired.has("shutters:" + key)
+			if gd.name == "compost heap":
+				gd["layers"] = compost.layers
+				gd["ready"] = int(compost.ready) >= 0 and day >= int(compost.ready)
 			if gd.kind == "npc" and quests.where(gd.name) != "" and quests.where(gd.name) != ch.piece:
 				continue  # someone who is elsewhere just now
 			if gd.kind == "npc" and int(quests.step.get("Start", -1)) >= 0:
@@ -547,6 +559,10 @@ func _load_around(force := false) -> void:
 		for at in uses.planted:  # crops the player planted
 			if world.chunk_of(at.x, at.y) == c:
 				all.append(_crop(at, uses.planted[at]))
+		for at in uses.tilled:  # hoed ground waiting for seed
+			if world.chunk_of(at.x, at.y) == c and not uses.planted.has(at):
+				all.append({"kind": "tilled", "x": at.x, "y": at.y, "w": 1, "d": 1, "h": 0.0, "level": world.level(at.x, at.y),
+					"name": "tilled soil", "blocks": false, "hides": false, "damaged": false, "sprite": ""})
 	things.clear()
 	for d in back_to_front(all):
 		var t := preload("res://scripts/thing.gd").new()
@@ -635,9 +651,13 @@ func _find_target() -> void:
 	else:
 		var c := player.cell()
 		var sp := uses.seed_in_bag()
-		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
-			target = c
-			act = "Plant %s" % PlantUse.SPECIES[sp].name
+		if world.kind(c.x, c.y) == "field" and not uses.planted.has(c) and _plantable(c):
+			if not uses.tilled.has(c) and uses.count("Hoe") > 0:  # till first (owner)
+				target = c
+				act = "Till"
+			elif uses.tilled.has(c) and sp != "":
+				target = c
+				act = "Plant %s" % PlantUse.SPECIES[sp].name
 	if act == "":  # the mine
 		for t in things:
 			var d: Dictionary = t.data
@@ -682,6 +702,9 @@ func _find_target() -> void:
 				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
 					target = t
 					act = "Open"
+			elif d.kind == "crate" and d.name == "compost heap" and Rect2(d.x - 1, d.y - 1, d.w + 2, d.d + 2).has_point(player.pos):
+				target = t
+				act = "Compost"
 			elif d.kind == "crate" and d.name == "ice box" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.8:
 				target = t
 				act = "Ice box"
@@ -842,6 +865,9 @@ func _use() -> void:
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
 		return
+	if use_btn.text == "Compost":
+		_compost_menu()
+		return
 	if use_btn.text == "Ice box":
 		_open_icebox(target.data)
 		return
@@ -866,6 +892,11 @@ func _use() -> void:
 		return
 	var said := ""
 	var kind := ""
+	if target is Vector2i and use_btn.text == "Till":
+		_say(uses.till(target, randf()))
+		energy_bar.value -= 2.0
+		_load_around(true)
+		return
 	if target is Vector2i:
 		said = uses.plant(target, day)
 		kind = "plant"
@@ -1431,6 +1462,7 @@ func _load_slot(slot: String) -> void:
 ## Bud's starter things (Budding Friendship gives them in the story; shared views and tests get them now).
 func _give_kit(rod: bool) -> void:
 	uses.give("Axe", "Tools", 1)
+	uses.give("Hoe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
 	uses.give("Pea seeds", "Crops and forage", 3)
 	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
@@ -1469,6 +1501,68 @@ func _quest(e: String) -> void:
 
 func _update_tracker() -> void:
 	quest_label.text = quests.tracker()
+
+
+## Compost (owner: the lasagna method): layers of greens and browns, alternating, in Bud's bay by the
+## western field. Six layers make a heap; two weeks later it is soil: six sacks.
+const COMPOST_LAYERS := 6
+const COMPOST_DAYS := 14
+
+
+func _greens() -> Array:  # fresh plant stuff: produce, greens, berries (not seed)
+	return uses.bag.filter(func(it): return it.t == "Crops and forage" and not String(it.n).contains("seed") and it.n != "Soil" and int(it.c) > 0).map(func(it): return it.n)
+
+
+func _compost_menu() -> void:
+	var lay: Array = compost.layers
+	var ch: Array = []
+	var lines := "The heap: %d of %d layers." % [lay.size(), COMPOST_LAYERS]
+	if int(compost.ready) >= 0:
+		if day >= int(compost.ready):
+			ch.append(["Turn out the compost: %d sacks of soil" % COMPOST_LAYERS, "compost:turn"])
+			lines = "The heap has gone dark and crumbly: it's soil."
+		else:
+			lines = "The heap is rotting down: soil in %d days." % (int(compost.ready) - day)
+	else:
+		var last: String = lay[-1] if lay else ""
+		var g := _greens()
+		if last != "g":
+			ch.append(["Add a green layer (%s)" % (g[0].to_lower() if g else "no greens in your bag"), "compost:g"])
+		if last != "b":
+			ch.append(["Add a brown layer (1 birch log, shredded)", "compost:b"])
+		lines += " Greens and browns in turn, like a lasagna: wet green stuff, then dry brown stuff."
+	ch.append(["Not now", ""])
+	talk.say([["", lines]], ch)
+
+
+func _compost(what: String) -> void:
+	match what:
+		"turn":
+			uses.give("Soil", "Crops and forage", COMPOST_LAYERS)
+			compost = {"layers": [], "ready": -1}
+			_say("You turn out the compost: %d sacks of soil" % COMPOST_LAYERS)
+		"g":
+			var g := _greens()
+			if g.is_empty():
+				_say("You need something green: produce, greens or berries")
+				return
+			uses.give(g[0], "", -1)
+			compost.layers.append("g")
+			_say("A green layer: %s" % g[0].to_lower())
+		"b":
+			if uses.count("Birch logs") < 1:
+				_say("You need a birch log for the brown layer")
+				return
+			uses.give("Birch logs", "", -1)
+			compost.layers.append("b")
+			_say("A brown layer: shredded birch")
+	if compost.layers.size() >= COMPOST_LAYERS and int(compost.ready) < 0:
+		compost.ready = day + COMPOST_DAYS
+		_say("The heap is built. Soil in %d days" % COMPOST_DAYS)
+	var lv := skills.gain("Growing", 1)
+	if lv != "":
+		_say(lv)
+	_load_around(true)
 
 
 ## Glass, storm shutters or window boxes on the building chosen in the Windows menu (owner, 10 Dec 2026).
@@ -1613,6 +1707,8 @@ func _chose(e: String) -> void:
 			people.bond("Bud Early", 30)
 			_say("Bud is glad of the %s (friendship +30)" % Quests.seed_stock(day).to_lower())
 			talk.say([["Bud Early", "Ahead of the season! Look at us. Planning!"]])
+		var cp when String(cp).begins_with("compost:"):
+			_compost(String(cp).trim_prefix("compost:"))
 		var wn when String(wn).begins_with("win:"):
 			_windows(String(wn).trim_prefix("win:"))
 		var b when String(b).begins_with("buy:"):
@@ -1845,6 +1941,8 @@ func _clock(delta: float) -> void:
 		if not shipping.is_empty():
 			var n := 0
 			for x in shipping:
+				if Icebox.keeps(x[0]) >= 0:  # food: the town eats what you ship
+					fed[x[0]] = day
 				n += int(x[1])
 			var paid := Economy.pay(shipping, skills)
 			var tb := Town.bonus(Town.report(world, repaired, people, quests, day))
@@ -1912,6 +2010,8 @@ func _on_moved() -> void:
 	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
 		_quest("moved")
 	var cdh: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
+	if cdh and cdh.piece == "the edge of Crystal":
+		_quest("crystal")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
 	var sti := int(quests.step.get("Start", -1))

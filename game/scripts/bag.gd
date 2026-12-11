@@ -38,6 +38,7 @@ var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
 var quests: Quests
 var people: People
 var town: Callable  # main: Good Road's mood (Town.report)
+var health: Callable  # main: Good Road's health (Town.health)
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
@@ -356,7 +357,25 @@ func _towns_tab() -> void:
 				_label("%s · %d of 10 hearts" % [p, hh], Vector2(x, y), INK, 14)
 				y += 22
 		_:
-			_label("Health, Grime and what the town needs: to come.", Vector2(x, y), Color(1, 0.95, 0.84, 0.6), 14)
+			var hr: Dictionary = health.call() if health.is_valid() else {}
+			if hr.is_empty():
+				return
+			var hb := ProgressBar.new()
+			hb.max_value = 100
+			hb.value = hr.health
+			hb.show_percentage = false
+			hb.position = Vector2(x, y + 4)
+			hb.size = Vector2(200, 12)
+			hb.modulate = Color("8fc47a")
+			body.add_child(hb)
+			_label("Health: %s, %d of 100 · Grime on %d%% of the ground" % [String(hr.word).capitalize(), hr.health, int(round(float(hr.grime) * 100))], Vector2(x + 210, y), INK, 14)
+			y += 32
+			for l in hr.lines:
+				var pts := int(l[1])
+				_label(("+%d" % pts) if pts > 0 else str(pts), Vector2(x + 10, y), Color("8fc47a") if pts > 0 else Color("e07a6a"), 14)
+				_label(l[0], Vector2(x + 60, y), INK, 14, 650)
+				y += 22
+			_label("The town eats what you ship. What health changes (work, illness, who stays) is to come.", Vector2(x, y + 10), Color(1, 0.95, 0.84, 0.6), 13, 650)
 
 
 func _skills_tab() -> void:

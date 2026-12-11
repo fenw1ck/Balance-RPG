@@ -181,6 +181,41 @@ func _draw() -> void:
 			draw_line(b + Vector2(-12, -29), b + Vector2(10, -29), Color("8a8a92"), 1.5)
 			draw_line(b + Vector2(12, 0), b + Vector2(16, -20), Color("2a2a2e"), 1.5)
 			draw_line(b + Vector2(14, 0), b + Vector2(16, -20), Color("2a2a2e"), 1.5)
+		"crate" when data.name == "signpost":  # a post with an arm for each road, lettered
+			var b := P(x + 0.5, y + 0.5, h0)
+			draw_line(b, b + Vector2(0, -64), Color("5a4030"), 3.0)
+			var arms: Array = [["CRYSTAL", Vector2(0, -60)]] if data.get("arms", []).is_empty() else data.arms
+			var k := 0
+			for a in arms:
+				var at: Vector2 = b + Vector2(0, -58 + k * 12)
+				var dx: float = 1.0 if k % 2 == 0 else -1.0
+				var bd := [at, at + Vector2(dx * 46, 3), at + Vector2(dx * 46, 12), at + Vector2(0, 9)]
+				_flat(bd, Color("a8845a"))
+				_frame(bd, Color("5a4030"), 1.0)
+				draw_string(ThemeDB.fallback_font, at + Vector2(4 if dx > 0 else -44, 9), a[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("2e2418"))
+				k += 1
+		"crate" when data.name == "compost heap":  # a board bay; the heap in layers, green and brown (lasagna)
+			var lay: Array = data.get("layers", [])
+			for side in [[P(x, y, h0), P(x, y + d, h0), P(x, y + d, h0 + 0.9), P(x, y, h0 + 0.9)]]:
+				_flat(side, Color("6e5236"))
+			var lh := 0.12
+			for i in lay.size():
+				var z0 := h0 + i * lh
+				var col := Color("6a8a3a") if lay[i] == "g" else Color("7a5a36")
+				_flat([P(x + 0.1, y + d, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + lh), P(x + 0.1, y + d, z0 + lh)], col)
+				_flat([P(x + w, y + 0.1, z0), P(x + w, y + d, z0), P(x + w, y + d, z0 + lh), P(x + w, y + 0.1, z0 + lh)], col.darkened(0.2))
+			if data.get("ready", false):  # dark, finished compost on top
+				var z := h0 + lay.size() * lh
+				_flat([P(x + 0.1, y + 0.1, z), P(x + w, y + 0.1, z), P(x + w, y + d, z), P(x + 0.1, y + d, z)], Color("3a2a1e"))
+			var bk := [P(x, y, h0), P(x + w, y, h0), P(x + w, y, h0 + 0.9), P(x, y, h0 + 0.9)]
+			_frame(bk, Color("4a3624"), 1.5)
+			for f in [0.3, 0.6]:  # the front boards, low so the layers show
+				draw_line(P(x, y + d, h0 + f * 0.5), P(x + w, y + d, h0 + f * 0.5), Color("5a4030"), 2.0)
+		"tilled":  # hoed soil, dark, in furrows
+			_flat([P(x, y, h0 + 0.02), P(x + 1, y, h0 + 0.02), P(x + 1, y + 1, h0 + 0.02), P(x, y + 1, h0 + 0.02)], Color("4a3222"))
+			for k in 3:
+				var v := 0.2 + k * 0.3
+				draw_line(P(x + 0.08, y + v, h0 + 0.03), P(x + 0.92, y + v, h0 + 0.03), Color("2e1e14"), 1.5)
 		"crate" when data.name == "well":  # a stone ring with a roof on two posts
 			var b := P(x + 0.5, y + 0.5, h0)
 			for r in [[16.0, 9.0, Color("8c877c")], [12.0, 6.5, Color("2a3a44")]]:

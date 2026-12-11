@@ -67,6 +67,7 @@ static func season(day: int) -> int:
 
 var state := {}     # Vector2i (world tile) -> {"day0": planted or reset day, "left": count, "hits": strokes, "cut": day}
 var planted := {}   # Vector2i -> species, for crops the player planted (re-added when a chunk loads)
+var tilled := {}    # Vector2i -> true: field tiles hoed and ready to plant (owner: till, then plant)
 var sampled := {}   # species -> true: the codex
 var bag: Array = [] # [{"n": item, "t": type, "c": count}]
 var edge_bonus := 0  # Edges › Strop and hone: one fewer stroke to fell a tree
@@ -191,6 +192,7 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 		"Clear":
 			state.erase(at)
 			planted.erase(at)
+			tilled.erase(at)
 			return "Cleared the dead crop"
 		"Harvest":
 			var got := 0
@@ -206,6 +208,7 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 				else:  # one-time crop: bare soil, ready to plant
 					state.erase(p)
 					planted.erase(p)
+					tilled.erase(p)  # the ground settles: till again to replant
 			give(s.item, s.t, got)
 			return "+%d %s" % [got, s.item.to_lower()]
 		"Mine":  # each stroke chips; the last one breaks the ore free
@@ -274,6 +277,18 @@ func next_seed() -> String:
 		return ""
 	seed_pick = all[(all.find(seed_in_bag()) + 1) % all.size()]
 	return seed_pick
+
+
+## Till a field tile with the hoe (owner): ready to plant, and one time in six a sack of good soil.
+const SOIL_CHANCE := 1.0 / 6.0
+
+
+func till(at: Vector2i, roll: float) -> String:
+	tilled[at] = true
+	if roll < SOIL_CHANCE:
+		give("Soil", "Crops and forage", 1)
+		return "Tilled. You turn up a good sack of soil"
+	return "Tilled"
 
 
 func plant(at: Vector2i, day: int) -> String:

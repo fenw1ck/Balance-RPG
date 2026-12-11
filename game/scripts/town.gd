@@ -75,5 +75,42 @@ static func report(world: World, repaired: Dictionary, people: People, quests: Q
 	return {"happiness": h, "word": word, "lines": lines, "homes": hs}
 
 
+## Health (owner's next step, 10 Dec 2026, proposed): what the town eats, its water, its Grime, its
+## homes. The town eats what you ship: each different food shipped in the last 28 days adds variety to a
+## diet of fish. Grime is the share of Good Road's ground it lies on.
+static func health(world: World, fed: Dictionary, repaired: Dictionary, day: int) -> Dictionary:
+	var lines: Array = [["Fish every day, and not much else", 40]]
+	var foods: Array = fed.keys().filter(func(k): return day - int(fed[k]) <= 28)
+	if foods:
+		lines.append(["%d different foods shipped this month: %s" % [foods.size(), ", ".join(foods.map(func(f): return String(f).to_lower()))], mini(30, 3 * foods.size())])
+	var tiles := 0
+	var grime := 0.0
+	var well := -1.0
+	for c in GOOD_ROAD:
+		var ch: ChunkData = world.get_chunk(c)
+		if ch == null:
+			continue
+		tiles += N * N
+		for at in ch.grime:
+			grime += float(ch.grime[at])
+		for t in ch.things:
+			if t.name == "well":
+				well = float(ch.grime.get(Vector2i(t.x, t.y), 0.0))
+	var g := grime / maxf(1.0, float(tiles))
+	if well >= 0.0:
+		lines.append(["The well runs clean" if well < 0.2 else "Grime in the well water", 10 if well < 0.2 else -15])
+	if g > 0.001:
+		lines.append(["Grime on %d%% of the ground" % int(round(g * 100)), -int(round(g * 60))])
+	var broken := homes(world, repaired).filter(func(h): return h.damaged or not h.glass).size()
+	if broken:
+		lines.append(["%d buildings cold and damp (damaged or no glass)" % broken, -broken])
+	var h := 0
+	for l in lines:
+		h += int(l[1])
+	h = clampi(h, 0, 100)
+	return {"health": h, "word": "poorly" if h < 35 else "fair" if h < 60 else "well" if h < 80 else "thriving",
+		"lines": lines, "grime": g}
+
+
 static func bonus(rep: Dictionary) -> float:
 	return BONUS if int(rep.happiness) >= HAPPY else 0.0

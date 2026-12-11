@@ -117,7 +117,7 @@ func _initialize() -> void:
 	check(qr.is_done("Capital Idea") and int(qr.step.get("Crystal Clarity", -1)) == 0, "Capital Idea done; Crystal Clarity begins")
 	check(String(qr.talk("Carrie Drop")[0][0][1]).contains("Crystal expects you"), "Carrie has written ahead")
 	qr.event("talk:Carrie Drop")
-	check(qr.current("Crystal Clarity").contains("north road"), "then the north road")
+	check(qr.current("Crystal Clarity").contains("three roads"), "then the north road")
 
 	# Lee (docs/rules.md): told the Capital doesn't know, he sails for Bird; unheard by Spring 1 of Year 2, he goes and is contaminated
 	var ql := Quests.new()
@@ -190,6 +190,33 @@ func _initialize() -> void:
 				reach[n3] = true
 				todo2.append(n3)
 	check(reach.has(Vector2i(7, 22)) and reach.has(Vector2i(16, 20)), "from the gate, through the inner gate, to Carrie's stall")
+
+	# Beyond the Capital: one split, three roads; the north road to the mountains and Crystal
+	var bw := World.new()
+	var fork: Vector2i = bw.capital_square() + Vector2i(0, 1)
+	var fk: ChunkData = bw.get_chunk(fork)
+	check(fk.piece == "the three roads" and fk.kind(0, ChunkData.PATH_Y) == "path" and fk.kind(ChunkData.N - 1, ChunkData.PATH_Y) == "path" and fk.kind(ChunkData.PATH_X, ChunkData.N - 1) == "path", "the three roads: west, east and north")
+	check(bw.get_chunk(fork + Vector2i(-World.STUB, 0)).piece.begins_with("the road to Acorn") and bw.get_chunk(fork + Vector2i(World.STUB, 0)).piece.begins_with("the road to Ruby"), "Acorn west, Ruby east (to come)")
+	check(bw.get_chunk(fork + Vector2i(0, 1 + World.MOUNTAINS_AT)).piece == "the foot of the mountains" and bw.get_chunk(fork + Vector2i(0, World.CRYSTAL_ROWS)).piece == "the edge of Crystal", "the north road: the mountains' foot, then Crystal")
+	var ok_road := true
+	for k in range(1, World.CRYSTAL_ROWS + 1):
+		var ch2: ChunkData = bw.get_chunk(fork + Vector2i(0, k))
+		if ch2 == null or not ch2.standable(ChunkData.PATH_X, 0) or not ch2.standable(ChunkData.PATH_X, ChunkData.PATH_Y):
+			ok_road = false
+	check(ok_road, "the north road can be walked all the way")
+	check(bw.get_chunk(fork + Vector2i(3, 5)) != null, "land beside the new roads")
+	var qc := Quests.new()
+	check(qc.sand_price() == 70, "glass sand: $ 70 while the summer passage is shut")
+	qc.step["Cross the summer passage"] = -1
+	check(qc.sand_price() == 40, "$ 40 with the passage open")
+	qc.step["Reopen the portals"] = -1
+	check(qc.sand_price() == 10, "$ 10 when the main mission is done")
+	var pu := PlantUse.new()
+	pu.till(Vector2i(1, 1), 0.9)
+	pu.till(Vector2i(2, 1), 0.1)
+	check(pu.tilled.size() == 2 and pu.count("Soil") == 1, "tilling: ready to plant; one time in six, soil")
+	var hl: Dictionary = Town.health(bw, {"Carrot": 3, "Peas": 5}, {}, 10)
+	check(int(hl.health) > 0 and str(hl.lines).contains("2 different foods"), "health: the town eats what you ship (%d)" % hl.health)
 
 	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
 	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy"]:

@@ -666,6 +666,7 @@ static func buds_farm() -> ChunkData:
 	c.add_prop("kindling", 6, 8, 0.3, "kindling")
 	c.add_prop("chest", 17, 6, 0.6, "the shipping chest")
 	c.add("crate", 16, 3, 1, 1, 1.0, 0, "ice box")  # Bud's ice box
+	c.add("crate", 11, 21, 2, 2, 1.0, 0, "compost heap")  # by the western field: greens and browns in layers
 	c.add("npc", 14, 7, 1, 1, 1.8, 0, "Bud Early")
 	# the western field (the player's own bed), worked rows
 	for y in range(19, 27):
@@ -749,6 +750,59 @@ static func capital_square() -> ChunkData:
 	c.add("npc", 6, 15, 1, 1, 1.7, 0, "a stallholder")
 	c.add("npc", 18, 14, 1, 1, 1.7, 0, "a council clerk")
 	c.add("npc", 13, 25, 1, 1, 1.7, 0, "a carter")
+	return c
+
+
+## The three roads (owner, 10 Dec 2026): south of the Capital's square the road splits once, three
+## ways: west to Acorn, east to Ruby, straight on (north on the world map) to the mountains and Crystal.
+static func three_roads() -> ChunkData:
+	var c := wild(41, false)
+	c.piece = "the three roads"
+	for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
+		c.path_to_middle(d)
+	c.add("crate", PATH_X + 1, PATH_Y - 2, 1, 1, 2.4, 0, "signpost")
+	c.things[-1]["arms"] = [["ACORN, WEST", 0], ["RUBY, EAST", 0], ["CRYSTAL, NORTH", 0]]
+	return c
+
+
+## Where the Acorn and Ruby roads stop for now: the road runs on into a barrier and a sign.
+static func road_end(entry: Vector2i, name: String) -> ChunkData:
+	var c := wild(name.hash() & 0xffff, false)
+	c.piece = name + " (to come)"
+	c.path_to_middle(entry)
+	c.add("fence", PATH_X - 1, PATH_Y + 1, 3, 1, 1.0, 0, "a barrier: the road beyond is to come")
+	return c
+
+
+## The north road climbs: at the foot of the mountains the land rises in rock on both sides; beyond,
+## the mountain road winds between rock faces (levels you can climb with Knots and rope).
+static func mountain_road(seed: int, foot: bool) -> ChunkData:
+	var c := route("switchback" if not foot else "meadow", seed)
+	c.piece = "the foot of the mountains" if foot else "the mountain road"
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	for y in N:
+		var wl := (10 if foot else 13) + r.randi_range(-1, 1)
+		var wr := (28 if foot else 26) + r.randi_range(-1, 1)
+		for x in N:
+			if (x < wl or x > wr) and abs(x - PATH_X) > 2:
+				c.setv(x, y, "rock")
+				var into: int = (wl - x) if x < wl else (x - wr)  # how far into the rock: it climbs in steps
+				c.levels[y][x] = clampi(1 + into / (3 if foot else 2), 1, 5)
+	c.things = c.things.filter(func(t): return c.kind(t.x, t.y) != "rock")
+	return c
+
+
+## The edge of Crystal: tundra, the city still to build (owner: Crystal is the arctic north). Reaching it
+## finishes Crystal Clarity's road.
+static func crystal_edge() -> ChunkData:
+	var c := wild(97, false)
+	c.piece = "the edge of Crystal"
+	c.path_to_middle(Vector2i(0, -1))
+	for y in range(PATH_Y, N):
+		c.setv(PATH_X, y, "path")
+	c.add("crate", PATH_X + 1, PATH_Y - 2, 1, 1, 2.4, 0, "signpost")
+	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.7, 0, "a glassmaker")
 	return c
 
 

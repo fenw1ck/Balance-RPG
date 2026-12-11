@@ -25,7 +25,7 @@ const QUESTS := {
 		["Ask Lee to go back", "back"]]},
 	"Budding Friendship": {"title": "Budding Friendship", "main": false, "steps": [
 		["Go to Bud's farm, east of the inland town, and talk to Bud", "talk:Bud Early"],
-		["Plant something in your western field", "planted"]]},
+		["Till a row in your western field with the hoe, then plant something", "planted"]]},
 	# Seedlings (owner, 10 Dec 2026): Bud is behind; summer seeds before Summer 1. The town level's tutorial.
 	"Seedlings": {"title": "Seedlings", "main": false, "steps": [
 		["Bring Bud summer seeds before Summer 1", "seeds"]]},
@@ -36,7 +36,7 @@ const QUESTS := {
 	# Crystal Clarity (the quests map): Carrie Drop's word sends you north to Crystal's glassmakers.
 	"Crystal Clarity": {"title": "Crystal Clarity", "main": true, "steps": [
 		["Go back to Carrie Drop in the Capital", "talk:Carrie Drop"],
-		["Take the north road to Crystal (the road is to come)", "crystal"]]},
+		["Take the road south of the square: at the three roads, north to the mountains and Crystal", "crystal"]]},
 	# Capital Idea (owner, 10 Dec 2026): Lee pays $500 to find out whether the Capital knows what the
 	# explosion was about. Offered after Closer Look; the Capital is past the mended road.
 	"Capital Idea": {"title": "Capital Idea", "main": true, "steps": [
@@ -131,6 +131,8 @@ func _after(q: String) -> Array:
 		"Seedlings":
 			if bud != "made up":
 				bud = "pleased"
+		"Crystal Clarity":
+			return ["Next: " + TO_COME[0] + " (to come)"]
 		"Make It Up to Bud":
 			bud = "made up"
 			step["Seedlings"] = -1
@@ -154,6 +156,16 @@ var seed_in_bag := false     # the next season's seed stock is in the bag
 var bud_gift := ""            # something in the bag Bud likes or loves ("" if none)
 var bud_seasons: Array = []   # the seasons Bud has had his seed for (year * 4 + season)
 const SEASONS := ["Spring", "Summer", "Fall", "Winter"]
+
+
+## Glass sand (owner): it comes across the summer passage, so it is dear until the passage reopens,
+## and cheapest once the main mission is complete.
+func sand_price() -> int:
+	if is_done("Reopen the portals"):
+		return 10
+	if is_done("Cross the summer passage"):
+		return 40
+	return 70
 
 
 ## The seed Bud is planning for: the season after this one's (owner).
@@ -220,7 +232,7 @@ func talk(person: String) -> Array:
 				return [[["Bud Early", "There they are! Come in, come in. Now. Show me your tools."],
 					["Bud Early", "You don't even own an ax? %s, c'mon, we aren't kids anymore." % P],
 					["Bud Early", "These were my grandpa's. They aren't the most modern or sturdy, but it is better than nothing."],
-					["Bud Early", "Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
+					["Bud Early", "Axe, hoe, watering can, seeds. Till before you sow. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
 					[["Thank you, Bud", "kit"]]]
 			var sd := int(step.get("Seedlings", -2))
 			var next_seed := seed_stock(day_now)
@@ -266,10 +278,13 @@ func talk(person: String) -> Array:
 					["Carrie Drop", "But go home first and tell your people. No sense leaving them wondering. Next! Yes, the onions..."]], []]
 			if int(step.get("Crystal Clarity", -1)) == 0:
 				return [[["Carrie Drop", "There you are. My letter's gone up with the tea; Crystal expects you. Here, the carter's directions, and a copy of my note in case it went astray."],
-					["Carrie Drop", "North road, past the last farms, then keep the cold on your face. Don't let them sell you a lens on the way in. Next!"]], []]
+					["Carrie Drop", "Out the bottom of the square to the three roads. Acorn's west, Ruby's east; you want the north road, to the foot of the mountains and over. Keep the cold on your face. Next!"]], []]
 			if int(step.get("Crystal Clarity", -1)) > 0:
-				return [[["Carrie Drop", "Still here? Crystal's north. Go! And bring me back word, I've half the square asking."]], [["Glass sand, $ 10 a sack", "buy:Glass sand:10"], ["Goodbye", ""]]]
-			return [[["Carrie Drop", "Fresh in from the prairies this morning. Mind the pears. Sand for the glassworks? I know a man. Ten a sack."]], [["Glass sand, $ 10 a sack", "buy:Glass sand:10"], ["Goodbye", ""]]]
+				return [[["Carrie Drop", "Still here? Crystal's north. Go! And bring me back word, I've half the square asking."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
+			return [[["Carrie Drop", "Fresh in from the prairies this morning. Mind the pears. Glass sand? It comes over the summer passage, so it's dear, but I know a man."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
+		"a glassmaker":  # at the edge of Crystal; the city itself is to come
+			return [[["a glassmaker", "Carrie's friend? Her letter came up with the tea. You've walked a long way from the sea."],
+				["a glassmaker", "Come in out of the cold. Crystal's still to build, mind (the city is to come)."]], []]
 		"a stallholder":
 			return [[["a stallholder", "Candles, lamp oil, wicks! The council's buying lamp oil by the barrel since the light in the sky. Makes you think."]], []]
 		"a council clerk":
