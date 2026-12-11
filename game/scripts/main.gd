@@ -41,6 +41,7 @@ var day := 0
 var fps_t := 0.0
 var fps_label := Label.new()
 var skills := Skills.new()  # techniques and skills (10 Dec 2026)
+var friends := {}            # animals befriended (by where they live), kept when chunks unload
 var walked := {}             # chunks the player has walked (Navigation experience; Survey draws them)
 var heading := Vector2(0, 1)
 var last_pos := Vector2.ZERO
@@ -191,6 +192,13 @@ func _apply_link_options() -> void:
 				uses.planted[at] = sps[i]
 				var g: Array = PlantUse.SPECIES[sps[i]].grow
 				uses.state[at] = {"sown": day, "grown": [g[1] - 1, g[1] + 1, g[2]][j], "watered": -1}
+	if o.has("learn"):  # learn a technique's whole tree at once (learn=Reading%20animals), for trying it
+		var t: String = o.learn.uri_decode()
+		if skills.data.techniques.has(t):
+			for b in skills.data.techniques[t].branches:
+				for sk in skills.data.techniques[t].branches[b]:
+					skills.have[t + " › " + sk.skill] = true
+		_apply_skills.call_deferred()
 	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
 		for t in skills.techniques():
 			skills.gain(t, int(o.xp))
@@ -248,6 +256,11 @@ func _load_around(force := false) -> void:
 			for a in ch.animals:
 				var an := preload("res://scripts/animal.gd").new()
 				an.setup(a[0], Vector2(c.x * N + a[1] + 0.5, c.y * N + a[2] + 0.5), world, player, hash([c, a[1], a[2]]))
+				an.skills = skills
+				var key := "%s@%d,%d" % [a[0], c.x * N + a[1], c.y * N + a[2]]
+				an.set_meta("key", key)
+				if friends.has(key):
+					an.tame = true
 				fauna.add_child(an)
 				nodes.append(an)
 			wild_of[c] = nodes
@@ -306,7 +319,15 @@ func _find_target() -> void:
 			best = dist
 			target = t
 	var act := ""
-	if target:
+	if target == null and skills.has("Reading animals", "Taming"):
+		for an in fauna.get_children():
+			if not an.tame and an.kind != "frog" and player.pos.distance_to(an.pos) < 2.0:
+				target = an
+				act = "Befriend" if an.last_visit != day else ""
+				break
+	if target and target.get_script() == preload("res://scripts/animal.gd"):
+		pass
+	elif target:
 		act = uses.action(Vector2i(target.data.x, target.data.y), target.data.sp, day)
 	else:
 		var c := player.cell()
@@ -318,7 +339,7 @@ func _find_target() -> void:
 	seed_btn.text = "Seed ▸"
 	use_btn.text = act
 	use_btn.visible = act != ""
-	sample_btn.visible = target is Node2D and not uses.sampled.has(target.data.sp)
+	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and not uses.sampled.has(target.data.sp)
 
 
 ## Only the player's own bed: the western field at Bud's farm (the southern field is off limits).
@@ -333,6 +354,21 @@ func _use() -> void:
 		bar.strike()
 		return
 	if target == null or not use_btn.visible:
+		return
+	if target is Node2D and target.get_script() == preload("res://scripts/animal.gd"):  # Taming: a visit a day
+		target.trust += 1
+		target.last_visit = day
+		if target.trust >= 3:
+			target.tame = true
+			friends[target.get_meta("key")] = true
+			target.queue_redraw()
+			_say("The %s trusts you now" % target.kind)
+		else:
+			_say("The %s lets you come close (%d of 3 days)" % [target.kind, target.trust])
+		var lv := skills.gain("Reading animals", 3)
+		if lv != "":
+			_say(lv)
+		_find_target()
 		return
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
 		bar.start(int(Time.get_ticks_msec()))
@@ -513,6 +549,8 @@ func _hud() -> void:
 ## What learned skills change (the ones marked * in Bag › Skills).
 func _apply_skills() -> void:
 	uses.edge_bonus = 1 if skills.has("Edges", "Strop and hone") else 0
+	for an in fauna.get_children():
+		an.queue_redraw()
 	_on_moved()
 
 
@@ -666,6 +704,12 @@ func _on_moved() -> void:
 		var lv := skills.gain("Navigation", 3)
 		if lv != "":
 			_say(lv)
+	for an in fauna.get_children():
+		if not an.met and player.pos.distance_to(an.pos) < 4.0:
+			an.met = true
+			var lva := skills.gain("Reading animals", 2)
+			if lva != "":
+				_say(lva)
 	minimap.north = skills.has("Navigation", "Lodestone needle")
 	minimap.heading = heading if skills.has("Navigation", "Compass") else Vector2.ZERO
 	minimap.follow(c)

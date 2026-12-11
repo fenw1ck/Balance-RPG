@@ -22,6 +22,13 @@ var level := 0.0
 var player: Node2D
 var world: World
 var r := RandomNumberGenerator.new()
+# Reading animals (10 Dec 2026): what the player's skills let them see and do with this animal
+var skills: Skills
+var trail: Array = []      # recent footprints (world tiles), drawn with Tracks
+var trust := 0             # visits on different days; Taming befriends at 3
+var last_visit := -1
+var tame := false
+var met := false           # Reading animals experience the first time you get close
 
 
 func setup(k: String, at: Vector2, w: World, pl: Node2D, seed: int) -> void:
@@ -51,7 +58,10 @@ func _process(delta: float) -> void:
 	var k: Dictionary = KINDS[kind]
 	var pp: Vector2 = player.pos
 	var away := pos - pp
-	if away.length() < k.shy and goal.distance_to(pos) < 0.05:  # startled: run directly away
+	var shy: float = k.shy * (0.5 if skills and skills.has("Reading animals", "Calm") else 1.0)
+	if tame:
+		shy = 0.0
+	if away.length() < shy and goal.distance_to(pos) < 0.05:  # startled: run directly away
 		var g: Vector2 = pos + away.normalized() * k.step * 2.5
 		if _ok(g):
 			goal = g
@@ -69,11 +79,29 @@ func _process(delta: float) -> void:
 			face = signf(s)
 			queue_redraw()
 		pos += d.limit_length(k.speed * delta)
+		if trail.is_empty() or trail[-1].distance_to(pos) > 0.45:
+			trail.append(pos)
+			if trail.size() > 12:
+				trail.pop_front()
 		_place()
+		if skills and skills.has("Reading animals", "Tracks"):
+			queue_redraw()
 
 
 func _draw() -> void:
 	var f := face
+	if skills and skills.has("Reading animals", "Tracks"):  # footprints behind it, fading
+		for i in trail.size():
+			var tp: Vector2 = Iso.to_screen(trail[i].x, trail[i].y, level) - position
+			draw_circle(tp + Vector2(-2, 0), 1.3, Color(0.25, 0.2, 0.12, 0.15 + 0.4 * i / trail.size()))
+			draw_circle(tp + Vector2(2, 1), 1.3, Color(0.25, 0.2, 0.12, 0.15 + 0.4 * i / trail.size()))
+	if (kind == "gull" or kind == "heron") and skills and skills.has("Reading animals", "Feeding signs"):
+		for rr in [10.0, 16.0]:  # rings on the water: fish are feeding here
+			draw_arc(Vector2(18, 4), rr, 0, TAU, 20, Color(0.8, 0.95, 1.0, 0.5), 1.2)
+	if tame:
+		draw_circle(Vector2(0, -22), 3.0, Color("d9534f"))  # a heart: a friend
+		draw_circle(Vector2(3, -22), 3.0, Color("d9534f"))
+		draw_colored_polygon(PackedVector2Array([Vector2(-3, -21), Vector2(6, -21), Vector2(1.5, -16)]), Color("d9534f"))
 	match kind:
 		"rabbit":
 			_ell(Vector2(0, -5), 6.0, 4.2, Color("9a8468"))
