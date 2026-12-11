@@ -62,7 +62,7 @@ func _initialize() -> void:
 	Icebox.night(box)
 	check(int(box.items[0].left) == 2, "two cold nights: the fish hasn't aged")
 	var spoiled := Icebox.night(box) + Icebox.night(box)
-	check(spoiled.has("Pacific cod") and box.items.size() == 1, "the ice is gone: two more nights and the fish spoils (%s)" % [spoiled])
+	check(spoiled.has("Pacific cod") and box.items.any(func(it): return it.n == "Rancid fish"), "the ice is gone: two more nights and the fish spoils, rancid: dog food (%s)" % [spoiled])
 	w.give("Ice block", "Materials", 1)
 	check(Icebox.age(w.bag).has("Ice block"), "ice melts in a day out of a box")
 	box.tier = 1

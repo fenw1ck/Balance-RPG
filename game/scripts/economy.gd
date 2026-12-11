@@ -26,6 +26,8 @@ const RECIPES := [
 	["Brassica soup", {"any brassica": 1, "Kohlrabi": 1}, 30, 150],
 	["Nasturtium salad", {"Nasturtium flowers": 2, "Kohlrabi": 1}, 18, 80],
 	["Blueberry porridge", {"Wild blueberries": 3}, 15, 50],
+	["Slop", {"Coal": 1, "Rancid fish": 2}, 0, 0],  # dog food (owner): coal for the fire, a cookpot; makes 4
+	["Slop", {"Coal": 1, "any fish": 1}, 0, 0],
 ]
 const BRASSICAS := ["Broccoli", "Cauliflower", "Romanesco"]
 
@@ -107,6 +109,9 @@ static func cook(recipe: Array, u: PlantUse, well: bool) -> String:
 		return ""
 	for x in used:
 		u.give(x[0], "", -x[1])
+	if recipe[0] == "Slop":  # a pot of slop feeds four
+		u.give("Slop", "Food", 4)
+		return "Slop"
 	var dish: String = recipe[0] + (" (well cooked)" if well else "")
 	u.give(dish, "Food", 1)
 	return dish

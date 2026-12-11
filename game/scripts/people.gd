@@ -87,6 +87,7 @@ func learned(p: String, kind: String) -> Array:
 
 ## How each takes a gift, in their own manner (personalities from the owner).
 const REPLY := {
+	"Ken Nell": {"disliked": "Peas. The dogs won't touch them and neither will I.", "loved": "Smoked salmon from Tidal! The dogs'll smell it on me for a week. Thank you.", "liked": "Fish. Good. Half for me, half for the team.", "neutral": "Kind of you. I'll find a use for it."},
 	"Bud Early": {"disliked": "Coal? Keep that away from my beds, friend, it sours the soil.", "loved": "Dates! From Cotyledon! Oh, you've made my whole week, come here, you!", "liked": "A good fish never goes amiss in this house. Thank you, friend!", "neutral": "Well, isn't that kind. Every little thing helps!"},
 	"Lee Starbeard": {"disliked": "Ice. Thank you, but I've no box on the boat for it.", "loved": "Cloudberry preserves. I haven't tasted these since Crystal. Thank you. I mean it.", "liked": "A fine fish. Thank you.", "neutral": "That's kind of you."},
 	"Ida Knot": {"disliked": "More wood? The forge is... there's wood everywhere. Where do I put it?", "loved": "Coffee! Real Capital coffee! I can finally... what was I doing? Doesn't matter. Thank you!", "liked": "Oh, fish, lovely, I'll... I'll put it somewhere. Not the forge. Thank you.", "neutral": "For me? Oh. Yes. Thank you. Where did I put my tongs?"},

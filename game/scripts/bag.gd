@@ -39,6 +39,8 @@ var quests: Quests
 var people: People
 var town: Callable  # main: Good Road's mood (Town.report)
 var health: Callable  # main: Good Road's health (Town.health)
+var crystal: Callable  # main: Crystal's mood (Town.crystal)
+var dogs: Dogs
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
@@ -135,6 +137,10 @@ func _build() -> void:
 			parts.append("dislikes: " + (", ".join(dis) if dis else "?"))
 			_label("   " + " · ".join(parts), Vector2(0, y + 22), INK, 13, 900)
 			y += 52
+		if dogs and not dogs.team.is_empty():  # the sled team (Ken Nell keeps them at Crystal)
+			_label("Your dogs (at Ken Nell's yard, Crystal): %d of %d; %d can run the passage (%d HP or more)" % [dogs.team.size(), Dogs.TEAM_MAX, dogs.ready_to_run().size(), Dogs.RUN_MIN], Vector2(0, y), GOLD, 15)
+			y += 24
+			_label("   " + " · ".join(dogs.team.map(func(d): return "%s %d HP (%s)" % [d.name, d.hp, d.mood])), Vector2(0, y), INK, 13, 900)
 		return
 	if tab == "Quests" and quests:
 		_label("Quests", Vector2(0, 0), GOLD, 22)
@@ -310,6 +316,16 @@ func _towns_tab() -> void:
 	var y := 50.0
 	_label(town_sel, Vector2(x, y), GOLD, 20)
 	y += 34
+	if town_sel == "Crystal" and town_tab == "Mood" and crystal.is_valid():
+		var cr: Dictionary = crystal.call()
+		_label("%s, %d of 100" % [String(cr.word).capitalize(), cr.happiness], Vector2(x, y), INK, 14)
+		y += 30
+		for l in cr.lines:
+			var pts := int(l[1])
+			_label(("+%d" % pts) if pts > 0 else str(pts), Vector2(x + 10, y), Color("8fc47a") if pts > 0 else Color("e07a6a"), 14)
+			_label(l[0], Vector2(x + 60, y), INK, 14, 650)
+			y += 22
+		return
 	if town_sel != "Good Road":
 		var known: bool = Town.FOLK.has(town_sel)
 		if town_tab == "People" and known:

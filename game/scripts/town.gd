@@ -11,7 +11,25 @@ const BONUS := 0.10
 const N := 32
 ## Every town, for Bag › Towns: only Good Road is built; the Capital's square is; the rest are to come.
 const ALL := ["Good Road", "the Capital", "Cotyledon", "Basket", "Crystal", "Acorn", "Bird", "Tidal", "Ruby", "Pirate's Cove", "Coldspot"]
-const FOLK := {"Good Road": PEOPLE, "the Capital": ["Carrie Drop"]}
+const FOLK := {"Good Road": PEOPLE, "the Capital": ["Carrie Drop"], "Crystal": ["Chance Encounter", "Ken Nell"]}
+
+
+## Crystal's mood (proposed): hygge, and the dog yard made beautiful (owner: fencing and twinkly lights
+## improve the city's score); happy dogs too.
+static func crystal(repaired: Dictionary, dogs: Dogs) -> Dictionary:
+	var lines: Array = [["Snow and warmth: everyone has a favourite hot drink", 45]]
+	if repaired.has("yard:fence@Crystal"):
+		lines.append(["The dog yard is fenced", 8])
+	if repaired.has("yard:lights@Crystal"):
+		lines.append(["Twinkly lights over the dog yard", 10])
+	if dogs and not dogs.team.is_empty():
+		var happy := dogs.team.filter(func(d): return d.mood == "happy").size()
+		lines.append(["%d of your %d dogs happy" % [happy, dogs.team.size()], happy - (dogs.team.size() - happy)])
+	var h := 0
+	for l in lines:
+		h += int(l[1])
+	h = clampi(h, 0, 100)
+	return {"happiness": h, "word": "gloomy" if h < 35 else "uneasy" if h < 50 else "content" if h < HAPPY else "happy", "lines": lines}
 
 
 ## Good Road's buildings with windows: [{key, name, panes, damaged, glass, boxes}].

@@ -265,8 +265,31 @@ func _initialize() -> void:
 	var hl: Dictionary = Town.health(bw, {"Carrot": 3, "Peas": 5}, {}, 10)
 	check(int(hl.health) > 0 and str(hl.lines).contains("2 different foods"), "health: the town eats what you ship (%d)" % hl.health)
 
+	# The dog team (owner): puppies at 80 HP, grow when fed twice a day, 200 to run, 300 at most; Ken's store
+	var dg := Dogs.new()
+	check(dg.adopt() == "Juniper" and int(dg.team[0].hp) == 80, "a puppy at 80 HP")
+	check(Dogs.ken_cap(0) == Dogs.STACK + 10 and Dogs.ken_cap(10) == 99, "Ken keeps 10 more a slot than anyone, 99 at full friendship")
+	check(dg.deposit("Slop", 100, 0) == Dogs.STACK + 10, "Ken's slot fills")
+	dg.night(0)
+	check(dg.team[0].mood == "happy" and int(dg.team[0].hp) == 81, "Ken feeds twice: happy, and the pup grows")
+	dg.store = {}
+	dg.night(1)
+	check(dg.team[0].mood == "unhappy", "no food: unhappy")
+	for k in 400:
+		dg.rerun(dg.team[0])
+	check(int(dg.team[0].hp) == Dogs.CAP and dg.ready_to_run().size() == 1, "training to 300; 200 or more may run")
+	check(dg.fee_due(3) == 100 and dg.fee_due(5) == 0 and dg.fee_due(30) == 100, "Ken's care: $ 100 a season")
+	var stk: Array = [{"n": Fishing.FISH[0][0], "t": "Food", "c": 2, "left": 1}]
+	Icebox.age(stk)
+	check(stk.size() == 1 and stk[0].n == "Rancid fish", "spoiled fish goes rancid: dog food")
+	var rbw := World.new()
+	var rp: ChunkData = rbw.get_chunk(rbw.ruby_chunk() + Vector2i(0, -1))
+	check(rp.piece == "the mountains round Ruby" and rp.kind(8, World.N - 8) == "stairs" or rp.stairs.size() >= 4, "terraces and stairs round Ruby")
+	var stn: ChunkData = rbw.get_chunk(rbw.station)
+	check(stn.things.filter(func(t): return t.name == "a dwelling").size() == 6 and stn.things.any(func(t): return t.name == "the living room") and stn.things.any(func(t): return t.name == "the kitchen") and stn.things.any(func(t): return t.name == "the supply room") and stn.things.any(func(t): return t.name == "the workshop"), "the station: six dwellings round the living room; kitchen, workshop, supply room")
+
 	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
-	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy"]:
+	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy", "dogs", "save"]:
 		var res: GDScript = load("res://scripts/%s.gd" % sc)
 		check(res != null and res.can_instantiate(), "%s.gd compiles" % sc)
 

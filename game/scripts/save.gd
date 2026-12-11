@@ -41,7 +41,7 @@ static func pack(g: Node) -> Dictionary:
 		"bag": u.bag, "state": st, "planted": pl, "tilled": u.tilled.keys().map(func(v): return _vk(v)), "sampled": u.sampled.keys(), "seed_pick": u.seed_pick,
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
 		"place": g.place_name(), "play_time": g.play_time, "weather": Weather.say(g.day).split(",")[0],
-		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack(), "name": [g.quests.PLAYER, g.family_name], "cape": g.player.cape.to_html(), "people": g.people.pack(), "mine_reached": g.mine_reached, "compost": g.compost, "fed": g.fed}
+		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack(), "name": [g.quests.PLAYER, g.family_name], "cape": g.player.cape.to_html(), "people": g.people.pack(), "mine_reached": g.mine_reached, "compost": g.compost, "fed": g.fed, "dogs": g.dogs.pack()}
 
 
 static func unpack(g: Node, d: Dictionary) -> void:
@@ -66,6 +66,7 @@ static func unpack(g: Node, d: Dictionary) -> void:
 	u.tilled = {}
 	for k in d.get("tilled", []):
 		u.tilled[_kv(k)] = true
+	g.dogs.unpack(d.get("dogs", {}))
 	g.compost = d.get("compost", {"layers": [], "ready": -1})
 	g.compost.ready = int(g.compost.get("ready", -1))
 	g.fed = {}

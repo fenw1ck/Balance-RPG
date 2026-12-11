@@ -224,6 +224,20 @@ func _draw() -> void:
 			var bowl := P(x + 1.0, y + 0.9, h0)
 			draw_colored_polygon(PackedVector2Array([bowl + Vector2(-5, -1), bowl + Vector2(5, -1), bowl + Vector2(4, 2), bowl + Vector2(-4, 2)]), Color("8a9aa4"))
 			draw_line(c0, c0 + Vector2(0, -26), Color("5a4a3a"), 2.5)  # the pole
+			if data.get("fence", false):  # a low picket fence along the circle's south and east sides
+				for e in [[P(x - 1.5, y + 2.5, h0), P(x + 2.5, y + 2.5, h0)], [P(x + 2.5, y - 1.5, h0), P(x + 2.5, y + 2.5, h0)]]:
+					draw_line(e[0] + Vector2(0, -8), e[1] + Vector2(0, -8), Color("8a6a46"), 1.5)
+					for k in 9:
+						var pp: Vector2 = e[0].lerp(e[1], k / 8.0)
+						draw_line(pp, pp + Vector2(0, -11), Color("a8845a"), 1.5)
+			if data.get("lights", false):  # twinkly lights strung from this pole to the next
+				var to := P(x + 4.5, y + 0.5, h0) + Vector2(0, -26)
+				for k in 11:
+					var u := k / 10.0
+					var pp: Vector2 = (c0 + Vector2(0, -26)).lerp(to, u) + Vector2(0, sin(u * PI) * 10.0)
+					draw_circle(pp, 1.8, [Color("ffe27a"), Color("ff8a6a"), Color("8ad8ff"), Color("b8ff8a")][k % 4])
+			if not data.get("has_dog", false):
+				return
 			var dog := P(x + 1.1, y + 0.2, h0)  # a sled dog sitting up: body, head, ears, curled tail
 			var fur: Color = [Color("3a3a3e"), Color("c8c0b4"), Color("8a6a4a"), Color("e8e4dc")][abs(String(data.name).hash()) % 4]
 			draw_colored_polygon(PackedVector2Array([dog + Vector2(-5, 0), dog + Vector2(5, 0), dog + Vector2(4, -9), dog + Vector2(-3, -10)]), fur)

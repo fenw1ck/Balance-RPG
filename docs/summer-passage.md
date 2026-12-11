@@ -6,9 +6,10 @@ A once-only challenge: a different kind of play, hard enough that people only wa
 
 - **8 dogs recommended, 4 the minimum** to be allowed to cross. Achievements: cross without bagging a dog; cross starting with only 4 dogs.
 - **The handler** (Ken Nell, name proposed: kennel) trains dogs, shows you how it is done, and agrees to care for the team on the Research Station side. Afterwards the handler is at either side of the passage with your dogs, for **$100 a season**, until you disband the team and close the passage.
-- **Dog yards** at Crystal and the Research Station: each dog's circle is a pole with a chain; inside it a bowl and a dog box (a dog house on short feet). Circles never overlap. (Built: eight circles at each.)
+- **Dog yards** at Crystal and the Research Station: each dog's circle is a pole with a chain; inside it a bowl and a dog box (a dog house on short feet). Circles never overlap. (Built: eight circles at each.) Fencing (30 birch logs) and twinkly lights (2 window glass and 6 copper ore) make the yard beautiful and raise Crystal's score (owner; amounts proposed).
 - **Feeding:** fed twice a day, a dog is happy; once a day, healthy; not fed, unhappy. Slop needs coal and a cookpot.
-- **Dog HP:** each starts at 200. Every time a dog reruns a practice course it has already passed, it gains HP for good.
+- **Dog HP (owner):** a puppy starts at **80 HP**; a dog can reach **300**; **200** is the least that may run the passage. In the game a happy puppy (fed twice a day) grows 1 HP a day up to 200; beyond that only training raises it: every rerun of a course already passed adds HP for good (proposed +5).
+- **Ken Nell's store (owner):** Ken keeps dog food for the team: rancid meat, rancid fish, meat, fish or slop. He holds **10 more of each than anyone else's storage slot** (proposed: everyone 20 a slot, Ken 30) and **99 a slot at full friendship**. He feeds the team twice a day from it and is paid $100 a season. Spoiled fish and meat go rancid instead of vanishing; slop is cooked at a pot from coal and rancid fish (or a fresh fish), four to a pot. Puppies from Ken, $200 each (proposed).
 - **Booties:** 50 HP a paw. As long as one bootie is on, the dog is not losing its own HP. Booties wear out and must be replaced.
 - **A hurt dog:** at 30 HP it limps, its tongue hangs out, its tail and rump tuck and its back arches. Injured dogs ride in the sled, which slows it. With fewer than 4 dogs pulling, you pull too: half speed, and fatigue rises.
 
@@ -41,5 +42,5 @@ A failed run can be tried again by gathering what was used, bringing the team an
 - **Bare, that is 40 average meals or 16 top ones.** Food stacks in the 24-slot bag, so it fits, but cooking 40 meals is a lot of preparation for one run. **Cold clothes** make it fair: a wool layer cuts the cold by 25%, a parka by 45%, the full kit (parka, mitts, mukluks, fur hood) by 60%, which brings 8000 down to **3200**: 16 average meals or 7 top ones. Keep 8000 as the bare figure; the clothes are the reward for preparing.
 - **Falling off costs 1.5 HP:** against 8000 that is too small to notice. Suggest **40 HP** (a fifth of a meal) and three mistimes in a row to fall.
 - **Dogs:** 8 dogs × 200 HP, plus 200 more each in booties (4 paws × 50). With booties wearing out, take **two full sets (64 booties)** and a few spare; Hank's fiber arts are a natural source (a friendship side quest).
-- **Permanent HP from reruns:** suggest **+5 HP a rerun, up to 300**, so training matters but can't make the crossing trivial.
+- **Permanent HP from reruns:** **+5 HP a rerun, up to 300** (owner set the 300 cap and the 200 minimum).
 - **What the gate's materials are for:** 200 birch and 100 oak build the bridges and the sled; 50 iron bars make the runner shoes, the brake mat's studs, the snow hook and the bridge bolts; 5 starmetal make the crampons and ice axes for the climb.

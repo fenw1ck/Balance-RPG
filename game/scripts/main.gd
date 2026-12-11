@@ -82,6 +82,7 @@ var shot: Image  # the last place, taken as the Saves screen opens (before it co
 var repaired := {}         # houses mended with Joinery (by name and place), kept in the save
 var compost := {"layers": [], "ready": -1}  # Bud's compost heap: "g"/"b" layers; the day it's soil
 var fed := {}              # food item -> the last day it was shipped (the town eats what you ship)
+var dogs := Dogs.new()     # the sled team in Ken Nell's yard at Crystal
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
@@ -207,6 +208,8 @@ func _ready() -> void:
 	bag.people = people
 	bag.town = func(): return Town.report(world, repaired, people, quests, day)
 	bag.health = func(): return Town.health(world, fed, repaired, day)
+	bag.crystal = func(): return Town.crystal(repaired, dogs)
+	bag.dogs = dogs
 	bag.learned.connect(func(t): _say(t); _apply_skills())
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
@@ -296,6 +299,13 @@ func _apply_link_options() -> bool:
 				if t.data.name == "ice box":
 					_open_icebox(t.data)
 					return).call_deferred()
+	if o.has("dogs"):  # dogs=N: N dogs in Crystal's yard, fenced and lit (screenshots)
+		for i in int(o.dogs):
+			dogs.adopt()
+			dogs.team[-1].mood = "happy"
+		repaired["yard:fence@Crystal"] = true
+		repaired["yard:lights@Crystal"] = true
+		_load_around.call_deferred(true)
 	if o.has("compost"):  # compost=N: N layers in Bud's heap, and a few tilled tiles (screenshots)
 		for i in int(o.compost):
 			compost.layers.append("b" if i % 2 == 0 else "g")
@@ -548,6 +558,13 @@ func _load_around(force := false) -> void:
 			gd["glass"] = repaired.has("glass:" + key) or not Town.GOOD_ROAD.has(c)  # the blast broke Good Road's glass
 			gd["boxes"] = repaired.has("boxes:" + key)
 			gd["shutters"] = repaired.has("shutters:" + key)
+			if gd.kind == "dogcircle" and ch.piece == "Crystal":  # your dogs in their circles; the yard's improvements
+				var di := DOGNAMES.find(gd.name)
+				gd["has_dog"] = di >= 0 and di < dogs.team.size()
+				if gd.has_dog:
+					gd["mood"] = dogs.team[di].mood
+				gd["fence"] = repaired.has("yard:fence@Crystal")
+				gd["lights"] = repaired.has("yard:lights@Crystal")
 			if gd.name == "compost heap":
 				gd["layers"] = compost.layers
 				gd["ready"] = int(compost.ready) >= 0 and day >= int(compost.ready)
@@ -702,6 +719,9 @@ func _find_target() -> void:
 				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
 					target = t
 					act = "Open"
+			elif d.kind == "dogcircle" and place_name() == "Crystal" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.6:
+				target = t
+				act = "Dog yard"
 			elif d.kind == "crate" and d.name == "smelter" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
 				target = t
 				act = "Smelt"
@@ -870,6 +890,18 @@ func _use() -> void:
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
+		return
+	if use_btn.text == "Dog yard":
+		var ch: Array = []
+		if not dogs.team.is_empty():
+			ch.append(["Feed the dogs from your bag (slop, meat, fish)", "yard:feed"])
+		if not repaired.has("yard:fence@Crystal"):
+			ch.append(["Fence the yard: 30 birch logs", "yard:fence"])
+		if not repaired.has("yard:lights@Crystal"):
+			ch.append(["Twinkly lights: 2 window glass, 6 copper ore", "yard:lights"])
+		ch.append(["Not now", ""])
+		var tm: Array = dogs.team.map(func(d): return "%s %d HP, %s" % [d.name, d.hp, d.mood])
+		talk.say([["", "Ken's dog yard. Your team: " + (", ".join(tm) if tm else "none yet (Ken sells puppies)") + "."]], ch)
 		return
 	if use_btn.text == "Smelt":  # Ruby's smelter: iron ore and coal into iron bars (the summer passage wants 50)
 		var why := Smithy.smelt_blocked(uses)
@@ -1526,6 +1558,33 @@ func _update_tracker() -> void:
 	quest_label.text = quests.tracker()
 
 
+const DOGNAMES := Dogs.NAMES
+
+
+## Crystal's dog yard (owner): feed the team; fencing and twinkly lights make the town happier.
+func _yard(what: String) -> void:
+	match what:
+		"feed":
+			var n := dogs.feed_from(uses)
+			_say(("You feed %d dogs" % n) if n > 0 else "Nothing to feed them, or they've had their two meals")
+		"fence":
+			if uses.count("Birch logs") < 30:
+				_say("You need 30 birch logs")
+				return
+			uses.give("Birch logs", "", -30)
+			repaired["yard:fence@Crystal"] = true
+			_say("A fence round the dog yard (Crystal is happier)")
+		"lights":
+			if uses.count("Window glass") < 2 or uses.count("Copper ore") < 6:
+				_say("You need 2 window glass and 6 copper ore")
+				return
+			uses.give("Window glass", "", -2)
+			uses.give("Copper ore", "", -6)
+			repaired["yard:lights@Crystal"] = true
+			_say("Twinkly lights strung over the dog yard (Crystal is happier)")
+	_load_around(true)
+
+
 ## Compost (owner: the lasagna method): layers of greens and browns, alternating, in Bud's bay by the
 ## western field. Six layers make a heap; two weeks later it is soil: six sacks.
 const COMPOST_LAYERS := 6
@@ -1735,6 +1794,29 @@ func _chose(e: String) -> void:
 			talk.say([["Bud Early", "Ahead of the season! Look at us. Planning!"]])
 		var cp when String(cp).begins_with("compost:"):
 			_compost(String(cp).trim_prefix("compost:"))
+		"puppy":
+			if money < Dogs.PUPPY_PRICE:
+				_say("A puppy is $ %d" % Dogs.PUPPY_PRICE)
+			else:
+				var nm := dogs.adopt()
+				if nm == "":
+					_say("The yard is full: eight dogs")
+				else:
+					money -= Dogs.PUPPY_PRICE
+					_say("A puppy: %s (%d HP). Ken: \"Feed her twice a day and she'll grow.\"" % [nm, Dogs.PUPPY_HP])
+					_load_around(true)
+		"kenfood":
+			var took := 0
+			var cap := Dogs.ken_cap(people.hearts("Ken Nell"))
+			for it in uses.bag.duplicate():
+				if Dogs.is_food(it.n):
+					var k := dogs.deposit(it.n, int(it.c), people.hearts("Ken Nell"))
+					if k > 0:
+						uses.give(it.n, "", -k)
+						took += k
+			_say(("Ken takes %d of dog food (he keeps up to %d of each)" % [took, cap]) if took > 0 else "No dog food in your bag, or Ken's store is full (%d of each)" % cap)
+		var yd when String(yd).begins_with("yard:"):
+			_yard(String(yd).trim_prefix("yard:"))
 		var wn when String(wn).begins_with("win:"):
 			_windows(String(wn).trim_prefix("win:"))
 		var b when String(b).begins_with("buy:"):
@@ -1959,6 +2041,12 @@ func _clock(delta: float) -> void:
 		if ln != "":
 			_say(ln)
 		_gale_night()
+		for line in dogs.night(day):
+			_say(line)
+		var fee := dogs.fee_due(day)
+		if fee > 0:
+			money -= fee
+			_say("Ken Nell's care for the dogs this season: $ %d" % fee)
 		var sd_before: Dictionary = Town.report(world, repaired, people, quests, day)
 		var sl := quests.seed_day(day)
 		if sl != "":

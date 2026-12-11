@@ -118,6 +118,10 @@ The north road runs from the Capital to the foot of the mountains and on to Crys
 
 In the game (scale: the Good Road road's 84 rows are 20 minutes): the north road is 55 chunk rows; Acorn's turning at row 7, Ruby's at row 27 (a chunk's road can only leave by a side, so "north-west" is a turning west off a road heading north); the foot of the mountains at row 29, rock rising in steps on both sides beyond. Acorn is 160 chunks down its road, Ruby 17. Crystal: a street of bright A-frames along the flood wall, in snow, with the dog yard; at its east end the summer passage gate (toll house, toll keeper, the board of requirements, the gate shut, sea ice beyond). The Research Station stands 8 chunks further east, across the passage, with no way there until the crossing is built.
 
+### Ruby and the Research Station (owner, 10 Dec 2026)
+
+Ruby is on the mountain range: its cone rises nine levels, and the land round it is mountain, not grass: rocky plateaus, terrace above terrace, with stairs between them, to the north and south of the city (and west; the road comes in from the east through the blown-out side). The Research Station: six dwellings set radially round one large dome, the living room, each on its own corridor; three rooms open straight off the living room: the kitchen, the workshop and the supply room. Its dog yard and the handler's hut beside it.
+
 ### Planting (10 Dec 2026)
 
 Plants make orderly sense where people plan them and follow nature's rules on wild land (Art-Assets `research/rendering/planting-rules.md`). Beds: low plants in front, medium in the middle, tall at the back, groups of 3, 5 or 7 repeated along the bed, one colour scheme per bed (analogous or complementary). Fields: straight rows. Wild land: water decides first (wetland plants such as cattail, sedge and marsh marigold grow only near water and show where it is), plants grow in clumps and drifts rather than evenly, and edges between habitats are richest.

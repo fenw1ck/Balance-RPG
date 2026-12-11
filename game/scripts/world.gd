@@ -50,10 +50,14 @@ const CRYSTAL_ROWS := 55
 const ACORN_AT := 6
 const RUBY_AT := 26
 const MOUNTAINS_AT := 28
-## Branch lengths from the world map's walking times (chunks = ROWS * minutes / 20): Acorn's road 38
-## minutes, Ruby's 4.
-const ACORN_LEN := 160
+## Branch lengths from the world map's walking times (chunks = ROWS * minutes / 20): Acorn's road 15
+## minutes (owner, shortened from the ground's 38), Ruby's 4.
+const ACORN_LEN := 63
 const RUBY_LEN := 17
+
+
+func ruby_chunk() -> Vector2i:
+	return capital_square() + Vector2i(-RUBY_LEN - 1, 1 + RUBY_AT)
 
 
 func capital_square() -> Vector2i:
@@ -241,6 +245,9 @@ func layout(c: Vector2i) -> ChunkData:
 		if r.piece == "capital gate":
 			return ChunkData.capital_gate(r.in)
 		return ChunkData.route(r.piece, c.x * 104729 + c.y * 7919, r.in, r.out)
+	var rc := ruby_chunk()
+	if not road_list.is_empty() and maxi(absi(c.x - rc.x), absi(c.y - rc.y)) <= 1:  # Ruby's mountains
+		return ChunkData.plateau(c.x * 104729 + c.y * 7919, signi(c.y - rc.y))
 	var w := ChunkData.wild(c.x * 104729 + c.y * 7919)
 	if c.y == 0:  # beside the waterfront: the same shore
 		for ty in N:

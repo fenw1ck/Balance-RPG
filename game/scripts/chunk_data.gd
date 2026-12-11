@@ -894,7 +894,7 @@ static func ruby() -> ChunkData:
 				c.setv(x, y, "cave" if not breach else "path")
 			else:
 				c.setv(x, y, "rock")
-				c.levels[y][x] = clampi(int((dist - 7.0) / 2.5) + 1, 1, 5)
+				c.levels[y][x] = clampi(int((dist - 7.0) / 1.4) + 1, 1, 9)  # a tall cone: it stands on the range
 	for y in range(PATH_Y - 2, PATH_Y + 3):
 		for x in range(16, N):
 			c.levels[y][x] = 0
@@ -906,12 +906,12 @@ static func ruby() -> ChunkData:
 	c.add_plant("coal_rock", 12, 9, 0.8, "coal seam")
 	c.add_plant("copper_rock", 17, 9, 0.8, "copper-stained rock")
 	c.add("crate", 21, PATH_Y - 2, 1, 1, 1.6, 0, "smelter")
-	var homes := [[3, 4, 3], [24, 3, 3], [2, 22, 3], [8, 1, 4], [21, 26, 3]]
-	for h in homes:
-		c.add("house", h[0], h[1], 3, 3, 3.0, int(h[2]), "a ledge home", true)
+	var homes := [[5, 6], [22, 4], [4, 21], [10, 2], [19, 25], [26, 9], [1, 13]]
+	for h in homes:  # on the ledges: each home stands at its ledge's height
+		c.add("house", h[0], h[1], 3, 3, 3.0, c.levels[h[1] + 2][h[0] + 2], "a ledge home", true)
 		c.things[-1]["style"] = "ledge"
-	for p in [[6, 9], [26, 22], [9, 26]]:
-		c.add("crate", p[0], p[1], 1, 1, 1.0, 2, "a lava tube")
+	for p in [[7, 10], [25, 21], [9, 25], [12, 4]]:
+		c.add("crate", p[0], p[1], 1, 1, 1.0, c.levels[p[1]][p[0]], "a lava tube")
 	c.add("npc", 22, PATH_Y + 1, 1, 1, 1.7, 0, "a Ruby smelter")
 	return c
 
@@ -931,19 +931,49 @@ static func research_station(yard: bool) -> ChunkData:
 		c.things[-1]["style"] = "aframe"
 		c.things[-1]["paint"] = Color("8a8a8a")
 		return c
-	var domes := [[4, 4, 5], [13, 3, 4], [22, 4, 5], [3, 14, 4], [12, 13, 6], [23, 14, 4], [5, 24, 4], [14, 24, 4], [23, 24, 5], [27, 1, 3]]
-	for d in domes:
-		c.add("dome", d[0], d[1], d[2], d[2], d[2] * 0.6, 0, "a dome", true)
-	for e in [[0, 1], [1, 2], [0, 3], [1, 4], [2, 5], [3, 4], [4, 5], [3, 6], [4, 7], [5, 8], [6, 7], [7, 8], [2, 9]]:
-		var a: Array = domes[e[0]]
-		var b: Array = domes[e[1]]
-		var ac := Vector2i(int(a[0]) + int(a[2]) / 2, int(a[1]) + int(a[2]) / 2)
-		var bc := Vector2i(int(b[0]) + int(b[2]) / 2, int(b[1]) + int(b[2]) / 2)
-		var p := ac
-		while p != bc:  # a ground corridor, straight runs between domes
-			p += Vector2i(signi(bc.x - p.x), 0) if p.x != bc.x else Vector2i(0, signi(bc.y - p.y))
+	# the living room: one large dome at the centre; six dwellings round it, each on its own corridor;
+	# three rooms opening straight off the living room: the kitchen, the workshop, the supply room
+	var mid := Vector2(15.5, 15.5)
+	c.add("dome", 12, 12, 8, 8, 4.8, 0, "the living room", true)
+	for k in 6:
+		var a := TAU * k / 6.0 + PI / 6.0
+		var at := mid + Vector2(cos(a), sin(a)) * 11.0
+		var p0 := Vector2i(int(at.x) - 2, int(at.y) - 2)
+		c.add("dome", p0.x, p0.y, 4, 4, 2.4, 0, "a dwelling", true)
+		var p := Vector2i(int(mid.x), int(mid.y))
+		var goal := Vector2i(int(at.x), int(at.y))
+		while p != goal:  # the corridor, out from the living room
+			p += Vector2i(signi(goal.x - p.x), 0) if absi(goal.x - p.x) >= absi(goal.y - p.y) else Vector2i(0, signi(goal.y - p.y))
 			c.setv(p.x, p.y, "flags")
+	for room in [["the kitchen", Vector2i(20, 14)], ["the workshop", Vector2i(9, 14)], ["the supply room", Vector2i(14, 20)]]:
+		c.add("dome", room[1].x, room[1].y, 3, 3, 1.8, 0, room[0], true)
 	c.grime_patch(15.0, 16.0, 11.0)  # the Grime holds it
+	return c
+
+
+## The mountain range round Ruby (owner): rocky plateaus, terrace above terrace, with stairs between
+## them, north and south of the city. rise: +1 when the land climbs going south, -1 going north.
+static func plateau(seed: int, rise: int) -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the mountains round Ruby"
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	for y in N:
+		var band := y / 8 if rise >= 0 else (N - 1 - y) / 8
+		for x in N:
+			var l := 2 + band + (1 if x < 6 or x > 25 else 0)
+			c.setv(x, y, "rise" if r.randf() < 0.7 else "rock", l)
+	for b in range(0, 3):  # stairs at each terrace's edge, two flights a terrace
+		for sx in [8 + b * 3, 20 - b * 2]:
+			var y_low: int = (b + 1) * 8 - 1 if rise >= 0 else N - (b + 1) * 8  # the low terrace's edge row
+			var dir := Vector2i(0, 1) if rise >= 0 else Vector2i(0, -1)  # toward the terrace above
+			c.setv(sx, y_low, "rise", c.levels[y_low][sx])
+			c.stair(sx, y_low, dir)
+	for k in 10:
+		var bx := r.randi_range(1, N - 3)
+		var by := r.randi_range(1, N - 3)
+		if c.kind(bx, by) != "stairs":
+			c.add("rock", bx, by, 1, 1, 0.9, c.levels[by][bx], "boulder")
 	return c
 
 

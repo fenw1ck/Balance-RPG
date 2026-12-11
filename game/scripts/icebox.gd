@@ -49,6 +49,15 @@ static func age(stacks: Array) -> Array:
 		if int(it.left) <= 0:
 			stacks.erase(it)
 			gone.append(it.n)
+			if Economy.is_fish(it.n) or it.n == "Meat":  # spoiled fish and meat go rancid: dog food (owner)
+				var rn := "Rancid fish" if it.n != "Meat" else "Rancid meat"
+				var merged := false
+				for o in stacks:
+					if o.n == rn:
+						o.c = int(o.c) + int(it.c)
+						merged = true
+				if not merged:
+					stacks.append({"n": rn, "t": "Food", "c": int(it.c)})
 	return gone
 
 

@@ -296,9 +296,10 @@ func talk(person: String) -> Array:
 				return ce
 			return [[["Chance Encounter", "Still in one piece? Good. Stay that way."]], []]
 		"Ken Nell":  # the dog handler at Crystal's yard (owner: an animal handler who trains dogs); name proposed
-			return [[["Ken Nell", "Mind the circles, they'll lick you to death. Eight dogs, eight circles, nobody's chain reaches the next."],
-				["Ken Nell", "You want to cross with a team? Then I'll show you how it's done: the flat loop first, then the courses. Gee is right, haw is left, whoa to stop, and 'Let's go!' to go."],
-				["Ken Nell", "And if you ever get them over, I'll keep them on the Research Station side for you. A hundred a season, fed twice a day. (The training and the crossing are to come.)"]], []]
+			return [[["Ken Nell", "Mind the circles, they'll lick you to death. Eight circles, nobody's chain reaches the next."],
+				["Ken Nell", "You want to cross with a team? Start with pups. A pup's small yet; it needs feeding twice a day to grow, and training to grow past what it'd grow anyway. Gee is right, haw is left, whoa to stop, and 'Let's go!' to go."],
+				["Ken Nell", "I'll care for them, here and, if you ever get them over, on the Research Station side. A hundred a season. Leave me food: slop, meat, fish, even rancid. They're not fussy."]],
+				[["A puppy, $ %d" % Dogs.PUPPY_PRICE, "puppy"], ["Leave dog food with Ken", "kenfood"], ["Goodbye", ""]]]
 		"an Acorn forester":
 			return [[["an Acorn forester", "Oak? You'll want a good axe: they're slow to fall and slower to grow back. Take the old ones, leave the young."]], []]
 		"a Ruby smelter":
