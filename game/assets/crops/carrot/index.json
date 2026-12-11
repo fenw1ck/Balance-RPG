@@ -1,0 +1,66 @@
+{
+ "subject": "carrot",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    27,
+    55
+   ],
+   "anchor": [
+    15.2,
+    36.2
+   ],
+   "px_per_cm": 6.2809,
+   "bytes": 994
+  },
+  "young": {
+   "size": [
+    197,
+    141
+   ],
+   "anchor": [
+    112.2,
+    115.2
+   ],
+   "px_per_cm": 6.2809,
+   "bytes": 9636
+  },
+  "mature": {
+   "size": [
+    319,
+    221
+   ],
+   "anchor": [
+    183.2,
+    195.2
+   ],
+   "px_per_cm": 6.2809,
+   "bytes": 23180
+  },
+  "harvest": {
+   "size": [
+    156,
+    256
+   ],
+   "anchor": [
+    76.3,
+    230.5
+   ],
+   "px_per_cm": 6.2081,
+   "bytes": 17238
+  },
+  "past": {
+   "size": [
+    215,
+    256
+   ],
+   "anchor": [
+    94.1,
+    245.0
+   ],
+   "px_per_cm": 2.6843,
+   "bytes": 13528
+  }
+ }
+}

@@ -1,4 +1,5 @@
 extends Node2D
+class_name Thing
 ## One thing standing in the world (house, tree, fence, boat, person, crate), drawn as a placeholder
 ## block. The node sits at its footprint's front corner, so Godot's Y-sort draws it in the right
 ## order (the painter's algorithm, agreed 8 Dec 2026). Things that hide the player fade.
@@ -412,10 +413,45 @@ func _ring(b: Vector2) -> void:
 	draw_polyline(pts, c, 2.0, true)
 
 
+## The art engine's vegetables as sprites, by stage (assets/crops/<id>/: seedling, young, mature,
+## harvest, past). Drawn at twice true size: the crops are the point of a farm, and a 30 cm carrot top
+## would be 10 pixels (exaggerated-accurate, owner, 10 Dec 2026).
+const CROP_SCALE := 2.6
+const CROP_STAGE := {"seedling": "seedling", "growing": "young", "ripe": "mature", "past": "past", "dead": "past"}
+static var crop_cache := {}
+
+
+static func crop_sprite(sp: String, stage: String) -> Array:
+	var key := sp + "/" + stage
+	if not crop_cache.has(key):
+		var idx_path := "res://assets/crops/%s/index.json" % sp
+		if not FileAccess.file_exists(idx_path):
+			crop_cache[key] = []
+		else:
+			var idx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(idx_path))
+			var st: Dictionary = idx.stages.get(stage, {})
+			crop_cache[key] = [load("res://assets/crops/%s/%s.webp" % [sp, stage]), st] if st else []
+	return crop_cache[key]
+
+
+func _crop_art(b: Vector2, stg: String) -> bool:
+	var cs := crop_sprite(data.sp, CROP_STAGE.get(stg, "mature"))
+	if cs.is_empty():
+		return false
+	var st: Dictionary = cs[1]
+	var k: float = Iso.LH / (float(st.px_per_cm) * 100.0) * CROP_SCALE
+	draw_set_transform(b - Vector2(st.anchor[0], st.anchor[1]) * k, 0.0, Vector2(k, k))
+	draw_texture(cs[0], Vector2.ZERO, Color(0.75, 0.62, 0.45) if stg == "dead" else Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+
 ## Drawn plants (cheap shapes: a few polygons each, no textures). Returns true when drawn, false to use
 ## the sprite. Leaf clusters with a darker inside, as the art engine's cards and crown darkening.
 func _plant_art(b: Vector2) -> bool:
 	var stg: String = data.get("stage", "ripe")
+	if _crop_art(b, stg):
+		return true
 	match data.sp:
 		"blueberry":
 			_blob(b + Vector2(-6, -7), 9.0, 7.0, Color("3f6332"))

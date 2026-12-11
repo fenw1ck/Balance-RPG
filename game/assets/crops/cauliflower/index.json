@@ -1,0 +1,66 @@
+{
+ "subject": "cauliflower",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    81,
+    141
+   ],
+   "anchor": [
+    37.4,
+    79.1
+   ],
+   "px_per_cm": 8.0686,
+   "bytes": 3212
+  },
+  "young": {
+   "size": [
+    437,
+    256
+   ],
+   "anchor": [
+    188.8,
+    137.7
+   ],
+   "px_per_cm": 6.7282,
+   "bytes": 24480
+  },
+  "mature": {
+   "size": [
+    359,
+    256
+   ],
+   "anchor": [
+    180.9,
+    160.4
+   ],
+   "px_per_cm": 4.8261,
+   "bytes": 27856
+  },
+  "harvest": {
+   "size": [
+    293,
+    222
+   ],
+   "anchor": [
+    154.4,
+    122.1
+   ],
+   "px_per_cm": 8.0686,
+   "bytes": 9826
+  },
+  "past": {
+   "size": [
+    315,
+    256
+   ],
+   "anchor": [
+    158.6,
+    172.1
+   ],
+   "px_per_cm": 4.2327,
+   "bytes": 24902
+  }
+ }
+}

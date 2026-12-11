@@ -1,0 +1,66 @@
+{
+ "subject": "romanesco",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    96,
+    146
+   ],
+   "anchor": [
+    45.5,
+    82.3
+   ],
+   "px_per_cm": 8.0969,
+   "bytes": 3364
+  },
+  "young": {
+   "size": [
+    370,
+    256
+   ],
+   "anchor": [
+    187.8,
+    144.1
+   ],
+   "px_per_cm": 6.7738,
+   "bytes": 24738
+  },
+  "mature": {
+   "size": [
+    351,
+    256
+   ],
+   "anchor": [
+    176.2,
+    159.7
+   ],
+   "px_per_cm": 4.7324,
+   "bytes": 28058
+  },
+  "harvest": {
+   "size": [
+    346,
+    253
+   ],
+   "anchor": [
+    169.5,
+    134.3
+   ],
+   "px_per_cm": 8.0969,
+   "bytes": 11442
+  },
+  "past": {
+   "size": [
+    330,
+    256
+   ],
+   "anchor": [
+    165.6,
+    165.5
+   ],
+   "px_per_cm": 4.4481,
+   "bytes": 27248
+  }
+ }
+}

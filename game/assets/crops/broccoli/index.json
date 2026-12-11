@@ -1,0 +1,66 @@
+{
+ "subject": "broccoli",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    85,
+    131
+   ],
+   "anchor": [
+    46.1,
+    65.9
+   ],
+   "px_per_cm": 8.1806,
+   "bytes": 2788
+  },
+  "young": {
+   "size": [
+    395,
+    256
+   ],
+   "anchor": [
+    168.5,
+    154.7
+   ],
+   "px_per_cm": 6.1777,
+   "bytes": 22888
+  },
+  "mature": {
+   "size": [
+    339,
+    256
+   ],
+   "anchor": [
+    169.6,
+    180.2
+   ],
+   "px_per_cm": 4.623,
+   "bytes": 26528
+  },
+  "harvest": {
+   "size": [
+    376,
+    256
+   ],
+   "anchor": [
+    189.1,
+    121.9
+   ],
+   "px_per_cm": 8.1806,
+   "bytes": 8802
+  },
+  "past": {
+   "size": [
+    298,
+    256
+   ],
+   "anchor": [
+    149.2,
+    189.3
+   ],
+   "px_per_cm": 4.0665,
+   "bytes": 24668
+  }
+ }
+}

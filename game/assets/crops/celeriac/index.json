@@ -1,0 +1,66 @@
+{
+ "subject": "celeriac",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    45,
+    99
+   ],
+   "anchor": [
+    27.9,
+    69.6
+   ],
+   "px_per_cm": 7.8083,
+   "bytes": 1810
+  },
+  "young": {
+   "size": [
+    318,
+    229
+   ],
+   "anchor": [
+    180.9,
+    199.6
+   ],
+   "px_per_cm": 7.8083,
+   "bytes": 16202
+  },
+  "mature": {
+   "size": [
+    406,
+    256
+   ],
+   "anchor": [
+    194.7,
+    235.6
+   ],
+   "px_per_cm": 5.4318,
+   "bytes": 34548
+  },
+  "harvest": {
+   "size": [
+    186,
+    208
+   ],
+   "anchor": [
+    106.9,
+    178.6
+   ],
+   "px_per_cm": 7.8083,
+   "bytes": 8692
+  },
+  "past": {
+   "size": [
+    232,
+    256
+   ],
+   "anchor": [
+    100.9,
+    243.3
+   ],
+   "px_per_cm": 3.3823,
+   "bytes": 17388
+  }
+ }
+}

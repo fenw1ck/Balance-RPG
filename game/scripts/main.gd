@@ -48,6 +48,7 @@ var rain := CPUParticles2D.new()  # rain and snow, over the screen
 var uses := PlantUse.new()  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
 var use_btn := Button.new()
 var sample_btn := Button.new()
+var seed_btn := Button.new()  # which seed to plant (tap to change)
 var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
@@ -142,6 +143,8 @@ func _ready() -> void:
 	uses.give("Axe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
 	uses.give("Pea seeds", "Crops and forage", 3)
+	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
+		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
 	uses.give("Watering can", "Tools", 1)
 	_apply_link_options()
 	_load_around(true)
@@ -180,6 +183,14 @@ func _apply_link_options() -> void:
 	if o.has("bag"):  # open the bag on a tab (bag=Skills), for screenshots
 		bag.tab = o.bag
 		bag.toggle.call_deferred()
+	if o.get("demo", "") == "crops":  # each vegetable at three stages in Bud's western field, for screenshots
+		var sps := ["carrot", "parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]
+		for i in sps.size():
+			for j in 3:
+				var at := Vector2i(34 + i, 52 + j * 2)
+				uses.planted[at] = sps[i]
+				var g: Array = PlantUse.SPECIES[sps[i]].grow
+				uses.state[at] = {"sown": day, "grown": [g[1] - 1, g[1] + 1, g[2]][j], "watered": -1}
 	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
 		for t in skills.techniques():
 			skills.gain(t, int(o.xp))
@@ -303,6 +314,8 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	seed_btn.visible = target is Vector2i and uses.seeds_in_bag().size() > 1
+	seed_btn.text = "Seed ▸"
 	use_btn.text = act
 	use_btn.visible = act != ""
 	sample_btn.visible = target is Node2D and not uses.sampled.has(target.data.sp)
@@ -448,13 +461,14 @@ func _hud() -> void:
 	bar_box.position = Vector2(-470, -80)
 	bar_box.alignment = BoxContainer.ALIGNMENT_END
 	bar_box.size = Vector2(450, 48)
-	for b in [sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
+	for b in [seed_btn, sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
 		b.custom_minimum_size = Vector2(110, 48)
 		b.visible = false
 		bar_box.add_child(b)
 	sample_btn.text = "Take a sample"
 	use_btn.add_theme_color_override("font_color", Color("ffd27a"))
 	use_btn.pressed.connect(_use)
+	seed_btn.pressed.connect(func(): uses.next_seed(); _find_target())
 	sample_btn.pressed.connect(_sample)
 	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast.position = Vector2(-200, 70)

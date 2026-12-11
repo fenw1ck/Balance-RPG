@@ -55,7 +55,7 @@ func _initialize() -> void:
 			check(u.stage(row[0], "carrot", dday + 1) == "growing", "carrots grow on watered days")
 	check(u.action(row[0], "carrot", 10) == "Harvest", "ripe after nine watered days (a dry day costs a day)")
 	var said := u.use(row[0], "carrot", 10, [row[1], row[2]])
-	check(u.count("Carrots") == 3 and u.planted.is_empty(), "one sweep: +3 carrots and bare soil (%s)" % said)
+	check(u.count("Carrot") == 3 and u.planted.is_empty(), "one sweep: +3 carrots and bare soil (%s)" % said)
 
 	# seasons: no peas in summer; blueberries only in summer and fall; crops die at the first winter day
 	u.give("Pea seeds", "Crops and forage", 1)

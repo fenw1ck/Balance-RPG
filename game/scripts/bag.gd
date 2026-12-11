@@ -153,6 +153,16 @@ func _build() -> void:
 		b.add_theme_font_size_override("font_size", 11)
 		if k < shown.size():
 			var it: Dictionary = shown[k]
+			var icon_sp := ""
+			for sp in PlantUse.SPECIES:
+				if PlantUse.SPECIES[sp].get("item", "") == it.n:
+					icon_sp = sp
+			var cs := Thing.crop_sprite(icon_sp, "harvest") if icon_sp != "" else []
+			if cs:  # the harvested crop's picture (the art engine's harvest stage)
+				b.icon = cs[0]
+				b.expand_icon = true
+				b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 			b.text = it.n.replace(" ", "\n") + ("\n" + it.q if it.q != "" else "") + (" ×%d" % it.c if it.get("c", 1) > 1 else "")
 			if k == sel:
 				b.add_theme_color_override("font_color", GOLD)
