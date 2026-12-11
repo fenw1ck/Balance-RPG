@@ -44,6 +44,7 @@ var skills := Skills.new()  # techniques and skills (10 Dec 2026)
 var walked := {}             # chunks the player has walked (Navigation experience; Survey draws them)
 var heading := Vector2(0, 1)
 var last_pos := Vector2.ZERO
+var rain := CPUParticles2D.new()  # rain and snow, over the screen
 var uses := PlantUse.new()  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
 var use_btn := Button.new()
 var sample_btn := Button.new()
@@ -144,6 +145,7 @@ func _ready() -> void:
 	uses.give("Watering can", "Tools", 1)
 	_apply_link_options()
 	_load_around(true)
+	_weather_morning.call_deferred()
 	_on_moved()
 
 
@@ -464,6 +466,23 @@ func _hud() -> void:
 	toast.add_theme_constant_override("outline_size", 4)
 	toast.modulate.a = 0.0
 	root.add_child(toast)
+	# rain: short streaks falling across the whole screen (snow: slow white flakes)
+	rain.amount = 260
+	rain.lifetime = 1.2
+	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	rain.emission_rect_extents = Vector2(900, 10)
+	rain.position = Vector2(640, -20)
+	rain.direction = Vector2(0.1, 1)
+	rain.initial_velocity_min = 300
+	rain.initial_velocity_max = 420
+	rain.emitting = false
+	var streak := Image.create(2, 14, false, Image.FORMAT_RGBA8)
+	for yy in 14:
+		for xx in 2:
+			streak.set_pixel(xx, yy, Color(1, 1, 1, float(yy) / 14.0))
+	rain.texture = ImageTexture.create_from_image(streak)
+	rain.particle_flag_align_y = true
+	root.add_child(rain)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
@@ -481,6 +500,33 @@ func _hud() -> void:
 func _apply_skills() -> void:
 	uses.edge_bonus = 1 if skills.has("Edges", "Strop and hone") else 0
 	_on_moved()
+
+
+## Morning: the sky for today, and what Weather reading lets you see ahead.
+func _weather_morning() -> void:
+	var w := Weather.of(day)
+	rain.emitting = w.rain or w.snow
+	rain.color = Color(0.95, 0.97, 1.0, 0.9) if w.snow else Color(0.7, 0.8, 0.95, 0.55)
+	rain.gravity = Vector2(30, 120) if w.snow else Vector2(120, 900)
+	rain.scale_amount_min = 0.35 if w.snow else 1.0
+	rain.scale_amount_max = 0.5 if w.snow else 1.3
+	rain.initial_velocity_min = 40.0 if w.snow else 300.0
+	rain.initial_velocity_max = 70.0 if w.snow else 420.0
+	rain.lifetime = 6.0 if w.snow else 1.2
+	var lines: Array = ["Today: " + Weather.say(day)]
+	if skills.has("Weather reading", "Clouds"):
+		lines.append("tomorrow " + Weather.say(day + 1))
+	if skills.has("Weather reading", "Red skies and halos"):
+		lines.append("the day after " + Weather.say(day + 2))
+	if skills.has("Weather reading", "Frost hollows"):
+		for k in range(1, 4):
+			if Weather.of(day + k).frost and not w.frost:
+				lines.append("frost in %d day%s" % [k, "" if k == 1 else "s"])
+				break
+	_say(" · ".join(lines))
+	var lv := skills.gain("Weather reading", 2)
+	if lv != "":
+		_say(lv)
 
 
 func _toggle_map() -> void:
@@ -548,6 +594,7 @@ func _clock(delta: float) -> void:
 		minutes = 6.0 * 60.0
 		day += 1
 		uses.new_day(day)
+		_weather_morning()
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
 	var seasons := ["Spring", "Summer", "Fall", "Winter"]
@@ -555,6 +602,7 @@ func _clock(delta: float) -> void:
 	var ampm := "am" if hh < 12 else "pm"
 	clock_label.text = "Year %d, %s %d · %d:%02d %s" % [day / 112 + 1, seasons[day % 112 / 28], day % 28 + 1,
 		(hh + 11) % 12 + 1, int(fmod(minutes, 60.0)) / 10 * 10, ampm]
+	clock_label.text += " · " + Weather.say(day).split(",")[0]
 	var night := Color(0.42, 0.47, 0.68)
 	var warm := Color(1.0, 0.82, 0.68)
 	var c := Color.WHITE
@@ -564,6 +612,9 @@ func _clock(delta: float) -> void:
 		c = night.lerp(warm, (h - 5.0)) if h < 6.0 else warm.lerp(Color.WHITE, h - 6.0)
 	elif h >= 18.0:
 		c = Color.WHITE.lerp(warm, (h - 18.0) / 1.5) if h < 19.5 else warm.lerp(night, (h - 19.5) / 1.5)
+	var w := Weather.of(day)
+	if w.rain or w.snow:
+		c = c.darkened(0.18)
 	tint.color = c
 
 

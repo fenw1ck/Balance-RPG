@@ -120,7 +120,7 @@ func action(at: Vector2i, sp: String, day: int) -> String:
 				return "Harvest"
 			if stg == "dead":
 				return "Clear"
-			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and count("Watering can") > 0:
+			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and not Weather.of(day).rain and count("Watering can") > 0:
 				return "Water"
 			return ""
 		"cut":
@@ -177,9 +177,10 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 
 ## A new day: every planted crop watered yesterday grows a day.
 func new_day(day: int) -> void:
+	var rained: bool = Weather.of(day - 1).rain  # rain waters everything
 	for at in planted:
 		var st: Dictionary = state[at]
-		if int(st.get("watered", -1)) == day - 1:
+		if int(st.get("watered", -1)) == day - 1 or rained:
 			st.grown = int(st.get("grown", 0)) + 1
 
 

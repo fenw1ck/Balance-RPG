@@ -110,5 +110,27 @@ func _initialize() -> void:
 	check(got == [true, false], "timing bar: gold is a stroke, elsewhere a glancing blow (%s)" % [got])
 	tb.free()
 
+	# weather: the same day gives the same weather; rain waters planted crops overnight
+	check(Weather.say(40) == Weather.say(40), "weather is the same for a day every time")
+	var wet := -1
+	for dd in range(1, 112):
+		if Weather.of(dd).rain:
+			wet = dd
+			break
+	var u2 := PlantUse.new()
+	u2.give("Carrot seeds", "Crops and forage", 1)
+	var c2 := Vector2i(36, 60)
+	u2.plant(c2, wet)
+	u2.new_day(wet + 1)
+	check(int(u2.state[c2].grown) == 1 and u2.action(c2, "carrot", wet) == "", "rain on day %d waters the crop (no Water needed)" % wet)
+	var snowy := 0
+	var rainy := 0
+	for dd in range(0, 112):
+		if Weather.of(dd).snow:
+			snowy += 1
+		if Weather.of(dd).rain:
+			rainy += 1
+	check(snowy > 0 and rainy > 15 and Weather.of(90).frost, "a year has rain, winter snow and frost (%d rain days, %d snow days)" % [rainy, snowy])
+
 	print("plant actions: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

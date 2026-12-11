@@ -188,7 +188,8 @@ func _build() -> void:
 ## Skills: the techniques down the left (level, experience, points), the chosen technique's branches
 ## across. A gold skill is learned; a bright one can be learned now (tap it); a dim one says why not.
 const WORKS := ["Navigation › Lodestone needle", "Navigation › Compass", "Navigation › Survey",
-	"Growing › Watering can", "Edges › Strop and hone"]  # the skills that already do something in the game
+	"Growing › Watering can", "Edges › Strop and hone", "Weather reading › Clouds",
+	"Weather reading › Red skies and halos", "Weather reading › Frost hollows"]  # the skills that already do something in the game
 
 
 func _skills_tab() -> void:
