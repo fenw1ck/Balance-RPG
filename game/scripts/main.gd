@@ -14,6 +14,9 @@ const MINUTES_PER_SECOND := 14.0 * 60.0 / (20.0 * 60.0)
 
 var world := World.new()
 var grounds := Node2D.new()     # one Ground per loaded chunk, back to front
+var wilds := Node2D.new()       # wild plants and animals per loaded chunk, over the ground, under things
+var wild_of := {}               # chunk -> [WildLayer, animals...]
+var fauna := Node2D.new()        # the animals, over the wild plants
 var things_layer := Node2D.new()  # every thing in the loaded chunks, and the player, back to front
 var player := preload("res://scripts/player.gd").new()
 var cam := Camera2D.new()
@@ -114,6 +117,8 @@ static func _depth(d: Dictionary) -> float:
 func _ready() -> void:
 	add_child(tint)
 	add_child(grounds)
+	add_child(wilds)
+	add_child(fauna)
 	add_child(things_layer)
 	player.world = world
 	player.moved.connect(_on_moved)
@@ -185,6 +190,11 @@ func _load_around(force := false) -> void:
 		if not want.has(c):
 			ground_of[c].queue_free()
 			ground_of.erase(c)
+	for c in wild_of.keys():
+		if not want.has(c):
+			for n in wild_of[c]:
+				n.queue_free()
+			wild_of.erase(c)
 	for n in things_layer.get_children():
 		if n != player:
 			things_layer.remove_child(n)
@@ -203,6 +213,18 @@ func _load_around(force := false) -> void:
 			for p in g.patches():
 				build_queue.append(p)
 		grounds.move_child(ground_of[c], sorted.find(c))
+		if not wild_of.has(c):
+			var wl := preload("res://scripts/wild_layer.gd").new()
+			wl.setup(ch, c)
+			wilds.add_child(wl)
+			var nodes := [wl]
+			for a in ch.animals:
+				var an := preload("res://scripts/animal.gd").new()
+				an.setup(a[0], Vector2(c.x * N + a[1] + 0.5, c.y * N + a[2] + 0.5), world, player, hash([c, a[1], a[2]]))
+				fauna.add_child(an)
+				nodes.append(an)
+			wild_of[c] = nodes
+		wilds.move_child(wild_of[c][0], mini(sorted.find(c), wilds.get_child_count() - 1))
 		for d in ch.things:
 			var gd: Dictionary = d.duplicate()
 			gd.x += c.x * N

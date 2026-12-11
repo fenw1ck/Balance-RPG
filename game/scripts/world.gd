@@ -143,6 +143,8 @@ func chunk_of(x: int, y: int) -> Vector2i:
 func get_chunk(c: Vector2i) -> ChunkData:
 	if not chunks.has(c):
 		chunks[c] = layout(c)
+		if chunks[c]:
+			chunks[c].place_wild(c)
 	return chunks[c]
 
 
