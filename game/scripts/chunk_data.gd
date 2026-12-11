@@ -487,8 +487,8 @@ static func buds_farm() -> ChunkData:
 		c.setv(13, y, "path")
 	c.add("house", 11, 1, 5, 4, 3.6, 0, "Bud Early's farmhouse", true)
 	c.add("house", 18, 1, 6, 5, 4.4, 0, "barn", true)
-	c.things[-1]["style"] = "barn"
-	c.things[-2]["style"] = "farm"
+	c.things[-1]["style"] = "budbarn"   # section 14, Bud's farm: farm shapes built Good Road's way
+	c.things[-2]["style"] = "budfarm"
 	c.add_prop("iron-ax", 9, 7, 1.0, "the chopping block (Bud's axe)")
 	c.add_prop("firewood", 10, 5, 0.7, "woodpile")
 	c.add_prop("kindling", 6, 8, 0.3, "kindling")
