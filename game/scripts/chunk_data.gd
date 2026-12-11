@@ -75,8 +75,9 @@ func add_prop(k: String, x: int, y: int, h: float, name: String, level := 0) -> 
 	things[-1]["blocks"] = k != "kindling"
 
 
-## How a place builds (10 Dec 2026): "turf" (Good Road: an old fishing village, not to code, built
-## for warmth: thick walls, small deep windows, turf roofs over birch bark), "farm" (shingles,
+## How a place builds (10 Dec 2026), from each town's style in Art-Assets wireframes section 14:
+## "goodroad" (a run-down fishing village: patched boards, thick sagging seaweed thatch; "netshed" its
+## tarred sheds), "turf" (unused for now), "farm" (shingles,
 ## bigger windows), "barn" (red boards, a gambrel roof, the big doors).
 func style_houses(style: String) -> void:
 	for t in things:
@@ -139,7 +140,12 @@ static func good_road_waterfront() -> ChunkData:
 	c.add_prop("firewood", 19, 16, 0.7, "woodpile")
 	c.add_prop("firewood", 28, 18, 0.7, "woodpile")
 	c.add_prop("cauldron", 16, 12, 0.8, "the fish-stew pot")
-	c.style_houses("turf")
+	# tarred net sheds on the shore (section 14)
+	c.add("house", 22, 12, 2, 2, 3.4, 0, "net shed", true)
+	c.things[-1]["style"] = "netshed"
+	c.add("house", 25, 12, 2, 2, 3.0, 0, "net shed", true)
+	c.things[-1]["style"] = "netshed"
+	c.style_houses("goodroad")
 	return c
 
 
@@ -466,7 +472,7 @@ static func good_road_inland() -> ChunkData:
 	c.add_prop("firewood", 9, 5, 0.7, "the smithy's charcoal wood")
 	c.add_prop("firewood", 8, 13, 0.7, "woodpile")
 	c.add_prop("chest", 20, 3, 0.6, "Quinn's chest")
-	c.style_houses("turf")
+	c.style_houses("goodroad")
 	return c
 
 

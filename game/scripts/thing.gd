@@ -79,6 +79,10 @@ func _draw() -> void:
 				draw_set_transform(at - Vector2(tex.get_width() / 2.0, tex.get_height()) * k, 0.0, Vector2(k, k))
 				draw_texture(tex, Vector2.ZERO)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"house" when data.get("style", "") == "goodroad":
+			_shack(x, y, w, d, h0, h1)
+		"house" when data.get("style", "") == "netshed":
+			_netshed(x, y, w, d, h0, h1)
 		"house" when data.has("style"):
 			_building(x, y, w, d, h0, h1)
 		"house":
@@ -283,6 +287,107 @@ func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> 
 		_flat([P(cx, cy + 0.6, cz0), P(cx + 0.6, cy + 0.6, cz0), P(cx + 0.6, cy + 0.6, cz1), P(cx, cy + 0.6, cz1)], Color("8c877c"))
 		_flat([P(cx + 0.6, cy, cz0), P(cx + 0.6, cy + 0.6, cz0), P(cx + 0.6, cy + 0.6, cz1), P(cx + 0.6, cy, cz1)], Color("6e6a62"))
 		_flat([P(cx, cy, cz1), P(cx + 0.6, cy, cz1), P(cx + 0.6, cy + 0.6, cz1), P(cx, cy + 0.6, cz1)], Color("3a3630"))
+
+
+## Good Road (Art-Assets wireframes-rpg.html section 14, towns4.js shackHouse): a run-down fishing
+## village, not built to code but built for warmth. Walls of mismatched patched boards with stuffing in
+## the gaps, sod banked against the end wall, a salvaged porthole, a boarded window, a crooked door;
+## a very thick seaweed thatch, sagging in the middle, held down by a rope and stone weights; a blue tarp
+## patch; a leaning chimney with a tin cap and smoke.
+const BOARDS := [Color("7a7a72"), Color("8a8a80"), Color("6a6e6a"), Color("9a8a78"), Color("7a8a90"), Color("a07a5a")]
+
+
+func _rnd(k: int) -> float:
+	return float(absi(hash([data.x, data.y, k])) % 1000) / 1000.0
+
+
+func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+	var dmg: bool = data.damaged
+	var bw := 0.32  # board width, metres
+	# walls: one quad per board, each its own salvaged colour and height
+	var nb := int(w / bw)
+	for k in nb:
+		var c: Color = BOARDS[int(_rnd(k) * 6) % 6]
+		var top := h1 - _rnd(k + 50) * 0.15
+		var x0 := x + k * bw
+		_flat([P(x0, y + d, h0), P(x0 + bw, y + d, h0), P(x0 + bw, y + d, top), P(x0, y + d, top)], c)
+		draw_line(P(x0, y + d, h0), P(x0, y + d, top), Color("4a4a44"), 0.8)
+		if _rnd(k + 90) < 0.25:  # stuffing poking out of a gap
+			draw_circle(P(x0, y + d, h0 + (h1 - h0) * 0.55), 2.2, Color("d8c8a0"))
+	var ne := int(d / bw)
+	for k in ne:
+		var c: Color = BOARDS[int(_rnd(k + 200) * 6) % 6].darkened(0.2)
+		var y0 := y + k * bw
+		_flat([P(x + w, y0, h0), P(x + w, y0 + bw, h0), P(x + w, y0 + bw, h1), P(x + w, y0, h1)], c)
+		draw_line(P(x + w, y0, h0), P(x + w, y0, h1), Color("3a3a34"), 0.8)
+	# sod banked against the east (end) wall
+	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w + 0.6, y + d, h0), P(x + w + 0.6, y, h0)], Color("5f6e42"))
+	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d * 0.9, h0 + (h1 - h0) * 0.45), P(x + w, y + d * 0.1, h0 + (h1 - h0) * 0.4)], Color("6a7a4a"))
+	# the crooked door, a salvaged porthole, a boarded window
+	var mx := x + w * 0.45
+	var lean := (_rnd(7) - 0.5) * 0.3
+	_flat([P(mx, y + d, h0), P(mx + 0.8, y + d, h0), P(mx + 0.8 + lean, y + d, h0 + 1.95), P(mx + lean, y + d, h0 + 1.95)], Color("5a4a3a"))
+	draw_circle(P(mx + 0.65 + lean * 0.5, y + d, h0 + 1.0), 1.6, Color("c8a04a"))
+	var ph := P(x + w * 0.2, y + d, h0 + 1.5)
+	draw_circle(ph, 6.0, Color("4a4a44"))
+	draw_circle(ph, 4.2, Color("7fc8c0") if not dmg else Color("2a3a3a"))
+	var wy := y + d * 0.5
+	var win := [P(x + w, wy - 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.0), P(x + w, wy + 0.45, h0 + 1.8), P(x + w, wy - 0.45, h0 + 1.8)]
+	_flat(win, Color("5a6a7a"))
+	_frame(win, Color("3a3a34"))
+	draw_line(win[0], win[2], Color("a07a5a"), 3.5)  # a board nailed across
+	# the roof: thick seaweed thatch, sagging in the middle, deep rounded eaves
+	var o := 0.55
+	var rise := 1.6
+	var sag := 0.35
+	var r0 := P(x + w / 2, y - o, h1 + rise)
+	var rm := P(x + w / 2, y + d / 2, h1 + rise - sag)
+	var r1 := P(x + w / 2, y + d + o, h1 + rise)
+	var eW0 := P(x - o, y - o, h1 - 0.25)
+	var eW1 := P(x - o, y + d + o, h1 - 0.25)
+	var eE0 := P(x + w + o, y - o, h1 - 0.25)
+	var eE1 := P(x + w + o, y + d + o, h1 - 0.25)
+	var thatch := Color("5a5048")
+	_flat([P(x, y + d, h1), P(x + w, y + d, h1), P(x + w / 2, y + d, h1 + rise)], BOARDS[2])  # the gable boards
+	_flat([eW0, eW1, r1, rm, r0], thatch.lightened(0.06))
+	_flat([eE0, eE1, r1, rm, r0], thatch.darkened(0.12))
+	var thick := Vector2(0, 7)  # the thatch's depth at the eaves: very thick
+	_flat([eW1, r1, r1 + thick, eW1 + thick], thatch.darkened(0.3))
+	_flat([r1, eE1, eE1 + thick, r1 + thick], thatch.darkened(0.38))
+	for k in 10:  # strands of weed
+		var u := (k + 0.5) / 10.0
+		var a := eE0.lerp(eE1, u)
+		draw_line(a, a.lerp(r0.lerp(r1, u), 0.55), Color("3e3630"), 1.2)
+	# the rope over the roof, with stone weights hanging at the eaves
+	var ra := eW0.lerp(eW1, 0.5).lerp(rm, 0.2)
+	var rb := eE0.lerp(eE1, 0.5).lerp(rm, 0.2)
+	draw_polyline(PackedVector2Array([ra, rm + Vector2(0, 3), rb]), Color("c8b89a"), 1.6)
+	for e in [eW0.lerp(eW1, 0.5), eE0.lerp(eE1, 0.5)]:
+		draw_circle(e + Vector2(0, 8), 4.5, Color("8a8a8a"))
+	# a blue tarp patch
+	var tp := eE0.lerp(eE1, 0.3).lerp(r0.lerp(r1, 0.3), 0.4)
+	_flat([tp, tp + Vector2(14, -4), tp + Vector2(16, 6), tp + Vector2(2, 9)], Color(0.23, 0.42, 0.54, 0.9))
+	if dmg:  # the blast tore a hole in the thatch
+		var hc := eE0.lerp(eE1, 0.65).lerp(r0.lerp(r1, 0.65), 0.5)
+		_flat([hc + Vector2(-8, -2), hc + Vector2(-1, -7), hc + Vector2(7, -2), hc + Vector2(4, 5), hc + Vector2(-5, 4)], Color("1a1410"))
+	# a leaning chimney with a tin cap, and smoke
+	var cb := P(x + w * 0.62, y + d * 0.3, h1 + rise * 0.7)
+	var tilt := Vector2(-5, 0)
+	_flat([cb + Vector2(-4, 0), cb + Vector2(4, 0), cb + Vector2(4, -22) + tilt, cb + Vector2(-4, -22) + tilt], Color("7a6a60"))
+	_flat([cb + Vector2(-7, -22) + tilt, cb + Vector2(7, -24) + tilt, cb + Vector2(7, -20) + tilt, cb + Vector2(-7, -18) + tilt], Color("9a9aa0"))
+	if not dmg:
+		draw_polyline(PackedVector2Array([cb + Vector2(-4, -26), cb + Vector2(-10, -36), cb + Vector2(-4, -46), cb + Vector2(-9, -58)]), Color(0.75, 0.75, 0.75, 0.5), 3.0)
+
+
+## Tarred net sheds: tall, narrow and black, with a dark door (section 14).
+func _netshed(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)], Color("1e1e1e"))
+	_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)], Color("2a2a2a"))
+	var mx := x + w / 2
+	_flat([P(x, y + d, h1), P(x + w, y + d, h1), P(mx, y + d, h1 + 1.4)], Color("2a2a2a"))
+	_flat([P(x - 0.1, y - 0.1, h1), P(x - 0.1, y + d + 0.1, h1), P(mx, y + d + 0.1, h1 + 1.4), P(mx, y - 0.1, h1 + 1.4)], Color("1a1a1a"))
+	_flat([P(x + w + 0.1, y - 0.1, h1), P(x + w + 0.1, y + d + 0.1, h1), P(mx, y + d + 0.1, h1 + 1.4), P(mx, y - 0.1, h1 + 1.4)], Color("111111"))
+	_flat([P(mx - 0.35, y + d, h0), P(mx + 0.35, y + d, h0), P(mx + 0.35, y + d, h0 + 1.6), P(mx - 0.35, y + d, h0 + 1.6)], Color("3a3030"))
 
 
 func _flat(p: Array, c: Color) -> void:
