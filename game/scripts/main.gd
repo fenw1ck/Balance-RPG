@@ -785,12 +785,12 @@ func _use() -> void:
 			if not int(quests.step.get("Start", -1)) >= 0:  # met at the farm: his lines and the kit now
 				var again: Array = quests.talk(who)
 				talk.say(again[0], again[1])
-		var rep_before := int(quests.step.get("Earning our Reputation", -1))
+		var rep_before := int(quests.step.get("Capital Idea", -1))
 		if who != "Bud Early" or int(quests.step.get("Budding Friendship", -1)) != 0:
 			_quest("talk:" + who)
-		if rep_before == 1 and quests.is_done("Earning our Reputation"):
+		if rep_before == 1 and quests.is_done("Capital Idea"):
 			money += 500
-			_say("Lee pays you $ 500 more")
+			_say("Lee pays you $ 500")
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
@@ -1423,9 +1423,8 @@ func _chose(e: String) -> void:
 		var gp when String(gp).begins_with("gift:"):
 			_gift_menu(String(gp).trim_prefix("gift:"))
 		"reputation":
-			_say(quests.start("Earning our Reputation"))
-			money += 500
-			_say("Lee pays you $ 500 for the journey")
+			_say(quests.start("Capital Idea"))
+			_say("Lee will pay $ 500 when you bring back an answer")
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)
 		"":
@@ -1471,7 +1470,7 @@ func _boat_tick(delta: float) -> void:
 				player.visible = true
 				player.pos = Vector2(18.5, 6.5)
 				player._place()
-				talk.say([["Lee Starbeard", "Get some sleep. Tomorrow, the road."]])
+				talk.say(Quests.KEEP_ROD.map(func(l): return [quests.PLAYER if l[0] == "" else l[0], l[1]]) + [["Lee Starbeard", "Get some sleep. Tomorrow, the road."]])
 				talk.finished.connect(func(): _sleep(Vector2(5.5, 21.5)), CONNECT_ONE_SHOT)
 				return
 	boat_node.position = Iso.to_screen(at.x, at.y, -0.1)
@@ -1704,6 +1703,13 @@ func _on_moved() -> void:
 		_quest("capital")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
+	var sti := int(quests.step.get("Start", -1))
+	if sti >= 4 and (world.chunk_of(c.x, c.y) != Vector2i.ZERO or c.y > 13):  # the shore until Lee: "Ready to go now"
+		player.pos = Vector2(player.pos.x, minf(player.pos.y, 13.4)) if world.chunk_of(c.x, c.y) == Vector2i.ZERO else Vector2(16.5, 11.5)
+		player.path = PackedVector2Array()
+		player._place()
+		_say("Not now: Lee's waiting at the pier")
+		c = player.cell()
 	var kc := world.kind(c.x, c.y)
 	if (kc == "sand" or kc == "pier") and world.chunk_of(c.x, c.y) == Vector2i.ZERO:
 		_quest("shore")

@@ -34,8 +34,9 @@ const SPECIES := {
 	"nasturtium": {"name": "nasturtium", "use": "harvest", "item": "Nasturtium flowers", "t": "Crops and forage",
 		"again": true, "grow": [0, 3, 6], "ripe_for": 10, "yield": 3, "seasons": [1, 2]},
 	# rocks with ore (10 Dec 2026): mined with a pickaxe, a few strokes, back after a while (fresh faces
-	# weather out). Iron veins under the turf show only with Navigation › Dip needle; starmetal-flecked
-	# stone (from the sky) lies on crags, where only climbers go.
+	# weather out). What lies where follows the land (docs/world.md, Geology): around Good Road, coal and
+	# copper in the old mine and the crags, bog iron where the ground is wet, iron veins under the turf
+	# that only Navigation › Dip needle shows.
 	"copper_rock": {"name": "copper-stained rock", "use": "mine", "item": "Copper ore", "t": "Materials", "tool": "Pickaxe",
 		"strokes": 4, "yield": 2, "regrow": 14, "fleck": Color("4fa88a")},
 	"iron_rock": {"name": "rust-stained rock", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
@@ -44,6 +45,9 @@ const SPECIES := {
 		"strokes": 3, "yield": 3, "regrow": 14, "fleck": Color("1e1e22")},
 	"iron_vein": {"name": "iron vein (dip needle)", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
 		"strokes": 5, "yield": 4, "regrow": 28, "fleck": Color("b0582e"), "hidden": "Navigation › Dip needle"},
+	"bog_iron": {"name": "bog iron", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 2, "yield": 1, "regrow": 21, "fleck": Color("9a5a2a")},
+	# starmetal only at Ruby (owner, 10 Dec 2026): not placed near Good Road
 	"starmetal_rock": {"name": "starmetal-flecked stone", "use": "mine", "item": "Starmetal", "t": "Materials", "tool": "Pickaxe",
 		"strokes": 6, "yield": 1, "regrow": 56, "fleck": Color("c8d8ff")},
 	"birch": {"name": "silver birch", "use": "cut", "item": "Birch logs", "t": "Materials", "tool": "Axe",

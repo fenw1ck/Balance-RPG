@@ -132,7 +132,7 @@ static func good_road_waterfront() -> ChunkData:
 	c.add("boat", 23, 3, 3, 1, 0.8, 0, "Lee's boat")
 	# the people of Good Road (docs/story.md): on the shore the night of the explosion (Bud, Ida, Quinn,
 	# Dale and Hank go home after; Lee and Bon stay by the water). Quests.where() decides who shows.
-	for p in [["Bud Early", 16, 10, 1.8], ["Lee Starbeard", 18, 8, 1.8], ["Bon Chance", 13, 9, 1.7], ["Quinn Tuple", 15, 8, 1.6],
+	for p in [["Bud Early", 19, 8, 1.8], ["Lee Starbeard", 18, 6, 1.8], ["Bon Chance", 13, 9, 1.7], ["Quinn Tuple", 15, 8, 1.6],
 			["Ida Knot", 14, 10, 1.65], ["Dale Ease", 11, 10, 1.75], ["Hank O'Hare", 20, 11, 1.85]]:
 		c.add("npc", p[1], p[2], 1, 1, p[3], 0, p[0])
 	c.add("crate", 21, 10, 1, 1, 0.8, 0, "crate")
@@ -299,17 +299,24 @@ func place_wild(cpos: Vector2i) -> void:
 		animals.append([a[0], spot.x, spot.y])
 
 
-## Ore (10 Dec 2026): a few stained rocks on open ground in wild chunks (copper, iron, coal), a hidden
-## iron vein now and then (the dip needle shows it), and starmetal-flecked stone on top of crags.
+## Ore (10 Dec 2026), by the land (docs/world.md, Geology): around Good Road, the southern polar coast
+## with the marsh to the north, coal and copper show in outcrops, bog iron lies in wet ground near water,
+## and iron veins hide under the turf (the dip needle shows them). No starmetal: that is Ruby's.
 func _ore(cpos: Vector2i) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(cpos) + 777
-	var kinds := ["copper_rock", "iron_rock", "coal_rock", "iron_vein"]
+	var kinds := ["copper_rock", "coal_rock", "coal_rock", "iron_vein", "bog_iron"]
 	for k in r.randi_range(0, 3):
-		for attempt in 10:
+		for attempt in 16:
 			var x := r.randi_range(2, N - 3)
 			var y := r.randi_range(2, N - 3)
 			if kind(x, y) != "grass" or level(x, y) != 0:
+				continue
+			var sp: String = kinds[r.randi_range(0, kinds.size() - 1)]
+			var wet := moisture(x, y)
+			if sp == "bog_iron" and wet < 0.6:
+				continue  # bog iron forms only where groundwater seeps
+			if sp != "bog_iron" and wet > 0.8:
 				continue
 			var clear := true
 			for t in things:
@@ -320,12 +327,12 @@ func _ore(cpos: Vector2i) -> void:
 					if kind(px, py) == "path":
 						clear = false
 			if clear:
-				add_plant(kinds[r.randi_range(0, kinds.size() - 1)], x, y, 0.8, "ore")
+				add_plant(sp, x, y, 0.8, "ore")
 				things[-1]["blocks"] = true
 				break
-	for t in things.duplicate():  # a crag's cache shares its ledge with starmetal, sometimes
+	for t in things.duplicate():  # a crag's cache shares its ledge with a copper outcrop, sometimes
 		if String(t.name).begins_with("an old cache") and r.randf() < 0.6:
-			add_plant("starmetal_rock", t.x + 1, t.y, 0.8, "ore")
+			add_plant("copper_rock", t.x + 1, t.y, 0.8, "ore")
 			things[-1]["level"] = 1
 			things[-1]["blocks"] = true
 
@@ -368,7 +375,7 @@ static func solid_rock() -> ChunkData:
 
 ## A mine level (10 Dec 2026): tunnels and chambers dug by random walks out from the middle, where you
 ## arrive; a ladder down at the far end of the longest tunnel; ore by depth (copper near the top, iron
-## from level 5, coal all through, starmetal rare below 15); every 5th level a lift stop.
+## from level 5, coal all through); every 5th level a lift stop.
 static func mine_level(level: int) -> ChunkData:
 	var c := ChunkData.new()
 	c.piece = "the mine, level %d" % level
@@ -421,8 +428,7 @@ static func mine_level(level: int) -> ChunkData:
 		if c.kind(x, y) != "cave" or Vector2(Vector2i(x, y) - mid).length() < 3 or Vector2i(x, y) == far:
 			continue
 		var sp: String = kinds[r.randi_range(0, kinds.size() - 1)]
-		if level >= 15 and r.randf() < 0.12:
-			sp = "starmetal_rock"
+		# Good Road's old mine: coal throughout, copper above 10, iron from 5; no starmetal (Ruby's)
 		c.add_plant(sp, x, y, 0.8, "ore")
 		c.things[-1]["blocks"] = true
 		n += 1

@@ -16,7 +16,7 @@ const QUESTS := {
 		["Look around: zoom with + and − (or the mouse wheel)", "zoom"],
 		["Open your bag (the Bag button, I or Tab)", "bag"],
 		["Go down to the shore, where everyone is looking", "shore"],
-		["Talk to Lee when you're ready to go (or check on the others first)", "gonow"]]},
+		["Talk to Lee on the pier when you're ready to go (or check on the others first)", "gonow"]]},
 	# Closer Look (owner, 10 Dec 2026): straight from Start, that night, in Lee's boat
 	"Closer Look": {"title": "Closer Look", "main": true, "steps": [
 		["Look across the water with Lee", "something"],
@@ -26,9 +26,9 @@ const QUESTS := {
 	"Budding Friendship": {"title": "Budding Friendship", "main": false, "steps": [
 		["Go to Bud's farm, east of the inland town, and talk to Bud", "talk:Bud Early"],
 		["Plant something in your western field", "planted"]]},
-	# Earning our Reputation (the quests map): Lee pays $500 to go to the Capital and $500 to come back
-	# with news. Offered after Closer Look; the Capital is past the mended road.
-	"Earning our Reputation": {"title": "Earning our Reputation", "main": false, "steps": [
+	# Capital Idea (owner, 10 Dec 2026): Lee pays $500 to find out whether the Capital knows what the
+	# explosion was about. Offered after Closer Look; the Capital is past the mended road.
+	"Capital Idea": {"title": "Capital Idea", "main": true, "steps": [
 		["Go to the Capital for news of the explosion", "capital"],
 		["Bring the news back to Lee", "talk:Lee Starbeard"]]},
 	# Fix the Road (owner): the road out of Good Road toward Cotyledon and the Capital is too broken to
@@ -41,7 +41,7 @@ const QUESTS := {
 		["Replank the broken bridge (6 birch logs and Joinery › Pegs and joints)", "fixed:4"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
-const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
+const TO_COME := [ "The grocer's word: go to Crystal",
 	"Cross the summer passage", "Retake the Research Station", "Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
@@ -109,6 +109,8 @@ func _after(q: String) -> Array:
 		"Start":
 			return [start("Closer Look")]
 		"Fix the Road":
+			return ["The road to the Capital is open"]
+		"Capital Idea":
 			return ["Next: " + TO_COME[0] + " (to come)"]
 	return []
 
@@ -133,7 +135,7 @@ func talk(person: String) -> Array:
 			"Lee Starbeard":
 				return [[["Lee Starbeard", "Do you think they are ok? Whoever's out there."],
 					["Lee Starbeard", "I'm taking the boat out for a closer look. I'd be glad of a second pair of eyes."]],
-					[["Go now", "gonow"], ["Check on the others first", ""]]]
+					[["Ready to go now", "gonow"], ["Check on the others first", ""]]]
 			"Ida Knot":
 				return [[["Ida Knot", "What could it be? It's... did I bank the forge? I banked the forge. I think. What was I saying?"]], []]
 			"Bon Chance":
@@ -161,14 +163,15 @@ func talk(person: String) -> Array:
 				return [[["Lee Starbeard", "Cast where it's open. Wait for the float to go under, then strike."]], []]
 			if i == 3:
 				return [[["Lee Starbeard", "Good fish. That's breakfast, anyway."]], [["Can we go back?", "back"]]]
-			if is_done("Closer Look") and not step.has("Earning our Reputation"):
-				return [[["Lee Starbeard", "I've been thinking. Somebody has to go to the Capital and ask what happened. When the road's mended, that somebody could be you."],
-					["Lee Starbeard", "Five hundred to go, and five hundred more when you come back with news. It's honest pay for an honest errand."]],
+			if is_done("Closer Look") and not step.has("Capital Idea"):
+				return [[["Lee Starbeard", "I've been thinking. Somebody has to go to the Capital and find out whether they know what that explosion was. When the road's mended, that somebody could be you."],
+					["Lee Starbeard", "Five hundred when you come back with an answer. It's honest pay for an honest errand."]],
 					[["I'll go", "reputation"], ["Not yet", ""]]]
-			if int(step.get("Earning our Reputation", -1)) == 1:
+			if int(step.get("Capital Idea", -1)) == 1:
 				return [[["Lee Starbeard", "You're back. What did they say?"],
-					[PLAYER, "The Capital's as much in the dark as we are. Nobody's come from over the water, and the gate wardens say the light's been seen from their walls too."],
-					["Lee Starbeard", "Then nobody's coming to help. We'll have to find out for ourselves. Here, as promised. You've earned it."]], []]
+					[PLAYER, "The Capital is as much in the dark as we are."],
+					["Lee Starbeard", "The summer passage is on the other side of the world. If only my boat could handle deeper waters. There must be more we can do."],
+					["Lee Starbeard", "Here, as promised. You've earned it."]], []]
 			if is_done("Closer Look") and not is_done("Fix the Road"):
 				return [[["Lee Starbeard", "The road first. Nothing gets to the Capital till it's mended. Bud has logs, Ida has tools."]], []]
 			return [[["Lee Starbeard", "Fair winds, %s." % P]], []]
@@ -196,6 +199,8 @@ func talk(person: String) -> Array:
 ## Closer Look, in the boat (owner, 10 Dec 2026).
 const CLOSER := [["Lee Starbeard", "Not in this boat. Past the shelf the water goes deep and the currents run hard. Deep water wants charts, a lit coast and a bigger hull."],
 	["Lee Starbeard", "The lighthouses used to light the way. They've been dark for years. Light them again and the deep sea opens up. Not tonight, though."]]
+## Back at the pier after Closer Look (owner).
+const KEEP_ROD := [["", "Here's your rod back."], ["Lee Starbeard", "Nah, keep it. Just keep track of it this time!"]]
 const ACCEPTED := [["Lee Starbeard", "Nothing we can do about it from here. Might as well do some fishing."],
 	["", "Oh. I, uh, didn't bring my fishing rod."],
 	["Lee Starbeard", "I always bring a spare. It was Gil Netter's, the second to last fisher in Good Road."]]

@@ -1,41 +1,48 @@
 {
- "source": "docs/story.md, The people of Good Road (owner, 10 Dec 2026); loves are proposals to confirm",
+ "source": "docs/story.md, The people of Good Road (owner, 10 Dec 2026); loves and dislikes are proposals to confirm",
  "likes_all": "fish and fish dishes",
  "people": {
   "Bud Early": {
    "personality": "gregarious and hard working",
    "work": "farmer, arborist, beekeeper, healer",
-   "loves": "Cotyledon dates"
+   "loves": "Cotyledon dates",
+   "dislikes": "Coal"
   },
   "Lee Starbeard": {
    "personality": "honorable and calm",
    "work": "captain, fisher, pilot",
-   "loves": "Crystal cloudberry preserves"
+   "loves": "Crystal cloudberry preserves",
+   "dislikes": "Ice block"
   },
   "Ida Knot": {
    "personality": "frazzled and distracted",
    "work": "blacksmith, miner, chef",
-   "loves": "Capital coffee beans"
+   "loves": "Capital coffee beans",
+   "dislikes": "Birch logs"
   },
   "Quinn Tuple": {
    "personality": "a throwback; sings work songs",
    "work": "cutter, researcher, bard",
-   "loves": "Basket songbook"
+   "loves": "Basket songbook",
+   "dislikes": "Copper ore"
   },
   "Dale Ease": {
    "personality": "a salesman and dealmaker",
    "work": "merchant, miner, lumberjack, tinker",
-   "loves": "Pirate's Cove sea glass"
+   "loves": "Pirate's Cove sea glass",
+   "dislikes": "Peas"
   },
   "Bon Chance": {
    "personality": "a braggart; sings sea shanties",
    "work": "bard, cutter, fisher",
-   "loves": "Tidal ship in a bottle"
+   "loves": "Tidal ship in a bottle",
+   "dislikes": "Wild blueberries"
   },
   "Hank O'Hare": {
    "personality": "obsessed with fiber arts; proud of his full head of handsome man hair",
    "work": "rancher, animal handler",
-   "loves": "Bird cliff-goat cashmere"
+   "loves": "Bird cliff-goat cashmere",
+   "dislikes": "Coal"
   }
  }
 }

@@ -123,7 +123,15 @@ func _build() -> void:
 			pb.modulate = Color("d9534f")
 			body.add_child(pb)
 			_label("%d of 10 hearts" % h, Vector2(300, y + 2), INK, 12)
-			_label("   " + people.data.people[p].personality + " · likes fish and fish dishes · loves " + people.data.people[p].loves.to_lower() + " (from far away)", Vector2(0, y + 22), INK, 13, 900)
+			# what you've found out by giving: nothing is shown until a gift has told you
+			var parts: Array = [people.data.people[p].personality]
+			var lov: Array = people.learned(p, "loved")
+			var lik: Array = people.learned(p, "liked")
+			var dis: Array = people.learned(p, "disliked")
+			parts.append("loves: " + (", ".join(lov) if lov else "?"))
+			parts.append("likes: " + (", ".join(lik) if lik else "?"))
+			parts.append("dislikes: " + (", ".join(dis) if dis else "?"))
+			_label("   " + " · ".join(parts), Vector2(0, y + 22), INK, 13, 900)
 			y += 52
 		return
 	if tab == "Quests" and quests:
