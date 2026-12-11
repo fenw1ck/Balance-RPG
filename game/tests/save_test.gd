@@ -24,6 +24,7 @@ func _initialize() -> void:
 	a.skills.learn("Growing", "Water", 0)
 	a.friends["rabbit@60,40"] = true
 	a.walked[Vector2i(1, 1)] = true
+	a.play_time = 3700.0
 	var text := JSON.stringify(Save.pack(a))
 	var b = load("res://scripts/main.gd").new()
 	Save.unpack(b, JSON.parse_string(text))

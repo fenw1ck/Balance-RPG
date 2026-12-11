@@ -60,6 +60,9 @@ var fish := {}             # the fishing in progress: {"state": wait/bite, "spot
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
+var play_time := 0.0
+var saves := preload("res://scripts/save_screen.gd").new()
+var shot: Image  # the last place, taken as the Saves screen opens (before it covers the view)
 var repaired := {}         # houses mended with Joinery (by name and place), kept in the save
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
@@ -170,11 +173,14 @@ func _ready() -> void:
 		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
 	uses.give("Watering can", "Tools", 1)
 	uses.give("Fishing rod", "Tools", 1)
+	add_child(saves)
+	saves.load_slot.connect(_load_slot)
+	saves.save_slot.connect(func(slot): _say("Saved to slot " + slot if Save.write(self, slot, shot) else "Could not save"))
 	var placed := _apply_link_options()
-	if not placed:  # carry on from the last save
-		var d := Save.read()
-		if not d.is_empty():
-			Save.unpack(self, d)
+	if not placed:  # carry on from the newest save (Continue)
+		var newest := Save.newest()
+		if newest != "":
+			Save.unpack(self, Save.read(newest))
 			player._place()
 			_apply_skills.call_deferred()
 	_load_around(true)
@@ -210,6 +216,10 @@ func _apply_link_options() -> bool:
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
+	if o.has("saveto"):  # save to a slot a second in, picture and all (for trying the Saves screen)
+		get_tree().create_timer(1.0).timeout.connect(func(): Save.write(self, o.saveto, get_viewport().get_texture().get_image()))
+	if o.get("saves", "") == "1":  # open the Saves screen, for screenshots
+		_open_saves.call_deferred()
 	if o.has("bag"):  # open the bag on a tab (bag=Skills), for screenshots
 		bag.tab = o.bag
 		bag.toggle.call_deferred()
@@ -760,6 +770,11 @@ func _hud() -> void:
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
 	root.add_child(bar)
+	var sv := Button.new()  # the Saves screen (Esc on a keyboard)
+	sv.text = "Saves"
+	sv.custom_minimum_size = Vector2(72, 48)
+	sv.pressed.connect(_open_saves)
+	bar_box.add_child(sv)
 	for s in ["Map", "Bag"]:
 		var b := Button.new()
 		b.text = s
@@ -810,6 +825,29 @@ func _weather_morning() -> void:
 		_say(lv)
 
 
+func place_name() -> String:
+	var c := player.cell()
+	var cd: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
+	return cd.piece if cd else "the road"
+
+
+func _open_saves() -> void:
+	shot = get_viewport().get_texture().get_image()
+	saves.show_screen(true)
+
+
+func _load_slot(slot: String) -> void:
+	var d := Save.read(slot)
+	if d.is_empty():
+		return
+	Save.unpack(self, d)
+	player._place()
+	_apply_skills()
+	_load_around(true)
+	_on_moved()
+	_say("Loaded " + ("the autosave" if slot == "auto" else "slot " + slot))
+
+
 func _toggle_map() -> void:
 	worldmap.visible = not worldmap.visible
 	if worldmap.visible:
@@ -833,7 +871,7 @@ func screen_to_tile_dir(v: Vector2) -> Vector2:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:  # closing the game saves it
-		Save.write(self)
+		Save.write(self, "auto", get_viewport().get_texture().get_image())
 
 
 func _process(delta: float) -> void:
@@ -856,6 +894,7 @@ func _process(delta: float) -> void:
 	if build_queue.is_empty():
 		player.build_some()
 	_fish_tick(delta)
+	play_time += delta
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast.modulate.a = clampf(toast_t, 0.0, 1.0)
@@ -891,7 +930,7 @@ func _clock(delta: float) -> void:
 			var lvb := skills.gain("Bargaining and reading people", 2)
 			if lvb != "":
 				_say(lvb)
-		Save.write(self)  # the night's save
+		Save.write(self, "auto", get_viewport().get_texture().get_image())  # the night's save
 		_weather_morning()
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
@@ -976,7 +1015,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_F:
 			_sample()
 		elif e.keycode == KEY_F5:
-			_say("Saved" if Save.write(self) else "Could not save")
+			_say("Saved" if Save.write(self, "auto", get_viewport().get_texture().get_image()) else "Could not save")
+		elif e.keycode == KEY_ESCAPE and not bag.shown and not worldmap.visible:
+			if saves.shown:
+				saves.show_screen(false)
+			else:
+				_open_saves()
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():
