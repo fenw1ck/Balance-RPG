@@ -26,6 +26,11 @@ const QUESTS := {
 	"Budding Friendship": {"title": "Budding Friendship", "main": false, "steps": [
 		["Go to Bud's farm, east of the inland town, and talk to Bud", "talk:Bud Early"],
 		["Plant something in your western field", "planted"]]},
+	# Earning our Reputation (the quests map): Lee pays $500 to go to the Capital and $500 to come back
+	# with news. Offered after Closer Look; the Capital is past the mended road.
+	"Earning our Reputation": {"title": "Earning our Reputation", "main": false, "steps": [
+		["Go to the Capital for news of the explosion", "capital"],
+		["Bring the news back to Lee", "talk:Lee Starbeard"]]},
 	# Fix the Road (owner): the road out of Good Road toward Cotyledon and the Capital is too broken to
 	# travel. Five places, in walking order (World.DAMAGE).
 	"Fix the Road": {"title": "Fix the Road", "main": true, "steps": [
@@ -156,6 +161,14 @@ func talk(person: String) -> Array:
 				return [[["Lee Starbeard", "Cast where it's open. Wait for the float to go under, then strike."]], []]
 			if i == 3:
 				return [[["Lee Starbeard", "Good fish. That's breakfast, anyway."]], [["Can we go back?", "back"]]]
+			if is_done("Closer Look") and not step.has("Earning our Reputation"):
+				return [[["Lee Starbeard", "I've been thinking. Somebody has to go to the Capital and ask what happened. When the road's mended, that somebody could be you."],
+					["Lee Starbeard", "Five hundred to go, and five hundred more when you come back with news. It's honest pay for an honest errand."]],
+					[["I'll go", "reputation"], ["Not yet", ""]]]
+			if int(step.get("Earning our Reputation", -1)) == 1:
+				return [[["Lee Starbeard", "You're back. What did they say?"],
+					[PLAYER, "The Capital's as much in the dark as we are. Nobody's come from over the water, and the gate wardens say the light's been seen from their walls too."],
+					["Lee Starbeard", "Then nobody's coming to help. We'll have to find out for ourselves. Here, as promised. You've earned it."]], []]
 			if is_done("Closer Look") and not is_done("Fix the Road"):
 				return [[["Lee Starbeard", "The road first. Nothing gets to the Capital till it's mended. Bud has logs, Ida has tools."]], []]
 			return [[["Lee Starbeard", "Fair winds, %s." % P]], []]

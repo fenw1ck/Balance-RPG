@@ -785,8 +785,12 @@ func _use() -> void:
 			if not int(quests.step.get("Start", -1)) >= 0:  # met at the farm: his lines and the kit now
 				var again: Array = quests.talk(who)
 				talk.say(again[0], again[1])
+		var rep_before := int(quests.step.get("Earning our Reputation", -1))
 		if who != "Bud Early" or int(quests.step.get("Budding Friendship", -1)) != 0:
 			_quest("talk:" + who)
+		if rep_before == 1 and quests.is_done("Earning our Reputation"):
+			money += 500
+			_say("Lee pays you $ 500 more")
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
@@ -1418,6 +1422,10 @@ func _chose(e: String) -> void:
 			_quest("talk:Bud Early")
 		var gp when String(gp).begins_with("gift:"):
 			_gift_menu(String(gp).trim_prefix("gift:"))
+		"reputation":
+			_say(quests.start("Earning our Reputation"))
+			money += 500
+			_say("Lee pays you $ 500 for the journey")
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)
 		"":
@@ -1692,6 +1700,8 @@ func _on_moved() -> void:
 	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
 		_quest("moved")
 	var cdh: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
+	if cdh and cdh.piece.begins_with("the Capital"):
+		_quest("capital")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
 	var kc := world.kind(c.x, c.y)

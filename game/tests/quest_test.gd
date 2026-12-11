@@ -102,5 +102,16 @@ func _initialize() -> void:
 	check(ok_paths, "every mine level: the ladder down is reachable; a lift on every 5th level")
 	check(World.mine_level_at(World.mine_chunk(7)) == 7 and World.mine_level_at(World.mine_chunk(7) + Vector2i(1, 0)) == -1 and World.mine_level_at(Vector2i(0, 3)) == 0, "levels are kept apart by solid rock")
 
+	# Earning our Reputation: Lee offers it after Closer Look; the Capital; back to Lee
+	var qr := Quests.new()
+	qr.step = {"Start": -1, "Closer Look": -1, "Fix the Road": -1}
+	var offer: Array = qr.talk("Lee Starbeard")
+	check(offer[1][0][1] == "reputation", "Lee offers $500 to go to the Capital")
+	qr.start("Earning our Reputation")
+	qr.event("capital")
+	check(String(qr.talk("Lee Starbeard")[0][0][1]).contains("What did they say"), "back with news")
+	qr.event("talk:Lee Starbeard")
+	check(qr.is_done("Earning our Reputation"), "Earning our Reputation done")
+
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)
