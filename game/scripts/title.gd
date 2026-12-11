@@ -95,7 +95,7 @@ func _build_form() -> void:
 	first.placeholder_text = "first name"
 	first.text = "Wren"
 	family.placeholder_text = "family name"
-	family.text = "Ovate"
+	family.text = "Ovadt"
 	for e in [first, family]:
 		e.custom_minimum_size = Vector2(280, 40)
 		if e.get_parent():
