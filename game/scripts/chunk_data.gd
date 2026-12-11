@@ -238,7 +238,7 @@ const MAX_WILD := 70
 
 
 func place_wild(cpos: Vector2i) -> void:
-	if piece.begins_with("Good Road") or piece.begins_with("Bud") or piece.begins_with("the Capital"):
+	if piece.begins_with("Good Road") or piece.begins_with("Bud") or piece.begins_with("the Capital") or piece.begins_with("the mine") or piece == "rock":
 		return  # planned spaces: their plants are planted (beds, fields), not wild
 	_crag(cpos)
 	_ore(cpos)
@@ -328,6 +328,105 @@ func _ore(cpos: Vector2i) -> void:
 			add_plant("starmetal_rock", t.x + 1, t.y, 0.8, "ore")
 			things[-1]["level"] = 1
 			things[-1]["blocks"] = true
+
+
+## The broken road (Fix the Road): one damage in each of the first five road chunks, across the path.
+## [name, what fixes it, logs, tool, skill]
+const DAMAGE := [
+	["a fallen spruce across the road", "Clear", 0, "axe", ""],
+	["the road washed out at the ford", "Mend", 4, "", ""],
+	["a rockfall on the road", "Break up", 0, "Pickaxe", ""],
+	["a mud hole by the camp", "Fill", 4, "", ""],
+	["the bridge's broken planks", "Replank", 6, "", "Joinery and building › Pegs and joints"],
+]
+
+
+func add_damage(i: int) -> void:
+	for y in range(12, 22):  # the first path (or bridge) tile across the middle of the chunk
+		for x in N:
+			var k := kind(x, y)
+			if (k == "path" and i != 4) or (k == "bridge" and i == 4):
+				add("damage", x, y, 1, 1, 0.6, level(x, y), DAMAGE[i][0])
+				things[-1]["blocks"] = true
+				things[-1]["dmg"] = i
+				return
+
+
+func remove_damage() -> void:
+	things = things.filter(func(t): return t.kind != "damage")
+
+
+## Solid rock between mine levels.
+static func solid_rock() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "rock"
+	for y in N:
+		for x in N:
+			c.setv(x, y, "wall")
+	return c
+
+
+## A mine level (10 Dec 2026): tunnels and chambers dug by random walks out from the middle, where you
+## arrive; a ladder down at the far end of the longest tunnel; ore by depth (copper near the top, iron
+## from level 5, coal all through, starmetal rare below 15); every 5th level a lift stop.
+static func mine_level(level: int) -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the mine, level %d" % level
+	for y in N:
+		for x in N:
+			c.setv(x, y, "wall", 1)  # rock walls stand a level above the tunnel floor
+	var r := RandomNumberGenerator.new()
+	r.seed = level * 7919 + 17
+	var mid := Vector2i(N / 2, N / 2)
+	var far := mid
+	var far_d := 0.0
+	for walk in 5 + level / 5:
+		var p := mid
+		var dir: Vector2i = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)][r.randi_range(0, 3)]
+		for k in 70:
+			for oy in range(-1, 1):
+				for ox in range(-1, 1):
+					var q := p + Vector2i(ox, oy)
+					if q.x > 1 and q.y > 1 and q.x < N - 2 and q.y < N - 2:
+						c.setv(q.x, q.y, "cave", 0)
+			if r.randf() < 0.25:
+				dir = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)][r.randi_range(0, 3)]
+			var nx: Vector2i = p + dir
+			if nx.x > 2 and nx.y > 2 and nx.x < N - 3 and nx.y < N - 3:
+				p = nx
+			if Vector2(p - mid).length() > far_d:
+				far_d = Vector2(p - mid).length()
+				far = p
+	for y in range(mid.y - 2, mid.y + 3):  # a chamber where you arrive
+		for x in range(mid.x - 2, mid.x + 3):
+			c.setv(x, y, "cave", 0)
+	c.add("ladder", mid.x, mid.y - 2, 1, 1, 2.0, 0, "the ladder up")
+	c.things[-1]["blocks"] = false
+	c.add("ladder", far.x, far.y, 1, 1, 0.3, 0, "the ladder down")
+	c.things[-1]["blocks"] = false
+	if level % 5 == 0:
+		c.add("ladder", mid.x + 2, mid.y + 2, 1, 1, 2.2, 0, "the lift")
+		c.things[-1]["blocks"] = false
+	var kinds: Array = ["coal_rock"]
+	if level < 10:
+		kinds.append("copper_rock")
+	if level >= 5:
+		kinds.append("iron_rock")
+	var n := 0
+	for attempt in 200:
+		if n >= 6 + level / 3:
+			break
+		var x := r.randi_range(3, N - 4)
+		var y := r.randi_range(3, N - 4)
+		if c.kind(x, y) != "cave" or Vector2(Vector2i(x, y) - mid).length() < 3 or Vector2i(x, y) == far:
+			continue
+		var sp: String = kinds[r.randi_range(0, kinds.size() - 1)]
+		if level >= 15 and r.randf() < 0.12:
+			sp = "starmetal_rock"
+		c.add_plant(sp, x, y, 0.8, "ore")
+		c.things[-1]["blocks"] = true
+		n += 1
+	return c
 
 
 ## A crag (10 Dec 2026): a 4 x 3 ledge one level up with no stairs, in some wild chunks, on open grass
@@ -530,6 +629,7 @@ static func good_road_inland() -> ChunkData:
 	c.plant_bed(16, 6, 5, 2, Vector2i(0, 1), "analogous", 61)   # Quinn Tuple's front bed, seen from the back street
 	c.add("npc", 13, 9, 1, 1, 1.7, 0, "Ida Knot")
 	c.add("npc", 26, 11, 1, 1, 1.8, 0, "Hank O'Hare")
+	c.add("ladder", 6, 27, 2, 1, 2.4, 0, "the old mine")  # Dale and Ida's old mine (10 Dec 2026)
 	c.add("npc", 21, 7, 1, 1, 1.6, 0, "Quinn Tuple")
 	c.add("npc", 9, 13, 1, 1, 1.75, 0, "Dale Ease")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Bud's farm (east), the Capital (inland)")
@@ -623,7 +723,7 @@ func standable(x: int, y: int) -> bool:
 	if not inside(x, y):
 		return false
 	var k := kind(x, y)
-	if k == "sea" or k == "river":
+	if k == "sea" or k == "river" or k == "wall":
 		return false
 	for t in things:
 		if t.blocks and x >= t.x and x < t.x + t.w and y >= t.y and y < t.y + t.d:

@@ -36,6 +36,7 @@ var items := [
 ]
 var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
 var quests: Quests
+var people: People
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
@@ -107,6 +108,24 @@ func _label(text: String, p: Vector2, col := INK, sz := 14, w := 0.0) -> Label:
 func _build() -> void:
 	for n in body.get_children():
 		n.queue_free()
+	if tab == "People" and people:
+		_label("People", Vector2(0, 0), GOLD, 22)
+		var y := 44.0
+		for p in people.names():
+			var h := people.hearts(p)
+			_label(p, Vector2(0, y), GOLD, 16)
+			var pb := ProgressBar.new()  # friendship, ten hearts
+			pb.max_value = 10
+			pb.value = h
+			pb.show_percentage = false
+			pb.position = Vector2(170, y + 6)
+			pb.size = Vector2(120, 12)
+			pb.modulate = Color("d9534f")
+			body.add_child(pb)
+			_label("%d of 10 hearts" % h, Vector2(300, y + 2), INK, 12)
+			_label("   " + people.data.people[p].personality + " · likes fish and fish dishes · loves " + people.data.people[p].loves.to_lower() + " (from far away)", Vector2(0, y + 22), INK, 13, 900)
+			y += 52
+		return
 	if tab == "Quests" and quests:
 		_label("Quests", Vector2(0, 0), GOLD, 22)
 		var y := 44.0

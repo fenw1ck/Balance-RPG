@@ -23,6 +23,9 @@ var chunks := {}   # Vector2i -> ChunkData
 var road := {}     # Vector2i -> {"in": Vector2i, "out": Vector2i, "piece": String, "i": int}
 var road_list: Array = []  # the road's chunks in walking order
 var west := -1
+## Fix the Road (owner): in a story game the road out of town is broken in five places until mended.
+var road_damage_on := false
+var damage_fixed := {}  # damage index -> true
 var east := 1
 
 
@@ -108,7 +111,30 @@ func progress(x: int, y: int) -> float:
 	return best
 
 
+## The old mine below Good Road (10 Dec 2026): each level is its own chunk far from the surface, three
+## chunks apart in x, with solid rock all round, so the loaded ring never shows another level.
+const MINE_ROW := 1000
+const MINE_X := 1000
+
+
+static func mine_chunk(level: int) -> Vector2i:
+	return Vector2i(MINE_X + level * 3, MINE_ROW)
+
+
+static func mine_level_at(c: Vector2i) -> int:  # 0 when not in the mine
+	if c.y < MINE_ROW - 2 or c.x < MINE_X - 2:
+		return 0
+	if c.y == MINE_ROW and (c.x - MINE_X) % 3 == 0:
+		return (c.x - MINE_X) / 3
+	return -1  # solid rock between levels
+
+
 func layout(c: Vector2i) -> ChunkData:
+	var ml := mine_level_at(c)
+	if ml > 0:
+		return ChunkData.mine_level(ml)
+	if ml < 0:
+		return ChunkData.solid_rock()
 	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 2:
 		return null
 	if c == Vector2i(0, 0):
@@ -145,6 +171,8 @@ func get_chunk(c: Vector2i) -> ChunkData:
 		chunks[c] = layout(c)
 		if chunks[c]:
 			chunks[c].place_wild(c)
+			if road_damage_on and road.has(c) and int(road[c].i) < ChunkData.DAMAGE.size() and not damage_fixed.has(int(road[c].i)):
+				chunks[c].add_damage(int(road[c].i))
 	return chunks[c]
 
 

@@ -80,10 +80,10 @@ func _row(slot: String) -> Control:
 	else:
 		var day := int(d.day)
 		var h := fmod(float(d.minutes) / 60.0, 24.0)
-		_line(info, "%s · %s" % [name, d.get("place", "?")], GOLD, 16)
+		_line(info, "%s · %s · %s" % [name, " ".join(d.get("name", ["Wren", ""])).strip_edges(), d.get("place", "?")], GOLD, 16)
 		_line(info, "%s · %d:%02d %s · %s" % [Save.date(day), (int(h) + 11) % 12 + 1, int(fmod(float(d.minutes), 60.0)), "am" if h < 12 else "pm", d.get("weather", "")], INK, 13)
 		var pt := int(d.get("play_time", 0))
-		_line(info, "play time %d h %02d m · $ %d · %d allies" % [pt / 3600, pt / 60 % 60, int(d.get("money", 0)), d.get("friends", []).size()], INK, 13)
+		_line(info, "play time %d h %02d m · $ %d · %d allies" % [pt / 3600, pt / 60 % 60, int(d.get("money", 0)), int(d.get("allies", 0))], INK, 13)
 		var g := Save.grime(day)
 		var gl := HBoxContainer.new()
 		var pb := ProgressBar.new()  # how far the Grime has spread

@@ -120,6 +120,52 @@ func _draw() -> void:
 			var zt := h0 + 0.85
 			_flat([P(x + 0.15, y + 0.15, zt), P(x + 0.85, y + 0.15, zt), P(x + 0.85, y + 0.85, zt), P(x + 0.15, y + 0.85, zt)], Color("8a8a86"))
 			_flat([P(x + 0.4, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.16), P(x + 0.4, y + 0.8, h0 + 0.16)], Color("2a2620"))
+		"ladder":  # the mine: its entrance, ladders, the lift
+			var b := P(x + 0.5, y + 0.5, h0)
+			match data.name:
+				"the old mine":  # a timber frame into the hillside, dark inside
+					_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h0 + 2.2), P(x, y + d, h0 + 2.2)], Color("3a3228"))
+					_flat([P(x + 0.3, y + d, h0), P(x + w - 0.3, y + d, h0), P(x + w - 0.3, y + d, h0 + 1.8), P(x + 0.3, y + d, h0 + 1.8)], Color("0e0c0a"))
+					for fx in [x + 0.2, x + w - 0.2]:
+						draw_line(P(fx, y + d, h0), P(fx, y + d, h0 + 2.0), Color("7a5634"), 4.0)
+					draw_line(P(x, y + d, h0 + 2.0), P(x + w, y + d, h0 + 2.0), Color("7a5634"), 5.0)
+				"the ladder down":  # a hole with a ladder going down
+					draw_colored_polygon(PackedVector2Array([b + Vector2(-16, 0), b + Vector2(0, -8), b + Vector2(16, 0), b + Vector2(0, 8)]), Color("0a0806"))
+					draw_line(b + Vector2(-5, -6), b + Vector2(-5, 6), Color("9a7a52"), 2.0)
+					draw_line(b + Vector2(5, -6), b + Vector2(5, 6), Color("9a7a52"), 2.0)
+				"the ladder up":
+					draw_line(b + Vector2(-6, 0), b + Vector2(-6, -60), Color("9a7a52"), 2.5)
+					draw_line(b + Vector2(6, 0), b + Vector2(6, -60), Color("9a7a52"), 2.5)
+					for k in 7:
+						draw_line(b + Vector2(-6, -6 - k * 8), b + Vector2(6, -6 - k * 8), Color("9a7a52"), 2.0)
+				"the lift":  # an iron cage on a rope
+					_frame([b + Vector2(-12, 0), b + Vector2(12, 0), b + Vector2(12, -50), b + Vector2(-12, -50)], Color("8a8a90"), 2.0)
+					draw_line(b + Vector2(0, -50), b + Vector2(0, -90), Color("c8b89a"), 1.5)
+					for k in 4:
+						draw_line(b + Vector2(-12 + k * 8, 0), b + Vector2(-12 + k * 8, -50), Color("6a6a70"), 1.0)
+		"damage":  # the broken road
+			var b := P(x + 0.5, y + 0.5, h0)
+			match int(data.dmg):
+				0:  # a fallen spruce: trunk across the way, dead branches
+					draw_line(b + Vector2(-34, -4), b + Vector2(34, 6), Color("5a4030"), 7.0)
+					for k in 7:
+						var q := b + Vector2(-30 + k * 10, -3 + k * 1.4)
+						draw_line(q, q + Vector2(-6, -12), Color("3a5a3a"), 2.5)
+						draw_line(q, q + Vector2(6, -10), Color("3a5a3a"), 2.5)
+				1:  # washed out: a gouge with water standing in it
+					draw_colored_polygon(PackedVector2Array([b + Vector2(-30, 0), b + Vector2(0, -14), b + Vector2(30, 0), b + Vector2(0, 14)]), Color("4a3a28"))
+					draw_colored_polygon(PackedVector2Array([b + Vector2(-18, 0), b + Vector2(0, -8), b + Vector2(18, 0), b + Vector2(0, 8)]), Color("3f6a80"))
+				2:  # rockfall
+					for k in 6:
+						draw_circle(b + Vector2(-16 + (k * 13) % 32, -4 - (k * 7) % 14), 7.0 - k * 0.5, Color("7a766e").darkened(k * 0.04))
+				3:  # a mud hole
+					draw_colored_polygon(PackedVector2Array([b + Vector2(-28, 0), b + Vector2(-6, -12), b + Vector2(24, -2), b + Vector2(4, 12)]), Color("4a3622"))
+					for k in 3:
+						draw_circle(b + Vector2(-8 + k * 8, -1), 2.0, Color("6a5034"))
+				4:  # broken planks: a gap with the river showing, jagged ends
+					draw_colored_polygon(PackedVector2Array([b + Vector2(-30, 0), b + Vector2(0, -15), b + Vector2(30, 0), b + Vector2(0, 15)]), Color("3f7896"))
+					for k in 3:
+						draw_line(b + Vector2(-26 + k * 6, -2 - k * 3), b + Vector2(-14 + k * 6, 6 - k * 3), Color("7a5c3a"), 3.0)
 		"crate" when data.name == "ice box":  # an old-fashioned ice box: oak, zinc trim, brass latches
 			_flat([P(x + 0.85, y + 0.2, h0), P(x + 0.85, y + 0.8, h0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.85, y + 0.2, h0 + 1.0)], Color("7a5634"))
 			_flat([P(x + 0.15, y + 0.8, h0), P(x + 0.85, y + 0.8, h0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.15, y + 0.8, h0 + 1.0)], Color("9a6c40"))
