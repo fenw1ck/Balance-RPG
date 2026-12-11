@@ -61,6 +61,7 @@ var fish := {}             # the fishing in progress: {"state": wait/bite, "spot
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
+var iceboxes := {}         # "x,y" -> the box at that place (Icebox.make)
 var play_time := 0.0
 var saves := preload("res://scripts/save_screen.gd").new()
 var shot: Image  # the last place, taken as the Saves screen opens (before it covers the view)
@@ -219,6 +220,12 @@ func _apply_link_options() -> bool:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
 	if o.has("money"):
 		money = int(o.money)
+	if o.get("icebox", "") == "1":  # open the nearest ice box, for screenshots
+		(func():
+			for t in things:
+				if t.data.name == "ice box":
+					_open_icebox(t.data)
+					return).call_deferred()
 	if o.get("forge", "") == "1":  # open the anvil's menu, for screenshots
 		_open_forge_menu.call_deferred()
 	if o.has("saveto"):  # save to a slot a second in, picture and all (for trying the Saves screen)
@@ -250,8 +257,8 @@ func _apply_link_options() -> bool:
 				for sk in skills.data.techniques[t].branches[b]:
 					skills.have[t + " › " + sk.skill] = true
 		_apply_skills.call_deferred()
-	if o.has("give"):  # items to start with, for trying things: give=Birch%20logs*3
-		for g in o.give.uri_decode().split("+"):
+	if o.has("give"):  # items to start with, for trying things: give=Birch%20logs*3,Carrot*2
+		for g in o.give.uri_decode().split(","):
 			var parts: PackedStringArray = g.split("*")
 			uses.give(parts[0], "Materials", int(parts[1]) if parts.size() > 1 else 1)
 	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
@@ -415,14 +422,20 @@ func _find_target() -> void:
 				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
 					target = t
 					act = "Open"
+			elif d.kind == "crate" and d.name == "ice box" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.8:
+				target = t
+				act = "Ice box"
 			elif d.kind == "crate" and d.name == "anvil" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
 				target = t
 				act = "Forge"
-	if act == "" and uses.count("Fishing rod") > 0 and fish.is_empty():
+	if act == "" and fish.is_empty() and (uses.count("Fishing rod") > 0 or skills.has("Edges", "Ice saw")):
 		var sp := Fishing.spot(world, player.cell())
 		if not sp.is_empty():
 			target = sp
-			act = "Fish"
+			if day % 112 / 28 == 3:  # winter: the water is frozen; with an ice saw, cut blocks for the ice boxes
+				act = "Cut ice" if skills.has("Edges", "Ice saw") else ""
+			elif uses.count("Fishing rod") > 0:
+				act = "Fish"
 	if not fish.is_empty():
 		act = "Strike!" if fish.state == "bite" else "Reel in"
 	seed_btn.visible = target is Vector2i and uses.seeds_in_bag().size() > 1
@@ -506,6 +519,17 @@ func _use() -> void:
 		return
 	if use_btn.text == "Cook":
 		_open_cook_menu()
+		return
+	if use_btn.text == "Ice box":
+		_open_icebox(target.data)
+		return
+	if use_btn.text == "Cut ice":
+		uses.give("Ice block", "Materials", 2)
+		energy_bar.value -= 3.0
+		_say("You saw two blocks from the ice (they melt in a day out of a box)")
+		var lv := skills.gain("Edges", 2)
+		if lv != "":
+			_say(lv)
 		return
 	if use_btn.text == "Forge":
 		_open_forge_menu()
@@ -670,6 +694,76 @@ func _open_forge_menu() -> void:
 			cook_menu.add_child(b)
 	var close := Button.new()
 	close.text = "Not now"
+	close.pressed.connect(func(): cook_menu.visible = false)
+	cook_menu.add_child(close)
+	cook_menu.visible = true
+	_centre_menu.call_deferred()
+
+
+## Each night: food in the bag ages; ice boxes keep theirs while their ice lasts, and the ice melts.
+func _food_night() -> void:
+	var gone := Icebox.age(uses.bag)
+	for k in iceboxes:
+		gone += Icebox.night(iceboxes[k])
+	if not gone.is_empty():
+		_say("Spoiled overnight: " + ", ".join(gone).to_lower())
+
+
+func _open_icebox(d: Dictionary) -> void:
+	var key := "%d,%d" % [d.x, d.y]
+	if not iceboxes.has(key):
+		iceboxes[key] = Icebox.make()
+	var box: Dictionary = iceboxes[key]
+	for c in cook_menu.get_children():
+		c.queue_free()
+	var tier: Array = Icebox.TIERS[int(box.tier)]
+	var head := Label.new()
+	var n := 0
+	for it in box.items:
+		n += int(it.c)
+	head.text = "%s · %d of %d places used · %s" % [tier[0], box.items.size(), tier[1],
+		("cold for %d more day%s" % [int(box.ice), "" if int(box.ice) == 1 else "s"]) if float(box.ice) > 0.0 else "no ice: food is ageing"]
+	head.add_theme_color_override("font_color", Color("ffd27a"))
+	cook_menu.add_child(head)
+	if box.items:
+		var inside := Label.new()
+		inside.text = ", ".join(box.items.map(func(it): return "%s x%d (%d days)" % [it.n, it.c, it.left]))
+		inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		inside.custom_minimum_size = Vector2(420, 0)
+		inside.add_theme_font_size_override("font_size", 12)
+		cook_menu.add_child(inside)
+	var opts: Array = [
+		["Put food in", func(): _say("%d put in the ice box" % Icebox.put_in(box, uses)), ""],
+		["Take everything out", func(): _say("%d taken out" % Icebox.take_out(box, uses)), "" if box.items else "empty"],
+		["Add an ice block (%d days)" % tier[2], func():
+			var why := Icebox.add_ice(box, uses)
+			_say("The box is cold" if why == "" else why.capitalize()), "" if uses.count("Ice block") > 0 else "no ice block"],
+		["Buy an ice block from Bon ($ %d)" % Icebox.ICE_PRICE, func():
+			money -= Icebox.ICE_PRICE
+			uses.give("Ice block", "Materials", 1)
+			_say("Bon hands you a block of lake ice"), "" if money >= Icebox.ICE_PRICE else "$ %d" % Icebox.ICE_PRICE],
+	]
+	var up := Icebox.upgrade_blocked(box, uses, money, skills)
+	if up != "the best there is":
+		var nx: Array = Icebox.TIERS[int(box.tier) + 1]
+		opts.append(["Upgrade to a %s ($ %d + %d logs: %d places, ice lasts %d days)" % [nx[0].to_lower(), nx[3], nx[4], nx[1], nx[2]], func():
+			money -= nx[3]
+			uses.give("Birch logs", "", -nx[4])
+			box.tier = int(box.tier) + 1
+			_say("Now a %s" % nx[0].to_lower())
+			var lv := skills.gain("Joinery and building", 4)
+			if lv != "":
+				_say(lv), up])
+	for o in opts:
+		var b := Button.new()
+		b.text = o[0] + ("" if o[2] == "" else "  (" + o[2] + ")")
+		b.disabled = o[2] != ""
+		b.custom_minimum_size = Vector2(440, 34)
+		var f: Callable = o[1]
+		b.pressed.connect(func(): f.call(); _open_icebox(d))
+		cook_menu.add_child(b)
+	var close := Button.new()
+	close.text = "Close"
 	close.pressed.connect(func(): cook_menu.visible = false)
 	cook_menu.add_child(close)
 	cook_menu.visible = true
@@ -1008,6 +1102,7 @@ func _clock(delta: float) -> void:
 		minutes = 6.0 * 60.0
 		day += 1
 		uses.new_day(day)
+		_food_night()
 		if not shipping.is_empty():
 			var n := 0
 			for x in shipping:

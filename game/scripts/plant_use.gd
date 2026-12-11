@@ -62,15 +62,24 @@ func count(item: String) -> int:
 	return 0
 
 
-func give(item: String, t: String, n: int) -> void:
+## Add (or, with n < 0, take) items. Perishables carry "left": the days they keep (Icebox); a stack keeps
+## as long as its oldest item.
+func give(item: String, t: String, n: int, left := -1) -> void:
+	if left < 0:
+		left = Icebox.keeps(item)
 	for it in bag:
 		if it.n == item:
 			it.c += n
+			if n > 0 and left >= 0:
+				it.left = mini(int(it.get("left", left)), left)
 			if it.c <= 0:
 				bag.erase(it)
 			return
 	if n > 0:
-		bag.append({"n": item, "t": t, "c": n})
+		var it := {"n": item, "t": t, "c": n}
+		if left >= 0:
+			it.left = left
+		bag.append(it)
 
 
 ## The plant's stage today. Wild forage is always "ripe" while it has berries left above half.

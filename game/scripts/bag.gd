@@ -131,6 +131,8 @@ func _build() -> void:
 	if uses:
 		for it in uses.bag:
 			var led: Array = []
+			if it.has("left"):
+				led.append(["Keeps", "%d more day%s out of the ice (an ice box with ice stops the clock)" % [it.left, "" if int(it.left) == 1 else "s"]])
 			var e := Economy.energy(it.n)
 			if e > 0:
 				led.append(["Eat", "+%d energy" % e])

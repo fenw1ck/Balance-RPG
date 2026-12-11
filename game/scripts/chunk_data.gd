@@ -136,6 +136,7 @@ static func good_road_waterfront() -> ChunkData:
 	c.add("crate", 21, 10, 1, 1, 0.8, 0, "crate")
 	# Euclid props (10 Dec 2026): every home keeps a woodpile; a chest on the porch, the fish-stew pot
 	c.add_prop("firewood", 8, 18, 0.7, "woodpile", 1)
+	c.add("crate", 7, 18, 1, 1, 1.0, 1, "ice box")  # your home's ice box (docs/mechanics.md)
 	c.add_prop("chest", 7, 16, 0.6, "chest", 1)
 	c.add_prop("firewood", 19, 16, 0.7, "woodpile")
 	c.add_prop("firewood", 28, 18, 0.7, "woodpile")
@@ -522,6 +523,7 @@ static func buds_farm() -> ChunkData:
 	c.add_prop("firewood", 10, 5, 0.7, "woodpile")
 	c.add_prop("kindling", 6, 8, 0.3, "kindling")
 	c.add_prop("chest", 17, 6, 0.6, "the shipping chest")
+	c.add("crate", 16, 3, 1, 1, 1.0, 0, "ice box")  # Bud's ice box
 	c.add("npc", 14, 7, 1, 1, 1.8, 0, "Bud Early")
 	# the western field (the player's own bed), worked rows
 	for y in range(19, 27):

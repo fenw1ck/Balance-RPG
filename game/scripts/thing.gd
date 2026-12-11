@@ -120,6 +120,13 @@ func _draw() -> void:
 			var zt := h0 + 0.85
 			_flat([P(x + 0.15, y + 0.15, zt), P(x + 0.85, y + 0.15, zt), P(x + 0.85, y + 0.85, zt), P(x + 0.15, y + 0.85, zt)], Color("8a8a86"))
 			_flat([P(x + 0.4, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.16), P(x + 0.4, y + 0.8, h0 + 0.16)], Color("2a2620"))
+		"crate" when data.name == "ice box":  # an old-fashioned ice box: oak, zinc trim, brass latches
+			_flat([P(x + 0.85, y + 0.2, h0), P(x + 0.85, y + 0.8, h0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.85, y + 0.2, h0 + 1.0)], Color("7a5634"))
+			_flat([P(x + 0.15, y + 0.8, h0), P(x + 0.85, y + 0.8, h0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.15, y + 0.8, h0 + 1.0)], Color("9a6c40"))
+			_flat([P(x + 0.15, y + 0.2, h0 + 1.0), P(x + 0.85, y + 0.2, h0 + 1.0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.15, y + 0.8, h0 + 1.0)], Color("b0814f"))
+			for z in [0.35, 0.75]:  # two doors: ice above, food below
+				_frame([P(x + 0.22, y + 0.8, h0 + z - 0.28), P(x + 0.78, y + 0.8, h0 + z - 0.28), P(x + 0.78, y + 0.8, h0 + z + 0.15), P(x + 0.22, y + 0.8, h0 + z + 0.15)], Color("b8c0c4"), 1.5)
+				draw_circle(P(x + 0.7, y + 0.8, h0 + z), 1.8, Color("d4a73a"))
 		"crate" when data.name == "anvil":  # an iron anvil on a stump, Ida's tongs against it
 			var b := P(x + 0.5, y + 0.5, h0)
 			_flat([b + Vector2(-9, 0), b + Vector2(9, 0), b + Vector2(8, -16), b + Vector2(-8, -16)], Color("6a4a30"))

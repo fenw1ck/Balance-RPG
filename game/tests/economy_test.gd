@@ -49,5 +49,28 @@ func _initialize() -> void:
 	check(v.use(Vector2i(35, 38), "birch", 0).begins_with("Timber"), "an iron axe fells a birch in two strokes")
 	check(Smithy.blocked(Smithy.WORK[2], v, 9999, sk2, false).contains("White heat"), "starmetal needs White heat")
 
+	# ice boxes: perishables age each night; a cold box stops their clock; ice melts; upgrades
+	var w := PlantUse.new()
+	w.give("Pacific cod", "Fish", 2)
+	w.give("Carrot", "Crops and forage", 3)
+	check(int(w.bag[0].left) == 2 and int(w.bag[1].left) == 14, "fish keep 2 days, carrots 14")
+	var box := Icebox.make()
+	w.give("Ice block", "Materials", 1)
+	check(Icebox.put_in(box, w) == 5 and w.count("Pacific cod") == 0, "food goes in; the ice block stays in the bag")
+	check(Icebox.add_ice(box, w) == "" and float(box.ice) == 2.0, "a block keeps a wooden box cold 2 days")
+	Icebox.night(box)
+	Icebox.night(box)
+	check(int(box.items[0].left) == 2, "two cold nights: the fish hasn't aged")
+	var spoiled := Icebox.night(box) + Icebox.night(box)
+	check(spoiled.has("Pacific cod") and box.items.size() == 1, "the ice is gone: two more nights and the fish spoils (%s)" % [spoiled])
+	w.give("Ice block", "Materials", 1)
+	check(Icebox.age(w.bag).has("Ice block"), "ice melts in a day out of a box")
+	box.tier = 1
+	w.give("Ice block", "Materials", 3)
+	Icebox.add_ice(box, w)
+	Icebox.add_ice(box, w)
+	check(float(box.ice) == 8.0 and Icebox.add_ice(box, w) == "the ice compartment is full", "zinc-lined: 4 days a block, two blocks at most")
+	check(Icebox.upgrade_blocked(box, w, 9999, sk).contains("Framing"), "cork insulation needs Joinery › Framing")
+
 	print("economy: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)
