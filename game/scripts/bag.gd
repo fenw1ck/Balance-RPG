@@ -34,6 +34,7 @@ var items := [
 		["Gift", "Bud Early likes · Quinn Tuple dislikes"],
 		["Use", "Eat: +8 energy · Cook: blueberry pie · Dry: keeps a season"], ["Quests", "none"]]},
 ]
+var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
 var tab := "Bag"
 var sub := "All"
 var sel := 0
@@ -104,6 +105,9 @@ func _build() -> void:
 	if tab != "Bag":
 		_label(tab, Vector2(0, 0), GOLD, 22)
 		_label(OTHER[tab], Vector2(0, 40), INK, 15, 600)
+		if tab == "Codex" and uses:
+			var names: Array = uses.sampled.keys().map(func(sp): return PlantUse.SPECIES[sp].name)
+			_label("Plants recorded (%d): %s" % [names.size(), ", ".join(names) if names else "none yet"], Vector2(0, 90), GOLD, 15, 600)
 		return
 	var subs := HBoxContainer.new()
 	subs.add_theme_constant_override("separation", 4)
@@ -116,7 +120,11 @@ func _build() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.pressed.connect(func(): sub = s; sel = -1; _build())
 		subs.add_child(b)
-	var shown := items.filter(func(it): return sub == "All" or it.t == sub)
+	var all := items.duplicate()
+	if uses:
+		for it in uses.bag:
+			all.append({"n": it.n, "t": it.t, "q": "", "c": it.c, "ledger": [["Use", "from Bud's farm (plant actions)"]]})
+	var shown := all.filter(func(it): return sub == "All" or it.t == sub)
 	if sel < 0 or sel >= shown.size():
 		sel = 0
 	_label("%d slots (rucksack)" % SLOTS, Vector2(0, 44), Color(1, 0.95, 0.84, 0.6), 12)
@@ -139,7 +147,7 @@ func _build() -> void:
 		b.add_theme_font_size_override("font_size", 11)
 		if k < shown.size():
 			var it: Dictionary = shown[k]
-			b.text = it.n.replace(" ", "\n") + ("\n" + it.q if it.q != "" else "")
+			b.text = it.n.replace(" ", "\n") + ("\n" + it.q if it.q != "" else "") + (" ×%d" % it.c if it.get("c", 1) > 1 else "")
 			if k == sel:
 				b.add_theme_color_override("font_color", GOLD)
 				b.add_theme_color_override("font_hover_color", GOLD)

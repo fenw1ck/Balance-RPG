@@ -55,6 +55,10 @@ func _draw() -> void:
 	var left := [P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)]
 	match data.kind:
 		"plant":
+			if data.has("sp"):
+				_ring(P(x + 0.5, y + 0.5, h0))
+				if _plant_art(P(x + 0.5, y + 0.5, h0)):
+					return
 			if tex:
 				var sp: Dictionary = SPRITES[data.sprite]
 				var k: float = Iso.LH / (sp.px_per_cm * 100.0)
@@ -96,6 +100,81 @@ func _draw() -> void:
 			_poly(right, Color("6a5034"))
 			_poly(left, Color("5a4228"))
 			_poly(top, Color("8a6a46"))
+
+
+## The usable plants' ring (section 18): gold when the codex wants it, green when ready, grey growing.
+func _ring(b: Vector2) -> void:
+	var c: Color = data.get("ring", Color(0, 0, 0, 0))
+	if c.a <= 0.0:
+		return
+	var pts := PackedVector2Array()
+	for i in 25:
+		var a := TAU * i / 24.0
+		pts.append(b + Vector2(cos(a) * 15.0, sin(a) * 7.5))
+	draw_polyline(pts, c, 2.0, true)
+
+
+## Drawn plants (cheap shapes: a few polygons each, no textures). Returns true when drawn, false to use
+## the sprite. Leaf clusters with a darker inside, as the art engine's cards and crown darkening.
+func _plant_art(b: Vector2) -> bool:
+	var stg: String = data.get("stage", "ripe")
+	match data.sp:
+		"blueberry":
+			_blob(b + Vector2(-6, -7), 9.0, 7.0, Color("3f6332"))
+			_blob(b + Vector2(5, -9), 8.0, 7.0, Color("4a6e38"))
+			_blob(b + Vector2(0, -13), 7.0, 6.0, Color("527a3e"))
+			for k in int(data.get("left", 0)):
+				draw_circle(b + Vector2(-9 + k * 3.6, -8 - (k % 3) * 3.0), 1.8, Color("3d4fa8"))
+			return true
+		"birch":
+			if stg == "stump":
+				draw_rect(Rect2(b.x - 4, b.y - 6, 8, 6), Color("e8e2d4"))
+				draw_circle(b + Vector2(0, -6), 4.0, Color("c9b48a"))
+				return true
+			var tall: float = data.h * Iso.LH
+			draw_line(b, b + Vector2(1, -tall * 0.8), Color("ece6d8"), 4.0)
+			for k in 5:  # the dark bark marks
+				var yy := -tall * (0.1 + k * 0.14)
+				draw_line(b + Vector2(-2, yy), b + Vector2(1, yy - 1), Color("2a2620"), 1.5)
+			# a narrow, airy crown over the upper half, in hanging leaf clusters (back ones darker)
+			var CL := [[-9, 0.50, 0.14], [10, 0.56, 0.14], [-12, 0.68, 0.06], [12, 0.74, 0.06], [-5, 0.84, 0.0],
+				[6, 0.90, 0.0], [0, 0.98, 0.0], [1, 0.62, 0.2]]
+			for cl in CL:
+				_blob(b + Vector2(cl[0], -tall * cl[1]), 12.0, 10.0, Color("74a24c").darkened(cl[2]))
+			return true
+		"carrot":
+			var n: int = {"seedling": 2, "growing": 5, "ripe": 7, "past": 7}[stg]
+			var leaf := Color("6fa046") if stg != "past" else Color("a8a046")
+			for k in n:
+				var a := -PI / 2 + (k - (n - 1) / 2.0) * 0.28
+				var L := 5.0 if stg == "seedling" else 13.0
+				draw_line(b, b + Vector2(cos(a), sin(a)) * L, leaf, 1.6)
+			if stg == "ripe" or stg == "past":  # the orange shoulder at the soil
+				draw_circle(b + Vector2(0, 1), 3.2, Color("e07a2a"))
+			return true
+		"pea":
+			if stg == "seedling":
+				draw_line(b, b + Vector2(0, -6), Color("6fa046"), 1.6)
+				draw_circle(b + Vector2(2, -6), 2.0, Color("7fb050"))
+				return true
+		"nasturtium":
+			if stg == "seedling":
+				draw_circle(b + Vector2(0, -3), 3.5, Color("6fa046"))
+				return true
+	return false
+
+
+func _blob(c: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 12:
+		var a := TAU * i / 12.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(pts, col)
+	var inner := PackedVector2Array()  # the darker inside
+	for i in 12:
+		var a := TAU * i / 12.0
+		inner.append(c + Vector2(cos(a) * rx * 0.5, sin(a) * ry * 0.5 + ry * 0.15))
+	draw_colored_polygon(inner, col.darkened(0.2))
 
 
 func _person(b: Vector2, tall: float, col: Color) -> void:

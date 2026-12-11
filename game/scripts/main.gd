@@ -37,6 +37,13 @@ var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after
 var day := 0
 var fps_t := 0.0
 var fps_label := Label.new()
+var uses := PlantUse.new()  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
+var use_btn := Button.new()
+var sample_btn := Button.new()
+var toast := Label.new()
+var toast_t := 0.0
+var energy_bar: ProgressBar
+var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
 
 
 ## Is box a in front of box b on screen? Footprints that do not overlap are separated along x or y;
@@ -117,6 +124,11 @@ func _ready() -> void:
 	add_child(worldmap)
 	worldmap.visible = false
 	add_child(bag)
+	bag.uses = uses
+	# Bud's starter kit (until the quest gives it): an axe and two seed packets
+	uses.give("Axe", "Tools", 1)
+	uses.give("Carrot seeds", "Crops and forage", 6)
+	uses.give("Pea seeds", "Crops and forage", 3)
 	_apply_link_options()
 	_load_around(true)
 	_on_moved()
@@ -196,6 +208,9 @@ func _load_around(force := false) -> void:
 			gd.x += c.x * N
 			gd.y += c.y * N
 			all.append(gd)
+		for at in uses.planted:  # crops the player planted
+			if world.chunk_of(at.x, at.y) == c:
+				all.append(_crop(at, uses.planted[at]))
 	things.clear()
 	for d in back_to_front(all):
 		var t := preload("res://scripts/thing.gd").new()
@@ -205,6 +220,103 @@ func _load_around(force := false) -> void:
 	if player.get_parent() == null:
 		things_layer.add_child(player)
 	player.build_paths(loaded)
+	_refresh_plants()
+
+
+func _crop(at: Vector2i, sp: String) -> Dictionary:
+	return {"kind": "plant", "x": at.x, "y": at.y, "w": 1, "d": 1, "h": 0.5, "level": world.level(at.x, at.y),
+		"name": PlantUse.SPECIES[sp].name, "blocks": false, "hides": false, "damaged": false,
+		"sprite": "pea-mature" if sp == "pea" else "", "sp": sp}
+
+
+## Stages, rings and counts for every usable plant in view; then what the Use button offers.
+func _refresh_plants() -> void:
+	for t in things:
+		var d: Dictionary = t.data
+		if not d.has("sp"):
+			continue
+		var at := Vector2i(d.x, d.y)
+		d.stage = uses.stage(at, d.sp, day)
+		d.ring = uses.ring(at, d.sp, day)
+		d.left = uses.left(at, d.sp, day) if PlantUse.SPECIES[d.sp].use == "forage" else 0
+		t.queue_redraw()
+	_find_target()
+
+
+func _find_target() -> void:
+	target = null
+	var best := 1.7
+	for t in things:
+		var d: Dictionary = t.data
+		if not d.has("sp"):
+			continue
+		var at := Vector2i(d.x, d.y)
+		var dist := player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5))
+		if dist < best and (uses.action(at, d.sp, day) != "" or not uses.sampled.has(d.sp)):
+			best = dist
+			target = t
+	var act := ""
+	if target:
+		act = uses.action(Vector2i(target.data.x, target.data.y), target.data.sp, day)
+	else:
+		var c := player.cell()
+		var sp := uses.seed_in_bag()
+		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
+			target = c
+			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	use_btn.text = act
+	use_btn.visible = act != ""
+	sample_btn.visible = target is Node2D and not uses.sampled.has(target.data.sp)
+
+
+## Only the player's own bed: the western field at Bud's farm (the southern field is off limits).
+func _plantable(c: Vector2i) -> bool:
+	var ch := world.chunk_of(c.x, c.y)
+	var cd: ChunkData = world.get_chunk(ch)
+	return cd != null and cd.piece.begins_with("Bud") and c.y - ch.y * N < 27
+
+
+func _use() -> void:
+	if target == null or not use_btn.visible:
+		return
+	var said := ""
+	var kind := ""
+	if target is Vector2i:
+		said = uses.plant(target, day)
+		kind = "plant"
+		_load_around(true)
+	else:
+		var d: Dictionary = target.data
+		var at := Vector2i(d.x, d.y)
+		kind = PlantUse.SPECIES[d.sp].use
+		var row: Array = []
+		if uses.planted.has(at):  # a sweep: the ripe crops either side in the same row
+			for dir in [-1, 1]:
+				var x: int = at.x + dir
+				while uses.planted.get(Vector2i(x, at.y), "") == d.sp:
+					row.append(Vector2i(x, at.y))
+					x += dir
+		var was_crop := uses.planted.has(at)
+		said = uses.use(at, d.sp, day, row)
+		if was_crop and not uses.planted.has(at):
+			_load_around(true)  # one-time crops leave bare soil
+	energy_bar.value -= PlantUse.ENERGY.get(kind, 1.0)
+	_say(said)
+	_refresh_plants()
+
+
+func _sample() -> void:
+	if target is Node2D:
+		_say(uses.sample(target.data.sp))
+		energy_bar.value -= PlantUse.ENERGY.sample
+		_refresh_plants()
+
+
+func _say(text: String) -> void:
+	if text != "":
+		toast.text = text
+		toast.modulate.a = 1.0
+		toast_t = 2.0
 
 
 func _hud() -> void:
@@ -234,6 +346,8 @@ func _hud() -> void:
 		bar.size = Vector2(196, 16)
 		bar.modulate = Color("d9534f") if i == 0 else Color("e6b54a")
 		root.add_child(bar)
+		if i == 1:
+			energy_bar = bar
 	clock_label = Label.new()
 	clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	clock_label.position = Vector2(-250, 60)
@@ -261,7 +375,27 @@ func _hud() -> void:
 	root.add_child(zoom_box)
 	var bar_box := HBoxContainer.new()
 	bar_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	bar_box.position = Vector2(-180, -80)
+	bar_box.position = Vector2(-470, -80)
+	bar_box.alignment = BoxContainer.ALIGNMENT_END
+	bar_box.size = Vector2(450, 48)
+	for b in [sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
+		b.custom_minimum_size = Vector2(110, 48)
+		b.visible = false
+		bar_box.add_child(b)
+	sample_btn.text = "Take a sample"
+	use_btn.add_theme_color_override("font_color", Color("ffd27a"))
+	use_btn.pressed.connect(_use)
+	sample_btn.pressed.connect(_sample)
+	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast.position = Vector2(-200, 70)
+	toast.size = Vector2(400, 30)
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.add_theme_font_size_override("font_size", 18)
+	toast.add_theme_color_override("font_color", Color("fff3d6"))
+	toast.add_theme_color_override("font_outline_color", Color("120c06"))
+	toast.add_theme_constant_override("outline_size", 4)
+	toast.modulate.a = 0.0
+	root.add_child(toast)
 	for s in ["Map", "Bag"]:
 		var b := Button.new()
 		b.text = s
@@ -310,6 +444,9 @@ func _process(delta: float) -> void:
 			p.build()
 	if build_queue.is_empty():
 		player.build_some()
+	if toast_t > 0.0:
+		toast_t -= delta
+		toast.modulate.a = clampf(toast_t, 0.0, 1.0)
 	fps_t += delta
 	if fps_t > 1.0:
 		fps_t = 0.0
@@ -331,6 +468,7 @@ func _clock(delta: float) -> void:
 	if minutes >= 26.0 * 60.0:  # 2 am: the day ends (as in Stardew Valley), the next starts at 6
 		minutes = 6.0 * 60.0
 		day += 1
+		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
 	var seasons := ["Spring", "Summer", "Fall", "Winter"]
 	var hh := int(h)
@@ -372,6 +510,7 @@ func _on_moved() -> void:
 		var bottom := Iso.to_screen(d.x + d.w, d.y + d.d, d.level).y
 		var covers := pb.x > left - 6 and pb.x < right + 6 and pb.y - 1.7 * Iso.LH < bottom and pb.y > top
 		t.set_faded(front and covers)
+	_find_target()
 	var c := player.cell()
 	minimap.follow(c)
 	var ch := world.chunk_of(c.x, c.y)
@@ -386,6 +525,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			_toggle_map()
 		elif e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown):
 			bag.toggle()
+		elif e.keycode == KEY_E or e.keycode == KEY_SPACE:
+			_use()
+		elif e.keycode == KEY_F:
+			_sample()
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():

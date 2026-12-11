@@ -68,6 +68,12 @@ func setv(x: int, y: int, t: String, l := -1) -> void:
 			levels[y][x] = l
 
 
+## A usable plant (scripts/plant_use.gd): `sp` is its species there.
+func add_plant(sp: String, x: int, y: int, h: float, name: String, sprite := "") -> void:
+	add("plant", x, y, 1, 1, h, 0, name, false, false, sprite)
+	things[-1]["sp"] = sp
+
+
 func add(kind: String, x: int, y: int, w: int, d: int, h: float, level: int, name: String, hides := false, damaged := false, sprite := "") -> void:
 	things.append({"kind": kind, "x": x, "y": y, "w": w, "d": d, "h": h, "level": level, "name": name,
 		"blocks": kind != "npc" and kind != "plant", "hides": hides, "damaged": damaged, "sprite": sprite})
@@ -397,8 +403,13 @@ static func buds_farm() -> ChunkData:
 	for p in [[18, 16], [21, 16], [24, 16], [18, 20], [21, 20], [24, 20], [27, 18]]:
 		c.add("tree", p[0], p[1], 1, 1, 4.5, 0, "apple tree", true)
 	c.plant_bed(14, 8, 3, 7, Vector2i(-1, 0), "complementary", 71)  # the kitchen-garden border along the path
-	c.add("plant", 18, 12, 1, 1, 1.5, 0, "garden pea (Bud's trellis)", false, false, "pea-mature")
-	c.add("plant", 19, 12, 1, 1, 0.6, 0, "nasturtium (by the door)", false, false, "nasturtium-mature")
+	c.add_plant("pea", 18, 12, 1.5, "garden pea (Bud's trellis)", "pea-mature")
+	c.add_plant("nasturtium", 19, 12, 0.6, "nasturtium (by the door)", "nasturtium-mature")
+	# wild corners (10 Dec 2026, plant actions): blueberries to forage, birches to cut
+	for p in [[28, 4], [29, 6], [30, 3], [27, 7]]:
+		c.add_plant("blueberry", p[0], p[1], 0.6, "wild blueberries")
+	for p in [[3, 6], [5, 9], [2, 11], [7, 4], [4, 13]]:
+		c.add_plant("birch", p[0], p[1], 6.0, "silver birch")
 	return c
 
 
