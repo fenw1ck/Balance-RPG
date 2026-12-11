@@ -110,11 +110,14 @@ func _initialize() -> void:
 	var offer: Array = qr.talk("Lee Starbeard")
 	check(offer[1][0][1] == "reputation", "Capital Idea: Lee offers $500 to find out what the Capital knows")
 	qr.start("Capital Idea")
-	check(String(qr.talk("Carrie Drop")[0][1][1]).contains("they don't know either") and String(qr.talk("Carrie Drop")[0][2][1]).contains("Crystal"), "Carrie Drop: the Capital doesn't know; try Crystal")
+	check(String(qr.talk("Carrie Drop")[0][1][1]).contains("not one of them knows") and String(qr.talk("Carrie Drop")[0][2][1]).contains("Crystal"), "Carrie Drop: the Capital doesn't know; try Crystal")
 	qr.event("talk:Carrie Drop")
 	check(String(qr.talk("Lee Starbeard")[0][0][1]).contains("What did they say"), "back with news")
 	qr.event("talk:Lee Starbeard")
-	check(qr.is_done("Capital Idea"), "Capital Idea done")
+	check(qr.is_done("Capital Idea") and int(qr.step.get("Crystal Clarity", -1)) == 0, "Capital Idea done; Crystal Clarity begins")
+	check(String(qr.talk("Carrie Drop")[0][0][1]).contains("Crystal expects you"), "Carrie has written ahead")
+	qr.event("talk:Carrie Drop")
+	check(qr.current("Crystal Clarity").contains("north road"), "then the north road")
 
 	# Lee (docs/rules.md): told the Capital doesn't know, he sails for Bird; unheard by Spring 1 of Year 2, he goes and is contaminated
 	var ql := Quests.new()
@@ -130,14 +133,30 @@ func _initialize() -> void:
 	var bud: Array = qs.talk("Bud Early")
 	check(String(bud[0][0][1]).begins_with("Farming is all about planning") and String(bud[0][1][1]).contains("before the 1st of summer") and bud[1][0][1] == "seedlings", "Bud: summer seeds before the 1st of summer")
 	qs.start("Seedlings")
-	check(qs.talk("Dale Ease")[1].any(func(c): return c[1] == "buy:Summer seed stock:120") and qs.talk("Dale Ease")[1][0][1] == "buy:Window glass:25", "Dale sells window glass, and summer seed while Bud needs it")
-	qs.has_summer_seeds = true
+	check(qs.talk("Dale Ease")[1].any(func(c): return c[1] == "buy:Summer seed stock:120") and qs.talk("Dale Ease")[1][0][1] == "buy:Window glass:100", "Dale sells window glass ($ 100) and the next season's seed")
+	check(Quests.seed_stock(5) == "Summer seed stock" and Quests.seed_stock(100) == "Spring seed stock", "Bud plans a season ahead")
+	qs.seed_in_bag = true
 	check(qs.talk("Bud Early")[1][0][1] == "seeds", "with summer seed in the bag: give it to Bud")
 	qs.event("seeds")
 	check(qs.is_done("Seedlings") and qs.bud == "pleased", "in time: Bud is pleased")
 	var qs2 := Quests.new()
 	qs2.step = {"Seedlings": 0}
-	check(qs2.seed_day(27) == "" and qs2.seed_day(28) != "" and qs2.bud == "let down", "Summer 1 first: Bud is let down")
+	check(qs2.seed_day(27) == "" and qs2.seed_day(28) != "" and qs2.bud == "let down" and int(qs2.step.get("Make It Up to Bud", -1)) == 0, "Summer 1 first: Bud is let down; Make It Up to Bud begins")
+	qs2.step["Budding Friendship"] = -1
+	qs2.day_now = 30
+	check(qs2.talk("Bud Early")[1].is_empty(), "nothing to make it up with yet")
+	qs2.seed_in_bag = true
+	qs2.bud_gift = "Cod"
+	var mk: Array = qs2.talk("Bud Early")
+	check(mk[1][0][1] == "makeup" and String(mk[1][0][0]).contains("fall seed stock"), "a liked gift and fall seed: make it up")
+	qs2.event("makeup")
+	check(qs2.bud == "made up" and qs2.is_done("Seedlings") and qs2.is_done("Make It Up to Bud"), "made up: Seedlings counts as done")
+	qs2.day_now = 60
+	check(qs2.talk("Bud Early")[1][0][1] == "budseed", "every season Bud wants the next season's seed")
+	qs2.bud_seasons.append(Quests.season_key(60))
+	check(qs2.talk("Bud Early")[1][0][1] != "budseed", "once a season")
+	var pr := People.new()
+	check(pr.reaction("Bud Early", "Cotyledon dates") == "loved" and pr.reaction("Bud Early", Fishing.FISH[0][0]) == "liked" and pr.reaction("Bud Early", "Coal") == "disliked", "reactions without giving")
 
 	# The town level: Good Road's mood from windows, the road, friends and Bud; a happy town ships for 10% more
 	var tw := World.new()
@@ -171,6 +190,11 @@ func _initialize() -> void:
 				reach[n3] = true
 				todo2.append(n3)
 	check(reach.has(Vector2i(7, 22)) and reach.has(Vector2i(16, 20)), "from the gate, through the inner gate, to Carrie's stall")
+
+	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
+	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy"]:
+		var res: GDScript = load("res://scripts/%s.gd" % sc)
+		check(res != null and res.can_instantiate(), "%s.gd compiles" % sc)
 
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

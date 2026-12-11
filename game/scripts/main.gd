@@ -300,6 +300,8 @@ func _apply_link_options() -> bool:
 				repaired["glass:" + h.key] = true
 				if o.windows == "all" or k % 3 == 0:
 					repaired["boxes:" + h.key] = true
+				if o.windows == "all" or k % 4 == 0:
+					repaired["shutters:" + h.key] = true
 			k += 1
 		_load_around.call_deferred(true)
 	if o.get("forge", "") == "1":  # open the anvil's menu, for screenshots
@@ -536,6 +538,7 @@ func _load_around(force := false) -> void:
 				gd.damaged = false
 			gd["glass"] = repaired.has("glass:" + key) or not Town.GOOD_ROAD.has(c)  # the blast broke Good Road's glass
 			gd["boxes"] = repaired.has("boxes:" + key)
+			gd["shutters"] = repaired.has("shutters:" + key)
 			if gd.kind == "npc" and quests.where(gd.name) != "" and quests.where(gd.name) != ch.piece:
 				continue  # someone who is elsewhere just now
 			if gd.kind == "npc" and int(quests.step.get("Start", -1)) >= 0:
@@ -658,19 +661,14 @@ func _find_target() -> void:
 				if act == "":
 					target = null
 				break
-	if act == "":  # the windows (owner): glass back in, then window boxes
+	if act == "":  # the windows (owner): glass, storm shutters, window boxes, from a menu with the costs
 		for t in things:
 			var d: Dictionary = t.data
-			var panes := Thing.window_count(d)
-			if panes > 0 and not d.damaged and Rect2(d.x - 1.5, d.y - 1.5, d.w + 3, d.d + 3).has_point(player.pos):
-				if not d.get("glass", false) and uses.count("Window glass") >= panes:
-					target = t
-					act = "Replace the glass"
-				elif d.get("glass", false) and not d.get("boxes", false) and uses.count("Birch logs") >= panes:
-					target = t
-					act = "Add window boxes"
-				if act != "":
-					break
+			if Thing.window_count(d) > 0 and not d.damaged and not (d.get("glass", false) and d.get("shutters", false) and d.get("boxes", false)) \
+					and Rect2(d.x - 1.5, d.y - 1.5, d.w + 3, d.d + 3).has_point(player.pos):
+				target = t
+				act = "Windows"
+				break
 	if act == "":
 		for t in things:
 			var d: Dictionary = t.data
@@ -765,28 +763,20 @@ func _use() -> void:
 			_say(lv)
 		_find_target()
 		return
-	if use_btn.text == "Replace the glass" or use_btn.text == "Add window boxes":
+	if use_btn.text == "Windows":
+		win_target = target
 		var d: Dictionary = target.data
-		var panes := Thing.window_count(d)
-		var key := "%s@%d,%d" % [d.name, d.x, d.y]
-		var town_before: Dictionary = Town.report(world, repaired, people, quests, day)
-		if use_btn.text == "Replace the glass":
-			uses.give("Window glass", "", -panes)
-			repaired["glass:" + key] = true
-			d["glass"] = true
-			_say("You glaze %s: %d pane%s" % [d.name, panes, "" if panes == 1 else "s"])
+		var n := Thing.window_count(d)
+		var ch: Array = []
+		if not d.get("glass", false):
+			ch.append(["Replace the glass: %d pane%s of window glass" % [n, "" if n == 1 else "s"], "win:glass"])
 		else:
-			uses.give("Birch logs", "", -panes)
-			repaired["boxes:" + key] = true
-			d["boxes"] = true
-			_say("Window boxes on %s, planted up with flowers" % d.name)
-		target.queue_redraw()
-		energy_bar.value -= 3.0
-		_town_changed(town_before)
-		var lv := skills.gain("Joinery and building", 2)
-		if lv != "":
-			_say(lv)
-		_find_target()
+			if not d.get("shutters", false):
+				ch.append(["Storm shutters: %d birch logs (gales can't break the glass)" % (2 * n), "win:shutters"])
+			if not d.get("boxes", false):
+				ch.append(["Window boxes: %d birch logs, %d soil, %d seed packets" % [n, n, n], "win:boxes"])
+		ch.append(["Not now", ""])
+		talk.say([["", "%s: %d window%s%s." % [d.name, n, "" if n == 1 else "s", ", glazed" if d.get("glass", false) else ", the glass broken"]]], ch)
 		return
 	if use_btn.text == "Open":  # a cache left on a ledge: money, seeds or charcoal wood, once
 		var d: Dictionary = target.data
@@ -824,12 +814,17 @@ func _use() -> void:
 	if use_btn.text == "Talk":
 		var who: String = target.data.name
 		quests.day_now = day
-		quests.has_summer_seeds = uses.count("Summer seed stock") > 0
+		quests.seed_in_bag = uses.count(Quests.seed_stock(day)) > 0
+		quests.bud_gift = ""
+		for it in uses.bag:  # the first thing Bud likes or loves, for Make It Up to Bud
+			if people.reaction("Bud Early", it.n) in ["liked", "loved"]:
+				quests.bud_gift = it.n
+				break
 		var said: Array = quests.talk(who)
 		people.chat(who, day)
 		var ch: Array = said[1].duplicate()
-		var shop := not ch.is_empty() and ch.all(func(c): return String(c[1]).begins_with("buy:") or c[1] == "")
-		if (ch.is_empty() or shop) and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
+		var menu: bool = not ch.is_empty() and ch[-1][0] == "Goodbye"  # a shop or wants menu: a gift fits in it
+		if (ch.is_empty() or menu) and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
 			ch = ch.filter(func(c): return c[1] != "") + [["Give a gift", "gift:" + who], ["Goodbye", ""]]
 		talk.say(said[0], ch)
 		if who == "Bud Early" and not quests.step.has("Budding Friendship") and quests.step.has("Start"):
@@ -1022,6 +1017,21 @@ func _open_forge_menu() -> void:
 					money -= Smithy.make(w, uses, false)
 					_say("Ida forges you a %s" % w[0].to_lower()))
 			cook_menu.add_child(b)
+	# Glassblowing (Fire and heat): window glass at the forge, from glass sand (Carrie knows a man) and coal
+	var gb := Button.new()
+	var gwhy := Smithy.glass_blocked(uses, skills)
+	gb.text = "Window glass (blow it yourself): %d glass sand + %d coal%s" % [Smithy.GLASS[0], Smithy.GLASS[1], "" if gwhy == "" else "  (" + gwhy + ")"]
+	gb.disabled = gwhy != ""
+	gb.custom_minimum_size = Vector2(420, 34)
+	gb.pressed.connect(func():
+		cook_menu.visible = false
+		Smithy.blow_glass(uses)
+		energy_bar.value -= 4.0
+		_say("You blow a pane of window glass (worth $ 100 at Dale's)")
+		var lv := skills.gain("Fire and heat", 3)
+		if lv != "":
+			_say(lv))
+	cook_menu.add_child(gb)
 	var close := Button.new()
 	close.text = "Not now"
 	close.pressed.connect(func(): cook_menu.visible = false)
@@ -1461,6 +1471,78 @@ func _update_tracker() -> void:
 	quest_label.text = quests.tracker()
 
 
+## Glass, storm shutters or window boxes on the building chosen in the Windows menu (owner, 10 Dec 2026).
+var win_target: Node2D = null
+
+
+func _windows(what: String) -> void:
+	if win_target == null:
+		return
+	var d: Dictionary = win_target.data
+	var n := Thing.window_count(d)
+	var key := "%s@%d,%d" % [d.name, d.x, d.y]
+	var packets: Array = uses.bag.filter(func(it): return String(it.n).ends_with(" seeds") and int(it.c) > 0).map(func(it): return it.n)
+	var seeds := 0
+	for p in packets:
+		seeds += uses.count(p)
+	var need := ""
+	match what:
+		"glass":
+			if uses.count("Window glass") < n:
+				need = "%d panes of window glass (you have %d; Dale sells them)" % [n, uses.count("Window glass")]
+		"shutters":
+			if uses.count("Birch logs") < 2 * n:
+				need = "%d birch logs" % (2 * n)
+		"boxes":
+			if uses.count("Birch logs") < n or uses.count("Soil") < n or seeds < n:
+				need = "%d birch logs, %d soil (Bud sells it) and %d seed packets" % [n, n, n]
+	if need != "":
+		_say("You need " + need)
+		return
+	var before: Dictionary = Town.report(world, repaired, people, quests, day)
+	match what:
+		"glass":
+			uses.give("Window glass", "", -n)
+			_say("You glaze %s: %d pane%s" % [d.name, n, "" if n == 1 else "s"])
+		"shutters":
+			uses.give("Birch logs", "", -2 * n)
+			_say("Storm shutters on %s: the next gale won't break the glass" % d.name)
+		"boxes":
+			uses.give("Birch logs", "", -n)
+			uses.give("Soil", "", -n)
+			var left := n
+			for p in packets:
+				var k := mini(left, uses.count(p))
+				uses.give(p, "", -k)
+				left -= k
+			_say("Window boxes on %s, sown and watered" % d.name)
+	repaired["%s:%s" % [what, key]] = true
+	d[what] = true
+	win_target.queue_redraw()
+	energy_bar.value -= 3.0
+	_town_changed(before)
+	var lv := skills.gain("Joinery and building", 2)
+	if lv != "":
+		_say(lv)
+	_find_target()
+
+
+## A gale on the coast breaks glazed windows that have no storm shutters (owner): half the buildings, by chance.
+func _gale_night() -> void:
+	if Weather.of(day).wind != "a gale":
+		return
+	var before: Dictionary = Town.report(world, repaired, people, quests, day)
+	var broke: Array = []
+	for h in Town.homes(world, repaired):
+		if h.glass and not h.shutters and absi(hash([day, h.key])) % 2 == 0:
+			repaired.erase("glass:" + h.key)
+			broke.append(h.name)
+	if not broke.is_empty():
+		_say("The gale broke the glass at %s. Storm shutters would have saved it." % ", ".join(broke))
+		_load_around(true)
+		_town_changed(before)
+
+
 ## Good Road's mood moved: say so (the town level, owner 10 Dec 2026).
 func _town_changed(before: Dictionary) -> void:
 	var now: Dictionary = Town.report(world, repaired, people, quests, day)
@@ -1508,14 +1590,31 @@ func _chose(e: String) -> void:
 			talk.say([["Bud Early", "Planning, %s. Summer 1 is the first day of summer. After that the ground's too warm for what I've got." % quests.PLAYER],
 				["", "Good Road is a town, and a town has a mood. Bud's worry is part of it."],
 				["", "Right now Good Road is %s (%d of 100). Bag › Towns shows why: damaged homes, broken windows, the road, friendships, and whether people's needs are met." % [rep.word, rep.happiness]],
-				["", "Glass in the windows, window boxes and mended homes all lift it. Dale sells window glass."],
+				["", "Glass in the windows, window boxes and mended homes all lift it. Dale sells window glass; storm shutters keep a gale from breaking it again."],
 				["", "A happy town works harder: while Good Road is happy (60 or more), what you ship pays 10% more."]])
 		"seeds":
-			uses.give("Summer seed stock", "", -1)
+			uses.give(Quests.seed_stock(day), "", -1)
 			var before: Dictionary = Town.report(world, repaired, people, quests, day)
 			_quest("seeds")
+			people.bond("Bud Early", 50)
 			talk.say([["Bud Early", "Summer seed, before summer! I could kiss you. I won't. But I could."]])
 			_town_changed(before)
+		"makeup":  # Seedlings missed, made up: less friendship than in time, and Seedlings counts as done
+			uses.give(quests.bud_gift, "", -1)
+			uses.give(Quests.seed_stock(day), "", -1)
+			var before: Dictionary = Town.report(world, repaired, people, quests, day)
+			_quest("makeup")
+			people.bond("Bud Early", 20)
+			talk.say([["Bud Early", "%s, and %s! You remembered. All right. All right, we're square. Next season I'll be ahead of it, you watch." % [quests.bud_gift, Quests.seed_stock(day).to_lower()]]])
+			_town_changed(before)
+		"budseed":  # Bud's want every season: seed for the season after
+			uses.give(Quests.seed_stock(day), "", -1)
+			quests.bud_seasons.append(Quests.season_key(day))
+			people.bond("Bud Early", 30)
+			_say("Bud is glad of the %s (friendship +30)" % Quests.seed_stock(day).to_lower())
+			talk.say([["Bud Early", "Ahead of the season! Look at us. Planning!"]])
+		var wn when String(wn).begins_with("win:"):
+			_windows(String(wn).trim_prefix("win:"))
 		var b when String(b).begins_with("buy:"):
 			var parts: PackedStringArray = String(b).split(":")
 			var price := int(parts[2])
@@ -1523,7 +1622,7 @@ func _chose(e: String) -> void:
 				_say("You need $ %d" % price)
 			else:
 				money -= price
-				uses.give(parts[1], "Crops and forage" if parts[1].contains("seed") else "Materials", 1)
+				uses.give(parts[1], "Crops and forage" if parts[1].contains("seed") or parts[1] == "Soil" else "Materials", 1)
 				_say("Bought 1 %s for $ %d" % [parts[1].to_lower(), price])
 				var lv := skills.gain("Bargaining and reading people", 1)
 				if lv != "":
@@ -1737,6 +1836,7 @@ func _clock(delta: float) -> void:
 		var ln := quests.lee_day(day)
 		if ln != "":
 			_say(ln)
+		_gale_night()
 		var sd_before: Dictionary = Town.report(world, repaired, people, quests, day)
 		var sl := quests.seed_day(day)
 		if sl != "":

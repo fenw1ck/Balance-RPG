@@ -29,6 +29,14 @@ const QUESTS := {
 	# Seedlings (owner, 10 Dec 2026): Bud is behind; summer seeds before Summer 1. The town level's tutorial.
 	"Seedlings": {"title": "Seedlings", "main": false, "steps": [
 		["Bring Bud summer seeds before Summer 1", "seeds"]]},
+	# Missing Summer 1 doesn't fail Seedlings for good (owner): a gift Bud likes or loves and seed for the
+	# coming season make it up to him, for less friendship, and turn Seedlings from missed to done.
+	"Make It Up to Bud": {"title": "Make It Up to Bud", "main": false, "steps": [
+		["Bring Bud something he likes or loves, and seed for the coming season", "makeup"]]},
+	# Crystal Clarity (the quests map): Carrie Drop's word sends you north to Crystal's glassmakers.
+	"Crystal Clarity": {"title": "Crystal Clarity", "main": true, "steps": [
+		["Go back to Carrie Drop in the Capital", "talk:Carrie Drop"],
+		["Take the north road to Crystal (the road is to come)", "crystal"]]},
 	# Capital Idea (owner, 10 Dec 2026): Lee pays $500 to find out whether the Capital knows what the
 	# explosion was about. Offered after Closer Look; the Capital is past the mended road.
 	"Capital Idea": {"title": "Capital Idea", "main": true, "steps": [
@@ -44,7 +52,7 @@ const QUESTS := {
 		["Replank the broken bridge (6 birch logs and Joinery › Pegs and joints)", "fixed:4"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
-const TO_COME := [ "The grocer's word: go to Crystal",
+const TO_COME := [
 	"Cross the summer passage", "Retake the Research Station", "Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
@@ -119,9 +127,13 @@ func _after(q: String) -> Array:
 		"Fix the Road":
 			return ["The road to the Capital is open"]
 		"Capital Idea":
-			return ["Next: " + TO_COME[0] + " (to come)"]
+			return [start("Crystal Clarity")]
 		"Seedlings":
-			bud = "pleased"
+			if bud != "made up":
+				bud = "pleased"
+		"Make It Up to Bud":
+			bud = "made up"
+			step["Seedlings"] = -1
 	return []
 
 
@@ -138,7 +150,19 @@ func where(person: String) -> String:
 
 ## What someone says now: [lines ([speaker, text]), choices ([label, event])].
 var day_now := 0               # main keeps these current, so people can speak to the date and the bag
-var has_summer_seeds := false
+var seed_in_bag := false     # the next season's seed stock is in the bag
+var bud_gift := ""            # something in the bag Bud likes or loves ("" if none)
+var bud_seasons: Array = []   # the seasons Bud has had his seed for (year * 4 + season)
+const SEASONS := ["Spring", "Summer", "Fall", "Winter"]
+
+
+## The seed Bud is planning for: the season after this one's (owner).
+static func seed_stock(day: int) -> String:
+	return SEASONS[(day % 112 / 28 + 1) % 4] + " seed stock"
+
+
+static func season_key(day: int) -> int:
+	return day / 28
 
 
 func talk(person: String) -> Array:
@@ -199,19 +223,27 @@ func talk(person: String) -> Array:
 					["Bud Early", "Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
 					[["Thank you, Bud", "kit"]]]
 			var sd := int(step.get("Seedlings", -2))
+			var next_seed := seed_stock(day_now)
 			if is_done("Budding Friendship") and sd == -2 and day_now % 112 < SUMMER_1:
 				return [[["Bud Early", "Farming is all about planning. I am already behind. I can't keep up!"],
 					["Bud Early", "But if you could get me some summer seeds before the 1st of summer, I wouldn't be so unhappy."]],
 					[["I'll find some", "seedlings"], ["Not now", ""]]]
 			if sd == 0:
-				if has_summer_seeds:
+				if seed_in_bag:
 					return [[["Bud Early", "Is that... summer seed? Oh, you beauty. Give it here!"]], [["Give Bud the summer seeds", "seeds"], ["Not yet", ""]]]
 				return [[["Bud Early", "Any luck with those summer seeds? Dale knows people, and travellers come up the road when it's open."]], []]
-			if bud == "pleased":
-				return [[["Bud Early", "Look at that summer field coming up! Planning, see? Well. Your planning."]], []]
-			if bud == "let down":
+			if int(step.get("Make It Up to Bud", -1)) == 0:  # Seedlings missed: a gift he likes and the next season's seed
+				if seed_in_bag and bud_gift != "":
+					return [[["Bud Early", "What's this, then?"]], [["Give Bud the %s and the %s" % [bud_gift.to_lower(), next_seed.to_lower()], "makeup"], ["Not yet", ""]]]
 				return [[["Bud Early", "Summer came and the field's half bare. Can't be helped. Next year I start in winter."]], []]
-			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], []]
+			var want: Array = []  # every season: seed for the season after (owner), a friendship option
+			if seed_in_bag and bud_seasons.find(season_key(day_now)) == -1 and is_done("Budding Friendship"):
+				want = [["Give Bud the %s" % next_seed.to_lower(), "budseed"]]
+			var soil := [["A sack of soil, $ 5", "buy:Soil:5"]]
+			if bud == "pleased" or bud == "made up":
+				return [[["Bud Early", "Look at that field coming up! Planning, see? Well. Your planning."],
+					["Bud Early", "If you see %s, I'm always buying. Always planning!" % next_seed.to_lower()]], want + soil + [["Goodbye", ""]]]
+			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], want + soil + [["Goodbye", ""]]]
 		"Ida Knot":
 			return [[["Ida Knot", "Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?"]], []]
 		"Bon Chance":
@@ -219,22 +251,25 @@ func talk(person: String) -> Array:
 		"Quinn Tuple":
 			return [[["Quinn Tuple", "Work goes faster with a song. One, two, and pull..."]], []]
 		"Dale Ease":
-			var buy: Array = [["Window glass, $ 25 a pane", "buy:Window glass:25"]]
-			if int(step.get("Seedlings", -1)) == 0:
-				buy.append(["Summer seeds? ($ 120)", "buy:Summer seed stock:120"])
-			buy.append(["Goodbye", ""])
+			var buy: Array = [["Window glass, $ 100 a pane", "buy:Window glass:100"],
+				["%s? ($ 120)" % seed_stock(day_now), "buy:%s:120" % seed_stock(day_now)], ["Goodbye", ""]]
 			return [[["Dale Ease", "Ah, a person of enterprise! Anything you grow, I can move. For a modest consideration."],
-				["Dale Ease", "Glass? The blast took every pane in town, and I, by remarkable foresight, have a crate. Twenty-five a pane."]], buy]
+				["Dale Ease", "Glass? The blast took every pane in town, and I, by remarkable foresight, have a crate. A hundred a pane, and that's me robbing myself."]], buy]
 		"traveller":
-			var buy2: Array = [["Summer seed stock, $ 40", "buy:Summer seed stock:40"], ["Goodbye", ""]]
-			return [[["traveller", "Cotyledon's market had seed going cheap when I came through. Beans, squash, corn: summer stuff."]], buy2]
-		"Carrie Drop":  # the Capital grocer (docs/story.md, the main mission 5): she'll send you to Crystal
+			var buy2: Array = [["%s, $ 40" % seed_stock(day_now), "buy:%s:40" % seed_stock(day_now)], ["Goodbye", ""]]
+			return [[["traveller", "Cotyledon's market had seed going cheap when I came through, whatever's next to sow. Cheaper than any shop on the coast."]], buy2]
+		"Carrie Drop":  # the Capital grocer: busy and connected (owner); she sends you to Crystal
 			if int(step.get("Capital Idea", -1)) == 0:
-				return [[["Carrie Drop", "Good Road? You walked the whole road? Then you've earned a pear. Go on."],
-					["Carrie Drop", "The explosion. Everyone in the square's asking. The council's posted a notice saying they're 'looking into it', which means they don't know either."],
-					["Carrie Drop", "Nobody here knows. If anyone does, it's the glassmakers out at Crystal. They watch the sky for a living."],
-					["Carrie Drop", "But go home first and tell your people. No sense leaving them wondering."]], []]
-			return [[["Carrie Drop", "Fresh in from the prairies this morning. Mind the pears, they bruise if you look at them."]], []]
+				return [[["Carrie Drop", "Two for one on the pears, Mags, the small ones. Sorry, love, with you in a moment. Good Road? You walked the whole road? Hold that thought."],
+					["Carrie Drop", "The explosion. I've had the harbourmaster, two council clerks and the bishop's cook in here since dawn, and not one of them knows. The council's notice says they're 'looking into it'."],
+					["Carrie Drop", "If anyone knows, it's the glassmakers out at Crystal. They watch the sky for a living, and I send them their tea. I'll put word on the next cart that you're a friend of mine."],
+					["Carrie Drop", "But go home first and tell your people. No sense leaving them wondering. Next! Yes, the onions..."]], []]
+			if int(step.get("Crystal Clarity", -1)) == 0:
+				return [[["Carrie Drop", "There you are. My letter's gone up with the tea; Crystal expects you. Here, the carter's directions, and a copy of my note in case it went astray."],
+					["Carrie Drop", "North road, past the last farms, then keep the cold on your face. Don't let them sell you a lens on the way in. Next!"]], []]
+			if int(step.get("Crystal Clarity", -1)) > 0:
+				return [[["Carrie Drop", "Still here? Crystal's north. Go! And bring me back word, I've half the square asking."]], [["Glass sand, $ 10 a sack", "buy:Glass sand:10"], ["Goodbye", ""]]]
+			return [[["Carrie Drop", "Fresh in from the prairies this morning. Mind the pears. Sand for the glassworks? I know a man. Ten a sack."]], [["Glass sand, $ 10 a sack", "buy:Glass sand:10"], ["Goodbye", ""]]]
 		"a stallholder":
 			return [[["a stallholder", "Candles, lamp oil, wicks! The council's buying lamp oil by the barrel since the light in the sky. Makes you think."]], []]
 		"a council clerk":
@@ -253,7 +288,7 @@ func seed_day(day: int) -> String:
 	if int(step.get("Seedlings", -1)) == 0 and day % 112 >= SUMMER_1:
 		step["Seedlings"] = -1
 		bud = "let down"
-		return "Summer 1: Bud planted what he had. Seedlings is over (Good Road is a little less happy)"
+		return "Summer 1: Bud planted what he had. Seedlings missed. " + start("Make It Up to Bud")
 	return ""
 
 
@@ -289,12 +324,13 @@ const LIKE_WHAT := [
 
 
 func pack() -> Dictionary:
-	return {"step": step, "lee": lee, "bud": bud}
+	return {"step": step, "lee": lee, "bud": bud, "bud_seasons": bud_seasons}
 
 
 func unpack(d: Dictionary) -> void:
 	lee = d.get("lee", "home")
 	bud = d.get("bud", "")
+	bud_seasons = d.get("bud_seasons", []).map(func(v): return int(v))
 	step = {}
 	for q in d.get("step", {}):
 		step[q] = int(d.step[q])

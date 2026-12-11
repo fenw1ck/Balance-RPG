@@ -461,6 +461,9 @@ func _shack(x: float, y: float, w: float, d: float, h0: float, h1: float, farm :
 	else:  # the blast took the glass: a dark hole with a shard left in the rim
 		draw_circle(ph, 4.2, Color("1e2428"))
 		_flat([ph + Vector2(-4, -1), ph + Vector2(-1, -4), ph + Vector2(-2, 0)], Color(0.75, 0.86, 0.9, 0.6))
+	if data.get("shutters", false):  # a hinged deadlight hung open beside the porthole
+		draw_circle(ph + Vector2(11, 1), 5.0, Color("4e6460"))
+		draw_arc(ph + Vector2(11, 1), 5.0, 0, TAU, 16, Color("2e3a38"), 1.0)
 	if data.get("boxes", false):
 		_planter(ph + Vector2(-7, 6), ph + Vector2(7, 6), 77)
 	if farm:  # real windows with green shutters, lit; a porch of driftwood posts under a plank roof
@@ -560,6 +563,12 @@ func _window(q: Array, trim: Color, k: int) -> void:
 	_frame(q, trim, 2.5)
 	draw_line((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, trim, 1.2)  # the mullions
 	draw_line((q[0] + q[3]) / 2, (q[1] + q[2]) / 2, trim, 1.2)
+	if data.get("shutters", false):  # storm shutters, folded open each side: planks and a Z brace
+		for side in [[q[0], q[3], q[0] - (q[1] - q[0]) * 0.5, q[3] - (q[2] - q[3]) * 0.5], [q[1], q[2], q[1] + (q[1] - q[0]) * 0.5, q[2] + (q[2] - q[3]) * 0.5]]:
+			var sh := [side[0], side[2], side[3], side[1]]
+			_flat(sh, Color("4e6460"))
+			_frame(sh, Color("2e3a38"), 1.0)
+			draw_line(sh[0].lerp(sh[3], 0.15), sh[1].lerp(sh[2], 0.85), Color("2e3a38"), 1.0)
 	if data.get("boxes", false):
 		_planter(q[0] + (q[0] - q[1]) * 0.1, q[1] + (q[1] - q[0]) * 0.1, k)
 

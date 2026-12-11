@@ -46,22 +46,29 @@ func giftable(u: PlantUse) -> Array:
 	return u.bag.filter(func(it): return it.t != "Tools" and not String(it.n).ends_with("seeds")).map(func(it): return it.n)
 
 
+## How someone takes a thing: "loved", "liked", "disliked" or "neutral".
+func reaction(p: String, item: String) -> String:
+	if not data.people.has(p):
+		return "neutral"
+	if item == String(data.people[p].loves):
+		return "loved"
+	if item == String(data.people[p].get("dislikes", "")):
+		return "disliked"
+	if Economy.is_fish(item) or item.begins_with("Fish stew") or item.begins_with("Grilled fish"):
+		return "liked"
+	return "neutral"
+
+
+## Friendship from a quest (Seedlings, Bud's seasonal seed).
+func bond(p: String, n: int) -> void:
+	_add(p, n)
+
+
 ## Give one: returns [points, the person's reply].
 func give(p: String, item: String, day: int) -> Array:
 	gifted[p] = day
-	var love: String = data.people[p].loves
-	var fishy := Economy.is_fish(item) or item.begins_with("Fish stew") or item.begins_with("Grilled fish")
-	var pts := NEUTRAL
-	var kind := "neutral"
-	if item == love:
-		pts = LOVED
-		kind = "loved"
-	elif item == String(data.people[p].get("dislikes", "")):
-		pts = DISLIKED
-		kind = "disliked"
-	elif fishy:
-		pts = LIKED
-		kind = "liked"
+	var kind := reaction(p, item)
+	var pts: int = {"loved": LOVED, "liked": LIKED, "disliked": DISLIKED, "neutral": NEUTRAL}[kind]
 	_add(p, pts)
 	if not known.has(p):
 		known[p] = {}

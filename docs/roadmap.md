@@ -21,6 +21,8 @@ Skills and professions (8 Dec 2026; details in docs/skills.md):
 - Choose Bird's flying creature (dragonfly, dragon, griffin or giant tern).
 - Walking stick upgrades raise walking speed; cape embroidery patches show skills.
 
+Late stage (owner, 10 Dec 2026): **name the people of every town**, in the cast's pun pattern (ordinary names that make words for a person's work, personality, home or looks: Bud Early, Dale Ease, Carrie Drop). The incomplete characters are the starting point: the character sheet already has some names without a city yet, and some cities without their people; finish those first, then fill each town (the Capital's stallholder, clerk and carter are placeholders).
+
 ## Wishlist
 
 - Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).

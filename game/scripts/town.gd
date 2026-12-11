@@ -9,6 +9,9 @@ const PEOPLE := ["Bud Early", "Lee Starbeard", "Ida Knot", "Quinn Tuple", "Dale 
 const HAPPY := 60  # at or above: the production bonus
 const BONUS := 0.10
 const N := 32
+## Every town, for Bag › Towns: only Good Road is built; the Capital's square is; the rest are to come.
+const ALL := ["Good Road", "the Capital", "Cotyledon", "Basket", "Crystal", "Acorn", "Bird", "Tidal", "Ruby", "Pirate's Cove", "Coldspot"]
+const FOLK := {"Good Road": PEOPLE, "the Capital": ["Carrie Drop"]}
 
 
 ## Good Road's buildings with windows: [{key, name, panes, damaged, glass, boxes}].
@@ -24,7 +27,8 @@ static func homes(world: World, repaired: Dictionary) -> Array:
 				continue
 			var key := "%s@%d,%d" % [d.name, int(d.x) + c.x * N, int(d.y) + c.y * N]
 			out.append({"key": key, "name": d.name, "panes": n, "damaged": d.damaged and not repaired.has(key),
-				"glass": repaired.has("glass:" + key), "boxes": repaired.has("boxes:" + key)})
+				"glass": repaired.has("glass:" + key), "boxes": repaired.has("boxes:" + key),
+				"shutters": repaired.has("shutters:" + key)})
 	return out
 
 
@@ -58,6 +62,8 @@ static func report(world: World, repaired: Dictionary, people: People, quests: Q
 			lines.append(["Bud got his summer seeds in time", 8])
 		"let down":
 			lines.append(["Bud missed planting the summer field", -10])
+		"made up":
+			lines.append(["Bud missed summer, but you made it up to him", 4])
 		_:
 			if quests and int(quests.step.get("Seedlings", -1)) == 0 and day % 112 >= 21:
 				lines.append(["Bud is fretting about his summer seeds", -5])

@@ -268,38 +268,95 @@ const WORKS := ["Navigation › Lodestone needle", "Navigation › Compass", "Na
 	"Growing › Watering can", "Edges › Strop and hone", "Weather reading › Clouds",
 	"Weather reading › Red skies and halos", "Weather reading › Frost hollows", "Reading animals › Tracks",
 	"Reading animals › Calm", "Reading animals › Taming", "Reading animals › Feeding signs",
-	"Measuring and mixing › Standard measures", "Knots and rope › Climbing rope", "Navigation › Dip needle", "Joinery and building › Pegs and joints", "Bargaining and reading people › Haggle", "Bargaining and reading people › Appraisal"]  # the skills that already do something in the game
+	"Measuring and mixing › Standard measures", "Knots and rope › Climbing rope", "Navigation › Dip needle", "Joinery and building › Pegs and joints", "Bargaining and reading people › Haggle", "Bargaining and reading people › Appraisal", "Fire and heat › Glassblowing"]  # the skills that already do something in the game
 
 
-## Towns (the town level, owner 10 Dec 2026): Good Road's mood, what makes it, and each building's windows.
+## Towns (the town level, owner 10 Dec 2026): the towns down the left; the chosen town's own tabs along
+## the top (its mood, its buildings, its people, health and Grime).
+var town_sel := "Good Road"
+var town_tab := "Mood"
+const TOWN_TABS := ["Mood", "Buildings", "People", "Health and Grime"]
+
+
 func _towns_tab() -> void:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	body.add_child(col)
+	for t in Town.ALL:
+		var b := Button.new()
+		b.text = t
+		b.toggle_mode = true
+		b.button_pressed = t == town_sel
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(130, 32)
+		if not Town.FOLK.has(t):
+			b.modulate = Color(1, 1, 1, 0.45)
+		b.pressed.connect(func(): town_sel = t; _build())
+		col.add_child(b)
+	var top := HBoxContainer.new()
+	top.position = Vector2(150, 0)
+	top.add_theme_constant_override("separation", 4)
+	body.add_child(top)
+	for t in TOWN_TABS:
+		var b := Button.new()
+		b.text = t
+		b.toggle_mode = true
+		b.button_pressed = t == town_tab
+		b.custom_minimum_size = Vector2(0, 34)
+		b.pressed.connect(func(): town_tab = t; _build())
+		top.add_child(b)
+	var x := 150.0
+	var y := 50.0
+	_label(town_sel, Vector2(x, y), GOLD, 20)
+	y += 34
+	if town_sel != "Good Road":
+		var known: bool = Town.FOLK.has(town_sel)
+		if town_tab == "People" and known:
+			for p in Town.FOLK[town_sel]:
+				_label("   " + p, Vector2(x, y), INK, 14)
+				y += 22
+		else:
+			_label("Not built yet: %s's %s is to come." % [town_sel, town_tab.to_lower()] if known else "Not visited yet.", Vector2(x, y), Color(1, 0.95, 0.84, 0.6), 14, 600)
+		return
 	var r: Dictionary = town.call()
-	_label("Towns", Vector2(0, 0), GOLD, 22)
-	_label("Good Road", Vector2(0, 40), GOLD, 18)
-	var pb := ProgressBar.new()
-	pb.max_value = 100
-	pb.value = r.happiness
-	pb.show_percentage = false
-	pb.position = Vector2(120, 47)
-	pb.size = Vector2(200, 12)
-	pb.modulate = Color("e8c040")
-	body.add_child(pb)
-	var bonus := "  ·  happy: shipping pays 10% more" if int(r.happiness) >= Town.HAPPY else "  ·  at %d it's happy, and shipping pays 10%% more" % Town.HAPPY
-	_label("%s, %d of 100%s" % [String(r.word).capitalize(), r.happiness, bonus], Vector2(330, 43), INK, 14)
-	var y := 76.0
-	for l in r.lines:
-		var pts := int(l[1])
-		_label(("+%d" % pts) if pts > 0 else str(pts), Vector2(10, y), Color("8fc47a") if pts > 0 else Color("e07a6a"), 14)
-		_label(l[0], Vector2(60, y), INK, 14, 700)
-		y += 22
-	y += 12
-	_label("Windows", Vector2(0, y), GOLD, 16)
-	y += 26
-	for h in r.homes:
-		var st: String = "damaged: repair it first" if h.damaged else "window boxes" if h.boxes else "glazed" if h.glass else "broken glass: needs %d pane%s" % [h.panes, "" if h.panes == 1 else "s"]
-		_label("   %s · %s" % [h.name, st], Vector2(0, y), INK, 13, 800)
-		y += 20
-	_label("Health, Grime and the other towns: to come", Vector2(0, y + 10), Color(1, 0.95, 0.84, 0.55), 13)
+	match town_tab:
+		"Mood":
+			var pb := ProgressBar.new()
+			pb.max_value = 100
+			pb.value = r.happiness
+			pb.show_percentage = false
+			pb.position = Vector2(x, y + 4)
+			pb.size = Vector2(200, 12)
+			pb.modulate = Color("e8c040")
+			body.add_child(pb)
+			var bonus := "happy: shipping pays 10% more" if int(r.happiness) >= Town.HAPPY else "at %d it's happy, and shipping pays 10%% more" % Town.HAPPY
+			_label("%s, %d of 100 · %s" % [String(r.word).capitalize(), r.happiness, bonus], Vector2(x + 210, y), INK, 14)
+			y += 32
+			for l in r.lines:
+				var pts := int(l[1])
+				_label(("+%d" % pts) if pts > 0 else str(pts), Vector2(x + 10, y), Color("8fc47a") if pts > 0 else Color("e07a6a"), 14)
+				_label(l[0], Vector2(x + 60, y), INK, 14, 650)
+				y += 22
+		"Buildings":
+			_label("Glass: $ 100 a pane from Dale. Storm shutters: 2 birch logs a window. Window boxes: a birch log, a sack of soil and a seed packet a window.", Vector2(x, y), Color(1, 0.95, 0.84, 0.6), 13, 700)
+			y += 44
+			for h in r.homes:
+				var parts: Array = []
+				if h.damaged:
+					parts = ["damaged: repair it first"]
+				else:
+					parts.append("glazed" if h.glass else "broken glass (%d pane%s)" % [h.panes, "" if h.panes == 1 else "s"])
+					parts.append("storm shutters" if h.shutters else "no shutters")
+					parts.append("window boxes" if h.boxes else "no window boxes")
+				_label("%s · %s" % [h.name, ", ".join(parts)], Vector2(x, y), INK, 13, 700)
+				y += 21
+		"People":
+			for p in Town.PEOPLE:
+				var hh: int = people.hearts(p) if people else 0
+				_label("%s · %d of 10 hearts" % [p, hh], Vector2(x, y), INK, 14)
+				y += 22
+		_:
+			_label("Health, Grime and what the town needs: to come.", Vector2(x, y), Color(1, 0.95, 0.84, 0.6), 14)
 
 
 func _skills_tab() -> void:

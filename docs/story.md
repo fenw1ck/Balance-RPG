@@ -49,7 +49,9 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
    - providing a **power source**;
    - **testing** the working portal by sending an inanimate object through before walking through oneself.
 
-**Seedlings** (owner, 10 Dec 2026), a side quest after Budding Friendship and the tutorial for the town level: Bud: "Farming is all about planning. I am already behind. I can't keep up! But if you could get me some summer seeds before the 1st of summer, I wouldn't be so unhappy." Summer seed from Dale (dear) or the traveller on the road (Cotyledon's market). Missing Summer 1 lets Bud down and lowers Good Road's happiness.
+**Seedlings** (owner, 10 Dec 2026), a side quest after Budding Friendship and the tutorial for the town level: Bud: "Farming is all about planning. I am already behind. I can't keep up! But if you could get me some summer seeds before the 1st of summer, I wouldn't be so unhappy." Missing Summer 1 doesn't fail it for good: **Make It Up to Bud** asks for something he likes or loves along with seed for the coming season, and turns Seedlings from missed to done, for less friendship. Every season Bud also wants seed for the season after, a standing way to raise his friendship.
+
+**Carrie Drop**, the Capital grocer (owner): busy and connected. She talks while serving, knows who has been in her shop, and can send word ahead.
 
 Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
 
