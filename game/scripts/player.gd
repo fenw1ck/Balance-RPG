@@ -96,8 +96,25 @@ func cell() -> Vector2i:
 	return Vector2i(int(floor(pos.x)), int(floor(pos.y)))
 
 
+## The drawn height: it follows the ground, except up and down walls with Climbing rope, where the
+## player climbs hand over hand on a rope (about 1.5 m a second) instead of popping up.
+var vis_h := 0.0
+var climbing := false
+const CLIMB_SPEED := 1.5
+
+
 func height() -> float:
-	return world.height_at(pos)
+	return vis_h
+
+
+func _process(delta: float) -> void:
+	if climbing:
+		var target := world.height_at(pos)
+		vis_h = move_toward(vis_h, target, CLIMB_SPEED * delta)
+		if absf(vis_h - target) < 0.01:
+			climbing = false
+		queue_redraw()
+		moved.emit()
 
 
 ## One frame of walking: dir is in tile space (length up to 1); dir = 0 follows the path, if any.
@@ -112,9 +129,18 @@ func step(dir: Vector2, delta: float) -> void:
 		dir = to.normalized()
 	else:
 		return
+	if climbing:  # hands on the rope: no walking until the top (or the bottom)
+		return
 	var move := dir.limit_length(1.0) * speed * delta
+	var h_before := world.height_at(pos)
+	var c_before := cell()
 	_try(Vector2(move.x, 0))
 	_try(Vector2(0, move.y))
+	var c_after := cell()
+	if c_after != c_before and world.level(c_after.x, c_after.y) != world.level(c_before.x, c_before.y) \
+			and world.stair_dir(c_after.x, c_after.y) == Vector2i.ZERO and world.stair_dir(c_before.x, c_before.y) == Vector2i.ZERO:
+		climbing = true  # stepped over a wall, not up stairs: climb it
+		vis_h = h_before
 	_place()
 	moved.emit()
 
@@ -133,11 +159,16 @@ func _try(m: Vector2) -> void:
 func _place() -> void:
 	# The node sits at the front corner of the player's footprint, for Y-sorting with the things.
 	position = Iso.to_screen(pos.x + RADIUS, pos.y + RADIUS, 0)
+	if not climbing:
+		vis_h = world.height_at(pos)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var b := Iso.to_screen(pos.x, pos.y, height()) - position
+	if climbing:  # the rope, from the wall's top edge down past the player
+		var top := Iso.to_screen(pos.x, pos.y, ceilf(world.height_at(pos) if world.height_at(pos) > vis_h else vis_h)) - position
+		draw_line(top + Vector2(4, 0), b + Vector2(4, 8), Color("c8b89a"), 2.0)
 	var hh := 1.7 * Iso.LH
 	var body := PackedVector2Array()
 	for i in 20:

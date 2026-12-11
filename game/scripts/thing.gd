@@ -120,6 +120,14 @@ func _draw() -> void:
 			var zt := h0 + 0.85
 			_flat([P(x + 0.15, y + 0.15, zt), P(x + 0.85, y + 0.15, zt), P(x + 0.85, y + 0.85, zt), P(x + 0.15, y + 0.85, zt)], Color("8a8a86"))
 			_flat([P(x + 0.4, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.16), P(x + 0.4, y + 0.8, h0 + 0.16)], Color("2a2620"))
+		"crate" when data.name == "anvil":  # an iron anvil on a stump, Ida's tongs against it
+			var b := P(x + 0.5, y + 0.5, h0)
+			_flat([b + Vector2(-9, 0), b + Vector2(9, 0), b + Vector2(8, -16), b + Vector2(-8, -16)], Color("6a4a30"))
+			_flat([b + Vector2(-4, -16), b + Vector2(5, -16), b + Vector2(4, -22), b + Vector2(-3, -22)], Color("3a3a3e"))
+			_flat([b + Vector2(-14, -22), b + Vector2(10, -22), b + Vector2(18, -26), b + Vector2(10, -29), b + Vector2(-12, -29)], Color("4a4a50"))
+			draw_line(b + Vector2(-12, -29), b + Vector2(10, -29), Color("8a8a92"), 1.5)
+			draw_line(b + Vector2(12, 0), b + Vector2(16, -20), Color("2a2a2e"), 1.5)
+			draw_line(b + Vector2(14, 0), b + Vector2(16, -20), Color("2a2a2e"), 1.5)
 		"crate" when data.name == "well":  # a stone ring with a roof on two posts
 			var b := P(x + 0.5, y + 0.5, h0)
 			for r in [[16.0, 9.0, Color("8c877c")], [12.0, 6.5, Color("2a3a44")]]:

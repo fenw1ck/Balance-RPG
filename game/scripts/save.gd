@@ -1,10 +1,14 @@
 class_name Save
-## Saving and loading (10 Dec 2026). One save, user://save.json: the calendar and clock, where you
+## Saving and loading (10 Dec 2026). Slots in user://saves/: "auto" (each night and on closing) and
+## 1, 2, 3 (saved from the Saves screen, wireframe section 9), each with a picture of the last place.
+## A save holds the calendar and clock, where you
 ## stand, energy, the bag, every crop and picked plant, the codex, skills (experience, levels, points,
 ## learned skills), animal friends and the land you've walked. The game saves itself each night (at 2 am,
 ## as the day ends) and when you close it; F5 saves now; it loads on start unless the link sets a place.
 
-const PATH := "user://save.json"
+const DIR := "user://saves"
+const SLOTS := ["auto", "1", "2", "3"]
+const OLD := "user://save.json"  # the first single save: loaded as the autosave
 const VERSION := 1
 
 
@@ -32,6 +36,7 @@ static func pack(g: Node) -> Dictionary:
 		"energy": g.energy_bar.value if g.energy_bar else 80.0,
 		"bag": u.bag, "state": st, "planted": pl, "sampled": u.sampled.keys(), "seed_pick": u.seed_pick,
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
+		"place": g.place_name(), "play_time": g.play_time, "weather": Weather.say(g.day).split(",")[0],
 		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys()}
 
 
@@ -74,6 +79,7 @@ static func unpack(g: Node, d: Dictionary) -> void:
 	g.friends = {}
 	for f in d.friends:
 		g.friends[f] = true
+	g.play_time = float(d.get("play_time", 0.0))
 	g.money = int(d.get("money", 0))
 	g.repaired = {}
 	for r in d.get("repaired", []):
@@ -84,16 +90,77 @@ static func unpack(g: Node, d: Dictionary) -> void:
 		g.walked[_kv(c)] = true
 
 
-static func write(g: Node) -> bool:
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
+static func path(slot: String) -> String:
+	return "%s/%s.json" % [DIR, slot]
+
+
+static func write(g: Node, slot := "auto", shot: Image = null) -> bool:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var f := FileAccess.open(path(slot), FileAccess.WRITE)
 	if not f:
 		return false
-	f.store_string(JSON.stringify(pack(g)))
+	var d := pack(g)
+	d["saved_at"] = Time.get_unix_time_from_system()
+	f.store_string(JSON.stringify(d))
+	f.close()
+	if shot:
+		var im := shot.duplicate()
+		im.resize(320, 180)
+		im.save_png("%s/%s.png" % [DIR, slot])
 	return true
 
 
-static func read() -> Dictionary:
-	if not FileAccess.file_exists(PATH):
-		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+static func read(slot := "auto") -> Dictionary:
+	var p := path(slot)
+	if not FileAccess.file_exists(p):
+		if slot == "auto" and FileAccess.file_exists(OLD):
+			p = OLD
+		else:
+			return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return d if d is Dictionary and int(d.get("version", 0)) == VERSION else {}
+
+
+static func picture(slot: String) -> Texture2D:
+	var p := "%s/%s.png" % [DIR, slot]
+	if not FileAccess.file_exists(p):
+		return null
+	return ImageTexture.create_from_image(Image.load_from_file(p))
+
+
+static func delete(slot: String) -> void:
+	DirAccess.remove_absolute(path(slot))
+	DirAccess.remove_absolute("%s/%s.png" % [DIR, slot])
+
+
+## The slot saved most recently ("" when there are none).
+static func newest() -> String:
+	var best := ""
+	var t := -1.0
+	for s in SLOTS:
+		var d := read(s)
+		if not d.is_empty() and float(d.get("saved_at", 0)) > t:
+			t = float(d.get("saved_at", 0))
+			best = s
+	return best
+
+
+## How far the Grime has spread (the share of towns it has reached) and when it reaches Good Road,
+## from the world map's model (assets/worldmap/towns.json).
+static func grime(day: int) -> Array:
+	var towns: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/worldmap/towns.json"))
+	var n := 0
+	var hit := 0
+	for t in towns.grime_days:
+		var v = towns.grime_days[t]
+		if v == null:
+			continue
+		n += 1
+		if int(v) <= day:
+			hit += 1
+	return [float(hit) / max(n, 1), int(towns.grime_days["Good Road"])]
+
+
+static func date(day: int) -> String:
+	var seasons := ["Spring", "Summer", "Fall", "Winter"]
+	return "%s %d, Year %d" % [seasons[day % 112 / 28], day % 28 + 1, day / 112 + 1]
