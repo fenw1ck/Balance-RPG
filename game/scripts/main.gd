@@ -40,9 +40,16 @@ var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after
 var day := 0
 var fps_t := 0.0
 var fps_label := Label.new()
+var skills := Skills.new()  # techniques and skills (10 Dec 2026)
+var friends := {}            # animals befriended (by where they live), kept when chunks unload
+var walked := {}             # chunks the player has walked (Navigation experience; Survey draws them)
+var heading := Vector2(0, 1)
+var last_pos := Vector2.ZERO
+var rain := CPUParticles2D.new()  # rain and snow, over the screen
 var uses := PlantUse.new()  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
 var use_btn := Button.new()
 var sample_btn := Button.new()
+var seed_btn := Button.new()  # which seed to plant (tap to change)
 var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
@@ -131,13 +138,18 @@ func _ready() -> void:
 	worldmap.visible = false
 	add_child(bag)
 	bag.uses = uses
+	bag.skills = skills
+	bag.learned.connect(func(t): _say(t); _apply_skills())
 	# Bud's starter kit (until the quest gives it): an axe and two seed packets
 	uses.give("Axe", "Tools", 1)
 	uses.give("Carrot seeds", "Crops and forage", 6)
 	uses.give("Pea seeds", "Crops and forage", 3)
+	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
+		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
 	uses.give("Watering can", "Tools", 1)
 	_apply_link_options()
 	_load_around(true)
+	_weather_morning.call_deferred()
 	_on_moved()
 
 
@@ -169,6 +181,27 @@ func _apply_link_options() -> void:
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
+	if o.has("bag"):  # open the bag on a tab (bag=Skills), for screenshots
+		bag.tab = o.bag
+		bag.toggle.call_deferred()
+	if o.get("demo", "") == "crops":  # each vegetable at three stages in Bud's western field, for screenshots
+		var sps := ["carrot", "parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]
+		for i in sps.size():
+			for j in 3:
+				var at := Vector2i(34 + i, 52 + j * 2)
+				uses.planted[at] = sps[i]
+				var g: Array = PlantUse.SPECIES[sps[i]].grow
+				uses.state[at] = {"sown": day, "grown": [g[1] - 1, g[1] + 1, g[2]][j], "watered": -1}
+	if o.has("learn"):  # learn a technique's whole tree at once (learn=Reading%20animals), for trying it
+		var t: String = o.learn.uri_decode()
+		if skills.data.techniques.has(t):
+			for b in skills.data.techniques[t].branches:
+				for sk in skills.data.techniques[t].branches[b]:
+					skills.have[t + " › " + sk.skill] = true
+		_apply_skills.call_deferred()
+	if o.has("xp"):  # experience to start with, for trying skills: xp=40 gives every technique 40
+		for t in skills.techniques():
+			skills.gain(t, int(o.xp))
 	if o.get("map", "0") == "1":
 		_toggle_map.call_deferred()
 	cam.position_smoothing_enabled = not o.has("x")
@@ -223,6 +256,11 @@ func _load_around(force := false) -> void:
 			for a in ch.animals:
 				var an := preload("res://scripts/animal.gd").new()
 				an.setup(a[0], Vector2(c.x * N + a[1] + 0.5, c.y * N + a[2] + 0.5), world, player, hash([c, a[1], a[2]]))
+				an.skills = skills
+				var key := "%s@%d,%d" % [a[0], c.x * N + a[1], c.y * N + a[2]]
+				an.set_meta("key", key)
+				if friends.has(key):
+					an.tame = true
 				fauna.add_child(an)
 				nodes.append(an)
 			wild_of[c] = nodes
@@ -281,7 +319,15 @@ func _find_target() -> void:
 			best = dist
 			target = t
 	var act := ""
-	if target:
+	if target == null and skills.has("Reading animals", "Taming"):
+		for an in fauna.get_children():
+			if not an.tame and an.kind != "frog" and player.pos.distance_to(an.pos) < 2.0:
+				target = an
+				act = "Befriend" if an.last_visit != day else ""
+				break
+	if target and target.get_script() == preload("res://scripts/animal.gd"):
+		pass
+	elif target:
 		act = uses.action(Vector2i(target.data.x, target.data.y), target.data.sp, day)
 	else:
 		var c := player.cell()
@@ -289,9 +335,11 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	seed_btn.visible = target is Vector2i and uses.seeds_in_bag().size() > 1
+	seed_btn.text = "Seed ▸"
 	use_btn.text = act
 	use_btn.visible = act != ""
-	sample_btn.visible = target is Node2D and not uses.sampled.has(target.data.sp)
+	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and not uses.sampled.has(target.data.sp)
 
 
 ## Only the player's own bed: the western field at Bud's farm (the southern field is off limits).
@@ -306,6 +354,21 @@ func _use() -> void:
 		bar.strike()
 		return
 	if target == null or not use_btn.visible:
+		return
+	if target is Node2D and target.get_script() == preload("res://scripts/animal.gd"):  # Taming: a visit a day
+		target.trust += 1
+		target.last_visit = day
+		if target.trust >= 3:
+			target.tame = true
+			friends[target.get_meta("key")] = true
+			target.queue_redraw()
+			_say("The %s trusts you now" % target.kind)
+		else:
+			_say("The %s lets you come close (%d of 3 days)" % [target.kind, target.trust])
+		var lv := skills.gain("Reading animals", 3)
+		if lv != "":
+			_say(lv)
+		_find_target()
 		return
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
 		bar.start(int(Time.get_ticks_msec()))
@@ -332,7 +395,15 @@ func _use() -> void:
 		if was_crop and not uses.planted.has(at):
 			_load_around(true)  # one-time crops leave bare soil
 	energy_bar.value -= PlantUse.ENERGY.get(kind, 1.0)
-	_say(said)
+	var lv := skills.gain("Growing", 2 if kind != "plant" else 3)
+	if said == "Watered" and skills.has("Growing", "Watering can") and target is Node2D:  # the can waters three
+		var at0 := Vector2i(target.data.x, target.data.y)
+		for dx in [-1, 1]:
+			var nb := at0 + Vector2i(dx, 0)
+			if uses.planted.has(nb) and uses.action(nb, uses.planted[nb], day) == "Water":
+				uses.use(nb, uses.planted[nb], day)
+		said = "Watered three"
+	_say(said if lv == "" else lv)
 	_refresh_plants()
 
 
@@ -344,13 +415,18 @@ func _stroke(good: bool) -> void:
 	if not good:
 		_say("A glancing blow")
 		return
-	_say(uses.use(Vector2i(d.x, d.y), d.sp, day))
+	var said := uses.use(Vector2i(d.x, d.y), d.sp, day)
+	var lv := skills.gain("Edges", 3)
+	_say(said if lv == "" else lv)
 	_refresh_plants()
 
 
 func _sample() -> void:
 	if target is Node2D:
 		_say(uses.sample(target.data.sp))
+		var lv := skills.gain("Growing", 1)
+		if lv != "":
+			_say(lv)
 		energy_bar.value -= PlantUse.ENERGY.sample
 		_refresh_plants()
 
@@ -421,13 +497,14 @@ func _hud() -> void:
 	bar_box.position = Vector2(-470, -80)
 	bar_box.alignment = BoxContainer.ALIGNMENT_END
 	bar_box.size = Vector2(450, 48)
-	for b in [sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
+	for b in [seed_btn, sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
 		b.custom_minimum_size = Vector2(110, 48)
 		b.visible = false
 		bar_box.add_child(b)
 	sample_btn.text = "Take a sample"
 	use_btn.add_theme_color_override("font_color", Color("ffd27a"))
 	use_btn.pressed.connect(_use)
+	seed_btn.pressed.connect(func(): uses.next_seed(); _find_target())
 	sample_btn.pressed.connect(_sample)
 	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast.position = Vector2(-200, 70)
@@ -439,6 +516,23 @@ func _hud() -> void:
 	toast.add_theme_constant_override("outline_size", 4)
 	toast.modulate.a = 0.0
 	root.add_child(toast)
+	# rain: short streaks falling across the whole screen (snow: slow white flakes)
+	rain.amount = 260
+	rain.lifetime = 1.2
+	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	rain.emission_rect_extents = Vector2(900, 10)
+	rain.position = Vector2(640, -20)
+	rain.direction = Vector2(0.1, 1)
+	rain.initial_velocity_min = 300
+	rain.initial_velocity_max = 420
+	rain.emitting = false
+	var streak := Image.create(2, 14, false, Image.FORMAT_RGBA8)
+	for yy in 14:
+		for xx in 2:
+			streak.set_pixel(xx, yy, Color(1, 1, 1, float(yy) / 14.0))
+	rain.texture = ImageTexture.create_from_image(streak)
+	rain.particle_flag_align_y = true
+	root.add_child(rain)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
@@ -452,9 +546,45 @@ func _hud() -> void:
 	root.add_child(bar_box)
 
 
+## What learned skills change (the ones marked * in Bag › Skills).
+func _apply_skills() -> void:
+	uses.edge_bonus = 1 if skills.has("Edges", "Strop and hone") else 0
+	for an in fauna.get_children():
+		an.queue_redraw()
+	_on_moved()
+
+
+## Morning: the sky for today, and what Weather reading lets you see ahead.
+func _weather_morning() -> void:
+	var w := Weather.of(day)
+	rain.emitting = w.rain or w.snow
+	rain.color = Color(0.95, 0.97, 1.0, 0.9) if w.snow else Color(0.7, 0.8, 0.95, 0.55)
+	rain.gravity = Vector2(30, 120) if w.snow else Vector2(120, 900)
+	rain.scale_amount_min = 0.35 if w.snow else 1.0
+	rain.scale_amount_max = 0.5 if w.snow else 1.3
+	rain.initial_velocity_min = 40.0 if w.snow else 300.0
+	rain.initial_velocity_max = 70.0 if w.snow else 420.0
+	rain.lifetime = 6.0 if w.snow else 1.2
+	var lines: Array = ["Today: " + Weather.say(day)]
+	if skills.has("Weather reading", "Clouds"):
+		lines.append("tomorrow " + Weather.say(day + 1))
+	if skills.has("Weather reading", "Red skies and halos"):
+		lines.append("the day after " + Weather.say(day + 2))
+	if skills.has("Weather reading", "Frost hollows"):
+		for k in range(1, 4):
+			if Weather.of(day + k).frost and not w.frost:
+				lines.append("frost in %d day%s" % [k, "" if k == 1 else "s"])
+				break
+	_say(" · ".join(lines))
+	var lv := skills.gain("Weather reading", 2)
+	if lv != "":
+		_say(lv)
+
+
 func _toggle_map() -> void:
 	worldmap.visible = not worldmap.visible
 	if worldmap.visible:
+		worldmap.surveyed = skills.has("Navigation", "Survey")
 		worldmap.open(day, world.progress(player.cell().x, player.cell().y))
 
 
@@ -516,6 +646,7 @@ func _clock(delta: float) -> void:
 		minutes = 6.0 * 60.0
 		day += 1
 		uses.new_day(day)
+		_weather_morning()
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
 	var seasons := ["Spring", "Summer", "Fall", "Winter"]
@@ -523,6 +654,7 @@ func _clock(delta: float) -> void:
 	var ampm := "am" if hh < 12 else "pm"
 	clock_label.text = "Year %d, %s %d · %d:%02d %s" % [day / 112 + 1, seasons[day % 112 / 28], day % 28 + 1,
 		(hh + 11) % 12 + 1, int(fmod(minutes, 60.0)) / 10 * 10, ampm]
+	clock_label.text += " · " + Weather.say(day).split(",")[0]
 	var night := Color(0.42, 0.47, 0.68)
 	var warm := Color(1.0, 0.82, 0.68)
 	var c := Color.WHITE
@@ -532,6 +664,9 @@ func _clock(delta: float) -> void:
 		c = night.lerp(warm, (h - 5.0)) if h < 6.0 else warm.lerp(Color.WHITE, h - 6.0)
 	elif h >= 18.0:
 		c = Color.WHITE.lerp(warm, (h - 18.0) / 1.5) if h < 19.5 else warm.lerp(night, (h - 19.5) / 1.5)
+	var w := Weather.of(day)
+	if w.rain or w.snow:
+		c = c.darkened(0.18)
 	tint.color = c
 
 
@@ -560,6 +695,23 @@ func _on_moved() -> void:
 		t.set_faded(front and covers)
 	_find_target()
 	var c := player.cell()
+	if player.pos.distance_to(last_pos) > 0.05:
+		heading = (player.pos - last_pos).normalized()
+		last_pos = player.pos
+	var wc := world.chunk_of(c.x, c.y)
+	if not walked.has(wc):  # a new stretch of land: Navigation experience
+		walked[wc] = true
+		var lv := skills.gain("Navigation", 3)
+		if lv != "":
+			_say(lv)
+	for an in fauna.get_children():
+		if not an.met and player.pos.distance_to(an.pos) < 4.0:
+			an.met = true
+			var lva := skills.gain("Reading animals", 2)
+			if lva != "":
+				_say(lva)
+	minimap.north = skills.has("Navigation", "Lodestone needle")
+	minimap.heading = heading if skills.has("Navigation", "Compass") else Vector2.ZERO
 	minimap.follow(c)
 	var ch := world.chunk_of(c.x, c.y)
 	var cd: ChunkData = world.get_chunk(ch)

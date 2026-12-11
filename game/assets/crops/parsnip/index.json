@@ -1,0 +1,66 @@
+{
+ "subject": "parsnip",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    9,
+    11
+   ],
+   "anchor": [
+    4.1,
+    7.0
+   ],
+   "px_per_cm": 4.8108,
+   "bytes": 218
+  },
+  "young": {
+   "size": [
+    224,
+    125
+   ],
+   "anchor": [
+    110.1,
+    99.0
+   ],
+   "px_per_cm": 4.8108,
+   "bytes": 8630
+  },
+  "mature": {
+   "size": [
+    395,
+    198
+   ],
+   "anchor": [
+    193.1,
+    172.0
+   ],
+   "px_per_cm": 4.8108,
+   "bytes": 17868
+  },
+  "harvest": {
+   "size": [
+    201,
+    234
+   ],
+   "anchor": [
+    113.1,
+    208.0
+   ],
+   "px_per_cm": 4.8108,
+   "bytes": 9734
+  },
+  "past": {
+   "size": [
+    159,
+    256
+   ],
+   "anchor": [
+    79.7,
+    244.7
+   ],
+   "px_per_cm": 2.0839,
+   "bytes": 12642
+  }
+ }
+}

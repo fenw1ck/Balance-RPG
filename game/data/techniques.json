@@ -1,0 +1,2581 @@
+{
+ "source": "Art-Assets relationship-maps-trees.js and relationship-maps-skills.js",
+ "abilities": [
+  "Timing",
+  "Steadiness",
+  "Dexterity",
+  "Precision",
+  "Reaction",
+  "Balance",
+  "Endurance",
+  "Strength",
+  "Perception",
+  "Spatial sense",
+  "Memory",
+  "Reasoning",
+  "Communication"
+ ],
+ "techniques": {
+  "Navigation": {
+   "professions": [
+    "Sailor",
+    "Pilot",
+    "Miner",
+    "Researcher",
+    "Warden",
+    "Forager"
+   ],
+   "trains": [
+    "Spatial sense",
+    "Memory"
+   ],
+   "branches": {
+    "By magnetism": [
+     {
+      "skill": "Lodestone needle",
+      "does": "a needle stroked on lodestone and floated in a bowl finds north",
+      "items": [
+       "Lodestone",
+       "Needle bowl"
+      ],
+      "map": [],
+      "can": [
+       "the map shows north"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Compass",
+      "does": "a pivoted needle in a box: your heading anywhere above ground",
+      "items": [
+       "Compass"
+      ],
+      "map": [],
+      "can": [
+       "the minimap shows your heading"
+      ],
+      "needs": [
+       "Fire and heat › Forge heat"
+      ]
+     },
+     {
+      "skill": "Dip needle",
+      "does": "a needle that tips toward iron below: ore under your feet",
+      "items": [
+       "Dip needle"
+      ],
+      "map": [
+       "the iron seams of the mines"
+      ],
+      "can": [
+       "ore veins hint in the mines"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Deviation card",
+      "does": "correct the compass near iron and starmetal",
+      "items": [
+       "Deviation card"
+      ],
+      "map": [],
+      "can": [
+       "the compass works deep in the mines and aboard iron ships"
+      ],
+      "needs": []
+     }
+    ],
+    "By the stars": [
+     {
+      "skill": "Pole star",
+      "does": "north at night from the one star that does not move",
+      "items": [],
+      "map": [],
+      "can": [
+       "travel by night without a compass"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Noon sun and quadrant",
+      "does": "your latitude from the sun's height at noon",
+      "items": [
+       "Quadrant"
+      ],
+      "map": [],
+      "can": [
+       "the world map marks your latitude row"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Star chart",
+      "does": "the constellations through the year",
+      "items": [
+       "Star chart"
+      ],
+      "map": [
+       "the night crossings"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Sextant and chronometer",
+      "does": "latitude and longitude at sea: your exact position",
+      "items": [
+       "Sextant",
+       "Chronometer"
+      ],
+      "map": [
+       "the open sea and the far coasts"
+      ],
+      "can": [],
+      "needs": [
+       "Fire and heat › Lenses",
+       "Measuring and mixing › Scales"
+      ]
+     }
+    ],
+    "By landmarks and maps": [
+     {
+      "skill": "Cairns",
+      "does": "stack stones to mark a way you can find again",
+      "items": [
+       "Cairn"
+      ],
+      "map": [],
+      "can": [
+       "place your own map pins"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Survey",
+      "does": "pace and sight a road as you walk it",
+      "items": [
+       "Surveyor's chain"
+      ],
+      "map": [
+       "each road's next map section is drawn as you walk it"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Mapmaking",
+      "does": "draw, copy and sell maps",
+      "items": [
+       "Blank map",
+       "Ink"
+      ],
+      "map": [
+       "a shared map opens its area for friends"
+      ],
+      "can": [
+       "give or sell a map"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Lead line",
+      "does": "sound the depth from a boat",
+      "items": [
+       "Lead line"
+      ],
+      "map": [
+       "shallow harbours and the river mouth"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "By lights and signals": [
+     {
+      "skill": "Beacon fire",
+      "does": "a fire on a high place that guides you home",
+      "items": [],
+      "map": [],
+      "can": [
+       "light a beacon to see your way back"
+      ],
+      "needs": [
+       "Fire and heat › Kindling"
+      ]
+     },
+     {
+      "skill": "Lighthouse keeping",
+      "does": "tend a lighthouse lamp and lens",
+      "items": [],
+      "map": [
+       "each lit lighthouse opens its stretch of coast as a fast route"
+      ],
+      "can": [],
+      "needs": [
+       "Fire and heat › Lenses"
+      ]
+     },
+     {
+      "skill": "Lanterns and flags",
+      "does": "signal ships and fliers",
+      "items": [
+       "Signal lantern",
+       "Signal flags"
+      ],
+      "map": [],
+      "can": [
+       "call a boat or a pilot to you"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Dead reckoning",
+      "does": "speed, heading and time: sail through fog",
+      "items": [
+       "Log line",
+       "Traverse board"
+      ],
+      "map": [],
+      "can": [
+       "travel in fog and at night"
+      ],
+      "needs": []
+     }
+    ],
+    "By reading the sea": [
+     {
+      "skill": "Swells",
+      "does": "feel the ocean swell to hold a course without tools",
+      "items": [],
+      "map": [],
+      "can": [
+       "steer by the swell at sea"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Homing birds",
+      "does": "land birds fly home at dusk",
+      "items": [],
+      "map": [],
+      "can": [
+       "land lies where the birds fly at dusk"
+      ],
+      "needs": [
+       "Reading animals › Tracks"
+      ]
+     },
+     {
+      "skill": "Currents and tides",
+      "does": "ride the current, cross at low water",
+      "items": [],
+      "map": [
+       "the tidal passages, open at low tide"
+      ],
+      "can": [],
+      "needs": [
+       "Weather reading › Tides"
+      ]
+     }
+    ]
+   }
+  },
+  "Knots and rope": {
+   "professions": [
+    "Sailor",
+    "Fisher",
+    "Arborist",
+    "Lumberjack",
+    "Rancher",
+    "Miner",
+    "Healer",
+    "Carpenter",
+    "Cutter",
+    "Weaver",
+    "Pilot"
+   ],
+   "trains": [
+    "Dexterity",
+    "Memory",
+    "Strength",
+    "Balance"
+   ],
+   "branches": {
+    "Knots": [
+     {
+      "skill": "Square knot and bowline",
+      "does": "the two knots everyone needs",
+      "items": [],
+      "map": [],
+      "can": [
+       "tie bundles: carry 5 logs as one load"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Hitches",
+      "does": "clove and timber hitches to drag and tie off",
+      "items": [
+       "Drag rope"
+      ],
+      "map": [],
+      "can": [
+       "drag logs and crates"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Bends",
+      "does": "join two ropes into one",
+      "items": [],
+      "map": [],
+      "can": [
+       "longer ropes for deeper shafts"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Fancy knots",
+      "does": "knotwork that sells",
+      "items": [
+       "Knotwork mat",
+       "Lanyard"
+      ],
+      "map": [],
+      "can": [
+       "sell knotwork at market"
+      ],
+      "needs": []
+     }
+    ],
+    "Rope making": [
+     {
+      "skill": "Twine",
+      "does": "twist plant fibre into twine",
+      "items": [
+       "Twine"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Growing › Soil reading"
+      ]
+     },
+     {
+      "skill": "Laid rope",
+      "does": "three strands laid at the rope walk",
+      "items": [
+       "Rope"
+      ],
+      "map": [
+       "the rope walk at Good Road"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Splicing",
+      "does": "eye and long splices: rope that never fails",
+      "items": [
+       "Spliced line"
+      ],
+      "map": [],
+      "can": [
+       "ropes no longer break"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Hawser",
+      "does": "ship's cable",
+      "items": [
+       "Hawser"
+      ],
+      "map": [],
+      "can": [
+       "large ships can dock and tow"
+      ],
+      "needs": []
+     }
+    ],
+    "Lifting and climbing": [
+     {
+      "skill": "Climbing rope",
+      "does": "climb trees, cliffs and shafts",
+      "items": [
+       "Climbing rope"
+      ],
+      "map": [
+       "cliff ledges and tree platforms"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Block and tackle",
+      "does": "pulleys: lift twice your weight",
+      "items": [
+       "Pulley block"
+      ],
+      "map": [],
+      "can": [
+       "lift heavy stones and crates"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Rigging",
+      "does": "mend and set a ship's rigging",
+      "items": [],
+      "map": [],
+      "can": [
+       "repair masts and yards"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Windlass",
+      "does": "a winding drum to raise loads from deep shafts",
+      "items": [
+       "Windlass"
+      ],
+      "map": [
+       "the deep mine lifts"
+      ],
+      "can": [],
+      "needs": [
+       "Joinery and building › Barns"
+      ]
+     }
+    ],
+    "Nets and lashings": [
+     {
+      "skill": "Netting",
+      "does": "knot a net",
+      "items": [
+       "Fishing net",
+       "Net bag"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Mending and stitching › Net mending"
+      ]
+     },
+     {
+      "skill": "Lashing",
+      "does": "bind poles: rafts and scaffolds",
+      "items": [
+       "Raft"
+      ],
+      "map": [
+       "river crossings by raft"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Rope bridge",
+      "does": "span a gorge",
+      "items": [],
+      "map": [
+       "rope bridges open the far side of gorges"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Edges": {
+   "professions": [
+    "Lumberjack",
+    "Chef",
+    "Blacksmith",
+    "Carpenter",
+    "Cutter",
+    "Farmer",
+    "Healer",
+    "Jeweler",
+    "Warden",
+    "Forager"
+   ],
+   "trains": [
+    "Precision",
+    "Steadiness"
+   ],
+   "branches": {
+    "Sharpening": [
+     {
+      "skill": "Whetstone",
+      "does": "keep an edge",
+      "items": [
+       "Whetstone"
+      ],
+      "map": [],
+      "can": [
+       "tools dull more slowly"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Strop and hone",
+      "does": "a finer edge",
+      "items": [],
+      "map": [],
+      "can": [
+       "one fewer swing to fell or mine"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Grinding wheel",
+      "does": "reshape a notched blade",
+      "items": [
+       "Grinding wheel"
+      ],
+      "map": [],
+      "can": [
+       "repair chipped tools"
+      ],
+      "needs": [
+       "Joinery and building › Pegs and joints"
+      ]
+     },
+     {
+      "skill": "Master edge",
+      "does": "tools never dull below half",
+      "items": [],
+      "map": [],
+      "can": [
+       "tools hold half their edge forever"
+      ],
+      "needs": []
+     }
+    ],
+    "Knife work": [
+     {
+      "skill": "Filleting",
+      "does": "clean cuts: more from each fish and carcass",
+      "items": [],
+      "map": [],
+      "can": [
+       "more from each fish and harvest"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Whittling and carving",
+      "does": "spoons, bowls, pegs",
+      "items": [
+       "Wooden spoon",
+       "Bowl",
+       "Peg"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Pruning cuts",
+      "does": "cut just above the bud",
+      "items": [],
+      "map": [],
+      "can": [
+       "prune without harm"
+      ],
+      "needs": [
+       "Growing › Pruning"
+      ]
+     }
+    ],
+    "Tools for the job": [
+     {
+      "skill": "Axe and felling notch",
+      "does": "a notch decides where the tree falls",
+      "items": [
+       "Felling axe"
+      ],
+      "map": [],
+      "can": [
+       "choose which way a tree falls"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Scythe",
+      "does": "mow a whole row in one stroke",
+      "items": [
+       "Scythe"
+      ],
+      "map": [],
+      "can": [
+       "mow hay and grain by the row"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Ice saw",
+      "does": "cut ice blocks clean",
+      "items": [
+       "Ice saw"
+      ],
+      "map": [
+       "the ice cuts at Coldspot"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Peat spade",
+      "does": "cut peat turves",
+      "items": [
+       "Peat spade"
+      ],
+      "map": [
+       "the peat bogs"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Fine cutting": [
+     {
+      "skill": "Chisel",
+      "does": "cut stone and wood to a line",
+      "items": [
+       "Chisel"
+      ],
+      "map": [],
+      "can": [
+       "carve stone"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Lapidary",
+      "does": "grind and facet gems",
+      "items": [
+       "Faceting wheel"
+      ],
+      "map": [],
+      "can": [
+       "cut raw gems into jewels"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Engraving",
+      "does": "cut fine lines in metal",
+      "items": [
+       "Graver"
+      ],
+      "map": [],
+      "can": [
+       "sign and decorate your work"
+      ],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Fire and heat": {
+   "professions": [
+    "Blacksmith",
+    "Chef",
+    "Jeweler",
+    "Tinker",
+    "Beekeeper",
+    "Cutter",
+    "Researcher",
+    "Remediator"
+   ],
+   "trains": [
+    "Timing",
+    "Endurance"
+   ],
+   "branches": {
+    "Hearth": [
+     {
+      "skill": "Kindling",
+      "does": "fires light first time",
+      "items": [
+       "Flint and steel"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Banked fire",
+      "does": "fires last the night",
+      "items": [],
+      "map": [],
+      "can": [
+       "a fire that keeps until morning"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Heat control",
+      "does": "simmer, sear, roast",
+      "items": [],
+      "map": [],
+      "can": [
+       "cook dishes that need steady heat"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Smokehouse fire",
+      "does": "a cool smoky fire",
+      "items": [],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Preserving food › Smoking"
+      ]
+     }
+    ],
+    "Fuel": [
+     {
+      "skill": "Charcoal clamp",
+      "does": "wood burned slowly under earth",
+      "items": [
+       "Charcoal"
+      ],
+      "map": [],
+      "can": [
+       "hot fuel for forges"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Peat fuel",
+      "does": "dried turves",
+      "items": [
+       "Peat bricks"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Edges › Peat spade"
+      ]
+     },
+     {
+      "skill": "Coal",
+      "does": "mined fuel, hottest of all",
+      "items": [
+       "Coal"
+      ],
+      "map": [
+       "the coal seams"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Forge": [
+     {
+      "skill": "Forge heat",
+      "does": "iron glows and bends",
+      "items": [
+       "Forge"
+      ],
+      "map": [],
+      "can": [
+       "work iron"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Bellows",
+      "does": "more air, more heat",
+      "items": [
+       "Bellows"
+      ],
+      "map": [],
+      "can": [
+       "reach welding heat"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Tempering",
+      "does": "read the colours: hard but not brittle",
+      "items": [],
+      "map": [],
+      "can": [
+       "tools last twice as long"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "White heat",
+      "does": "the heat that works starmetal",
+      "items": [],
+      "map": [],
+      "can": [
+       "work starmetal"
+      ],
+      "needs": [
+       "Measuring and mixing › Fluxes"
+      ]
+     }
+    ],
+    "Kiln and glass": [
+     {
+      "skill": "Pit firing",
+      "does": "pots baked in a pit fire",
+      "items": [
+       "Clay pot"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Kiln",
+      "does": "glazed, watertight ware",
+      "items": [
+       "Kiln",
+       "Crock",
+       "Glazed jar"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Glassblowing",
+      "does": "sand, ash and great heat",
+      "items": [
+       "Glass",
+       "Bottle",
+       "Window pane"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Lenses",
+      "does": "grind glass to bend light",
+      "items": [
+       "Lens",
+       "Spyglass"
+      ],
+      "map": [],
+      "can": [
+       "see far"
+      ],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Weather reading": {
+   "professions": [
+    "Farmer",
+    "Sailor",
+    "Fisher",
+    "Pilot",
+    "Beekeeper",
+    "Cutter",
+    "Rancher",
+    "Forager"
+   ],
+   "trains": [
+    "Perception",
+    "Reasoning"
+   ],
+   "branches": {
+    "Sky": [
+     {
+      "skill": "Clouds",
+      "does": "tomorrow's weather from this morning's clouds",
+      "items": [],
+      "map": [],
+      "can": [
+       "tomorrow's forecast"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Red skies and halos",
+      "does": "signs a day or two ahead",
+      "items": [],
+      "map": [],
+      "can": [
+       "a two-day forecast"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Barometer",
+      "does": "falling pressure warns of storms",
+      "items": [
+       "Barometer"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Measuring and mixing › Scales"
+      ]
+     },
+     {
+      "skill": "Forecast board",
+      "does": "post the weather for the town",
+      "items": [
+       "Forecast board"
+      ],
+      "map": [],
+      "can": [
+       "towns plan around your forecast"
+      ],
+      "needs": []
+     }
+    ],
+    "Wind": [
+     {
+      "skill": "Wind vane",
+      "does": "which way the wind blows",
+      "items": [
+       "Wind vane"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Sea and land breezes",
+      "does": "morning and evening winds on the coast",
+      "items": [],
+      "map": [],
+      "can": [
+       "the best hours to sail and fly"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Gusts aloft",
+      "does": "wind at height",
+      "items": [],
+      "map": [],
+      "can": [
+       "safer flying and climbing"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Storm tracks",
+      "does": "where storms come from and go",
+      "items": [],
+      "map": [],
+      "can": [
+       "two days' warning of storms"
+      ],
+      "needs": []
+     }
+    ],
+    "Cold and seasons": [
+     {
+      "skill": "Frost hollows",
+      "does": "where frost settles first",
+      "items": [],
+      "map": [],
+      "can": [
+       "frost warnings"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Ice reading",
+      "does": "safe and unsafe ice by colour and sound",
+      "items": [],
+      "map": [
+       "frozen lakes in winter"
+      ],
+      "can": [
+       "walk on ice safely"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Season signs",
+      "does": "first and last frost from plants and birds",
+      "items": [],
+      "map": [],
+      "can": [
+       "know the safe planting days"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Almanac",
+      "does": "the year written down",
+      "items": [
+       "Almanac"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Water": [
+     {
+      "skill": "Rain gauge",
+      "does": "measure rain",
+      "items": [
+       "Rain gauge"
+      ],
+      "map": [],
+      "can": [
+       "know when crops need water"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "River rise",
+      "does": "floods before they come",
+      "items": [],
+      "map": [],
+      "can": [
+       "flood warnings"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Tides",
+      "does": "high and low water by the moon",
+      "items": [
+       "Tide table"
+      ],
+      "map": [],
+      "can": [
+       "know the tides"
+      ],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Reading animals": {
+   "professions": [
+    "Rancher",
+    "Beekeeper",
+    "Fisher",
+    "Pilot",
+    "Healer",
+    "Forager",
+    "Warden"
+   ],
+   "trains": [
+    "Perception",
+    "Reaction"
+   ],
+   "branches": {
+    "Tracking": [
+     {
+      "skill": "Tracks",
+      "does": "see prints",
+      "items": [],
+      "map": [],
+      "can": [
+       "animal trails show on the ground"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Signs",
+      "does": "scat, browse, rubs, feathers",
+      "items": [],
+      "map": [],
+      "can": [
+       "know what lives here"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Trails",
+      "does": "follow a trail to its end",
+      "items": [],
+      "map": [
+       "animal trails on the map"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Dens and roosts",
+      "does": "find homes without disturbing them",
+      "items": [],
+      "map": [
+       "hidden glades and nesting cliffs"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Handling": [
+     {
+      "skill": "Calm",
+      "does": "move slowly; animals stay",
+      "items": [],
+      "map": [],
+      "can": [
+       "animals don't flee at first sight"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Halter and lead",
+      "does": "lead stock",
+      "items": [
+       "Halter",
+       "Lead rope"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Moods",
+      "does": "hungry, sick, content",
+      "items": [],
+      "map": [],
+      "can": [
+       "see stock moods"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Shearing and milking",
+      "does": "calm hands",
+      "items": [
+       "Shears",
+       "Milking pail"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Edges › Whetstone"
+      ]
+     }
+    ],
+    "Companions": [
+     {
+      "skill": "Taming",
+      "does": "befriend a wild animal",
+      "items": [],
+      "map": [],
+      "can": [
+       "a wild animal trusts you"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Partnership",
+      "does": "a dog or mount that helps",
+      "items": [],
+      "map": [],
+      "can": [
+       "a dog herds",
+       "mount carries"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Homing pigeons",
+      "does": "birds that carry letters",
+      "items": [
+       "Pigeon loft"
+      ],
+      "map": [],
+      "can": [
+       "send letters to towns you've visited"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Swarm signs",
+      "does": "read a hive before it swarms",
+      "items": [
+       "Swarm box"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Water creatures": [
+     {
+      "skill": "Feeding signs",
+      "does": "diving birds and rings mean fish",
+      "items": [],
+      "map": [],
+      "can": [
+       "see where fish feed"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Runs and spawning",
+      "does": "when the fish come",
+      "items": [],
+      "map": [],
+      "can": [
+       "know the fish seasons"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Shellfish beds",
+      "does": "where clams and mussels grow",
+      "items": [],
+      "map": [
+       "the tide flats"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Preserving food": {
+   "professions": [
+    "Chef",
+    "Merchant",
+    "Fisher",
+    "Cutter",
+    "Farmer",
+    "Beekeeper",
+    "Forager"
+   ],
+   "trains": [
+    "Memory",
+    "Reasoning"
+   ],
+   "branches": {
+    "Drying": [
+     {
+      "skill": "Sun drying",
+      "does": "fruit, herbs and fish in the sun",
+      "items": [],
+      "map": [],
+      "can": [
+       "dried food keeps a season"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Drying rack",
+      "does": "dry in any weather",
+      "items": [
+       "Drying rack"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Trail food",
+      "does": "dried and pressed for long trips",
+      "items": [
+       "Trail cake"
+      ],
+      "map": [],
+      "can": [
+       "energy lasts longer on journeys"
+      ],
+      "needs": []
+     }
+    ],
+    "Salt and smoke": [
+     {
+      "skill": "Salt pans",
+      "does": "evaporate seawater for salt",
+      "items": [
+       "Salt"
+      ],
+      "map": [
+       "the salt pans at Good Road"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Salting",
+      "does": "fish and meat keep a year",
+      "items": [
+       "Salt barrel"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Pickling",
+      "does": "vinegar and brine",
+      "items": [
+       "Pickle crock"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Fire and heat › Kiln"
+      ]
+     },
+     {
+      "skill": "Smoking",
+      "does": "flavour and keeping",
+      "items": [
+       "Smokehouse"
+      ],
+      "map": [],
+      "can": [
+       "smoked goods sell higher"
+      ],
+      "needs": []
+     }
+    ],
+    "Cold": [
+     {
+      "skill": "Root cellar",
+      "does": "roots keep through winter",
+      "items": [
+       "Root cellar"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Ice house",
+      "does": "anything keeps",
+      "items": [
+       "Ice house"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Edges › Ice saw"
+      ]
+     },
+     {
+      "skill": "Cold chain",
+      "does": "carry food on ice to far towns",
+      "items": [],
+      "map": [],
+      "can": [
+       "fresh food sells in far towns"
+      ],
+      "needs": []
+     }
+    ],
+    "Ferment and cure": [
+     {
+      "skill": "Fermenting",
+      "does": "kraut, cider, sourdough",
+      "items": [
+       "Cider",
+       "Sourdough starter"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Fire and heat › Kiln"
+      ]
+     },
+     {
+      "skill": "Cheese",
+      "does": "curd, press and rind",
+      "items": [
+       "Cheese press"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Aging",
+      "does": "food gains value as it ages",
+      "items": [
+       "Aging cellar"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Measuring and mixing": {
+   "professions": [
+    "Chef",
+    "Healer",
+    "Researcher",
+    "Tinker",
+    "Blacksmith",
+    "Jeweler",
+    "Farmer",
+    "Remediator",
+    "Mason"
+   ],
+   "trains": [
+    "Precision",
+    "Reasoning"
+   ],
+   "branches": {
+    "Measures": [
+     {
+      "skill": "Scales",
+      "does": "exact amounts, no waste",
+      "items": [
+       "Balance scale"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Standard measures",
+      "does": "cups, spoons, weights",
+      "items": [
+       "Measures"
+      ],
+      "map": [],
+      "can": [
+       "cook from a card without the minigame"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Assay",
+      "does": "test the purity of ore and metal",
+      "items": [
+       "Touchstone"
+      ],
+      "map": [],
+      "can": [
+       "see ore and gem quality"
+      ],
+      "needs": []
+     }
+    ],
+    "Kitchen science": [
+     {
+      "skill": "Leavening",
+      "does": "yeast and starter",
+      "items": [],
+      "map": [],
+      "can": [
+       "bread and cakes"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Setting",
+      "does": "pectin and gelatin",
+      "items": [],
+      "map": [],
+      "can": [
+       "jams and jellies"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Distilling",
+      "does": "separate by boiling",
+      "items": [
+       "Still",
+       "Essence"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Remedies": [
+     {
+      "skill": "Infusions",
+      "does": "teas from leaves and flowers",
+      "items": [
+       "Herbal tea"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Salves",
+      "does": "herbs in wax and fat",
+      "items": [
+       "Salve"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Tinctures",
+      "does": "herbs in spirit",
+      "items": [
+       "Tincture"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Measuring and mixing › Distilling"
+      ]
+     },
+     {
+      "skill": "Grime antidote",
+      "does": "treat Grime sickness",
+      "items": [
+       "Grime antidote"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Grime handling › Sealed jars"
+      ]
+     }
+    ],
+    "Metals and reagents": [
+     {
+      "skill": "Alloys",
+      "does": "copper and tin make bronze",
+      "items": [
+       "Bronze"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Fluxes",
+      "does": "clean metal that joins",
+      "items": [
+       "Flux"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Reagents",
+      "does": "the safer Magic mixes",
+      "items": [
+       "Reagent kit"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Joinery and building": {
+   "professions": [
+    "Carpenter",
+    "Lumberjack",
+    "Tinker",
+    "Miner",
+    "Sailor",
+    "Mason"
+   ],
+   "trains": [
+    "Spatial sense",
+    "Precision",
+    "Strength",
+    "Balance"
+   ],
+   "branches": {
+    "Joints": [
+     {
+      "skill": "Pegs and joints",
+      "does": "repair fences and doors",
+      "items": [],
+      "map": [],
+      "can": [
+       "repair fences and doors"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Mortise and tenon",
+      "does": "strong frames",
+      "items": [
+       "Table",
+       "Chair",
+       "Bed"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Dovetails",
+      "does": "drawers and chests",
+      "items": [
+       "Chest",
+       "Dresser"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Cabinetry",
+      "does": "fine furniture that sells",
+      "items": [
+       "Cabinet"
+      ],
+      "map": [],
+      "can": [
+       "furniture sells at market"
+      ],
+      "needs": []
+     }
+    ],
+    "Framing": [
+     {
+      "skill": "Sheds and coops",
+      "does": "small buildings",
+      "items": [
+       "Shed",
+       "Coop"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Barns",
+      "does": "big timber frames",
+      "items": [
+       "Barn"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Halls",
+      "does": "build and upgrade town buildings",
+      "items": [],
+      "map": [],
+      "can": [
+       "upgrade town buildings"
+      ],
+      "needs": []
+     }
+    ],
+    "Heights and depths": [
+     {
+      "skill": "Ladders",
+      "does": "reach up",
+      "items": [
+       "Ladder"
+      ],
+      "map": [
+       "cliff ledges and lofts"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Scaffolds",
+      "does": "work high, safely",
+      "items": [
+       "Scaffold"
+      ],
+      "map": [],
+      "can": [
+       "repair roofs and high walls"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Shoring",
+      "does": "prop up the earth",
+      "items": [],
+      "map": [
+       "collapsed mine shafts reopen"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Bridges",
+      "does": "span streams and gaps",
+      "items": [
+       "Footbridge"
+      ],
+      "map": [
+       "river crossings open new map areas"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Boats and wheels": [
+     {
+      "skill": "Boat repair",
+      "does": "caulk and patch",
+      "items": [],
+      "map": [],
+      "can": [
+       "repair boats"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Rowing boat",
+      "does": "build a small boat",
+      "items": [
+       "Rowing boat"
+      ],
+      "map": [
+       "the rivers and lakes"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Wheels",
+      "does": "spokes, felloes and hubs",
+      "items": [
+       "Cart",
+       "Wagon wheel"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Hull",
+      "does": "plank a ship's hull",
+      "items": [
+       "Sloop"
+      ],
+      "map": [
+       "the coast by ship"
+      ],
+      "can": [],
+      "needs": [
+       "Knots and rope › Rigging"
+      ]
+     }
+    ]
+   }
+  },
+  "Mending and stitching": {
+   "professions": [
+    "Sailor",
+    "Healer",
+    "Rancher",
+    "Tinker",
+    "Bard",
+    "Weaver"
+   ],
+   "trains": [
+    "Dexterity",
+    "Steadiness"
+   ],
+   "branches": {
+    "Sewing": [
+     {
+      "skill": "Patch",
+      "does": "repair clothes and nets",
+      "items": [],
+      "map": [],
+      "can": [
+       "repair clothes"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Seams",
+      "does": "make simple clothes",
+      "items": [
+       "Shirt",
+       "Apron"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Quilting",
+      "does": "layered, warm",
+      "items": [
+       "Quilt",
+       "Padded coat"
+      ],
+      "map": [],
+      "can": [
+       "stay warm at Coldspot"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Tailoring",
+      "does": "clothes others want",
+      "items": [],
+      "map": [],
+      "can": [
+       "fitted clothes sell well"
+      ],
+      "needs": []
+     }
+    ],
+    "Sails and nets": [
+     {
+      "skill": "Net mending",
+      "does": "mend torn nets",
+      "items": [],
+      "map": [],
+      "can": [
+       "repair nets"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Sailcloth",
+      "does": "heavy canvas seams",
+      "items": [],
+      "map": [],
+      "can": [
+       "repair sails"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Sailmaking",
+      "does": "cut and sew a sail",
+      "items": [
+       "Sail"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Leather": [
+     {
+      "skill": "Tack",
+      "does": "harness and saddles",
+      "items": [
+       "Harness",
+       "Saddle"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Boots",
+      "does": "waterproof boots",
+      "items": [
+       "Boots"
+      ],
+      "map": [
+       "marsh and mud without slowing"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Packs",
+      "does": "bags and satchels",
+      "items": [
+       "Satchel"
+      ],
+      "map": [],
+      "can": [
+       "more bag slots"
+      ],
+      "needs": []
+     }
+    ],
+    "Wounds": [
+     {
+      "skill": "Bandaging",
+      "does": "stop bleeding",
+      "items": [
+       "Bandage"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Stitches",
+      "does": "close a wound",
+      "items": [
+       "Suture kit"
+      ],
+      "map": [],
+      "can": [
+       "wounds heal faster"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Splints",
+      "does": "set a break",
+      "items": [
+       "Splint"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Joinery and building › Pegs and joints"
+      ]
+     }
+    ]
+   }
+  },
+  "Growing": {
+   "professions": [
+    "Farmer",
+    "Arborist",
+    "Beekeeper",
+    "Healer",
+    "Forager",
+    "Remediator"
+   ],
+   "trains": [
+    "Perception",
+    "Endurance"
+   ],
+   "branches": {
+    "Soil": [
+     {
+      "skill": "Soil reading",
+      "does": "see what a tile needs",
+      "items": [],
+      "map": [],
+      "can": [
+       "see soil needs"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Compost",
+      "does": "kitchen and garden waste to soil",
+      "items": [
+       "Compost bin"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Green manure",
+      "does": "clover and beans feed the soil",
+      "items": [],
+      "map": [],
+      "can": [
+       "fields recover faster"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Clean soil",
+      "does": "plants that pull Grime from soil",
+      "items": [],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Grime handling › Cleansing plants"
+      ]
+     }
+    ],
+    "Water": [
+     {
+      "skill": "Watering can",
+      "does": "waters three tiles",
+      "items": [
+       "Watering can"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Rain barrel",
+      "does": "catch the roof's rain",
+      "items": [
+       "Rain barrel"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Irrigation ditch",
+      "does": "water a field by channel",
+      "items": [],
+      "map": [],
+      "can": [
+       "fields beside a ditch water themselves"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Sprinkler",
+      "does": "water by itself each morning",
+      "items": [
+       "Sprinkler"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Measuring and mixing › Standard measures"
+      ]
+     }
+    ],
+    "Plants": [
+     {
+      "skill": "Pruning",
+      "does": "shrubs fruit more",
+      "items": [],
+      "map": [],
+      "can": [
+       "prune for more fruit"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Staking and trellis",
+      "does": "climbers off the ground",
+      "items": [
+       "Trellis",
+       "Stakes"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Grafting",
+      "does": "two fruits on one tree",
+      "items": [],
+      "map": [],
+      "can": [
+       "graft a branch onto a tree"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Cold frame",
+      "does": "grow out of season",
+      "items": [
+       "Cold frame"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Fire and heat › Glassblowing"
+      ]
+     }
+    ],
+    "Seed": [
+     {
+      "skill": "Seed saving",
+      "does": "keep seed from your best plants",
+      "items": [
+       "Seed packet"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Selection",
+      "does": "better quality each year",
+      "items": [],
+      "map": [],
+      "can": [
+       "seed quality rises"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Crossing",
+      "does": "new varieties",
+      "items": [],
+      "map": [],
+      "can": [
+       "breed new plant varieties"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Seed bank",
+      "does": "keep every variety safe",
+      "items": [
+       "Seed bank"
+      ],
+      "map": [],
+      "can": [
+       "the codex keeps seed"
+      ],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Rhythm and performance": {
+   "professions": [
+    "Bard",
+    "Sailor",
+    "Blacksmith",
+    "Chef"
+   ],
+   "trains": [
+    "Timing",
+    "Communication"
+   ],
+   "branches": {
+    "Work songs": [
+     {
+      "skill": "Work song",
+      "does": "tasks tire you less in a group",
+      "items": [],
+      "map": [],
+      "can": [
+       "group tasks cost less energy"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Shanties",
+      "does": "row and haul in time",
+      "items": [],
+      "map": [],
+      "can": [
+       "rowing and hauling are faster"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Call and response",
+      "does": "lead a crew",
+      "items": [],
+      "map": [],
+      "can": [
+       "a crew follows your timing"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Dance",
+      "does": "lead the steps",
+      "items": [],
+      "map": [],
+      "can": [
+       "dances at festivals and weddings"
+      ],
+      "needs": []
+     }
+    ],
+    "Music": [
+     {
+      "skill": "Tune",
+      "does": "play for tips",
+      "items": [
+       "Whistle"
+      ],
+      "map": [],
+      "can": [
+       "play at the tavern"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Instrument making",
+      "does": "fiddles and drums",
+      "items": [
+       "Fiddle",
+       "Drum"
+      ],
+      "map": [],
+      "can": [],
+      "needs": [
+       "Joinery and building › Mortise and tenon"
+      ]
+     },
+     {
+      "skill": "Ballads",
+      "does": "a town's mood rises after a show",
+      "items": [],
+      "map": [],
+      "can": [
+       "raise a town's mood"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Festival",
+      "does": "lead a town festival",
+      "items": [],
+      "map": [],
+      "can": [
+       "start a festival"
+      ],
+      "needs": []
+     }
+    ],
+    "Stories": [
+     {
+      "skill": "Tales",
+      "does": "remember the old stories",
+      "items": [],
+      "map": [],
+      "can": [
+       "the codex records lore"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Crier",
+      "does": "spread news and notices",
+      "items": [],
+      "map": [],
+      "can": [
+       "post quests on the board"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Legends",
+      "does": "old songs tell where things are hidden",
+      "items": [],
+      "map": [
+       "places only legends mention"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Bargaining and reading people": {
+   "professions": [
+    "Merchant",
+    "Bard",
+    "Sailor",
+    "Healer",
+    "Researcher"
+   ],
+   "trains": [
+    "Communication",
+    "Perception",
+    "Reaction"
+   ],
+   "branches": {
+    "Trade": [
+     {
+      "skill": "Haggle",
+      "does": "better prices",
+      "items": [],
+      "map": [],
+      "can": [
+       "better prices"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Appraisal",
+      "does": "know what things are worth",
+      "items": [],
+      "map": [],
+      "can": [
+       "see item values"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Contracts",
+      "does": "standing orders with shops",
+      "items": [],
+      "map": [],
+      "can": [
+       "shops buy your goods each week"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Trade routes",
+      "does": "open a route between towns",
+      "items": [],
+      "map": [
+       "trade routes between towns"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "People": [
+     {
+      "skill": "Tells",
+      "does": "see when someone hides something",
+      "items": [],
+      "map": [],
+      "can": [
+       "see hidden motives"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Favours",
+      "does": "gifts count for more",
+      "items": [],
+      "map": [],
+      "can": [
+       "gifts count double"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Mediation",
+      "does": "settle disputes",
+      "items": [],
+      "map": [],
+      "can": [
+       "end quarrels between neighbours"
+      ],
+      "needs": []
+     }
+    ],
+    "Market": [
+     {
+      "skill": "Stall",
+      "does": "sell at the market",
+      "items": [
+       "Market stall"
+      ],
+      "map": [
+       "a stall under the Capital's arcade"
+      ],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Shopkeeping",
+      "does": "sell while you're away",
+      "items": [],
+      "map": [],
+      "can": [
+       "your stall sells without you"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Guild",
+      "does": "a voice in the city",
+      "items": [],
+      "map": [
+       "the guild halls inside the Capital's inner wall"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Letters": [
+     {
+      "skill": "Letters",
+      "does": "write to people far away",
+      "items": [
+       "Paper",
+       "Writing kit"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Couriers",
+      "does": "send goods by courier",
+      "items": [],
+      "map": [],
+      "can": [
+       "send goods to other towns"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Network",
+      "does": "friends in every town",
+      "items": [],
+      "map": [],
+      "can": [
+       "hear news from every town"
+      ],
+      "needs": []
+     }
+    ]
+   }
+  },
+  "Grime handling": {
+   "professions": [
+    "Remediator",
+    "Researcher",
+    "Warden",
+    "Miner"
+   ],
+   "trains": [
+    "Steadiness",
+    "Reasoning",
+    "Endurance",
+    "Strength"
+   ],
+   "branches": {
+    "Protection": [
+     {
+      "skill": "Gloves",
+      "does": "touch Grime without harm",
+      "items": [
+       "Grime gloves"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Mask and apron",
+      "does": "breathe and work near it",
+      "items": [
+       "Grime mask"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Sealed jars",
+      "does": "carry Grime safely",
+      "items": [
+       "Sealed jar"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Grime suit",
+      "does": "walk where Grime is thick",
+      "items": [
+       "Grime suit"
+      ],
+      "map": [
+       "the blighted lands"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Reading Grime": [
+     {
+      "skill": "Grime blooms",
+      "does": "the glowing flowers warn where it is",
+      "items": [],
+      "map": [],
+      "can": [
+       "see Grime in the ground"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Tracing",
+      "does": "see where Grime is spreading",
+      "items": [],
+      "map": [],
+      "can": [
+       "Grime spread shows on the map"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Source finding",
+      "does": "follow it to the leak",
+      "items": [],
+      "map": [
+       "the sources of the Grime"
+      ],
+      "can": [],
+      "needs": []
+     }
+    ],
+    "Containment": [
+     {
+      "skill": "Ditching",
+      "does": "turn Grime water away from homes",
+      "items": [],
+      "map": [],
+      "can": [
+       "dig Grime ditches"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Settling ponds",
+      "does": "let it settle out",
+      "items": [
+       "Settling pond"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Capping",
+      "does": "seal a leak",
+      "items": [],
+      "map": [],
+      "can": [
+       "stop a Grime source"
+      ],
+      "needs": []
+     }
+    ],
+    "Cleansing": [
+     {
+      "skill": "Cleansing plants",
+      "does": "willows and sunflowers draw it from the soil",
+      "items": [],
+      "map": [],
+      "can": [
+       "plant cleansing beds"
+      ],
+      "needs": []
+     },
+     {
+      "skill": "Fungal mats",
+      "does": "mushrooms that break it down",
+      "items": [
+       "Spawn mat"
+      ],
+      "map": [],
+      "can": [],
+      "needs": []
+     },
+     {
+      "skill": "Restoring",
+      "does": "Grime ground back to meadow",
+      "items": [],
+      "map": [],
+      "can": [
+       "turn Grime ground back to soil"
+      ],
+      "needs": []
+     }
+    ]
+   }
+  }
+ }
+}

@@ -14,8 +14,23 @@ const SPECIES := {
 		"max": 6, "regrow": 4, "seasons": [1, 2]},
 	"pea": {"name": "garden pea", "use": "harvest", "item": "Peas", "t": "Crops and forage", "again": true,
 		"grow": [0, 3, 7], "ripe_for": 5, "yield": 4, "seed": "Pea seeds", "seasons": [0, 2]},
-	"carrot": {"name": "carrot", "use": "harvest", "item": "Carrots", "t": "Crops and forage", "again": false,
+	# the art engine's vegetables (Art-Assets engine/habits/vegetable.py; sprites in assets/crops/<id>/,
+	# the harvest sprite is the item's picture). Cool-season brassicas grow in spring and fall; broccoli
+	# sends up side shoots after the main head is cut, so it can be picked again.
+	"carrot": {"name": "carrot", "use": "harvest", "item": "Carrot", "t": "Crops and forage", "again": false,
 		"grow": [0, 4, 9], "ripe_for": 8, "yield": 1, "seed": "Carrot seeds", "seasons": [0, 1, 2]},
+	"parsnip": {"name": "parsnip", "use": "harvest", "item": "Parsnip", "t": "Crops and forage", "again": false,
+		"grow": [0, 6, 14], "ripe_for": 14, "yield": 1, "seed": "Parsnip seeds", "seasons": [0, 1, 2]},
+	"kohlrabi": {"name": "kohlrabi", "use": "harvest", "item": "Kohlrabi", "t": "Crops and forage", "again": false,
+		"grow": [0, 3, 7], "ripe_for": 5, "yield": 1, "seed": "Kohlrabi seeds", "seasons": [0, 2]},
+	"celeriac": {"name": "celeriac", "use": "harvest", "item": "Celeriac", "t": "Crops and forage", "again": false,
+		"grow": [0, 6, 13], "ripe_for": 10, "yield": 1, "seed": "Celeriac seeds", "seasons": [0, 1]},
+	"cauliflower": {"name": "cauliflower", "use": "harvest", "item": "Cauliflower", "t": "Crops and forage", "again": false,
+		"grow": [0, 5, 11], "ripe_for": 4, "yield": 1, "seed": "Cauliflower seeds", "seasons": [0, 2]},
+	"broccoli": {"name": "broccoli", "use": "harvest", "item": "Broccoli", "t": "Crops and forage", "again": true,
+		"grow": [0, 4, 9], "ripe_for": 4, "yield": 1, "seed": "Broccoli seeds", "seasons": [0, 2]},
+	"romanesco": {"name": "romanesco", "use": "harvest", "item": "Romanesco", "t": "Crops and forage", "again": false,
+		"grow": [0, 5, 12], "ripe_for": 5, "yield": 1, "seed": "Romanesco seeds", "seasons": [0, 2]},
 	"nasturtium": {"name": "nasturtium", "use": "harvest", "item": "Nasturtium flowers", "t": "Crops and forage",
 		"again": true, "grow": [0, 3, 6], "ripe_for": 10, "yield": 3, "seasons": [1, 2]},
 	"birch": {"name": "silver birch", "use": "cut", "item": "Birch logs", "t": "Materials", "tool": "Axe",
@@ -37,6 +52,7 @@ var state := {}     # Vector2i (world tile) -> {"day0": planted or reset day, "l
 var planted := {}   # Vector2i -> species, for crops the player planted (re-added when a chunk loads)
 var sampled := {}   # species -> true: the codex
 var bag: Array = [] # [{"n": item, "t": type, "c": count}]
+var edge_bonus := 0  # Edges › Strop and hone: one fewer stroke to fell a tree
 
 
 func count(item: String) -> int:
@@ -119,7 +135,7 @@ func action(at: Vector2i, sp: String, day: int) -> String:
 				return "Harvest"
 			if stg == "dead":
 				return "Clear"
-			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and count("Watering can") > 0:
+			if planted.has(at) and int(state.get(at, {}).get("watered", -1)) != day and not Weather.of(day).rain and count("Watering can") > 0:
 				return "Water"
 			return ""
 		"cut":
@@ -166,8 +182,8 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 			var st: Dictionary = state.get(at, {})
 			st.hits = int(st.get("hits", 0)) + 1
 			state[at] = st
-			if st.hits < s.strokes:
-				return "Chop (%d of %d)" % [st.hits, s.strokes]
+			if st.hits < s.strokes - edge_bonus:
+				return "Chop (%d of %d)" % [st.hits, s.strokes - edge_bonus]
 			state[at] = {"cut": day}  # a stump; it resprouts
 			give(s.item, s.t, s.yield)
 			return "Timber! +%d %s" % [s.yield, s.item.to_lower()]
@@ -176,9 +192,10 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 
 ## A new day: every planted crop watered yesterday grows a day.
 func new_day(day: int) -> void:
+	var rained: bool = Weather.of(day - 1).rain  # rain waters everything
 	for at in planted:
 		var st: Dictionary = state[at]
-		if int(st.get("watered", -1)) == day - 1:
+		if int(st.get("watered", -1)) == day - 1 or rained:
 			st.grown = int(st.get("grown", 0)) + 1
 
 
@@ -190,13 +207,33 @@ func sample(sp: String) -> String:
 	return "Codex: %s recorded" % SPECIES[sp].name
 
 
-## Plant: the first seed packet in the bag, on an empty field tile.
-func seed_in_bag() -> String:
+var seed_pick := ""  # the seed packet chosen to plant (the Seed button cycles through them)
+
+
+## Every seed packet in the bag, by species.
+func seeds_in_bag() -> Array:
+	var out: Array = []
 	for sp in SPECIES:
 		var s: Dictionary = SPECIES[sp]
 		if s.has("seed") and count(s.seed) > 0:
-			return sp
-	return ""
+			out.append(sp)
+	return out
+
+
+## Plant: the chosen seed packet (or the first one), on an empty field tile.
+func seed_in_bag() -> String:
+	var all := seeds_in_bag()
+	if all.has(seed_pick):
+		return seed_pick
+	return all[0] if all else ""
+
+
+func next_seed() -> String:
+	var all := seeds_in_bag()
+	if all.is_empty():
+		return ""
+	seed_pick = all[(all.find(seed_in_bag()) + 1) % all.size()]
+	return seed_pick
 
 
 func plant(at: Vector2i, day: int) -> String:

@@ -40,6 +40,7 @@ const COL := {
 ## Palettes from the Euclid art (Art-Assets floors.js: oak planks, limestone flags), and dirt.
 const OAK := [Color("b0814f"), Color("a47548"), Color("bb8c58"), Color("9a6c40")]
 const STONE := [Color("cfc6b2"), Color("c2b8a2"), Color("d8d0bd"), Color("b9ae97")]
+const SHINGLE := [Color("9a9488"), Color("8e887c"), Color("a49e92")]
 const DIRT := [Color("8a7a5c"), Color("857558"), Color("8f7f60")]
 
 var chunk: ChunkData
@@ -112,20 +113,26 @@ func _tile(tx: int, ty: int) -> void:
 	var gx := cpos.x * ChunkData.N + tx
 	var gy := cpos.y * ChunkData.N + ty
 	var hsh := absi((gx * 73856093) ^ (gy * 19349663)) % 997
-	if t == "pier" or t == "bridge":  # planks across the walkway, oak from Euclid's floors.js palette
-		B.poly([a, b, c, d], OAK[hsh % 4])
+	if t == "pier" and chunk.piece.begins_with("Good Road") and hsh % 5 == 0:  # a missing plank: water shows
+		B.poly([a, b, c, d], Color("2f5d78").darkened(0.2))
+		for k in [0.0, 1.0]:
+			B.line(S(tx, ty + k, h + 0.01), S(tx + 1, ty + k, h + 0.01), Color("4f3524"))
+	elif t == "pier" or t == "bridge":  # planks across the walkway, oak from Euclid's floors.js palette
+		B.poly([a, b, c, d], OAK[hsh % 4] if t == "bridge" else Color("8a7a64").darkened(0.08 * (hsh % 3)))
 		for k in range(1, 4):
 			B.line(S(tx, ty + k * 0.25, h + 0.01), S(tx + 1, ty + k * 0.25, h + 0.01), Color("4f3524"))
-	elif t == "path" and chunk.piece.begins_with("Good Road"):  # laid stones in the village (Euclid limestone)
-		B.poly([a, b, c, d], STONE[hsh % 4])
-		var off := 0.3 if (gy % 2) == 0 else 0.7
-		B.line(S(tx, ty + 0.5, h + 0.01), S(tx + 1, ty + 0.5, h + 0.01), Color("8a8270"))
-		B.line(S(tx + off, ty, h + 0.01), S(tx + off, ty + 0.5, h + 0.01), Color("8a8270"))
-		B.line(S(tx + 1.0 - off, ty + 0.5, h + 0.01), S(tx + 1.0 - off, ty + 1, h + 0.01), Color("8a8270"))
+	elif t == "path" and chunk.piece.begins_with("Good Road"):  # trodden shingle and mud (section 14: nothing paved)
+		B.poly([a, b, c, d], SHINGLE[hsh % 3].darkened(0.18))
+		if hsh % 3 == 0:
+			B.dot(S(tx + 0.3 + (hsh % 5) * 0.1, ty + 0.5, h + 0.01), 2.0, SHINGLE[0].lightened(0.1))
 	elif t == "path":  # a dirt road: two wheel ruts and the odd stone
 		B.poly([a, b, c, d], DIRT[hsh % 3])
 		if hsh % 5 == 0:
 			B.dot(S(tx + 0.3 + (hsh % 7) * 0.06, ty + 0.4, h + 0.01), 2.0, Color("a89a7c"))
+	elif t == "sand" and chunk.piece.begins_with("Good Road"):  # a shingle beach (section 14): grey with pebbles
+		B.poly([a, b, c, d], SHINGLE[hsh % 3])
+		for k in 2:
+			B.dot(S(tx + 0.2 + ((hsh >> k) % 7) * 0.1, ty + 0.25 + ((hsh >> (k + 3)) % 6) * 0.1, h + 0.01), 2.2, SHINGLE[(hsh + k + 1) % 3].lightened(0.15))
 	elif t == "sand" and hsh % 2 == 0:  # ripples
 		B.line(S(tx + 0.15, ty + 0.3 + (hsh % 5) * 0.1, h + 0.01), S(tx + 0.85, ty + 0.4 + (hsh % 5) * 0.1, h + 0.01), Color("a68e62"))
 	if t == "field":  # worked rows

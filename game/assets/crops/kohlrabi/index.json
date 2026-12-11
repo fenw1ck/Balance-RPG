@@ -1,0 +1,66 @@
+{
+ "subject": "kohlrabi",
+ "source": "engine/game_sprites.py from the library target's passes",
+ "stages": {
+  "seedling": {
+   "size": [
+    43,
+    89
+   ],
+   "anchor": [
+    28.0,
+    62.4
+   ],
+   "px_per_cm": 7.9813,
+   "bytes": 1444
+  },
+  "young": {
+   "size": [
+    287,
+    197
+   ],
+   "anchor": [
+    162.0,
+    168.4
+   ],
+   "px_per_cm": 7.9813,
+   "bytes": 9956
+  },
+  "mature": {
+   "size": [
+    491,
+    256
+   ],
+   "anchor": [
+    229.1,
+    231.2
+   ],
+   "px_per_cm": 6.9261,
+   "bytes": 27544
+  },
+  "harvest": {
+   "size": [
+    191,
+    148
+   ],
+   "anchor": [
+    109.0,
+    119.4
+   ],
+   "px_per_cm": 7.9813,
+   "bytes": 5592
+  },
+  "past": {
+   "size": [
+    230,
+    256
+   ],
+   "anchor": [
+    97.0,
+    243.5
+   ],
+   "px_per_cm": 3.5047,
+   "bytes": 11430
+  }
+ }
+}
