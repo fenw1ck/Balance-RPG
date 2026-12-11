@@ -62,6 +62,9 @@ var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
 var quests := Quests.new()
+var title := preload("res://scripts/title.gd").new()
+var family_name := "Ovate"
+var story_form := false  # link option newgame=1 shows the new-game form (for screenshots)
 var talk := preload("res://scripts/dialogue.gd").new()
 var flash := ColorRect.new()  # the explosion's white light
 var glow := Node2D.new()      # the eerie glow over the sea (Coldspot's broken gateway)
@@ -216,14 +219,23 @@ func _ready() -> void:
 		if placed and keep != Vector2(13.5, 18.5):
 			player.pos = keep
 			player._place()
-	elif newest != "":  # Continue: the newest save
-		Save.unpack(self, Save.read(newest))
-		player._place()
-		_apply_skills.call_deferred()
 	elif placed or not in_game:  # a shared view or a test: skip the story, with the starter things
 		_give_kit(true)
-	else:
-		_new_game()
+	else:  # the title page: Continue (the newest save), New game, Load game
+		add_child(title)
+		title.continue_game.connect(func(): _load_slot(newest))
+		title.load_game.connect(_open_saves)
+		title.new_game.connect(func(f, fam, cp):
+			quests.PLAYER = f
+			family_name = fam
+			player.cape = cp
+			_new_game())
+		var d := Save.read(newest) if newest != "" else {}
+		title.show_title("" if d.is_empty() else "%s · %s" % [d.get("place", "?"), Save.date(int(d.day))])
+		if story_form:
+			title.menu.visible = false
+			title.form.visible = true
+			title._build_form()
 	_load_around(true)
 	_weather_morning.call_deferred()
 	_on_moved()
@@ -262,6 +274,8 @@ func _apply_link_options() -> bool:
 		_boat_trip.call_deferred()
 	if o.get("horizon", "") == "1":  # the view across the water, for screenshots
 		_horizon.call_deferred()
+	if o.get("newgame", "") == "1":
+		story_form = true
 	if o.get("story", "") == "1":
 		story = true
 	if o.has("money"):
@@ -313,7 +327,7 @@ func _apply_link_options() -> bool:
 	if o.get("map", "0") == "1":
 		_toggle_map.call_deferred()
 	cam.position_smoothing_enabled = not o.has("x")
-	return not o.is_empty()
+	return not o.is_empty() and not (o.size() == 1 and o.has("newgame"))
 
 
 ## Load the chunks in the ring around the player; forget the rest. Rebuilds drawing and paths.
