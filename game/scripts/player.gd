@@ -120,19 +120,32 @@ func _process(delta: float) -> void:
 
 ## One frame of walking: dir is in tile space (length up to 1); dir = 0 follows the path, if any.
 func step(dir: Vector2, delta: float) -> void:
-	if dir.length() > 0.05:
-		path = PackedVector2Array()
-	elif path.size() > 0:
-		var to := path[0] - pos
-		if to.length() < 0.08:
-			path = path.slice(1)
-			return
-		dir = to.normalized()
-	else:
-		return
 	if climbing:  # hands on the rope: no walking until the top (or the bottom)
 		return
-	var move := dir.limit_length(1.0) * speed * delta
+	delta = minf(delta, 0.1)  # a slow frame never throws the player far
+	var move := Vector2.ZERO
+	if dir.length() > 0.05:
+		path = PackedVector2Array()
+		move = dir.limit_length(1.0) * speed * delta
+	elif path.size() > 0:
+		# Follow the path by distance, never past a corner (11 Dec 2026: at a low frame rate a step was
+		# longer than the gap for "arrived", so the player overshot and walked back and forth for ever).
+		var budget := speed * delta
+		var at := pos
+		while path.size() > 0 and budget > 0.0:
+			var to := path[0] - at
+			if to.length() <= budget:
+				budget -= to.length()
+				at = path[0]
+				path = path.slice(1)
+			else:
+				at += to.normalized() * budget
+				budget = 0.0
+		move = at - pos
+		if move.length() < 0.0001:
+			return
+	else:
+		return
 	var h_before := world.height_at(pos)
 	var c_before := cell()
 	_try(Vector2(move.x, 0))

@@ -42,6 +42,11 @@ func _gui_input(e: InputEvent) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.09, 0.08, 0.82))
 	var mid := size / 2.0
+	# Every tile in one triangle batch (11 Dec 2026): a polygon per tile was 2,401 draw calls, most of
+	# the screen's, and cost the most in the browser.
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
 	for dy in range(-R, R + 1):
 		for dx in range(-R, R + 1):
 			var x := center.x + dx
@@ -52,7 +57,12 @@ func _draw() -> void:
 			var c: Color = COL.get(k, Color("444"))
 			c = c.lightened(0.12 * world.level(x, y))
 			var p := mid + Vector2((dx - dy) * PX, (dx + dy) * PX / 2.0)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -PX / 2), p + Vector2(PX, 0), p + Vector2(0, PX / 2), p + Vector2(-PX, 0)]), c)
+			var n := pts.size()
+			pts.append_array([p + Vector2(0, -PX / 2), p + Vector2(PX, 0), p + Vector2(0, PX / 2), p + Vector2(-PX, 0)])
+			cols.append_array([c, c, c, c])
+			idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	if idx.size() > 0:
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
 	if north:  # north is up the tile y axis: on screen, up and to the right
 		var nd := Vector2(PX, -PX / 2.0).normalized()
 		var at := Vector2(size.x - 18, 18)
