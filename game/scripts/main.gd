@@ -420,6 +420,8 @@ func _refresh_plants() -> void:
 		d.ring = uses.ring(at, d.sp, day)
 		d.left = uses.left(at, d.sp, day) if PlantUse.SPECIES[d.sp].use == "forage" else 0
 		d.wet = int(uses.state.get(at, {}).get("watered", -1)) == day
+		var hid: String = PlantUse.SPECIES[d.sp].get("hidden", "")
+		d.hidden = hid != "" and not skills.have.has(hid)
 		t.queue_redraw()
 	_find_target()
 
@@ -433,6 +435,10 @@ func _find_target() -> void:
 			continue
 		var at := Vector2i(d.x, d.y)
 		var dist := player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5))
+		if d.get("hidden", false):
+			continue
+		if PlantUse.SPECIES[d.sp].use == "mine" and uses.action(at, d.sp, day) == "":
+			continue  # rocks aren't for the codex
 		if dist < best and (uses.action(at, d.sp, day) != "" or not uses.sampled.has(d.sp)):
 			best = dist
 			target = t
@@ -533,6 +539,16 @@ func _use() -> void:
 		if lv != "":
 			_say(lv)
 		_find_target()
+		return
+	if use_btn.text == "Mine":  # a swing of the pickaxe (each stroke chips the rock)
+		var d: Dictionary = target.data
+		var said := uses.use(Vector2i(d.x, d.y), d.sp, day)
+		energy_bar.value -= 3.0
+		_say(said)
+		var lv := skills.gain("Navigation", 1)
+		if lv != "":
+			_say(lv)
+		_refresh_plants()
 		return
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
 		bar_mode = "chop"

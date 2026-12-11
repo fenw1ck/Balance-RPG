@@ -241,6 +241,7 @@ func place_wild(cpos: Vector2i) -> void:
 	if piece.begins_with("Good Road") or piece.begins_with("Bud") or piece.begins_with("the Capital"):
 		return  # planned spaces: their plants are planted (beds, fields), not wild
 	_crag(cpos)
+	_ore(cpos)
 	var taken := {}
 	for t in things:
 		for yy in range(t.y - (1 if t.kind == "tree" else 0), t.y + t.d + (1 if t.kind == "tree" else 0)):
@@ -296,6 +297,37 @@ func place_wild(cpos: Vector2i) -> void:
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
+
+
+## Ore (10 Dec 2026): a few stained rocks on open ground in wild chunks (copper, iron, coal), a hidden
+## iron vein now and then (the dip needle shows it), and starmetal-flecked stone on top of crags.
+func _ore(cpos: Vector2i) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(cpos) + 777
+	var kinds := ["copper_rock", "iron_rock", "coal_rock", "iron_vein"]
+	for k in r.randi_range(0, 3):
+		for attempt in 10:
+			var x := r.randi_range(2, N - 3)
+			var y := r.randi_range(2, N - 3)
+			if kind(x, y) != "grass" or level(x, y) != 0:
+				continue
+			var clear := true
+			for t in things:
+				if Rect2(t.x - 1, t.y - 1, t.w + 2, t.d + 2).has_point(Vector2(x, y)):
+					clear = false
+			for py in range(y - 2, y + 3):
+				for px in range(x - 2, x + 3):
+					if kind(px, py) == "path":
+						clear = false
+			if clear:
+				add_plant(kinds[r.randi_range(0, kinds.size() - 1)], x, y, 0.8, "ore")
+				things[-1]["blocks"] = true
+				break
+	for t in things.duplicate():  # a crag's cache shares its ledge with starmetal, sometimes
+		if String(t.name).begins_with("an old cache") and r.randf() < 0.6:
+			add_plant("starmetal_rock", t.x + 1, t.y, 0.8, "ore")
+			things[-1]["level"] = 1
+			things[-1]["blocks"] = true
 
 
 ## A crag (10 Dec 2026): a 4 x 3 ledge one level up with no stairs, in some wild chunks, on open grass

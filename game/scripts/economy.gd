@@ -10,6 +10,7 @@ class_name Economy
 const PRICE := {
 	"Carrot": 35, "Parsnip": 45, "Kohlrabi": 40, "Celeriac": 55, "Cauliflower": 70, "Broccoli": 60, "Romanesco": 90,
 	"Peas": 8, "Nasturtium flowers": 6, "Wild blueberries": 10, "Birch logs": 12,
+	"Copper ore": 20, "Iron ore": 30, "Coal": 15, "Starmetal": 250,
 }
 const FISH_PRICE := {"small": 15, "medium": 40, "large": 80, "huge": 200}
 const EAT := {  # energy from eating raw

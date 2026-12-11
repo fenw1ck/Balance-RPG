@@ -236,7 +236,7 @@ const WORKS := ["Navigation › Lodestone needle", "Navigation › Compass", "Na
 	"Growing › Watering can", "Edges › Strop and hone", "Weather reading › Clouds",
 	"Weather reading › Red skies and halos", "Weather reading › Frost hollows", "Reading animals › Tracks",
 	"Reading animals › Calm", "Reading animals › Taming", "Reading animals › Feeding signs",
-	"Measuring and mixing › Standard measures", "Knots and rope › Climbing rope", "Joinery and building › Pegs and joints", "Bargaining and reading people › Haggle", "Bargaining and reading people › Appraisal"]  # the skills that already do something in the game
+	"Measuring and mixing › Standard measures", "Knots and rope › Climbing rope", "Navigation › Dip needle", "Joinery and building › Pegs and joints", "Bargaining and reading people › Haggle", "Bargaining and reading people › Appraisal"]  # the skills that already do something in the game
 
 
 func _skills_tab() -> void:

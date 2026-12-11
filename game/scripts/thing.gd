@@ -521,6 +521,28 @@ func _crop_art(b: Vector2, stg: String) -> bool:
 ## the sprite. Leaf clusters with a darker inside, as the art engine's cards and crown darkening.
 func _plant_art(b: Vector2) -> bool:
 	var stg: String = data.get("stage", "ripe")
+	var spd: Dictionary = PlantUse.SPECIES.get(data.sp, {})
+	if spd.get("use", "") == "mine":  # a rock with ore in it; rubble when mined out
+		if data.get("hidden", false):
+			return true  # under the turf: the dip needle shows it
+		if stg == "stump":
+			for k in 4:
+				draw_circle(b + Vector2(-8 + k * 5, -2 - (k % 2) * 2), 3.0, Color("7a766e"))
+			return true
+		var vein: bool = data.sp == "iron_vein"
+		var rock := Color("6e6a62") if not vein else Color("5f7b46")
+		var pts := PackedVector2Array([b + Vector2(-16, 0), b + Vector2(-12, -14), b + Vector2(-2, -20), b + Vector2(11, -15), b + Vector2(16, -2), b + Vector2(6, 5), b + Vector2(-10, 4)])
+		if vein:  # a low grassy hump with rust showing where the turf has slipped
+			pts = PackedVector2Array([b + Vector2(-16, 0), b + Vector2(-8, -7), b + Vector2(8, -8), b + Vector2(16, -1), b + Vector2(6, 4), b + Vector2(-10, 4)])
+		draw_colored_polygon(pts, rock)
+		draw_colored_polygon(PackedVector2Array([b + Vector2(-12, -14), b + Vector2(-2, -20), b + Vector2(11, -15), b + Vector2(0, -10)]) if not vein else PackedVector2Array([b + Vector2(-8, -7), b + Vector2(8, -8), b + Vector2(0, -4)]), rock.lightened(0.15))
+		var fl: Color = spd.fleck
+		for k in 6:
+			draw_circle(b + Vector2(-10 + (k * 37) % 20, -3 - (k * 23) % (6 if vein else 14)), 1.8, fl)
+		if data.sp == "starmetal_rock":
+			for k in 3:
+				draw_circle(b + Vector2(-6 + k * 6, -12 + (k % 2) * 4), 3.0, Color(0.8, 0.9, 1.0, 0.35))
+		return true
 	if _crop_art(b, stg):
 		return true
 	match data.sp:
