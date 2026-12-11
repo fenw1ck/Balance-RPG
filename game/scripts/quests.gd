@@ -259,7 +259,7 @@ func talk(person: String) -> Array:
 			var want: Array = []  # every season: seed for the season after (owner), a friendship option
 			if seed_in_bag and bud_seasons.find(season_key(day_now)) == -1 and is_done("Budding Friendship"):
 				want = [["Give Bud the %s" % next_seed.to_lower(), "budseed"]]
-			var soil := [["A sack of soil, $ 5", "buy:Soil:5"]]
+			var soil := [["A sack of soil, $ 5", "buy:Soil:5"], ["Beeswax from the hives, $ 20", "buy:Beeswax:20"]]
 			if bud == "pleased" or bud == "made up":
 				return [[["Bud Early", "Look at that field coming up! Planning, see? Well. Your planning."],
 					["Bud Early", "If you see %s, I'm always buying. Always planning!" % next_seed.to_lower()]], want + soil + [["Goodbye", ""]]]
@@ -272,7 +272,8 @@ func talk(person: String) -> Array:
 			return [[["Quinn Tuple", "Work goes faster with a song. One, two, and pull..."]], []]
 		"Dale Ease":
 			var buy: Array = [["Window glass, $ 100 a pane", "buy:Window glass:100"],
-				["%s? ($ 120)" % seed_stock(day_now), "buy:%s:120" % seed_stock(day_now)], ["Goodbye", ""]]
+				["%s? ($ 120)" % seed_stock(day_now), "buy:%s:120" % seed_stock(day_now)],
+				["Rope, $ 15", "buy:Rope:15"], ["Runner wax, $ 30", "buy:Runner wax:30"], ["Goodbye", ""]]
 			return [[["Dale Ease", "Ah, a person of enterprise! Anything you grow, I can move. For a modest consideration."],
 				["Dale Ease", "Glass? The blast took every pane in town, and I, by remarkable foresight, have a crate. A hundred a pane, and that's me robbing myself."]], buy]
 		"traveller":
@@ -314,8 +315,15 @@ func talk(person: String) -> Array:
 			return [[["a carter", "Road from the coast was out all winter, they say. You came up it? Then it's open. I'll tell the others."]], []]
 		"gate warden":
 			return [[["gate warden", "Through the outer gate, along the street, through the inner gate: the square. Market's under the arcades."]], []]
-		"Hank O'Hare":
-			return [[["Hank O'Hare", "Feel this wool. No, really, feel it. Almost as soft as my hair."]], []]
+		"Hank O'Hare":  # fiber arts: canvas, wool, and the cold-weather clothes (owner: clothes cut the cold)
+			return [[["Hank O'Hare", "Feel this wool. No, really, feel it. Almost as soft as my hair."],
+				["Hank O'Hare", "Going north? Bring me hides and I'll make you a parka, mitts, mukluks, a fur hood. Wool layers I can do now."]],
+				[["Canvas, $ 40", "buy:Canvas:40"], ["Wool, $ 20", "buy:Wool:20"], ["Cold-weather clothes", "gear:hank"], ["Goodbye", ""]]]
+		"Stu Potts":  # Crystal's cook (owner: any chef in an arctic region teaches the highest tier); name proposed
+			return [[["Stu Potts", "You're crossing? Then you'll eat what I tell you. Pemmican, waybread, pilot bread, peanut cookies, mac and cheese, hearty stew."],
+				["Stu Potts", "Those'll keep you going in the cold like nothing else. Flour, butter, the lot: I sell what you can't grow."]],
+				[["Teach me the cold-weather recipes", "arctic"], ["Flour, $ 8", "buy:Flour:8"], ["Butter, $ 10", "buy:Butter:10"], ["Peanuts, $ 12", "buy:Peanuts:12"],
+				["Cheese, $ 15", "buy:Cheese:15"], ["Macaroni, $ 8", "buy:Macaroni:8"], ["Goodbye", ""]]]
 	return [[[person, "Hello."]], []]
 
 

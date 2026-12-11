@@ -11,7 +11,14 @@ const KINDS := {
 	"frog": {"shy": 1.5, "step": 0.8, "every": 4.0, "speed": 3.0},
 	"gull": {"shy": 2.5, "step": 1.0, "every": 2.5, "speed": 4.0},
 	"raven": {"shy": 3.0, "step": 1.0, "every": 3.5, "speed": 4.0},
+	"wolf": {"shy": 0.0, "step": 1.2, "every": 4.0, "speed": 4.5},
 }
+## Hunting (owner, 10 Dec 2026): the walking stick is the default weapon. Prey flees; predators fight back.
+## Strokes to bring each down, and what it gives.
+const HP := {"rabbit": 1, "deer": 4, "wolf": 5}
+const GIVES := {"rabbit": {"Meat": 1}, "deer": {"Meat": 4, "Hide": 2}, "wolf": {"Hide": 2}}
+const PREDATORS := ["wolf"]
+signal bit(damage: float)
 
 var kind := "rabbit"
 var pos := Vector2.ZERO  # in tiles (world)
@@ -29,6 +36,9 @@ var trust := 0             # visits on different days; Taming befriends at 3
 var last_visit := -1
 var tame := false
 var met := false           # Reading animals experience the first time you get close
+var hp := 0
+var injured := false       # left by a predator: slow, and won't run far (capture or kill)
+var bite_wait := 0.0
 
 
 func setup(k: String, at: Vector2, w: World, pl: Node2D, seed: int) -> void:
@@ -39,6 +49,7 @@ func setup(k: String, at: Vector2, w: World, pl: Node2D, seed: int) -> void:
 	player = pl
 	r.seed = seed
 	wait = r.randf_range(0.5, KINDS[k].every)
+	hp = HP.get(k, 0)
 	_place()
 
 
@@ -55,9 +66,20 @@ func _ok(p: Vector2) -> bool:
 
 
 func _process(delta: float) -> void:
-	var k: Dictionary = KINDS[kind]
+	var k: Dictionary = KINDS[kind].duplicate()
 	var pp: Vector2 = player.pos
 	var away := pos - pp
+	if injured:
+		k.speed = float(k.speed) * 0.3
+		k.shy = float(k.shy) * 0.3
+	if PREDATORS.has(kind) and not tame:  # a wolf comes for you, and bites when close
+		var dist := away.length()
+		if dist < 7.0 and dist > 0.9:
+			goal = pos - away.normalized() * minf(1.0, dist - 0.8)
+		bite_wait -= delta
+		if dist <= 1.1 and bite_wait <= 0.0:
+			bite_wait = 1.5
+			bit.emit(8.0)
 	var shy: float = k.shy * (0.5 if skills and skills.has("Reading animals", "Calm") else 1.0)
 	if tame:
 		shy = 0.0
@@ -102,6 +124,8 @@ func _draw() -> void:
 		draw_circle(Vector2(0, -22), 3.0, Color("d9534f"))  # a heart: a friend
 		draw_circle(Vector2(3, -22), 3.0, Color("d9534f"))
 		draw_colored_polygon(PackedVector2Array([Vector2(-3, -21), Vector2(6, -21), Vector2(1.5, -16)]), Color("d9534f"))
+	if injured:  # limping: a red mark
+		draw_circle(Vector2(0, -6), 2.0, Color("c03a2a"))
 	match kind:
 		"rabbit":
 			_ell(Vector2(0, -5), 6.0, 4.2, Color("9a8468"))
@@ -134,6 +158,15 @@ func _draw() -> void:
 			draw_circle(Vector2(5 * f, -9), 2.6, Color("f4f2ec"))
 			draw_line(Vector2(7 * f, -9), Vector2(10 * f, -8.5), Color("e0b030"), 1.4)
 			draw_line(Vector2(0, -3), Vector2(0, 0), Color("d8a868"), 1.0)
+		"wolf":
+			_ell(Vector2(0, -14), 11.0, 5.5, Color("7a7470"))
+			for lx in [-7.0, -4.0, 5.0, 8.0]:
+				draw_line(Vector2(lx * f, -10), Vector2(lx * f, 0), Color("5a5450"), 2.0)
+			_ell(Vector2(11 * f, -18), 4.5, 3.5, Color("7a7470"))
+			draw_line(Vector2(14 * f, -18), Vector2(18 * f, -16), Color("5a5450"), 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(9 * f, -21), Vector2(10 * f, -27), Vector2(12 * f, -21)]), Color("5a5450"))
+			draw_line(Vector2(-11 * f, -15), Vector2(-17 * f, -9), Color("6a6460"), 3.0)
+			draw_circle(Vector2(12.5 * f, -19), 0.8, Color("e8c040"))
 		"raven":
 			_ell(Vector2(0, -6), 6.0, 3.8, Color("1e1e24"))
 			draw_circle(Vector2(5 * f, -9.5), 2.8, Color("1e1e24"))

@@ -22,6 +22,10 @@ const KEN_FULL := 99
 var team: Array = []        # [{name, hp, fed, mood}]
 var store := {}             # Ken's dog food: item -> count
 var paid_season := -1       # the last season Ken was paid for
+var passed: Array = []      # Ken's courses passed (indexes into Sled.COURSES)
+var passage := {"cleared": {}, "known": 0, "gate": false, "crossed": false, "tries": 0}
+var achievements: Array = []
+var side := "Crystal"       # where the team is kept: Crystal, or the Research Station once across
 const NAMES := ["Juniper", "Tok", "Birch", "Sable", "Kodiak", "Moss", "Flint", "Aurora"]
 
 
@@ -118,7 +122,8 @@ func ready_to_run() -> Array:
 
 
 func pack() -> Dictionary:
-	return {"team": team, "store": store, "paid_season": paid_season}
+	return {"team": team, "store": store, "paid_season": paid_season, "passed": passed, "passage": passage,
+		"achievements": achievements, "side": side}
 
 
 func unpack(d: Dictionary) -> void:
@@ -130,3 +135,21 @@ func unpack(d: Dictionary) -> void:
 	for k in d.get("store", {}):
 		store[k] = int(d.store[k])
 	paid_season = int(d.get("paid_season", -1))
+	passed = d.get("passed", []).map(func(v): return int(v))
+	passage = d.get("passage", passage)
+	passage.known = int(passage.get("known", 0))
+	achievements = d.get("achievements", [])
+	side = d.get("side", "Crystal")
+
+
+## After a training run: the first pass opens the next course; a rerun of a passed course makes every dog
+## that ran stronger for good (owner).
+func trained(course: int, ok: bool) -> String:
+	if not ok:
+		return "Not this time. Run it again."
+	if passed.has(course):
+		for d in team:
+			rerun(d)
+		return "A rerun of a course they know: every dog +5 HP (up to %d)" % CAP
+	passed.append(course)
+	return "Course passed! The next one is open." if course + 1 < 6 else "Every course passed. Ken: \"They're ready when you are.\""

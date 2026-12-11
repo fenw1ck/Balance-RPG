@@ -288,8 +288,30 @@ func _initialize() -> void:
 	var stn: ChunkData = rbw.get_chunk(rbw.station)
 	check(stn.things.filter(func(t): return t.name == "a dwelling").size() == 6 and stn.things.any(func(t): return t.name == "the living room") and stn.things.any(func(t): return t.name == "the kitchen") and stn.things.any(func(t): return t.name == "the supply room") and stn.things.any(func(t): return t.name == "the workshop"), "the station: six dwellings round the living room; kitchen, workshop, supply room")
 
+	# Ken's courses and the crossing (Sled): a run's logic without the screen
+	check(Sled.COURSES.size() == 6 and Sled.COURSES[0].name == "The flat loop" and Sled.COURSES[5].name == "The sled flip", "six courses, the flat loop first, the sled flip last")
+	var cr: Dictionary = Sled.crossing()
+	check(cr.whiteout and cr.sections.size() >= 80 and cr.sections.any(func(x): return x[0] is Array and x[0].has("crevasse")), "the crossing: a whiteout, long, with crevasses")
+	var dgt := Dogs.new()
+	dgt.adopt()
+	check(dgt.trained(0, true).contains("passed") and int(dgt.team[0].hp) == 80, "first pass of a course: the next opens, no HP yet")
+	check(dgt.trained(0, true).contains("+5") and int(dgt.team[0].hp) == 85, "a rerun: +5 HP a dog")
+	check(Economy.passage_hp("Pemmican") == 600 and Economy.passage_hp("Fish stew") == 450, "the arctic recipes give 600 on the passage; other food ten times its energy")
+	# Favours from professions
+	var fv := Favours.new()
+	var f1: Dictionary = fv.offer("Bud Early", 1, 5)
+	check(f1.kind == "Supply" and not fv.can_ask("Bud Early", 5), "under 4 hearts: a Supply favour; one open at a time")
+	fv.done("Bud Early", 5)
+	check(not fv.can_ask("Bud Early", 6) and fv.can_ask("Bud Early", 8), "a few days between asks")
+	var f2: Dictionary = fv.offer("Hank O'Hare", 6, 9)
+	check(f2.kind == "Collection" and f2.pts == 80, "6 hearts: a Collection")
+	var f3: Dictionary = fv.offer("Quinn Tuple", 6, 9)
+	check(f3.kind != "Collection", "no Collection that can't be done yet (Quinn's instruments)")
+	var f4: Dictionary = fv.offer("Ida Knot", 9, 9)
+	check(f4.kind == "Combo" and f4.has("gift"), "8 hearts and up: a Combo, ending in a gift")
+
 	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
-	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy", "dogs", "save"]:
+	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy", "dogs", "save", "sled", "favours", "animal"]:
 		var res: GDScript = load("res://scripts/%s.gd" % sc)
 		check(res != null and res.can_instantiate(), "%s.gd compiles" % sc)
 

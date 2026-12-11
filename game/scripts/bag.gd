@@ -41,6 +41,7 @@ var town: Callable  # main: Good Road's mood (Town.report)
 var health: Callable  # main: Good Road's health (Town.health)
 var crystal: Callable  # main: Crystal's mood (Town.crystal)
 var dogs: Dogs
+var favours: Favours
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
@@ -156,6 +157,14 @@ func _build() -> void:
 				_label("   " + quests.current(q), Vector2(0, y), INK, 14, 700)
 				y += 26
 		y += 10
+		if favours and not favours.open.is_empty():  # favours: profession side quests
+			_label("Favours", Vector2(0, y), GOLD, 16)
+			y += 24
+			for p in favours.open:
+				var f: Dictionary = favours.open[p]
+				_label("   %s (%s): %s" % [p, f.kind, f.text], Vector2(0, y), INK, 13, 800)
+				y += 22
+			y += 8
 		_label("The main mission, to come:", Vector2(0, y), Color("cdb8ff"), 14)
 		y += 22
 		for t in Quests.TO_COME:

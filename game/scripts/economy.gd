@@ -26,10 +26,27 @@ const RECIPES := [
 	["Brassica soup", {"any brassica": 1, "Kohlrabi": 1}, 30, 150],
 	["Nasturtium salad", {"Nasturtium flowers": 2, "Kohlrabi": 1}, 18, 80],
 	["Blueberry porridge", {"Wild blueberries": 3}, 15, 50],
-	["Slop", {"Coal": 1, "Rancid fish": 2}, 0, 0],  # dog food (owner): coal for the fire, a cookpot; makes 4
+	# The arctic recipes (owner): any chef in an arctic region can teach them; the highest tier, 600 HP on
+	# the summer passage (energy 60 x 10). Names: "lembas" and "Sailor Boy" are other people's (Tolkien's;
+	# a brand of pilot bread), so the game says waybread and pilot bread.
+	["Pemmican", {"Meat": 1, "Wild blueberries": 2, "Butter": 1}, 60, 220],
+	["Waybread", {"Flour": 2, "Butter": 1}, 60, 180],
+	["Pilot bread", {"Flour": 2}, 60, 140],
+	["Peanut cookies", {"Peanuts": 1, "Flour": 1, "Butter": 1}, 60, 200],
+	["Mac and cheese", {"Macaroni": 1, "Cheese": 1, "Butter": 1}, 60, 210],
+	["Hearty stew", {"Meat": 1, "Carrot": 1, "Parsnip": 1, "Celeriac": 1}, 60, 260],
+	["Slop", {"Coal": 1, "Rancid fish": 2}, 0, 0],
+	["Slop", {"Coal": 1, "Rancid meat": 2}, 0, 0],  # dog food (owner): coal for the fire, a cookpot; makes 4
 	["Slop", {"Coal": 1, "any fish": 1}, 0, 0],
 ]
 const BRASSICAS := ["Broccoli", "Cauliflower", "Romanesco"]
+const ARCTIC := ["Pemmican", "Waybread", "Pilot bread", "Peanut cookies", "Mac and cheese", "Hearty stew"]
+
+
+## HP a food gives on the summer passage (owner: an average meal 200, the arctic recipes 600): ten times
+## its energy.
+static func passage_hp(item: String) -> int:
+	return energy(item) * 10
 
 
 static func is_fish(item: String) -> bool:

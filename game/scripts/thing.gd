@@ -333,6 +333,16 @@ func _draw() -> void:
 			_frame(bk, Color("4a3624"), 1.5)
 			for f in [0.3, 0.6]:  # the front boards, low so the layers show
 				draw_line(P(x, y + d, h0 + f * 0.5), P(x + w, y + d, h0 + f * 0.5), Color("5a4030"), 2.0)
+		"carcass":  # what a predator left: ribs and a hide, ravens' work
+			var b := P(x + 0.5, y + 0.5, h0)
+			_blob(b + Vector2(0, -3), 14.0, 6.0, Color("7a5a3e"))
+			for k in 5:
+				draw_arc(b + Vector2(-8 + k * 4, -3), 5.0, PI, TAU, 6, Color("e8e0d0"), 1.5)
+			draw_circle(b + Vector2(-4, 2), 2.0, Color("6a1e18"))
+		"snare":  # a wire loop on a peg
+			var b := P(x + 0.5, y + 0.5, h0)
+			draw_line(b, b + Vector2(0, -10), Color("6a4a30"), 2.0)
+			draw_arc(b + Vector2(6, -3), 5.0, 0, TAU, 10, Color("9aa0a4"), 1.2)
 		"tilled":  # hoed soil, dark, in furrows
 			_flat([P(x, y, h0 + 0.02), P(x + 1, y, h0 + 0.02), P(x + 1, y + 1, h0 + 0.02), P(x, y + 1, h0 + 0.02)], Color("4a3222"))
 			for k in 3:

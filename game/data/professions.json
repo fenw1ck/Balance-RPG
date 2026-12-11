@@ -1,0 +1,19 @@
+{
+ "source": "owner, 10 Dec 2026 (docs/side-quests.md): a profession needs ingredients to make finished work and tools to improve how it makes it; friendship side quests are generated from them. Items and tools proposed; 'ready': whether everything in a collection can be got in the game yet.",
+ "people": {
+  "Bud Early": {"profession": "farmer and beekeeper", "inputs": ["Carrot", "Peas", "Soil", "Birch logs"], "tool": {"name": "a new hive box", "needs": {"Birch logs": 8, "Rope": 2}},
+   "output": "Jar of honey", "collection": {"name": "every crop you can grow", "items": ["Carrot", "Parsnip", "Kohlrabi", "Celeriac", "Cauliflower", "Broccoli", "Romanesco", "Peas"], "ready": true}},
+  "Lee Starbeard": {"profession": "fisher and captain", "inputs": ["Rope", "Canvas", "Birch logs"], "tool": {"name": "a new net", "needs": {"Rope": 6, "Canvas": 1}},
+   "output": "Smoked fish", "collection": {"name": "every fish of the coast", "items": ["Pacific cod", "Walleye pollock", "Pacific herring", "Black rockfish", "Great sculpin", "Pacific halibut"], "ready": true}},
+  "Ida Knot": {"profession": "blacksmith", "inputs": ["Iron ore", "Coal", "Copper ore"], "tool": {"name": "new bellows", "needs": {"Hide": 2, "Birch logs": 4}},
+   "output": "Iron nails", "collection": {"name": "every metal and ore", "items": ["Iron ore", "Copper ore", "Coal", "Iron bars", "Starmetal"], "ready": true}},
+  "Quinn Tuple": {"profession": "musician (work songs)", "inputs": ["Birch logs", "Hide", "Rope"], "tool": {"name": "a mended drum", "needs": {"Hide": 1, "Birch logs": 2}},
+   "output": "Songsheet", "collection": {"name": "every musical instrument", "items": ["Fiddle", "Tin whistle", "Squeezebox", "Hand drum", "Jaw harp"], "ready": false}},
+  "Dale Ease": {"profession": "merchant and dealmaker", "inputs": ["Carrot", "Wild blueberries", "Pacific cod"], "tool": {"name": "a market stall", "needs": {"Birch logs": 10, "Canvas": 2}},
+   "output": "Trade ledger", "collection": {"name": "a local specialty from every town", "items": ["Cotyledon dates", "Crystal cloudberry preserves", "Capital coffee beans", "Basket songbook", "Pirate's Cove sea glass", "Tidal smoked salmon"], "ready": false}},
+  "Bon Chance": {"profession": "ice cutter and sailor", "inputs": ["Ice block", "Rope", "Birch logs"], "tool": {"name": "a new ice saw", "needs": {"Iron bars": 2, "Birch logs": 2}},
+   "output": "Ice block", "collection": {"name": "every knot's rope", "items": ["Rope", "Canvas", "Snare"], "ready": true}},
+  "Hank O'Hare": {"profession": "fiber arts", "inputs": ["Wool", "Canvas", "Hide"], "tool": {"name": "a spinning wheel", "needs": {"Birch logs": 8, "Iron bars": 1}},
+   "output": "Handknit sweater", "collection": {"name": "every fiber and skin", "items": ["Wool", "Canvas", "Hide", "Rope"], "ready": true}}
+ }
+}

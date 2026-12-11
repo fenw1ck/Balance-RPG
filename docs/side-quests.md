@@ -28,6 +28,6 @@ A worked example, the jeweller: the metals (Ruby), the gems (Ruby's caverns), co
 5. **Seasons and festivals.** Some asks have a date, as Seedlings does: before the festival, before the first frost. A missed date becomes a smaller make-up quest, never a failure for good (Make It Up to Bud is the pattern).
 6. **Chains between towns.** A Delivery or Commission names someone in another town, which introduces them. After the summer passage reopens, the pool widens to exotic items and people on the other continent.
 7. **Pacing.** One open friendship side quest per person at a time, and a few days between asks, so the board never floods.
-8. **Generated, then written.** The generator picks a profession's inputs, tools and outputs from its data (scripts and data per profession, to come) and fills the formula; hand-written lines for each person replace the generated text over time.
+8. **Generated, then written.** The generator (scripts/favours.gd) picks from each person's profession in data/professions.json (ingredients, the next tool, finished work, a collection and whether it can be done yet) and fills the formula; hand-written lines for each person replace the generated text over time. Built for Good Road's seven.
 
 Bud's Seasonal Seed is already this formula in its simplest form: a repeating Supply, once a season.

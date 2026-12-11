@@ -294,9 +294,20 @@ func place_wild(cpos: Vector2i) -> void:
 			want.append(["gull", sandy])
 	if r.randf() < 0.35 and dry.size() > 0:
 		want.append(["raven", dry])
+	if cpos.y > 90 and trees >= 4 and dry.size() > 40 and r.randf() < 0.3:  # wolves in the north (predators)
+		want.append(["wolf", dry])
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
+	# hunting (owner): ravens lead to what a predator left: a carcass (rancid meat), or an injured animal
+	if dry.size() > 40 and absi(cpos.x) + absi(cpos.y) > 2 and r.randf() < 0.18:
+		var spot: Vector2i = dry[r.randi_range(0, dry.size() - 1)]
+		if r.randf() < 0.7:
+			add("carcass", spot.x, spot.y, 1, 1, 0.3, 0, "a carcass (ravens)")
+			things[-1]["blocks"] = false
+		else:
+			animals.append(["deer", spot.x, spot.y, "injured"])
+		animals.append(["raven", clampi(spot.x + 1, 0, N - 1), spot.y])
 
 
 ## Ore (10 Dec 2026), by the land (docs/world.md, Geology): around Good Road, the southern polar coast
@@ -844,6 +855,7 @@ static func crystal_street() -> ChunkData:
 	c.add("npc", 15, 15, 1, 1, 1.7, 0, "Chance Encounter")
 	dog_yard(c, 3, 20, 4, 2)  # the dog yard (owner): eight circles below the street
 	c.add("npc", 19, 21, 1, 1, 1.7, 0, "Ken Nell")
+	c.add("npc", 21, 14, 1, 1, 1.7, 0, "Stu Potts")
 	return c
 
 
