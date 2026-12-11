@@ -18,12 +18,18 @@ func poly(p: Array, c: Color) -> void:  # a convex polygon, as a fan
 		idx.append_array([base, base + i, base + i + 1])
 
 
-func dot(center: Vector2, r: float, c: Color) -> void:  # a small six-sided disc
-	var p: Array = []
-	for k in 6:
-		var a := TAU * k / 6.0
-		p.append(center + Vector2(cos(a), sin(a)) * r)
-	poly(p, c)
+func dot(center: Vector2, r: float, c: Color) -> void:  # a small disc, drawn as a diamond (2 triangles)
+	var base := pts.size()
+	pts.append_array([center + Vector2(-r, 0), center + Vector2(0, -r * 0.9), center + Vector2(r, 0), center + Vector2(0, r * 0.9)])
+	cols.append_array([c, c, c, c])
+	idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+
+
+func blade(a: Vector2, tip: Vector2, w: float, c: Color) -> void:  # a grass tuft as one thin triangle
+	var base := pts.size()
+	pts.append_array([a + Vector2(-w, 0), a + Vector2(w, 0), tip])
+	cols.append_array([c, c, c.lightened(0.15)])
+	idx.append_array([base, base + 1, base + 2])
 
 
 func line(a: Vector2, b: Vector2, c: Color) -> void:
@@ -41,4 +47,4 @@ func flush(item: CanvasItem) -> void:
 	if idx.size() > 0:
 		RenderingServer.canvas_item_add_triangle_array(item.get_canvas_item(), idx, pts, cols)
 	if lines.size() > 0:
-		item.draw_multiline_colors(lines, line_cols, 1.0)
+		item.draw_multiline_colors(lines, line_cols, -1.0)  # thin primitive lines: half the work of 1-px quads

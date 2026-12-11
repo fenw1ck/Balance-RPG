@@ -74,6 +74,51 @@ Techniques are learned once and help every profession that uses them. Knots are 
 
 The 21 skills. Each has its own tree, but its nodes call for techniques and abilities from the shared layers, so trees overlap and investments carry over.
 
+## Where the points go (agreed 10 Dec 2026)
+
+Professions are what you do; the points live in techniques and abilities. Using a technique earns its experience, and each level gives one point, spent on the next step of that technique's ladder. A profession's level is how far you have climbed the ladders of its techniques. Abilities rise with use too, and each of their five ranks gives a perk. Jeweler stays its own profession (not a branch of Cutter).
+
+Every ability is trained by two to four techniques, so none is a dead end and none rises too easily. **Grime handling** is a new technique (Remediator, Researcher, Warden, Miner).
+
+### Techniques: what they train, and their ladders
+
+| Technique | Trains | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Knots and rope | Dexterity, Memory, Strength, Balance | Square and bowline: tie up boats and bundles | Hitches: haul logs and crates | Climbing rope: climb trees and shafts | Block and tackle: lift twice your weight | Splicing: rope that never fails |
+| Edges | Precision, Steadiness | Whetstone: tools keep their edge longer | Honing: one fewer swing to fell a tree | Filleting: more from each fish and harvest | Fine edge: carve and prune without damage | Master edge: tools never dull below half |
+| Fire and heat | Timing, Endurance | Kindling: fires light first time | Banked fire: fires last the night | Forge heat: work iron | Kiln: fire pottery and glass | White heat: work starmetal |
+| Weather reading | Perception, Reasoning | Clouds: tomorrow's weather in the morning | Wind: the best days to sail and fly | Frost: warnings before a cold night | Storms: two days' warning | Seasons: the year's first and last frost |
+| Navigation | Spatial sense, Memory | Compass: the map shows north and your heading | Landmarks: open the next map section of each road | Sextant: your position at sea; open the sea routes | Star charts: travel by night; open the far coasts | Lighthouses: open the lighthouse routes |
+| Reading animals | Perception, Reaction | Tracks: see animal trails | Calm: animals don't flee at first sight | Moods: know when stock are hungry or sick | Taming: befriend a wild animal | Partnership: a mount or dog that helps |
+| Preserving food | Memory, Reasoning | Drying: dried food keeps a season | Salting: fish and meat keep a year | Smoking: better prices for smoked goods | Ice house: anything keeps (Coldspot ice) | Cellar: food gains value as it ages |
+| Measuring and mixing | Precision, Reasoning | Scales: exact amounts, no waste | Recipes: cook from a card without the minigame | Remedies: mix basic medicines | Alloys: bronze and better metals | Reagents: the safer-Magic mixes |
+| Joinery and building | Spatial sense, Precision, Strength, Balance | Pegs and joints: repair fences and doors | Framing: build sheds and coops | Shoring: open collapsed mine shafts | Roofs and scaffolds: work at height | Halls: build and upgrade town buildings |
+| Mending and stitching | Dexterity, Steadiness | Patch: repair clothes and nets | Sailcloth: repair sails | Stitches: treat wounds faster | Tack: make harness and saddles | Tailoring: make clothes others want |
+| Growing | Perception, Endurance | Soil: see what a tile needs | Watering: a can that waters three tiles | Pruning: shrubs fruit more | Grafting: two fruits on one tree | Seed saving: keep seed from your best plants |
+| Rhythm and performance | Timing, Communication | Work song: tasks tire you less in a group | Tune: play at the tavern for tips | Cadence: forge and row with timing bonuses | Ballad: a town's mood rises after a show | Festival: lead a town festival |
+| Bargaining and reading people | Communication, Perception, Reaction | Haggle: better prices | Tells: see when someone is hiding something | Favours: gifts count for more | Contracts: standing orders with shops | Trade routes: open a route between towns |
+| Grime handling | Steadiness, Reasoning, Endurance, Strength | Gloves: touch Grime without harm | Sealing: carry Grime safely | Tracing: see where Grime is spreading | Plumbing: pipe Grime away from homes | Cleansing: turn Grime ground back to soil |
+
+### Abilities: what each rank gives (five ranks)
+
+| Ability | Each rank |
+|---|---|
+| Timing | the sweet spot of every timing bar widens |
+| Steadiness | aim and tracing hold steadier under strain |
+| Dexterity | hand work (tying, sewing, sorting) speeds up |
+| Precision | the target of aimed and measured work tightens |
+| Reaction | more time to answer a surprise: a strike, a lie, a slip |
+| Balance | steadier on ledges, rigging and roofs; heavy loads slow you less on slopes |
+| Endurance | energy lasts longer on long jobs |
+| Strength | carry one more heavy item; one fewer swing to chop or mine |
+| Perception | spot hidden things (forage, ores, tracks) from farther away |
+| Spatial sense | placing and building shows more options; the minimap shows more |
+| Memory | remember more recipes, routes and names |
+| Reasoning | one more clue in mysteries and research |
+| Communication | conversations open up more; persuasion succeeds more often |
+
+The live map of professions, techniques and abilities (with these ladders) is Art-Assets `relationship-maps.html#skills`; the new professions' technique links there are proposals until confirmed.
+
 ### What existing trees teach
 
 - Civilization popularised the tech tree, and its prerequisites can offer more than one route to the same advance: astronomy via ceremonial burial and mysticism, or via masonry and mathematics. Balance can do the same: a deep-sea chart can come from the Captain's tree or the Researcher's.

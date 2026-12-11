@@ -115,6 +115,82 @@ static func good_road_waterfront() -> ChunkData:
 
 
 ## Wild land with a few trees: what lies beside the road. seed makes each chunk its own.
+var _moist: PackedFloat32Array = PackedFloat32Array()
+
+## How wet a tile's ground is, 0 far from water to 1 beside it: from the distance (in tiles) to the
+## nearest sea, river or ford in this chunk, falling off over about six tiles. Computed once per chunk.
+func moisture(x: int, y: int) -> float:
+	if _moist.is_empty():
+		_moist.resize(N * N)
+		var dist := PackedInt32Array()
+		dist.resize(N * N)
+		dist.fill(999)
+		var q: Array[Vector2i] = []
+		for yy in N:
+			for xx in N:
+				if tiles[yy][xx] in ["sea", "river", "stones", "pond"]:
+					dist[yy * N + xx] = 0
+					q.append(Vector2i(xx, yy))
+		var head := 0
+		while head < q.size():
+			var c := q[head]
+			head += 1
+			var d0 := dist[c.y * N + c.x]
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n2: Vector2i = c + o
+				if n2.x < 0 or n2.y < 0 or n2.x >= N or n2.y >= N or dist[n2.y * N + n2.x] <= d0 + 1:
+					continue
+				dist[n2.y * N + n2.x] = d0 + 1
+				q.append(n2)
+		for i in N * N:
+			_moist[i] = exp(-float(dist[i] - 1) / 3.0) if dist[i] < 999 else 0.0
+	if x < 0 or y < 0 or x >= N or y >= N:
+		return 0.0
+	return clampf(_moist[y * N + x], 0.0, 1.0)
+
+
+## A planted bed (planned planting, 10 Dec 2026; Art-Assets research/rendering/planting-rules.md):
+## low plants at the front (the side people see it from), medium in the middle, tall at the back; each
+## kind in an odd-numbered group (3, 5 or 7) and the groups repeated along the bed; colours from one
+## scheme. front: the direction of the viewer (path) from the bed, e.g. Vector2i(0, 1) when the path is south.
+## scheme: "analogous" (neighbours on the colour wheel, calm) or "complementary" (opposites, lively).
+const BED_SCHEMES := {
+	"analogous": [Color("6a5acd"), Color("8f6fd8"), Color("b06fc8"), Color("5a7ad8")],
+	"complementary": [Color("f2b630"), Color("7a5ad0"), Color("f2d060"), Color("9a7ae0")],
+	"warm": [Color("e8553e"), Color("f28a30"), Color("f2c81e"), Color("e87a5a")],
+}
+func plant_bed(x0: int, y0: int, w: int, d: int, front: Vector2i, scheme: String, seed: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var cols: Array = BED_SCHEMES.get(scheme, BED_SCHEMES["analogous"])
+	for y in range(y0, y0 + d):
+		for x in range(x0, x0 + w):
+			setv(x, y, "bed")
+	# rows from the front: low, medium, tall (a bed one or two deep drops the tall row)
+	var along_x := front.y != 0
+	var rows := d if along_x else w
+	var length := w if along_x else d
+	for row in rows:
+		var tier := 0 if row == 0 else (2 if row == rows - 1 and rows >= 3 else 1)
+		var groups := [3, 5, 3, 7, 5]
+		var i := 0
+		var g := 0
+		while i < length:
+			var n: int = mini(groups[g % groups.size()], length - i)
+			if n % 2 == 0 and n > 1:
+				n -= 1  # keep groups odd
+			var col: Color = cols[(g + tier) % cols.size()]
+			for k in n:
+				var off := row
+				var tx := (x0 + i + k) if along_x else (x0 + (w - 1 - off if front.x > 0 else off))
+				var ty := (y0 + (d - 1 - off if front.y > 0 else off)) if along_x else (y0 + i + k)
+				add("bedplant", tx, ty, 1, 1, [0.3, 0.65, 1.2][tier], 0, "bed plant (%s)" % ["low", "medium", "tall"][tier])
+				things[-1]["colour"] = col.lightened(r.randf_range(-0.05, 0.08))
+				things[-1]["tier"] = tier
+			i += n
+			g += 1
+
+
 static func wild(seed: int, road := false) -> ChunkData:
 	var c := ChunkData.new()
 	c.piece = "wild"
@@ -284,6 +360,7 @@ static func good_road_inland() -> ChunkData:
 	c.add("fence", 24, 9, 6, 1, 1.0, 0, "ranch yard fence")
 	c.add("fence", 29, 10, 1, 4, 1.0, 0, "ranch yard fence")
 	c.add("crate", 12, 10, 1, 1, 1.0, 0, "well")
+	c.plant_bed(16, 6, 5, 2, Vector2i(0, 1), "analogous", 61)   # Quinn Tuple's front bed, seen from the back street
 	c.add("npc", 13, 9, 1, 1, 1.7, 0, "Ida Knot")
 	c.add("npc", 26, 11, 1, 1, 1.8, 0, "Hank O'Hare")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Bud's farm (east), the Capital (inland)")
@@ -319,8 +396,9 @@ static func buds_farm() -> ChunkData:
 		c.add("crate", 22 + i * 2, 10, 1, 1, 0.9, 0, "beehive")
 	for p in [[18, 16], [21, 16], [24, 16], [18, 20], [21, 20], [24, 20], [27, 18]]:
 		c.add("tree", p[0], p[1], 1, 1, 4.5, 0, "apple tree", true)
-	c.add("plant", 16, 12, 1, 1, 1.5, 0, "garden pea (Bud's trellis)", false, false, "pea-mature")
-	c.add("plant", 17, 12, 1, 1, 0.6, 0, "nasturtium (by the door)", false, false, "nasturtium-mature")
+	c.plant_bed(14, 8, 3, 7, Vector2i(-1, 0), "complementary", 71)  # the kitchen-garden border along the path
+	c.add("plant", 18, 12, 1, 1, 1.5, 0, "garden pea (Bud's trellis)", false, false, "pea-mature")
+	c.add("plant", 19, 12, 1, 1, 0.6, 0, "nasturtium (by the door)", false, false, "nasturtium-mature")
 	return c
 
 

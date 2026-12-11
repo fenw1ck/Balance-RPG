@@ -92,6 +92,10 @@ Every town's buildings look different, so a player knows where they are from one
 - **Bird:** ladders run to the top of the cliff and only one down to the waterline; paths on the outside of the cliff join neighbouring rooms, and the rooms join up inside. Nesting puffins and scraggly, bonsai-shaped plants are ornament on the cliff face, not its top.
 - **Your wagon:** one step fixed to the door, clear of the ground and the wheels; walls reaching higher, under a curved roof with depth; both wheels the same size; the far-side wheels show behind, joined to the near ones by axles; shafts fixed to the wagon.
 
+### Planting (10 Dec 2026)
+
+Plants make orderly sense where people plan them and follow nature's rules on wild land (Art-Assets `research/rendering/planting-rules.md`). Beds: low plants in front, medium in the middle, tall at the back, groups of 3, 5 or 7 repeated along the bed, one colour scheme per bed (analogous or complementary). Fields: straight rows. Wild land: water decides first (wetland plants such as cattail, sedge and marsh marigold grow only near water and show where it is), plants grow in clumps and drifts rather than evenly, and edges between habitats are richest.
+
 ### Scale (8 Dec 2026)
 
 Distances are shrunk, as in Skyrim (about 37 square kilometres of map for a whole province): what makes the world feel big is the route, not its true size. Routes use switchbacks, climbs and descents, and hills that hide what is ahead, so a walk takes longer than the straight line and the far side of the map is out of sight. Long distances are part of play: ships, Bird's pilots, the lighthouse routes on the deep sea and, late, the repaired portals.
