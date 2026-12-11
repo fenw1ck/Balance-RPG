@@ -161,8 +161,15 @@ func _draw() -> void:
 				draw_line(b + Vector2(dx * 0.4, 0), b + Vector2(dx, -tall * (0.75 + 0.05 * (k % 3))), Color("4f7a3a"), 1.4)
 				draw_circle(b + Vector2(dx, -tall * (0.8 + 0.06 * (k % 3))), 2.2 + data.get("tier", 0) * 0.5, col)
 			draw_circle(b + Vector2(0, -2), 5.0, Color("4a6e36"))
-		"npc":
-			_person(P(x + 0.5, y + 0.5, h0), data.h, Color("b9a98a"))
+		"npc":  # each person their own colour; nightclothes, pale and striped, the night of the explosion
+			var col: Color = PEOPLE_COL.get(data.name, Color("b9a98a"))
+			if data.get("pajamas", false):
+				col = col.lerp(Color("e8e4dc"), 0.6)
+			_person(P(x + 0.5, y + 0.5, h0), data.h, col)
+			if data.get("pajamas", false):
+				var b := P(x + 0.5, y + 0.5, h0)
+				for k in 3:
+					draw_line(b + Vector2(-5, -data.h * Iso.LH * (0.2 + k * 0.15)), b + Vector2(5, -data.h * Iso.LH * (0.2 + k * 0.15)), col.darkened(0.25), 1.0)
 		"boat":
 			_poly(left, Color("6a4a2c"))
 			_poly(right, Color("5a3c22"))
@@ -171,6 +178,10 @@ func _draw() -> void:
 			_poly(right, Color("6a5034"))
 			_poly(left, Color("5a4228"))
 			_poly(top, Color("8a6a46"))
+
+
+const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
+	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a")}
 
 
 ## Buildings (10 Dec 2026). The south face is the gable end with the door; the east face has the

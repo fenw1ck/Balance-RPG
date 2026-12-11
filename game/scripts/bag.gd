@@ -35,6 +35,7 @@ var items := [
 		["Use", "Eat: +8 energy · Cook: blueberry pie · Dry: keeps a season"], ["Quests", "none"]]},
 ]
 var uses: PlantUse  # the plant actions' bag and codex (10 Dec 2026)
+var quests: Quests
 var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
@@ -106,6 +107,25 @@ func _label(text: String, p: Vector2, col := INK, sz := 14, w := 0.0) -> Label:
 func _build() -> void:
 	for n in body.get_children():
 		n.queue_free()
+	if tab == "Quests" and quests:
+		_label("Quests", Vector2(0, 0), GOLD, 22)
+		var y := 44.0
+		for q in Quests.QUESTS:
+			if not quests.step.has(q):
+				continue
+			var done := quests.is_done(q)
+			_label(("✓ " if done else "• ") + Quests.QUESTS[q].title + ("  (main)" if Quests.QUESTS[q].main else ""), Vector2(0, y), GOLD if not done else Color(1, 0.95, 0.84, 0.5), 16)
+			y += 24
+			if not done:
+				_label("   " + quests.current(q), Vector2(0, y), INK, 14, 700)
+				y += 26
+		y += 10
+		_label("The main mission, to come:", Vector2(0, y), Color("cdb8ff"), 14)
+		y += 22
+		for t in Quests.TO_COME:
+			_label("   " + t, Vector2(0, y), Color(1, 0.95, 0.84, 0.55), 13)
+			y += 20
+		return
 	if tab == "Skills" and skills:
 		_skills_tab()
 		return

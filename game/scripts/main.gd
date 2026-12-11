@@ -61,6 +61,15 @@ var fish := {}             # the fishing in progress: {"state": wait/bite, "spot
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
+var quests := Quests.new()
+var talk := preload("res://scripts/dialogue.gd").new()
+var flash := ColorRect.new()  # the explosion's white light
+var glow := Node2D.new()      # the eerie glow over the sea (Coldspot's broken gateway)
+var story := false            # link option story=1
+var start_cell := Vector2i.ZERO
+var boat_t := -1.0            # the Closer Look boat trip: seconds in, or -1
+var boat_node := Node2D.new()
+var quest_label := Label.new()
 var iceboxes := {}         # "x,y" -> the box at that place (Icebox.make)
 var play_time := 0.0
 var saves := preload("res://scripts/save_screen.gd").new()
@@ -151,6 +160,37 @@ func _ready() -> void:
 		bobber.draw_arc(Vector2(0, 0), 7.0, 0, TAU, 16, Color(1, 1, 1, 0.5), 1.0))
 	add_child(bobber)  # over the water, under the things
 	add_child(things_layer)
+	# the glow: far out over the sea, toward Coldspot (east along the coast), pale and wrong
+	glow.position = Iso.to_screen(2.0, -12.0, 0.0)  # above the horizon, seen from the shore
+	var gm := CanvasItemMaterial.new()
+	gm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.material = gm
+	glow.draw.connect(func():
+		for k in 18:
+			var r := 40.0 + k * 34.0
+			glow.draw_circle(Vector2.ZERO, r, Color(0.5, 0.95, 0.85, 0.12 * (1.0 - k / 18.0)))
+		glow.draw_circle(Vector2.ZERO, 30.0, Color(0.95, 1.0, 0.97, 0.8)))
+	glow.z_index = -1
+	add_child(glow)
+	move_child(glow, get_children().find(grounds) + 1)
+	boat_node.visible = false
+	boat_node.draw.connect(func():  # Lee's rowing boat with the two of you, and (far off) the other boat
+		boat_node.draw_colored_polygon(PackedVector2Array([Vector2(-26, -4), Vector2(26, -4), Vector2(18, 6), Vector2(-18, 6)]), Color("6a4a2c"))
+		boat_node.draw_line(Vector2(-26, -4), Vector2(26, -4), Color("8a6a42"), 2.0)
+		boat_node.draw_circle(Vector2(-8, -16), 5.0, Color("e6b54a"))
+		boat_node.draw_rect(Rect2(-12, -12, 8, 9), Color("e6b54a"))
+		boat_node.draw_circle(Vector2(10, -16), 5.0, Color("b9a98a"))
+		boat_node.draw_rect(Rect2(6, -12, 8, 9), Color("6a7a8a"))
+		boat_node.draw_line(Vector2(-14, -6), Vector2(-30, 8), Color("8a6a42"), 2.0)
+		boat_node.draw_line(Vector2(14, -6), Vector2(30, 8), Color("8a6a42"), 2.0)
+		var u: float = boat_node.get_meta("u", 0.0)
+		if u > 0.25 and u < 0.75:  # the silhouette, crossing in front of the glow
+			var g := glow.position - boat_node.position
+			var sx := g + Vector2(lerpf(-160, 160, (u - 0.25) / 0.5), 40)
+			boat_node.draw_colored_polygon(PackedVector2Array([sx + Vector2(-30, 0), sx + Vector2(30, 0), sx + Vector2(22, 8), sx + Vector2(-22, 8)]), Color(0.05, 0.06, 0.08, 0.95))
+			boat_node.draw_line(sx + Vector2(0, 0), sx + Vector2(0, -34), Color(0.05, 0.06, 0.08, 0.95), 2.0)
+			boat_node.draw_colored_polygon(PackedVector2Array([sx + Vector2(1, -32), sx + Vector2(18, -6), sx + Vector2(1, -6)]), Color(0.05, 0.06, 0.08, 0.95)))
+	add_child(boat_node)
 	player.world = world
 	player.moved.connect(_on_moved)
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
@@ -162,29 +202,34 @@ func _ready() -> void:
 	add_child(bag)
 	bag.uses = uses
 	bag.skills = skills
+	bag.quests = quests
 	bag.learned.connect(func(t): _say(t); _apply_skills())
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
 		energy_bar.value += Economy.energy(item)
 		_say("Ate the %s: +%d energy" % [item.to_lower(), Economy.energy(item)]))
-	# Bud's starter kit (until the quest gives it): an axe and two seed packets
-	uses.give("Axe", "Tools", 1)
-	uses.give("Carrot seeds", "Crops and forage", 6)
-	uses.give("Pea seeds", "Crops and forage", 3)
-	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
-		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
-	uses.give("Watering can", "Tools", 1)
-	uses.give("Fishing rod", "Tools", 1)
 	add_child(saves)
+	add_child(talk)
+	talk.chosen.connect(_chose)
 	saves.load_slot.connect(_load_slot)
 	saves.save_slot.connect(func(slot): _say("Saved to slot " + slot if Save.write(self, slot, shot) else "Could not save"))
 	var placed := _apply_link_options()
-	if not placed and get_tree().current_scene == self:  # carry on from the newest save (not in tests)
-		var newest := Save.newest()
-		if newest != "":
-			Save.unpack(self, Save.read(newest))
+	var in_game := get_tree().current_scene == self
+	var newest := Save.newest() if in_game and not placed else ""
+	if story:  # story=1: a new game from the explosion, even with other link options (x, y still place you)
+		var keep := player.pos
+		_new_game()
+		if placed and keep != Vector2(13.5, 18.5):
+			player.pos = keep
 			player._place()
-			_apply_skills.call_deferred()
+	elif newest != "":  # Continue: the newest save
+		Save.unpack(self, Save.read(newest))
+		player._place()
+		_apply_skills.call_deferred()
+	elif placed or not in_game:  # a shared view or a test: skip the story, with the starter things
+		_give_kit(true)
+	else:
+		_new_game()
 	_load_around(true)
 	_weather_morning.call_deferred()
 	_on_moved()
@@ -218,6 +263,8 @@ func _apply_link_options() -> bool:
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
+	if o.get("story", "") == "1":
+		story = true
 	if o.has("money"):
 		money = int(o.money)
 	if o.get("icebox", "") == "1":  # open the nearest ice box, for screenshots
@@ -334,6 +381,10 @@ func _load_around(force := false) -> void:
 			gd.y += c.y * N
 			if repaired.has("%s@%d,%d" % [gd.name, gd.x, gd.y]):
 				gd.damaged = false
+			if gd.kind == "npc" and quests.where(gd.name) != "" and quests.where(gd.name) != ch.piece:
+				continue  # someone who is elsewhere just now
+			if gd.kind == "npc" and int(quests.step.get("Start", -1)) >= 0:
+				gd["pajamas"] = true
 			all.append(gd)
 		for at in uses.planted:  # crops the player planted
 			if world.chunk_of(at.x, at.y) == c:
@@ -384,13 +435,21 @@ func _find_target() -> void:
 			best = dist
 			target = t
 	var act := ""
-	if target == null and skills.has("Reading animals", "Taming"):
+	for t in things:  # people first: Talk
+		var dn: Dictionary = t.data
+		if dn.kind == "npc" and player.pos.distance_to(Vector2(dn.x + 0.5, dn.y + 0.5)) < 1.7:
+			target = t
+			act = "Talk"
+			break
+	if act == "" and target == null and skills.has("Reading animals", "Taming"):
 		for an in fauna.get_children():
 			if not an.tame and an.kind != "frog" and player.pos.distance_to(an.pos) < 2.0:
 				target = an
 				act = "Befriend" if an.last_visit != day else ""
 				break
 	if target and target.get_script() == preload("res://scripts/animal.gd"):
+		pass
+	elif act == "Talk":
 		pass
 	elif target:
 		act = uses.action(Vector2i(target.data.x, target.data.y), target.data.sp, day)
@@ -520,6 +579,12 @@ func _use() -> void:
 	if use_btn.text == "Cook":
 		_open_cook_menu()
 		return
+	if use_btn.text == "Talk":
+		var who: String = target.data.name
+		var said: Array = quests.talk(who)
+		talk.say(said[0], said[1])
+		_quest("talk:" + who)
+		return
 	if use_btn.text == "Ice box":
 		_open_icebox(target.data)
 		return
@@ -547,6 +612,8 @@ func _use() -> void:
 	if target is Vector2i:
 		said = uses.plant(target, day)
 		kind = "plant"
+		if said.begins_with("Planted"):
+			_quest("planted")
 		_load_around(true)
 	else:
 		var d: Dictionary = target.data
@@ -615,6 +682,7 @@ func _stroke(good: bool) -> void:
 		if good and got != "":
 			uses.give(got, "Fish", 1)
 			_say("Caught a %s!" % got.to_lower())
+			_quest("fished")
 			var lv := skills.gain("Reading animals", 3)
 			var lk := skills.gain("Knots and rope", 1)
 			if lv != "" or lk != "":
@@ -957,13 +1025,21 @@ func _hud() -> void:
 	sv.custom_minimum_size = Vector2(72, 48)
 	sv.pressed.connect(_open_saves)
 	bar_box.add_child(sv)
+	quest_label.position = Vector2(12, 12 + minimap.custom_minimum_size.y + 22)
+	quest_label.add_theme_color_override("font_color", Color("ffd27a"))
+	quest_label.add_theme_font_size_override("font_size", 13)
+	root.add_child(quest_label)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.color = Color(1, 1, 1, 0)
 	for s in ["Map", "Bag"]:
 		var b := Button.new()
 		b.text = s
 		b.custom_minimum_size = Vector2(72, 48)
-		b.pressed.connect(_toggle_map if s == "Map" else bag.toggle)
+		b.pressed.connect(_toggle_map if s == "Map" else func(): bag.toggle(); _quest("bag"))
 		bar_box.add_child(b)
 	root.add_child(bar_box)
+	root.add_child(flash)  # over everything
 
 
 ## What learned skills change (the ones marked * in Bag › Skills).
@@ -1030,6 +1106,108 @@ func _load_slot(slot: String) -> void:
 	_say("Loaded " + ("the autosave" if slot == "auto" else "slot " + slot))
 
 
+## Bud's starter things (Budding Friendship gives them in the story; shared views and tests get them now).
+func _give_kit(rod: bool) -> void:
+	uses.give("Axe", "Tools", 1)
+	uses.give("Carrot seeds", "Crops and forage", 6)
+	uses.give("Pea seeds", "Crops and forage", 3)
+	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
+		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
+	uses.give("Watering can", "Tools", 1)
+	if rod:
+		uses.give("Fishing rod", "Tools", 1)
+
+
+## A new game: the night of the explosion (docs/story.md, Main Story). You wake in your home on the
+## waterfront at half past midnight; white light, glass, darkness; Bud Early comes to help.
+func _new_game() -> void:
+	day = 0
+	minutes = 24.5 * 60.0
+	player.pos = Vector2(5.5, 21.5)
+	player._place()
+	start_cell = player.cell()
+	_say(quests.start("Start"))
+	flash.color = Color(1, 1, 1, 1)
+	var tw := create_tween()
+	tw.tween_property(flash, "color", Color(1, 1, 1, 0), 0.6)
+	tw.tween_property(flash, "color", Color(0, 0, 0, 0.95), 0.4)
+	tw.tween_interval(1.2)
+	tw.tween_property(flash, "color", Color(0, 0, 0, 0), 1.5)
+	tw.tween_callback(func(): talk.say([["", "White light. Glass everywhere. Then darkness."],
+		["Bud Early", "%s! %s, can you hear me? It's Bud. Don't move too fast, there's glass all over you." % [Quests.PLAYER, Quests.PLAYER]],
+		["Bud Early", "Something blew, out over the sea. The whole town's down on the shore. Come on, slowly. Can you walk?"]]))
+
+
+func _quest(e: String) -> void:
+	for line in quests.event(e):
+		if line != "":
+			_say(line)
+	_update_tracker()
+
+
+func _update_tracker() -> void:
+	quest_label.text = quests.tracker()
+
+
+## A choice in the talk box.
+func _chose(e: String) -> void:
+	match e:
+		"bed":  # back to bed: sleep until morning
+			_quest("bed")
+			var tw := create_tween()
+			tw.tween_property(flash, "color", Color(0, 0, 0, 1), 1.0)
+			tw.tween_callback(func():
+				player.pos = Vector2(5.5, 21.5)
+				player._place()
+				minutes = 26.0 * 60.0 - 1.0
+				_load_around(true))
+			tw.tween_interval(0.8)
+			tw.tween_property(flash, "color", Color(0, 0, 0, 0), 1.2)
+		"kit":
+			_give_kit(false)
+			_say("Bud gives you his grandpa's axe, a watering can and a box of seeds")
+		"boat":
+			_boat_trip()
+		"likewhat":
+			talk.say(Quests.LIKE_WHAT)
+		_:
+			_quest(e)
+
+
+## Closer Look: rowing out with Lee at first light. The boat goes out past the point; across the water a
+## boat's silhouette hugs the far shore, crossing the glow; then back to the pier and a rod in your hands.
+func _boat_trip() -> void:
+	boat_t = 0.0
+	boat_node.visible = true
+	player.visible = false
+	if fmod(minutes / 60.0, 24.0) > 7.5:
+		minutes = 6.0 * 60.0  # it's always first light for this trip
+	_say("You take an oar. Lee takes the other.")
+
+
+func _boat_tick(delta: float) -> void:
+	if boat_t < 0.0:
+		return
+	boat_t += delta
+	var u := clampf(boat_t / 12.0, 0.0, 1.0)
+	var out := sin(u * PI)  # out and back
+	var at := Vector2(19.5, 5.0).lerp(Vector2(34.0, -6.0), out)
+	boat_node.position = Iso.to_screen(at.x, at.y, -0.1)
+	boat_node.set_meta("u", u)
+	boat_node.queue_redraw()
+	cam.position = boat_node.position
+	if u >= 1.0:
+		boat_t = -1.0
+		boat_node.visible = false
+		player.visible = true
+		player.pos = Vector2(18.5, 6.5)
+		player._place()
+		_quest("boat")
+		uses.give("Fishing rod", "Tools", 1)
+		talk.say([["", "Across the water, in the grey light, a boat hugged the far shore, travelling away from the glow. Nothing else to see."],
+			["Lee Starbeard", "Whoever they are, they're not coming here. Here. This was old Tamsin's rod, the second to last fisher in Good Road. Let's see if you can catch us breakfast."]])
+
+
 func _toggle_map() -> void:
 	worldmap.visible = not worldmap.visible
 	if worldmap.visible:
@@ -1038,6 +1216,7 @@ func _toggle_map() -> void:
 
 
 func _zoom(d: int) -> void:
+	_quest("zoom")
 	zoom_i = clampi(zoom_i + d, 0, ZOOMS.size() - 1)
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
 	_load_around()
@@ -1076,6 +1255,9 @@ func _process(delta: float) -> void:
 	if build_queue.is_empty():
 		player.build_some()
 	_fish_tick(delta)
+	_boat_tick(delta)
+	var hr := fmod(minutes / 60.0, 24.0)
+	glow.visible = hr < 7.5 or hr > 19.0  # the glow defies the night (and still shows at first light)
 	play_time += delta
 	if toast_t > 0.0:
 		toast_t -= delta
@@ -1163,6 +1345,11 @@ func _on_moved() -> void:
 		t.set_faded(front and covers)
 	_find_target()
 	var c := player.cell()
+	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
+		_quest("moved")
+	var kc := world.kind(c.x, c.y)
+	if (kc == "sand" or kc == "pier") and world.chunk_of(c.x, c.y) == Vector2i.ZERO:
+		_quest("shore")
 	if player.pos.distance_to(last_pos) > 0.05:
 		heading = (player.pos - last_pos).normalized()
 		last_pos = player.pos
@@ -1181,6 +1368,7 @@ func _on_moved() -> void:
 	minimap.north = skills.has("Navigation", "Lodestone needle")
 	minimap.heading = heading if skills.has("Navigation", "Compass") else Vector2.ZERO
 	minimap.follow(c)
+	_update_tracker()
 	var ch := world.chunk_of(c.x, c.y)
 	var cd: ChunkData = world.get_chunk(ch)
 	info.text = "chunk %d, %d (%s) · tile %d, %d · level %d · %s" % [ch.x, ch.y, cd.piece if cd else "?", c.x, c.y,
@@ -1193,6 +1381,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			_toggle_map()
 		elif e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown):
 			bag.toggle()
+			_quest("bag")
+		elif (e.keycode == KEY_E or e.keycode == KEY_SPACE) and talk.open:
+			talk.next()
 		elif e.keycode == KEY_E or e.keycode == KEY_SPACE:
 			_use()
 		elif e.keycode == KEY_F:

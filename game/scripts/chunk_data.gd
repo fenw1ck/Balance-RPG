@@ -130,9 +130,11 @@ static func good_road_waterfront() -> ChunkData:
 	c.add("plant", 15, 25, 1, 1, 1.5, 0, "garden pea (on the fence)", false, false, "pea-mature")
 	c.add("plant", 7, 18, 1, 1, 0.6, 1, "nasturtium (flower bed)", false, false, "nasturtium-mature")
 	c.add("boat", 23, 3, 3, 1, 0.8, 0, "Lee's boat")
-	c.add("npc", 13, 9, 1, 1, 1.7, 0, "townsfolk")
-	c.add("npc", 15, 8, 1, 1, 1.6, 0, "townsfolk")
-	c.add("npc", 16, 10, 1, 1, 1.7, 0, "Bud Early")
+	# the people of Good Road (docs/story.md): on the shore the night of the explosion (Bud, Ida, Quinn,
+	# Dale and Hank go home after; Lee and Bon stay by the water). Quests.where() decides who shows.
+	for p in [["Bud Early", 16, 10, 1.8], ["Lee Starbeard", 18, 8, 1.8], ["Bon Chance", 13, 9, 1.7], ["Quinn Tuple", 15, 8, 1.6],
+			["Ida Knot", 14, 10, 1.65], ["Dale Ease", 11, 10, 1.75], ["Hank O'Hare", 20, 11, 1.85]]:
+		c.add("npc", p[1], p[2], 1, 1, p[3], 0, p[0])
 	c.add("crate", 21, 10, 1, 1, 0.8, 0, "crate")
 	# Euclid props (10 Dec 2026): every home keeps a woodpile; a chest on the porch, the fish-stew pot
 	c.add_prop("firewood", 8, 18, 0.7, "woodpile", 1)
@@ -496,6 +498,8 @@ static func good_road_inland() -> ChunkData:
 	c.plant_bed(16, 6, 5, 2, Vector2i(0, 1), "analogous", 61)   # Quinn Tuple's front bed, seen from the back street
 	c.add("npc", 13, 9, 1, 1, 1.7, 0, "Ida Knot")
 	c.add("npc", 26, 11, 1, 1, 1.8, 0, "Hank O'Hare")
+	c.add("npc", 21, 7, 1, 1, 1.6, 0, "Quinn Tuple")
+	c.add("npc", 9, 13, 1, 1, 1.75, 0, "Dale Ease")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Bud's farm (east), the Capital (inland)")
 	for p in [[2, 20], [8, 24], [12, 28], [3, 29], [28, 26], [26, 22], [30, 30], [16, 22]]:
 		c.add("tree", p[0], p[1], 1, 1, 6.5, 0, "spruce", true)
