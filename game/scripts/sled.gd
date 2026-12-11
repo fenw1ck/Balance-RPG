@@ -31,7 +31,7 @@ const COURSES := [
 	{"name": "The flat loop", "sections": [["clear"], [["clear", "clear"]], ["clear"], [["clear", "clear", "clear"]], ["clear"], ["clear"]]},
 	{"name": "Turns", "sections": [["clear"], ["turnL"], ["clear"], ["turnR"], [["turnL", "clear"]], ["turnR"], ["clear"], ["turnL"]]},
 	{"name": "Hills", "sections": [["clear"], [["uphill", "clear"]], ["downhill"], [["downhill", "uphill", "clear"]], ["uphill"], ["downhill"], ["clear"]]},
-	{"name": "Downed trees", "sections": [["clear"], [["tree", "clear"]], ["turnR"], [["clear", "tree"]], ["tree"], [["tree", "uphill", "clear"]], ["clear"]]},
+	{"name": "Downed trees", "sections": [["clear"], [["tree", "clear"]], ["logL"], ["turnR"], [["clear", "tree"]], ["logR"], ["tree"], [["tree", "uphill", "clear"]], ["logL"], ["clear"]]},
 	{"name": "Snow or rocks", "sections": [["clear"], [["rocks", "snow"]], ["turnL"], [["snow", "clear", "rocks"]], ["downhill"], [["rocks", "uphill"]], ["clear"]]},
 	{"name": "The sled flip", "sections": [["clear"], ["lowtree"], ["clear"], [["lowtree", "rocks"]], ["turnR"], ["lowtree"], [["clear", "lowtree", "uphill"]], ["clear"]]},
 ]
@@ -42,7 +42,7 @@ static func crossing() -> Dictionary:
 	var s: Array = []
 	var r := RandomNumberGenerator.new()
 	r.seed = 1914
-	var kinds := ["clear", "rocks", "lowtree", "uphill", "downhill", "snow", "tree", "turnL", "turnR"]
+	var kinds := ["clear", "rocks", "lowtree", "uphill", "downhill", "snow", "tree", "logL", "logR", "turnL", "turnR"]
 	for i in 90:
 		if i % 15 == 7:
 			s.append([["crevasse", "maze"]])  # a crevasse: the bridge, or the long way through the maze
@@ -76,6 +76,7 @@ var stop_kind := ""
 var called := {}               # sections whose turn was called
 var flipped := {}              # sections whose low tree was flipped
 var braked := false
+var dodge := 0                 # swerving within the trail: -1 left, 0 middle, 1 right (owner: partial logs)
 var sprint := false
 var cleared := {}              # "section" -> true: obstacles cleared (kept for the next try)
 var known := 0                 # sections passed on an earlier try: packed snow, faster
@@ -246,6 +247,10 @@ func command(c: String, down: bool) -> void:
 						_mistime("the wrong call on a turn")
 				return
 			var next := _next_fork(i)
+			if next < 0 or (next > i + 1 and _log_ahead(i)):  # no fork coming: swerve within the trail
+				dodge = clampi(dodge + (-1 if c == "haw" else 1), -1, 1)
+				_say("Swerving %s" % ["left", "to the middle", "right"][dodge + 1])
+				return
 			if next >= 0:
 				var n: int = secs[next].opts.size()
 				lane = clampi(lane + (-1 if c == "haw" else 1), 0, n - 1)
@@ -305,6 +310,14 @@ func _lane_for(i: int) -> int:
 	if i < 0 or i >= secs.size():
 		return 0
 	return clampi(lane, 0, secs[i].opts.size() - 1) if secs[i].opts.size() > 1 else 0
+
+
+func _log_ahead(i: int) -> bool:
+	for j in [i, i + 1]:
+		var k := kind_at(j, _lane_for(j))
+		if k == "logL" or k == "logR":
+			return true
+	return false
 
 
 func _next_fork(i: int) -> int:
@@ -438,6 +451,18 @@ func _run_tick(delta: float) -> void:
 				stop_kind = k
 				strokes = 0
 				_say(("Rocks across the trail" if k == "rocks" else "A downed tree across the trail") + ": a full stop. Clear it (Clear).")
+			"logL", "logR":  # a log across part of the trail: swerve to the open side or stop
+				var open_side := 1 if k == "logL" else -1
+				if dodge != open_side:
+					s = mark - 0.1
+					v = 0.0
+					state = "stopped"
+					stop_kind = "tree"
+					strokes = 0
+					_say("The log blocks your side: a full stop. Clear it (Clear), or swerve next time.")
+				else:
+					_say("Swerved past the log.")
+				dodge = 0
 			"lowtree":
 				if not flipped.has(i):
 					sled_hp -= 25.0
@@ -573,105 +598,292 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Drawing: the trail from above. Forks are side-by-side bands; what is on each shows ahead of you.
+## Drawing (owner, 11 Dec 2026): from slightly above and behind, close, as if you rode the runners. The
+## sled stays at the bottom left; the trail comes at it from the top right, so what lies ahead is in
+## view. Forks widen the trail into branches and narrow it again; cliffs and spruce line the way.
+const VIEW_AHEAD := 110.0    # metres drawn ahead
+const D0 := 22.0             # perspective: how quickly the far shrinks
+const LAT := 26.0            # pixels a metre sideways, at the sled
+const UP := 30.0             # pixels a metre up, at the sled
+const BRANCH := 3.4          # metres between branches at a fork
+const TRAIL_W := 1.6         # half the trail's width, metres
+
+var _sz := Vector2.ZERO
+var _s0 := Vector2.ZERO      # the sled's spot on screen
+var _vp := Vector2.ZERO      # where the trail vanishes
+var _nrm := Vector2.ZERO     # sideways on screen (to the right of the trail)
+
+
+## A point u metres ahead of the sled, v to the right of the trail's line, h up: on screen.
+func _p(u: float, v: float, h := 0.0) -> Vector2:
+	var tt := u / (u + D0) if u > -D0 * 0.6 else -1.5
+	var k := 1.0 - tt
+	return _s0 + (_vp - _s0) * tt + _nrm * v * LAT * k + Vector2(0, -h * UP * k)
+
+
+## The trail's sideways offset for branch ln at distance x along the course (forks widen, then join).
+func _branch_v(i: int, ln: int, x: float) -> float:
+	if i < 0 or i >= secs.size():
+		return 0.0
+	var n: int = secs[i].opts.size()
+	if n == 1:
+		return 0.0
+	var f := (x - i * SECTION) / SECTION
+	var spread := clampf(minf(f / 0.25, (1.0 - f) / 0.25), 0.0, 1.0)
+	spread = spread * spread * (3.0 - 2.0 * spread)
+	return (ln - (n - 1) / 2.0) * BRANCH * spread
+
+
+## The ground's height along the course: hills rise and fall over their sections.
+func _hill(x: float) -> float:
+	var h := 0.0
+	for i in range(0, mini(secs.size(), int(x / SECTION) + 1)):
+		var k := kind_at(i, _lane_for(i))
+		var f := clampf((x - i * SECTION) / SECTION, 0.0, 1.0)
+		if k == "uphill":
+			h += 2.2 * f
+		elif k == "downhill":
+			h -= 2.2 * f
+	return h
+
+
+## The bend of the trail: turns swing it sideways ahead.
+func _bend(x: float) -> float:
+	var b := 0.0
+	for i in range(section_at(s), mini(secs.size(), int(x / SECTION) + 1)):
+		var k := kind_at(i, _lane_for(i))
+		if k == "turnL" or k == "turnR":
+			var f := clampf((x - maxf(s, i * SECTION)) / SECTION, 0.0, 1.0)
+			b += (-1.0 if k == "turnL" else 1.0) * 6.0 * f * f
+	return b
+
+
 func _draw_view() -> void:
 	var sz := view.size
-	view.draw_rect(Rect2(Vector2.ZERO, sz), Color("e8eef2"))
+	_sz = sz
 	if state == "climb":
 		_draw_climb(sz)
 		return
-	var cx := sz.x / 2.0
-	var base := sz.y * 0.78
-	var i0 := section_at(s) - 1
-	for i in range(maxi(0, i0), mini(secs.size(), i0 + int(sz.y / (SECTION * PX)) + 3)):
-		var y1 := base - (i * SECTION - s) * PX
-		var y0 := y1 - SECTION * PX
-		var o: Array = secs[i].opts
-		var n := o.size()
-		for ln in n:
-			var w := 120.0
-			var x := cx + (ln - (n - 1) / 2.0) * (w + 26.0)
-			var k := kind_at(i, ln)
-			var col := Color("cfd6dc") if k != "maze" else Color("bcc6ce")
-			if n > 1 and (lane == ln):
-				col = col.darkened(0.08)
-			view.draw_rect(Rect2(x - w / 2, y0, w, y1 - y0), col)
-			if n > 1 and lane == ln:
-				view.draw_rect(Rect2(x - w / 2, y0, w, y1 - y0), Color("c8a04a"), false, 2.0)
-			_draw_kind(k, Vector2(x, y1 - 0.6 * SECTION * PX), w, i, ln)
-	# the sled and team, at the base
-	var sp := Vector2(cx + ((lane - (secs[mini(section_at(s), secs.size() - 1)].opts.size() - 1) / 2.0) * 146.0 if section_at(s) < secs.size() and secs[section_at(s)].opts.size() > 1 else 0.0), base)
-	var pd := pulling()
-	for k in dogs.size():
-		var d: Dictionary = dogs[k]
-		if d.riding:
+	_s0 = Vector2(sz.x * 0.24, sz.y * 0.80)
+	_vp = Vector2(sz.x * 0.86, sz.y * 0.16)
+	var dir := (_vp - _s0).normalized()
+	_nrm = Vector2(-dir.y, dir.x) * -1.0  # to the right of the trail, on screen
+	if _nrm.y < 0:
+		_nrm = -_nrm
+	# snow everywhere, the sky and far mountains above the horizon
+	view.draw_rect(Rect2(Vector2.ZERO, sz), Color("eef3f6"))
+	var hz := _vp.y + 6.0
+	view.draw_rect(Rect2(Vector2.ZERO, Vector2(sz.x, hz)), Color("c9d6e0"))
+	var ridge := PackedVector2Array([Vector2(0, hz)])
+	for k in 17:
+		ridge.append(Vector2(sz.x * k / 16.0, hz - sz.y * (0.05 + 0.04 * absf(sin(k * 1.7)) + 0.03 * absf(sin(k * 3.1)))))
+	ridge.append(Vector2(sz.x, hz))
+	view.draw_colored_polygon(ridge, Color("9aaab8"))
+	var caps := PackedVector2Array([Vector2(0, hz)])
+	for k in 17:
+		caps.append(Vector2(sz.x * k / 16.0, hz - sz.y * (0.03 + 0.04 * absf(sin(k * 1.7)) + 0.03 * absf(sin(k * 3.1)))))
+	caps.append(Vector2(sz.x, hz))
+	view.draw_colored_polygon(caps, Color("dfe8ee"))
+	var cur := section_at(s)
+	var lane_now := _branch_v(cur, _lane_for(cur), s) + dodge * 0.9
+	var steps := 36
+	# cliffs both sides: rock faces rising beside the trail, drawn far to near
+	for side in [-1.0, 1.0]:
+		for q in range(steps, 0, -1):
+			var u0 := VIEW_AHEAD * pow(float(q - 1) / steps, 1.6)
+			var u1 := VIEW_AHEAD * pow(float(q) / steps, 1.6)
+			var x0 := s + u0
+			var x1 := s + u1
+			var off0: float = side * (7.0 + 2.0 * sin(x0 * 0.09)) + _bend(x0) - lane_now
+			var off1: float = side * (7.0 + 2.0 * sin(x1 * 0.09)) + _bend(x1) - lane_now
+			var tall0 := 3.5 + 2.5 * absf(sin(x0 * 0.05 + side))
+			var tall1 := 3.5 + 2.5 * absf(sin(x1 * 0.05 + side))
+			var h0 := _hill(x0)
+			var h1 := _hill(x1)
+			var face := PackedVector2Array([_p(u0, off0, h0), _p(u1, off1, h1), _p(u1, off1 + side * 1.5, h1 + tall1), _p(u0, off0 + side * 1.5, h0 + tall0)])
+			var shade := Color("7a8692") if side < 0 else Color("66727e")
+			view.draw_colored_polygon(face, shade.lightened(0.04 * (q % 3)))
+			if q % 3 == 0:  # strata
+				view.draw_line(_p(u0, off0 + side * 0.5, h0 + tall0 * 0.5), _p(u1, off1 + side * 0.5, h1 + tall1 * 0.5), Color("586470"), 1.0)
+			if q % 4 == 1:  # spruce on the slope tops
+				var tp := _p(u0, off0 + side * 2.0, h0 + tall0)
+				var kk := 1.0 - u0 / (u0 + D0)
+				view.draw_colored_polygon(PackedVector2Array([tp, tp + Vector2(-9, 2) * kk * 2.0, tp + Vector2(0, -30) * kk * 2.0, tp + Vector2(9, 2) * kk * 2.0]), Color("2f4a3a"))
+			view.draw_line(_p(u0, off0 + side * 1.5, h0 + tall0), _p(u1, off1 + side * 1.5, h1 + tall1), Color("f2f6f8"), 2.0)  # snow on the rim
+	# the trail: each section's branches as strips, far to near
+	for q in range(steps, -2, -1):
+		var u0 := VIEW_AHEAD * pow(float(maxi(q - 1, -1)) / steps, 1.6) if q > 0 else -5.0
+		var u1 := VIEW_AHEAD * pow(float(maxi(q, 0)) / steps, 1.6)
+		var x0 := s + u0
+		var x1 := s + u1
+		var i0 := section_at(maxf(0.0, x0))
+		if i0 >= secs.size():
 			continue
-		var row := pd.find(d)
-		var dp := sp + Vector2(-10 + (row % 2) * 20, -30 - (row / 2) * 22)
-		var tuck: bool = d.hp <= 30.0
-		view.draw_circle(dp, 7.0, Color("5a5a60") if k % 3 else Color("c8c0b4"))
-		view.draw_circle(dp + Vector2(0, -8), 4.0, Color("3a3a3e"))
-		if tuck:
-			view.draw_line(dp + Vector2(0, 7), dp + Vector2(0, 11), Color("3a3a3e"), 2.0)
-	view.draw_line(sp + Vector2(0, -24), sp + Vector2(0, -4), Color("3a3a3e"), 1.5)
-	view.draw_rect(Rect2(sp + Vector2(-14, -4), Vector2(28, 40)), Color("8a5a36") if sled_hp > 50 else Color("6a4a30"))
-	view.draw_rect(Rect2(sp + Vector2(-14, -4), Vector2(28, 40)), Color("3e2c1e"), false, 2.0)
-	for d in dogs:
-		if d.riding:  # a dog in the sled bag
-			view.draw_circle(sp + Vector2(0, 14), 6.0, Color("c8c0b4"))
-	if state != "fallen":
-		view.draw_circle(sp + Vector2(0, 44), 6.0, Color("c8402a"))
-	else:
-		view.draw_circle(sp + Vector2(0, 44 + catch_up * 6.0), 6.0, Color("c8402a"))
-	if crossing_run:  # the whiteout: you see only a little ahead, and less in the gusts
-		var see := 22.0 + 10.0 * sin(t * 0.7)
-		var fy := base - see * PX
-		view.draw_rect(Rect2(0, 0, sz.x, fy), Color(0.95, 0.97, 0.98, 0.93))
-		for k in 6:
-			view.draw_rect(Rect2(0, fy + k * 8, sz.x, 8), Color(0.95, 0.97, 0.98, 0.8 - k * 0.13))
+		var n: int = secs[i0].opts.size()
+		for ln in n:
+			var v0 := _branch_v(i0, ln, x0) + _bend(x0) - lane_now
+			var v1 := _branch_v(i0, ln, x1) + _bend(x1) - lane_now
+			var h0 := _hill(x0)
+			var h1 := _hill(x1)
+			var k := kind_at(i0, ln)
+			var col := Color("d3dbe2")
+			if k == "snow":
+				col = Color("f4f8fa")
+			elif k == "maze":
+				col = Color("c4ced6")
+			elif k == "uphill":
+				col = Color("cdd4d8")
+			elif k == "downhill":
+				col = Color("d6e0e8")
+			var strip := PackedVector2Array([_p(u0, v0 - TRAIL_W, h0), _p(u0, v0 + TRAIL_W, h0), _p(u1, v1 + TRAIL_W, h1), _p(u1, v1 - TRAIL_W, h1)])
+			view.draw_colored_polygon(strip, col)
+			if q % 2 == 0:  # runner tracks in the packed snow
+				for rv in [-0.45, 0.45]:
+					view.draw_line(_p(u0, v0 + rv, h0), _p(u1, v1 + rv, h1), col.darkened(0.12), 1.0)
+	# obstacles on every branch, far to near, so you can read the way ahead
+	for i in range(mini(secs.size() - 1, section_at(s + VIEW_AHEAD)), maxi(-1, cur - 1), -1):
+		var x := (i + 0.6) * SECTION
+		var u := x - s
+		if u < -4.0 or u > VIEW_AHEAD:
+			continue
+		for ln in secs[i].opts.size():
+			var k := kind_at(i, ln)
+			_draw_kind(k, u, _branch_v(i, ln, x) + _bend(x) - lane_now, _hill(x), i)
+	_draw_team()
+	if crossing_run:  # the whiteout: beyond a little way, nothing but white
+		var see := 16.0 + 12.0 * (0.5 + 0.5 * sin(t * 0.6))
+		for k in 5:
+			var uu := see + k * 4.0
+			var a := _p(uu, -80)
+			var b := _p(uu, 80)
+			view.draw_colored_polygon(PackedVector2Array([a, b, b + (_vp - _s0) * 3.0 + Vector2(0, -sz.y), a + (_vp - _s0) * 3.0 + Vector2(-sz.x, -sz.y)]), Color(0.95, 0.97, 0.98, 0.35))
+		for k in 30:  # blowing snow
+			var sp := Vector2(fmod(k * 97.0 + t * 260.0, sz.x), fmod(k * 53.0 + t * 90.0 * (1 + k % 3), sz.y))
+			view.draw_line(sp, sp + Vector2(-14, 5), Color(1, 1, 1, 0.7), 1.5)
 
 
-func _draw_kind(k: String, at: Vector2, w: float, i: int, ln: int) -> void:
+## The sled and team, close: the sled's back and side from above and behind, the dogs pulling up the
+## trail on the gangline, legs going, snow spraying off the runners.
+func _draw_team() -> void:
+	var dir := (_vp - _s0).normalized()
+	var pd := pulling()
+	var speedk := clampf(v / 8.0, 0.0, 1.0)
+	for row in range((pd.size() + 1) / 2 - 1, -1, -1):  # far pairs first
+		for side in [-1.0, 1.0]:
+			var idx := row * 2 + (0 if side < 0 else 1)
+			if idx >= pd.size():
+				continue
+			var d: Dictionary = pd[idx]
+			var u := 3.0 + row * 1.6
+			var at := _p(u, side * 0.45, _hill(s + u))
+			var kk := 1.0 - u / (u + D0)
+			var sc := 26.0 * kk
+			var fur := Color("4a4a50") if idx % 3 else Color("d8d0c4")
+			var tuck: bool = float(d.hp) <= 30.0
+			var body := PackedVector2Array()
+			for a in 12:
+				var ang := TAU * a / 12.0
+				body.append(at + dir * cos(ang) * sc * 0.9 + Vector2(0, -sc * 0.55) + Vector2(0, sin(ang) * sc * 0.32) * (1.2 if tuck else 1.0))
+			for leg in 4:  # legs, trotting
+				var lp: Vector2 = at + dir * ((leg / 2) * 1.2 - 0.6) * sc * 0.7 + Vector2((leg % 2) * 3.0 - 1.5, -sc * 0.35)
+				var swing := sin(t * 14.0 * speedk + leg * PI * 0.5 + idx) * sc * 0.35 * speedk
+				view.draw_line(lp, lp + Vector2(0, sc * 0.4) + dir * swing, fur.darkened(0.25), maxf(1.5, sc * 0.12))
+			view.draw_colored_polygon(body, fur)
+			var head := at + dir * sc * 1.0 + Vector2(0, -sc * (0.75 if not tuck else 0.5))
+			view.draw_circle(head, sc * 0.3, fur)
+			view.draw_colored_polygon(PackedVector2Array([head + Vector2(-sc * 0.2, -sc * 0.2), head + Vector2(-sc * 0.1, -sc * 0.55), head + Vector2(0, -sc * 0.22)]), fur.darkened(0.2))
+			view.draw_colored_polygon(PackedVector2Array([head + Vector2(sc * 0.05, -sc * 0.22), head + Vector2(sc * 0.18, -sc * 0.55), head + Vector2(sc * 0.25, -sc * 0.15)]), fur.darkened(0.2))
+			if tuck:  # tongue out, tail tucked, back arched
+				view.draw_line(head + dir * sc * 0.25, head + dir * sc * 0.3 + Vector2(0, sc * 0.2), Color("d86a7a"), 2.0)
+			else:
+				view.draw_arc(at - dir * sc * 0.9 + Vector2(0, -sc * 0.7), sc * 0.25, PI, TAU * 0.9, 8, fur, 2.5)  # the curled tail
+			view.draw_line(at + Vector2(0, -sc * 0.5), _p(1.2, 0, _hill(s + 1.2)) + Vector2(0, -12), Color("3a3a3e"), 1.0)  # gangline
+	# the sled: runners, basket (side and back), handlebar; you on the runners
+	var b0 := _s0
+	var fwd := dir * 120.0
+	var sideo := _nrm * 34.0
+	var sled_col := Color("8a5a36") if sled_hp > 50 else Color("6a4a30")
+	for rv in [-1.0, 1.0]:  # runners
+		view.draw_line(b0 + sideo * rv * 0.5, b0 + sideo * rv * 0.5 + fwd, Color("2e2418"), 4.0)
+		view.draw_line(b0 + sideo * rv * 0.5 + fwd, b0 + sideo * rv * 0.5 + fwd + dir * 14 + Vector2(0, -12), Color("2e2418"), 4.0)
+	var base_l := b0 - sideo * 0.5 + Vector2(0, -16)
+	var base_r := b0 + sideo * 0.5 + Vector2(0, -16)
+	var basket := PackedVector2Array([base_l, base_r, base_r + fwd * 0.85, base_l + fwd * 0.85])
+	view.draw_colored_polygon(basket, sled_col)
+	var bag := PackedVector2Array([base_l + Vector2(0, -2), base_r + Vector2(0, -2), base_r + fwd * 0.8 + Vector2(0, -22), base_l + fwd * 0.8 + Vector2(0, -22), base_l + Vector2(0, -30)])
+	view.draw_colored_polygon(bag, Color("4a6a8a"))  # the canvas bag
+	view.draw_colored_polygon(PackedVector2Array([base_r, base_r + fwd * 0.85, base_r + fwd * 0.85 + Vector2(0, -26), base_r + Vector2(0, -34)]), sled_col.darkened(0.2))  # the side
+	for dd in dogs:
+		if dd.riding:  # a dog riding in the bag
+			view.draw_circle(base_l + fwd * 0.4 + sideo * 0.5 + Vector2(0, -30), 9.0, Color("d8d0c4"))
+	# the handlebar and you, at the back
+	view.draw_line(base_l + Vector2(0, -30), base_l + Vector2(-4, -62), Color("3e2c1e"), 3.0)
+	view.draw_line(base_r + Vector2(0, -30), base_r + Vector2(-4, -62), Color("3e2c1e"), 3.0)
+	view.draw_line(base_l + Vector2(-4, -62), base_r + Vector2(-4, -62), Color("3e2c1e"), 4.0)
+	var me := b0 + Vector2(-22, -6) + (Vector2(-catch_up * 14.0, catch_up * 6.0) if state == "fallen" else Vector2.ZERO)
+	view.draw_colored_polygon(PackedVector2Array([me + Vector2(-12, 0), me + Vector2(12, 0), me + Vector2(9, -50), me + Vector2(-9, -50)]), Color("c8402a"))
+	view.draw_circle(me + Vector2(0, -58), 9.0, Color("e8c8a8"))
+	view.draw_arc(me + Vector2(0, -60), 10.0, PI, TAU, 10, Color("6a4a30"), 4.0)  # a fur hood's edge
+	if braked:  # on the brake mat: the studs throw snow
+		view.draw_circle(b0 + dir * 6.0 + Vector2(0, 4), 6.0, Color(1, 1, 1, 0.8))
+	if v > 0.5:  # snow flying off the rails
+		for k in 10:
+			var ph := fmod(t * 3.0 + k * 0.37, 1.0)
+			var from := b0 + sideo * (0.5 if k % 2 else -0.5) + fwd * 0.1
+			var to := from - dir * 60.0 * ph + Vector2((k % 3 - 1) * 10.0, -24.0 * sin(ph * PI))
+			view.draw_circle(to, 3.0 * (1.0 - ph) * speedk + 0.5, Color(1, 1, 1, 0.85 * (1.0 - ph)))
+
+
+## An obstacle on a branch, in perspective.
+func _draw_kind(k: String, u: float, vv: float, hh: float, i: int) -> void:
+	var kk := 1.0 - u / (u + D0)
+	var c := _p(u, vv, hh)
 	match k:
 		"rocks":
-			for j in 5:
-				view.draw_circle(at + Vector2(-40 + j * 20, (j % 2) * 6), 9.0, Color("7a766e"))
-		"tree":
-			view.draw_line(at + Vector2(-w / 2, -4), at + Vector2(w / 2, 6), Color("5a4030"), 10.0)
-		"lowtree":
-			view.draw_line(at + Vector2(-w / 2, -30), at + Vector2(w / 2, -26), Color("4a6a3a"), 6.0)
-			view.draw_string(ThemeDB.fallback_font, at + Vector2(-24, -36), "FLIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("2e4a2a"))
-			if flipped.has(i):
-				view.draw_string(ThemeDB.fallback_font, at + Vector2(-20, -14), "ok", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("2e6a2a"))
-		"uphill":
-			for j in 3:
-				_chevron(at + Vector2(0, -j * 18), -1.0, Color("8a6a46"))
-		"downhill":
-			for j in 3:
-				_chevron(at + Vector2(0, -j * 18), 1.0, Color("3a6a9a"))
-		"snow":
-			for j in 9:
-				view.draw_circle(at + Vector2(-48 + (j % 5) * 24, -10 + (j / 5) * 18), 6.0, Color("ffffff"))
-		"turnL", "turnR":
-			var d := -1.0 if k == "turnL" else 1.0
-			view.draw_line(at + Vector2(0, 30), at + Vector2(0, -10), Color("5a5a60"), 3.0)
-			view.draw_line(at + Vector2(0, -10), at + Vector2(d * 34, -30), Color("5a5a60"), 3.0)
-			view.draw_string(ThemeDB.fallback_font, at + Vector2(-28, 48), "HAW" if k == "turnL" else "GEE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("3a3a3e"))
-		"crevasse":
-			view.draw_rect(Rect2(at + Vector2(-w / 2, -8), Vector2(w, 16)), Color("2a4a6a") if not bridged else Color("8a6a46"))
-			view.draw_string(ThemeDB.fallback_font, at + Vector2(-34, -14), "BRIDGE" if bridged else "CREVASSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("1e2e3e"))
-		"maze":
 			for j in 4:
-				view.draw_line(at + Vector2(-w / 2 + j * 30, -40), at + Vector2(-w / 2 + j * 30 + 20, 30), Color("9aa6b0"), 4.0)
+				var rp := _p(u + (j % 2) * 0.6, vv - 1.0 + j * 0.65, hh)
+				view.draw_circle(rp + Vector2(0, -10 * kk), 14.0 * kk + 2, Color("7a766e"))
+				view.draw_circle(rp + Vector2(-3, -14 * kk), 6.0 * kk + 1, Color("9a968e"))
+		"logL", "logR":  # a partial log: from one edge to just past the middle
+			var a0 := -2.2 if k == "logL" else 2.2
+			var a1 := 0.35 if k == "logL" else -0.35
+			view.draw_line(_p(u, vv + a0, hh + 0.3), _p(u + 0.3, vv + a1, hh + 0.3), Color("5a4030"), 18.0 * kk + 3)
+			view.draw_circle(_p(u + 0.3, vv + a1, hh + 0.3), 9.0 * kk + 2, Color("c8a878"))  # the cut end
+		"tree":
+			view.draw_line(_p(u, vv - 2.2, hh + 0.3), _p(u + 0.5, vv + 2.2, hh + 0.3), Color("5a4030"), 18.0 * kk + 3)
+			view.draw_line(_p(u, vv - 2.2, hh + 0.45), _p(u + 0.5, vv + 2.2, hh + 0.45), Color("6e5038"), 6.0 * kk + 1)
+		"lowtree":
+			var foot := _p(u, vv + 2.4, hh)
+			view.draw_line(foot, _p(u, vv + 2.4, hh + 3.0), Color("4a3624"), 12.0 * kk + 2)
+			view.draw_line(_p(u, vv + 2.4, hh + 1.3), _p(u + 0.4, vv - 2.0, hh + 1.0), Color("3e5a32"), 10.0 * kk + 2)
+			for j in 4:
+				view.draw_circle(_p(u + 0.2, vv + 1.6 - j * 1.1, hh + 1.15), 9.0 * kk + 1, Color("2f4a2a"))
+			if flipped.has(i):
+				view.draw_string(ThemeDB.fallback_font, c + Vector2(-10, -60 * kk), "under", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("2e6a2a"))
+		"uphill", "downhill":
+			var up := k == "uphill"
+			for j in 3:
+				var cp := _p(u - 6.0 + j * 3.0, vv, _hill(s + u - 6.0 + j * 3.0))
+				view.draw_line(cp + _nrm * -10 * kk, cp + (_vp - _s0).normalized() * (8 if up else -8) * kk, Color("8a6a46") if up else Color("3a6a9a"), 2.5)
+				view.draw_line(cp + _nrm * 10 * kk, cp + (_vp - _s0).normalized() * (8 if up else -8) * kk, Color("8a6a46") if up else Color("3a6a9a"), 2.5)
+		"turnL", "turnR":
+			view.draw_string(ThemeDB.fallback_font, c + Vector2(-14, -20 * kk), "HAW" if k == "turnL" else "GEE", HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 + 10 * kk), Color("3a3a3e"))
+		"snow":
+			for j in 5:
+				view.draw_circle(_p(u + (j % 2), vv - 1.2 + j * 0.6, hh) + Vector2(0, -4 * kk), 12.0 * kk + 2, Color("ffffff"))
+		"crevasse":
+			var q := PackedVector2Array([_p(u - 0.6, vv - 2.4, hh), _p(u - 0.6, vv + 2.4, hh), _p(u + 0.6, vv + 2.4, hh), _p(u + 0.6, vv - 2.4, hh)])
+			view.draw_colored_polygon(q, Color("2a4a6a") if not bridged else Color("8a6a46"))
+			if bridged:
+				for j in 5:
+					view.draw_line(_p(u - 0.6 + j * 0.3, vv - 2.4, hh + 0.05), _p(u - 0.6 + j * 0.3, vv + 2.4, hh + 0.05), Color("5a4030"), 1.0)
+		"maze":
+			for j in 3:
+				view.draw_line(_p(u - 2 + j * 2, vv - 2.0, hh), _p(u - 1 + j * 2, vv - 2.0, hh + 1.6), Color("b8c8d4"), 8.0 * kk + 2)
 		"avalanche":
 			if t >= avalanche_at and not avalanche_done:
-				view.draw_rect(Rect2(at + Vector2(-w / 2, -30), Vector2(w, 50)), Color("ffffff"))
-				view.draw_rect(Rect2(at + Vector2(-w / 2, -30), Vector2(w, 50)), Color("aab4bc"), false, 2.0)
-
-
-func _chevron(at: Vector2, dir: float, col: Color) -> void:
-	view.draw_line(at + Vector2(-16, 6 * dir), at + Vector2(0, -6 * dir), col, 3.0)
-	view.draw_line(at + Vector2(0, -6 * dir), at + Vector2(16, 6 * dir), col, 3.0)
+				for j in 7:
+					view.draw_circle(_p(u + (j % 3) * 0.5, vv - 2.0 + j * 0.6, hh) + Vector2(0, -14 * kk), 22.0 * kk + 3, Color("ffffff"))
 
 
 func _draw_climb(sz: Vector2) -> void:

@@ -1,18 +1,155 @@
 {
  "source": "owner, 10 Dec 2026 (docs/summer-passage.md): the sled (wood, steamed rails, canvas bag, rope dog lines), harnesses and booties, wax for the runners, cold-weather clothes; amounts proposed",
  "recipes": [
-  {"make": "Steamed oak rails", "n": 2, "needs": {"Oak logs": 4, "Coal": 1}, "where": "yard", "does": "oak steamed and bent into runners"},
-  {"make": "Dog sled", "n": 1, "needs": {"Birch logs": 12, "Steamed oak rails": 2, "Canvas": 2, "Rope": 4, "Iron bars": 4}, "where": "yard", "does": "the sled: birch frame, oak runners, a canvas bag, rope lines"},
-  {"make": "Harness", "n": 1, "needs": {"Canvas": 1, "Rope": 1}, "where": "yard", "does": "one a dog"},
-  {"make": "Booties", "n": 8, "needs": {"Canvas": 1}, "where": "yard", "does": "50 HP a paw; they wear out"},
-  {"make": "Runner wax", "n": 2, "needs": {"Beeswax": 1}, "where": "yard", "does": "one a run: the runners slide faster"},
-  {"make": "Snare", "n": 2, "needs": {"Rope": 1}, "where": "yard", "does": "set on open ground; check it next day"},
-  {"make": "Crampons", "n": 1, "needs": {"Starmetal": 1, "Iron bars": 2}, "where": "yard", "does": "for the ice wall"},
-  {"make": "Ice axes", "n": 1, "needs": {"Starmetal": 1, "Iron bars": 2, "Oak logs": 1}, "where": "yard", "does": "a pair, for the ice wall"},
-  {"make": "Wool layer", "n": 1, "needs": {"Wool": 3}, "where": "hank", "does": "cuts the cold by a quarter"},
-  {"make": "Parka", "n": 1, "needs": {"Hide": 3, "Canvas": 2, "Wool": 2}, "where": "hank", "does": "cuts the cold by nearly half"},
-  {"make": "Mitts", "n": 1, "needs": {"Hide": 1, "Wool": 1}, "where": "hank", "does": "part of the full kit"},
-  {"make": "Mukluks", "n": 1, "needs": {"Hide": 2, "Canvas": 1}, "where": "hank", "does": "part of the full kit"},
-  {"make": "Fur hood", "n": 1, "needs": {"Hide": 1}, "where": "hank", "does": "part of the full kit"}
+  {
+   "make": "Steamed oak rails",
+   "n": 2,
+   "needs": {
+    "Oak logs": 4,
+    "Coal": 1
+   },
+   "where": "yard",
+   "does": "oak steamed and bent into runners"
+  },
+  {
+   "make": "Dog sled",
+   "n": 1,
+   "needs": {
+    "Birch logs": 12,
+    "Steamed oak rails": 2,
+    "Canvas": 2,
+    "Rope": 4,
+    "Iron bars": 4
+   },
+   "where": "yard",
+   "does": "the sled: birch frame, oak runners, a canvas bag, rope lines"
+  },
+  {
+   "make": "Harness",
+   "n": 1,
+   "needs": {
+    "Canvas": 1,
+    "Rope": 1
+   },
+   "where": "yard",
+   "does": "one a dog"
+  },
+  {
+   "make": "Booties",
+   "n": 8,
+   "needs": {
+    "Canvas": 1
+   },
+   "where": "yard",
+   "does": "50 HP a paw; they wear out"
+  },
+  {
+   "make": "Runner wax",
+   "n": 2,
+   "needs": {
+    "Beeswax": 1
+   },
+   "where": "yard",
+   "does": "one a run: the runners slide faster"
+  },
+  {
+   "make": "Snare",
+   "n": 2,
+   "needs": {
+    "Rope": 1
+   },
+   "where": "yard",
+   "does": "set on open ground; check it next day"
+  },
+  {
+   "make": "Crampons",
+   "n": 1,
+   "needs": {
+    "Starmetal": 1,
+    "Iron bars": 2
+   },
+   "where": "yard",
+   "does": "for the ice wall"
+  },
+  {
+   "make": "Ice axes",
+   "n": 1,
+   "needs": {
+    "Starmetal": 1,
+    "Iron bars": 2,
+    "Oak logs": 1
+   },
+   "where": "yard",
+   "does": "a pair, for the ice wall"
+  },
+  {
+   "make": "Wool layer",
+   "n": 1,
+   "needs": {
+    "Wool": 3
+   },
+   "where": "hank",
+   "does": "cuts the cold by a quarter"
+  },
+  {
+   "make": "Parka",
+   "n": 1,
+   "needs": {
+    "Hide": 3,
+    "Canvas": 2,
+    "Wool": 2
+   },
+   "where": "hank",
+   "does": "cuts the cold by nearly half"
+  },
+  {
+   "make": "Mitts",
+   "n": 1,
+   "needs": {
+    "Hide": 1,
+    "Wool": 1
+   },
+   "where": "hank",
+   "does": "part of the full kit"
+  },
+  {
+   "make": "Mukluks",
+   "n": 1,
+   "needs": {
+    "Hide": 2,
+    "Canvas": 1
+   },
+   "where": "hank",
+   "does": "part of the full kit"
+  },
+  {
+   "make": "Fur hood",
+   "n": 1,
+   "needs": {
+    "Hide": 1
+   },
+   "where": "hank",
+   "does": "part of the full kit"
+  },
+  {
+   "make": "Bow",
+   "n": 1,
+   "needs": {
+    "Oak logs": 2,
+    "Rope": 1
+   },
+   "where": "yard",
+   "does": "long-range hunting: aim at the head, chest or legs"
+  },
+  {
+   "make": "Arrows",
+   "n": 10,
+   "needs": {
+    "Birch logs": 1,
+    "Iron bars": 1
+   },
+   "where": "yard",
+   "does": "ammunition: a hit comes back half the time"
+  }
  ]
 }

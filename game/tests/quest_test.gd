@@ -310,8 +310,33 @@ func _initialize() -> void:
 	var f4: Dictionary = fv.offer("Ida Knot", 9, 9)
 	check(f4.kind == "Combo" and f4.has("gift"), "8 hearts and up: a Combo, ending in a gift")
 
+	# Partial logs, the passage's season, the owner's favour lines
+	check(Sled.COURSES[3].sections.any(func(x): return x[0] is String and (x[0] == "logL" or x[0] == "logR")), "downed-tree course has partial logs to swerve past")
+	check(not preload("res://scripts/main.gd").passage_open(18) and preload("res://scripts/main.gd").passage_open(19) and preload("res://scripts/main.gd").passage_open(65) and not preload("res://scripts/main.gd").passage_open(66), "the passage: Spring 20 to Fall 10")
+	var fv2 := Favours.new()
+	var sp: Dictionary = fv2.offer("Lee Starbeard", 1, 1)
+	check(String(sp.text).begins_with("I know you're busy but if you happen to see"), "the owner's Supply line")
+	var pdata: Dictionary = People.new().data.people
+	var kinds := {}
+	for k in 12:
+		fv2.open.erase("Dale Ease")
+		fv2.count["Dale Ease"] = k
+		kinds[fv2.offer("Dale Ease", 5, 1, pdata).kind] = true
+	check(kinds.has("Gift advice") and kinds.has("Tool") and kinds.has("Delivery"), "at 4-5 hearts: tools, gift advice, deliveries (%s)" % [kinds.keys()])
+	fv2.open.erase("Hank O'Hare")
+	fv2.count["Hank O'Hare"] = 2
+	check(String(fv2.offer("Hank O'Hare", 1, 1).text).begins_with("Rabbits are true escape artists"), "Hank's own ask")
+	fv2.open.erase("Bud Early")
+	fv2.count["Bud Early"] = 2
+	var bp: Dictionary = fv2.offer("Bud Early", 1, 1)
+	var pu3 := PlantUse.new()
+	pu3.give("Carrot", "Crops and forage", 1)
+	check(bp.to == "Lee Starbeard" and fv2.delivery_for("Lee Starbeard", pu3) == "Bud Early", "Bud's vegetables for Lee")
+	var sw := World.new()
+	check(sw.get_chunk(sw.station + Vector2i(0, 2)) != null and sw.get_chunk(sw.station + Vector2i(0, 2)).piece.begins_with("the taiga"), "taiga round the station, to forage")
+
 	# The game scripts compile (a parse error in main.gd would otherwise only show when the game runs)
-	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy", "dogs", "save", "sled", "favours", "animal"]:
+	for sc in ["main", "bag", "thing", "town", "quests", "people", "smithy", "dogs", "save", "sled", "favours", "animal", "aim"]:
 		var res: GDScript = load("res://scripts/%s.gd" % sc)
 		check(res != null and res.can_instantiate(), "%s.gd compiles" % sc)
 

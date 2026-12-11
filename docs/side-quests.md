@@ -30,4 +30,13 @@ A worked example, the jeweller: the metals (Ruby), the gems (Ruby's caverns), co
 7. **Pacing.** One open friendship side quest per person at a time, and a few days between asks, so the board never floods.
 8. **Generated, then written.** The generator (scripts/favours.gd) picks from each person's profession in data/professions.json (ingredients, the next tool, finished work, a collection and whether it can be done yet) and fills the formula; hand-written lines for each person replace the generated text over time. Built for Good Road's seven.
 
+## The owner's lines (11 Dec 2026)
+
+- Supply: "I know you're busy but if you happen to see [item], I could really use [count]."
+- Gift advice (shared affinity): "Do you know what [character]'s favorite [item type] is? [Pronoun] gave me the best gift for my birthday, and I want to return the favor." You answer once a gift has taught you their love.
+- Tool: "You've probably already heard about them, but I just found out about [tool] and it would make my life so much easier!" or "I heard that [upgrade] would let me get a lot more done in a day."
+- Personal: Hank: "Rabbits are true escape artists- next time I build a fence, I want to dig it into the ground and make a platform." Bud: "People say I'm crazy for growing food this far south, but if not for me, I don't think Lee would ever eat a vegetable." (take Lee a vegetable or a vegetable dish).
+
+Pronouns and each person's favourite item type are in data/people.json (proposed).
+
 Bud's Seasonal Seed is already this formula in its simplest form: a repeating Supply, once a season.

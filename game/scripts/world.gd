@@ -209,6 +209,8 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.solid_rock()
 	if branch.has(c) and String(branch[c].piece).begins_with("the Research Station"):
 		return ChunkData.research_station(branch[c].piece == "the Research Station's dog yard")
+	if station != Vector2i.ZERO and not branch.has(c) and maxi(absi(c.x - station.x), absi(c.y - station.y)) <= 2:
+		return ChunkData.taiga(c.x * 104729 + c.y * 7919)  # round the station: somewhere to forage and hunt
 	if c.x < west or c.x > east or c.y < 0 or c.y > maxi(ROWS + 5, south + 1):
 		return null
 	if c == Vector2i(0, 0):

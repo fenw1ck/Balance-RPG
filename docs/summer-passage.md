@@ -32,9 +32,17 @@ First a flat loop, then four courses, each harder: turns; hills; downed trees; s
 - **Bridges** over crevasses, and shortcuts that skip sections of the maze, built from the gate's birch and oak.
 - **The climb:** the ice wall, where ice can calve off.
 
+## The view (owner, 11 Dec 2026)
+
+From slightly above and behind, close, as if you rode the runners: the sled stays at the bottom left, its back and side in view, dogs' legs going and snow flying off the runners, while the trail comes at you from the top right, so what lies ahead is in sight. Cliffs and spruce line the way. At a fork the trail widens into two or three branches and narrows again after; a log can lie across only part of the trail, so you swerve (haw, gee) to its open side.
+
+## The season
+
+The passage is open from **Spring 20 to Fall 10**. The dogs train all year.
+
 ## Failing and trying again
 
-A failed run can be tried again by gathering what was used, bringing the team and sled back to full health. Obstacles already cleared (avalanches dug through, bridges built) stay cleared, and sections already passed are faster: the way is known and the snow is packed.
+Practice runs on Ken's courses have their obstacles every time. Only the passage remembers: a failed run can be tried again by gathering what was used, bringing the team and sled back to full health. Obstacles already cleared (avalanches dug through, bridges built) stay cleared, and sections already passed are faster: the way is known and the snow is packed.
 
 ## The numbers, checked (proposed corrections)
 

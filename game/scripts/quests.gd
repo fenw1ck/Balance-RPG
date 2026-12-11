@@ -44,7 +44,11 @@ const QUESTS := {
 	# you to Acorn and Ruby before the crossing to the eastern continent. Amounts proposed.
 	"Summer Passage": {"title": "Summer Passage", "main": true, "steps": [
 		["Gather what the gate asks: 200 birch logs, 100 oak (Acorn), 50 iron bars and 5 starmetal (Ruby). Acorn and Ruby are to come", "supplies"],
-		["Cross the summer passage (the crossing is to come)", "crossed"]]},
+		["Cross the summer passage (open Spring 20 to Fall 10)", "crossed"]]},
+	# Retake the Research Station (the main mission): the station is held by the Grime. A first step.
+	"Retake the Research Station": {"title": "Retake the Research Station", "main": true, "steps": [
+		["Search the six dwellings round the living room", "dwellings"],
+		["Face what holds the living room (to come)", "livingroom"]]},
 	# Capital Idea (owner, 10 Dec 2026): Lee pays $500 to find out whether the Capital knows what the
 	# explosion was about. Offered after Closer Look; the Capital is past the mended road.
 	"Capital Idea": {"title": "Capital Idea", "main": true, "steps": [
@@ -61,7 +65,7 @@ const QUESTS := {
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := [
-	"Retake the Research Station", "Research the Grime", "Find the source",
+	"Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
 var step := {}      # quest -> index of the current step; absent: not started; -1: done
@@ -141,6 +145,8 @@ func _after(q: String) -> Array:
 				bud = "pleased"
 		"Crystal Clarity":
 			return [start("Summer Passage")]
+		"Summer Passage":
+			return [start("Retake the Research Station")]
 		"Make It Up to Bud":
 			bud = "made up"
 			step["Seedlings"] = -1

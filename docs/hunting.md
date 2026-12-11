@@ -12,7 +12,7 @@ Meat and rancid meat feed the sled dogs (Ken Nell's store) and go into the arcti
 - **Snares:** made at Ken's bench from rope; set one on open ground and check it the next day (about half the time a rabbit: 1 meat).
 - **Spoiled fish and meat** go rancid instead of vanishing.
 
-## Next: long-range hunting (proposed design)
+## Long-range hunting (built 11 Dec 2026; the design below)
 
 Most real hunting is at range, so this needs a bow (or a sling) with ammunition, and the owner likes Fallout's targeting.
 
@@ -20,3 +20,5 @@ Most real hunting is at range, so this needs a bow (or a sling) with ammunition,
 - **Draw and release:** the existing timing bar: hold to draw (the bar fills; overdrawn, the aim shakes), release in the gold for full power.
 - **Targeting (in the spirit of Fallout's V.A.T.S.):** aim at an animal in range and the view pauses on it with its body parts outlined, each with the odds of hitting: head (low odds, a clean kill), chest (best odds, the usual shot), legs (a lame animal: easier to track and capture). Odds fall with distance, movement and wind (Weather reading), rise with skill (Reading animals, a new Archery branch) and a steady draw.
 - **Tracking:** Reading animals › Tracks already draws footprints; a wounded animal leaves a blood trail to follow.
+
+In the game: a bow (2 oak logs and a rope) and arrows (10 from a birch log and an iron bar) at Ken's bench; Aim at an animal 2 to 12 tiles off; the targeting screen shows head, chest and legs with their odds (distance, movement, Reading animals); hold Draw and release in the gold. Head: a kill; chest: a bad wound; legs: lame (capture it). A hit arrow comes back half the time.

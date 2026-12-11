@@ -89,6 +89,8 @@ var gear: Array = []       # data/gear.json recipes
 var snares := {}           # "x,y" -> the day it was set
 var favours := Favours.new()  # friendship side quests from professions (docs/side-quests.md)
 var talking := ""          # who the talk box is with
+var aim := Aim.new()       # the bow's targeting
+var aim_target: Node2D = null
 var butchered := {}        # carcasses already taken ("key" -> true)
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
@@ -210,6 +212,8 @@ func _ready() -> void:
 	worldmap.visible = false
 	add_child(bag)
 	add_child(sled)
+	add_child(aim)
+	aim.shot.connect(_shot)
 	sled.finished.connect(_sled_done)
 	gear = JSON.parse_string(FileAccess.get_file_as_string("res://data/gear.json")).recipes
 	bag.uses = uses
@@ -317,6 +321,14 @@ func _apply_link_options() -> bool:
 		repaired["yard:fence@Crystal"] = true
 		repaired["yard:lights@Crystal"] = true
 		_load_around.call_deferred(true)
+	if o.get("aim", "") == "1":  # the bow's targeting on the nearest animal (screenshots)
+		(func():
+			for an in fauna.get_children():
+				if Animal_HP(an.kind) > 0:
+					aim_target = an
+					aim.open(an.kind, 7.0, false, 2)
+					return
+			aim.open("deer", 7.0, false, 2)).call_deferred()
 	if o.has("sled"):  # sled=N: Ken's course N with the team; sled=cross: the crossing (screenshots)
 		(func():
 			for d in dogs.team:
@@ -686,6 +698,13 @@ func _find_target() -> void:
 			target = t
 			act = "Talk"
 			break
+	if act == "" and target == null and uses.count("Bow") > 0 and uses.count("Arrows") > 0:  # the bow, at range
+		for an in fauna.get_children():
+			var dd: float = player.pos.distance_to(an.pos)
+			if not an.tame and Animal_HP(an.kind) > 0 and dd >= 1.7 and dd < 12.0:
+				target = an
+				act = "Aim"
+				break
 	if act == "" and target == null:  # hunting (owner): the walking stick; capture what's injured
 		for an in fauna.get_children():
 			if not an.tame and Animal_HP(an.kind) > 0 and player.pos.distance_to(an.pos) < 1.7:
@@ -817,6 +836,11 @@ func _use() -> void:
 		return
 	if target == null or not use_btn.visible:
 		return
+	if use_btn.text == "Aim" and target is Node2D:
+		aim_target = target
+		var lvl := int(skills.level.get("Reading animals", 0)) if skills.level is Dictionary else 0
+		aim.open(target.kind, player.pos.distance_to(target.pos), target.goal.distance_to(target.pos) > 0.05, lvl)
+		return
 	if (use_btn.text == "Strike" or use_btn.text == "Capture") and target is Node2D:
 		_hunt(target, use_btn.text == "Capture")
 		return
@@ -932,9 +956,15 @@ func _use() -> void:
 			var fv: Array = []
 			var from := favours.delivery_for(who, uses)
 			if from != "":
-				fv.append(["Deliver the %s" % String(favours.open[from].carry).to_lower(), "fdeliver:" + from])
+				var fo: Dictionary = favours.open[from]
+				fv.append([("Give %s from %s" % [String(favours.any_in_bag(fo, uses)).to_lower(), from]) if fo.has("any") else ("Deliver the %s" % String(fo.carry).to_lower()), "fdeliver:" + from])
 			if favours.ready(who, uses):
 				fv.append(["Here's what you asked for", "fdone"])
+			elif favours.open.has(who) and favours.open[who].kind == "Gift advice":
+				var ab: String = favours.open[who].about
+				var lv2: Array = people.learned(ab, "loved")
+				if not lv2.is_empty():
+					fv.append(["Tell them: %s loves %s" % [ab, String(lv2[0]).to_lower()], "fadvice"])
 			elif favours.can_ask(who, day):
 				fv.append(["Anything I can do for you?", "fask"])
 			if not fv.is_empty():
@@ -1011,7 +1041,7 @@ func _use() -> void:
 		ch.append(["Not now", ""])
 		talk.say([["", "THE SUMMER PASSAGE. To open the gate, bring:"],
 			["", "Lumber: 200 birch logs. Hardwood: 100 oak, from Acorn. Iron: 50 bars and starmetal: 5, from Ruby."],
-			["", "To cross: a dog sled, a harness for each dog, at least 4 dogs of 200 HP or more (8 recommended), crampons and ice axes for the wall. Booties, wax, warm clothes and food: as much as you can carry. Cross at your own risk."]], ch)
+			["", "Open from Spring 20 to Fall 10. To cross: a dog sled, a harness for each dog, at least 4 dogs of 200 HP or more (8 recommended), crampons and ice axes for the wall. Booties, wax, warm clothes and food: as much as you can carry. Cross at your own risk."]], ch)
 		return
 	if use_btn.text == "Compost":
 		_compost_menu()
@@ -1696,6 +1726,44 @@ func _hunt(an: Node2D, capture: bool) -> void:
 	_find_target()
 
 
+## An arrow loosed (owner): a hit on the head kills; the chest wounds badly; the legs lame it. A hit
+## arrow comes back half the time; a miss is lost.
+func _shot(part: String, hit: bool) -> void:
+	uses.give("Arrows", "", -1)
+	var an := aim_target
+	if an == null or not is_instance_valid(an):
+		return
+	if not hit:
+		_say("Missed. The arrow is gone into the snow.")
+		an.goal = an.pos + (an.pos - player.pos).normalized() * 4.0
+		return
+	if randf() < 0.5:
+		uses.give("Arrows", "Tools", 1)
+	match part:
+		"head":
+			an.hp = 0
+		"chest":
+			an.hp -= 2
+		"legs":
+			an.hp -= 1
+			an.injured = true
+	an.wounded = true
+	if an.hp <= 0:
+		var gives: Dictionary = preload("res://scripts/animal.gd").GIVES.get(an.kind, {})
+		var got: Array = []
+		for it in gives:
+			uses.give(it, "Food" if it == "Meat" else "Materials", int(gives[it]))
+			got.append("%d %s" % [int(gives[it]), String(it).to_lower()])
+		_say("A clean shot: the %s is down. %s" % [an.kind, ", ".join(got)])
+		an.queue_free()
+	else:
+		_say("Hit in the %s! %s" % [part, "It goes lame: follow it or capture it." if part == "legs" else "It runs, bleeding: follow the blood."])
+	var lv := skills.gain("Reading animals", 2)
+	if lv != "":
+		_say(lv)
+	_find_target()
+
+
 ## Ken Nell's menu: puppies, leaving food, meat for sale (owner: animal handlers sell meat), the training
 ## courses (the next new one and any to rerun), and the gear bench.
 func _ken_menu() -> Array:
@@ -1788,7 +1856,7 @@ func _make(i: int) -> void:
 			return
 	for it in g.needs:
 		uses.give(it, "", -int(g.needs[it]))
-	uses.give(g.make, "Tools" if g.make in ["Dog sled", "Crampons", "Ice axes"] else "Materials", int(g.n))
+	uses.give(g.make, "Tools" if g.make in ["Dog sled", "Crampons", "Ice axes", "Bow", "Arrows"] else "Materials", int(g.n))
 	_say("Made: %s%s (%s)" % [g.make, (" x%d" % int(g.n)) if int(g.n) > 1 else "", g.does])
 	var lv := skills.gain("Mending and stitching" if g.where == "hank" else "Joinery and building", 3)
 	if lv != "":
@@ -1822,9 +1890,18 @@ func _cold() -> float:
 	return 1.0
 
 
+## The passage is open from Spring 20 to Fall 10 (owner); the dogs train all year.
+static func passage_open(day: int) -> bool:
+	var d := day % 112
+	return d >= 19 and d <= 65
+
+
 func _cross() -> void:
 	var team: Array = dogs.ready_to_run()
 	var why := ""
+	if not passage_open(day):
+		_say("The passage is frozen shut: it opens from Spring 20 to Fall 10")
+		return
 	if uses.count("Dog sled") < 1:
 		why = "a dog sled (Ken's bench)"
 	elif team.size() < Dogs.TEAM_MIN:
@@ -2114,7 +2191,7 @@ func _chose(e: String) -> void:
 		var mk when String(mk).begins_with("make:"):
 			_make(int(String(mk).trim_prefix("make:")))
 		"fask":
-			var f := favours.offer(talking, people.hearts(talking), day)
+			var f := favours.offer(talking, people.hearts(talking), day, people.data.people)
 			if f.kind == "Delivery":
 				uses.give(f.carry, "Materials", 1)
 			talk.say([[talking, f.text]])
@@ -2131,10 +2208,19 @@ func _chose(e: String) -> void:
 				gift = " They give you: %s." % String(f.gift).to_lower()
 			talk.say([[talking, "That's it exactly. Thank you!"]])
 			_say("Favour done for %s: friendship +%d.%s" % [talking, int(f.pts), gift])
+		"fadvice":
+			var f: Dictionary = favours.open[talking]
+			favours.done(talking, day)
+			people.bond(talking, int(f.pts))
+			talk.say([[talking, "Of course! Why didn't I think of that? Thank you!"]])
+			_say("Favour done for %s: friendship +%d" % [talking, int(f.pts)])
 		var fd when String(fd).begins_with("fdeliver:"):
 			var from := String(fd).trim_prefix("fdeliver:")
 			var f: Dictionary = favours.open[from]
-			uses.give(f.carry, "", -1)
+			if f.has("any"):
+				uses.give(favours.any_in_bag(f, uses), "", -1)
+			else:
+				uses.give(f.carry, "", -1)
 			favours.done(from, day)
 			people.bond(from, int(f.pts))
 			people.bond(talking, 20)
@@ -2458,6 +2544,19 @@ func _on_moved() -> void:
 	var cdh: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
 	if cdh and cdh.piece == "the summer passage gate":
 		_quest("gate")
+	if cdh and cdh.piece == "the Research Station" and int(quests.step.get("Retake the Research Station", -1)) == 0:
+		var cc := world.chunk_of(c.x, c.y)
+		var seen := 0
+		for t in cdh.things:
+			if t.name == "a dwelling":
+				var key := "searched@%d,%d" % [cc.x * N + t.x, cc.y * N + t.y]
+				if Vector2(c).distance_to(Vector2(cc.x * N + t.x + 2, cc.y * N + t.y + 2)) < 4.0 and not repaired.has(key):
+					repaired[key] = true
+					_say("You search a dwelling: cold, dark, Grime in the corners")
+				if repaired.has(key):
+					seen += 1
+		if seen >= 6:
+			_quest("dwellings")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
 	var sti := int(quests.step.get("Start", -1))

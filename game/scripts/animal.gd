@@ -39,6 +39,7 @@ var met := false           # Reading animals experience the first time you get c
 var hp := 0
 var injured := false       # left by a predator: slow, and won't run far (capture or kill)
 var bite_wait := 0.0
+var wounded := false       # hit: it leaves a blood trail
 
 
 func setup(k: String, at: Vector2, w: World, pl: Node2D, seed: int) -> void:
@@ -106,12 +107,16 @@ func _process(delta: float) -> void:
 			if trail.size() > 12:
 				trail.pop_front()
 		_place()
-		if skills and skills.has("Reading animals", "Tracks"):
+		if wounded or (skills and skills.has("Reading animals", "Tracks")):
 			queue_redraw()
 
 
 func _draw() -> void:
 	var f := face
+	if wounded:  # a blood trail to follow, whatever your skill
+		for i in trail.size():
+			var tp: Vector2 = Iso.to_screen(trail[i].x, trail[i].y, level) - position
+			draw_circle(tp, 1.6, Color(0.6, 0.08, 0.06, 0.3 + 0.5 * i / maxf(1.0, trail.size())))
 	if skills and skills.has("Reading animals", "Tracks"):  # footprints behind it, fading
 		for i in trail.size():
 			var tp: Vector2 = Iso.to_screen(trail[i].x, trail[i].y, level) - position

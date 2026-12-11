@@ -989,6 +989,20 @@ static func plateau(seed: int, rise: int) -> ChunkData:
 	return c
 
 
+## Taiga round the Research Station (owner): after the crossing, if your HP is low you can look about a
+## little for food: berries, rabbits, the odd deer, wolves too.
+static func taiga(seed: int) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "the taiga by the Research Station"
+	_snow(c, 0.35)
+	for k in 5:
+		var x := (seed >> (k * 3)) % 28 + 2
+		var y := (seed >> (k * 4 + 1)) % 28 + 2
+		if c.kind(x, y) == "grass" or c.kind(x, y) == "snow":
+			c.add_plant("blueberry", x, y, 0.6, "wild blueberries")
+	return c
+
+
 ## The summer passage gate (owner): the easternmost part of Crystal, a toll gate with what it takes to
 ## cross written up on a board.
 static func passage_gate() -> ChunkData:
