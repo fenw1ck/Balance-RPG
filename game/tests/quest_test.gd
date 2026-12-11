@@ -75,5 +75,32 @@ func _initialize() -> void:
 	pp.chat("Bud Early", 5)
 	check(int(pp.friendship["Bud Early"]) == 2, "a chat a day: +2, once")
 
+	# the mine: each level's ladder down can be walked to from where you arrive; ore by depth; the lift every 5
+	var wm := World.new()
+	var ok_paths := true
+	for lvl in [1, 2, 5, 9, 15, 23]:
+		var cd: ChunkData = wm.get_chunk(World.mine_chunk(lvl))
+		var down := Vector2i(-1, -1)
+		var lift := false
+		for t in cd.things:
+			if t.name == "the ladder down":
+				down = Vector2i(t.x, t.y)
+			if t.name == "the lift":
+				lift = true
+		var seen := {Vector2i(16, 16): true}
+		var todo: Array = [Vector2i(16, 16)]
+		while todo:
+			var p: Vector2i = todo.pop_back()
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n2: Vector2i = p + o
+				if not seen.has(n2) and cd.standable(n2.x, n2.y):
+					seen[n2] = true
+					todo.append(n2)
+		if not seen.has(down) or lift != (lvl % 5 == 0):
+			ok_paths = false
+			print("  level ", lvl, ": down ", down, " reachable ", seen.has(down), " lift ", lift)
+	check(ok_paths, "every mine level: the ladder down is reachable; a lift on every 5th level")
+	check(World.mine_level_at(World.mine_chunk(7)) == 7 and World.mine_level_at(World.mine_chunk(7) + Vector2i(1, 0)) == -1 and World.mine_level_at(Vector2i(0, 3)) == 0, "levels are kept apart by solid rock")
+
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)

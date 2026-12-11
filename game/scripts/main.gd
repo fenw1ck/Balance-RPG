@@ -61,6 +61,7 @@ var fish := {}             # the fishing in progress: {"state": wait/bite, "spot
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
 var money := 0
+var mine_reached := 0      # the deepest mine level reached (the lift stops at 5, 10, 15 ...)
 var quests := Quests.new()
 var people := People.new()
 var title := preload("res://scripts/title.gd").new()
@@ -274,6 +275,9 @@ func _apply_link_options() -> bool:
 	if o.get("boat", "") == "1":  # Closer Look's boat trip, for screenshots
 		quests.start("Closer Look")
 		_boat_trip.call_deferred()
+	if o.has("mine"):  # go to a mine level, for screenshots
+		mine_reached = int(o.mine)
+		_to_level.call_deferred(int(o.mine))
 	if o.get("horizon", "") == "1":  # the view across the water, for screenshots
 		_horizon.call_deferred()
 	if o.get("newgame", "") == "1":
@@ -379,6 +383,69 @@ func _fix_road(d: Dictionary) -> void:
 		var cur := int(quests.step.get("Fix the Road", -1))
 		if cur >= 0 and world.damage_fixed.has(cur):
 			_quest("fixed:%d" % cur)
+
+
+## The mine (10 Dec 2026): ladders between levels; the lift (as the Stardew elevator, in steps of 5)
+## goes to any fifth level you have reached, or back to the surface.
+func mine_level() -> int:
+	return maxi(0, World.mine_level_at(world.chunk_of(player.cell().x, player.cell().y)))
+
+
+func _go(p: Vector2) -> void:
+	player.pos = p
+	player._place()
+	for c in player.path_chunks.duplicate():
+		player._drop_chunk_paths(c)
+	_load_around(true)
+	_on_moved()
+	cam.reset_smoothing()  # a jump, not a glide
+
+
+func _to_level(l: int) -> void:
+	if l <= 0:
+		_go(Vector2(7.0, 32 + 28.6))  # out at the old mine's mouth
+		_say("Daylight")
+		return
+	var c := World.mine_chunk(l)
+	_go(Vector2(c.x * N + 16.5, c.y * N + 16.5))
+	if l > mine_reached:
+		mine_reached = l
+		if l % 5 == 0:
+			_say("Level %d: the lift will stop here now" % l)
+	_say("The mine, level %d" % l)
+	var lv := skills.gain("Navigation", 1)
+	if lv != "":
+		_say(lv)
+
+
+func _mine_move(what: String) -> void:
+	var l := mine_level()
+	match what:
+		"Climb down":
+			_to_level(l + 1)
+		"Climb up":
+			_to_level(l - 1 if l > 1 else 0)
+		"Enter the mine", "Take the lift":
+			if mine_reached < 5 and what == "Enter the mine":
+				_to_level(1)
+				return
+			for ch in cook_menu.get_children():
+				ch.queue_free()
+			var stops: Array = [1] + range(5, mine_reached + 1, 5)
+			if l > 0:
+				stops = [0] + range(5, mine_reached + 1, 5)
+			for s in stops:
+				var b := Button.new()
+				b.text = "The surface" if s == 0 else "Level %d" % s
+				b.custom_minimum_size = Vector2(240, 36)
+				b.pressed.connect(func(): cook_menu.visible = false; _to_level(s))
+				cook_menu.add_child(b)
+			var close := Button.new()
+			close.text = "Not now"
+			close.pressed.connect(func(): cook_menu.visible = false)
+			cook_menu.add_child(close)
+			cook_menu.visible = true
+			_centre_menu.call_deferred()
 
 
 func _road_state() -> void:
@@ -555,6 +622,13 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	if act == "":  # the mine
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind == "ladder" and Rect2(d.x - 1.2, d.y - 1.2, d.w + 2.4, d.d + 2.4).has_point(player.pos):
+				target = t
+				act = {"the old mine": "Enter the mine", "the ladder down": "Climb down", "the ladder up": "Climb up", "the lift": "Take the lift"}[d.name]
+				break
 	if act == "":  # the broken road
 		for t in things:
 			var d: Dictionary = t.data
@@ -713,6 +787,9 @@ func _use() -> void:
 				talk.say(again[0], again[1])
 		if who != "Bud Early" or int(quests.step.get("Budding Friendship", -1)) != 0:
 			_quest("talk:" + who)
+		return
+	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
+		_mine_move(use_btn.text)
 		return
 	if use_btn.text == "Ice box":
 		_open_icebox(target.data)
@@ -1581,6 +1658,9 @@ func _clock(delta: float) -> void:
 	var w := Weather.of(day)
 	if w.rain or w.snow:
 		c = c.darkened(0.18)
+	if mine_level() > 0:  # lamplight underground, whatever the hour
+		c = Color(0.62, 0.55, 0.48)
+	rain.visible = mine_level() == 0
 	tint.color = c
 
 

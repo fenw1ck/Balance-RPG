@@ -11,6 +11,7 @@ const COL := {
 	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"),
 	"rise": Color("6f8a52"), "stairs": Color("8a7a5c"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"),
 	"river": Color("3f7896"), "stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"), "bed": Color("5a4030"),
+	"cave": Color("6a6052"), "wall": Color("141210"),
 }
 
 var world: World

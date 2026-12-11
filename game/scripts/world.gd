@@ -111,7 +111,30 @@ func progress(x: int, y: int) -> float:
 	return best
 
 
+## The old mine below Good Road (10 Dec 2026): each level is its own chunk far from the surface, three
+## chunks apart in x, with solid rock all round, so the loaded ring never shows another level.
+const MINE_ROW := 1000
+const MINE_X := 1000
+
+
+static func mine_chunk(level: int) -> Vector2i:
+	return Vector2i(MINE_X + level * 3, MINE_ROW)
+
+
+static func mine_level_at(c: Vector2i) -> int:  # 0 when not in the mine
+	if c.y < MINE_ROW - 2 or c.x < MINE_X - 2:
+		return 0
+	if c.y == MINE_ROW and (c.x - MINE_X) % 3 == 0:
+		return (c.x - MINE_X) / 3
+	return -1  # solid rock between levels
+
+
 func layout(c: Vector2i) -> ChunkData:
+	var ml := mine_level_at(c)
+	if ml > 0:
+		return ChunkData.mine_level(ml)
+	if ml < 0:
+		return ChunkData.solid_rock()
 	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 2:
 		return null
 	if c == Vector2i(0, 0):

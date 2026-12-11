@@ -120,6 +120,29 @@ func _draw() -> void:
 			var zt := h0 + 0.85
 			_flat([P(x + 0.15, y + 0.15, zt), P(x + 0.85, y + 0.15, zt), P(x + 0.85, y + 0.85, zt), P(x + 0.15, y + 0.85, zt)], Color("8a8a86"))
 			_flat([P(x + 0.4, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.16), P(x + 0.4, y + 0.8, h0 + 0.16)], Color("2a2620"))
+		"ladder":  # the mine: its entrance, ladders, the lift
+			var b := P(x + 0.5, y + 0.5, h0)
+			match data.name:
+				"the old mine":  # a timber frame into the hillside, dark inside
+					_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h0 + 2.2), P(x, y + d, h0 + 2.2)], Color("3a3228"))
+					_flat([P(x + 0.3, y + d, h0), P(x + w - 0.3, y + d, h0), P(x + w - 0.3, y + d, h0 + 1.8), P(x + 0.3, y + d, h0 + 1.8)], Color("0e0c0a"))
+					for fx in [x + 0.2, x + w - 0.2]:
+						draw_line(P(fx, y + d, h0), P(fx, y + d, h0 + 2.0), Color("7a5634"), 4.0)
+					draw_line(P(x, y + d, h0 + 2.0), P(x + w, y + d, h0 + 2.0), Color("7a5634"), 5.0)
+				"the ladder down":  # a hole with a ladder going down
+					draw_colored_polygon(PackedVector2Array([b + Vector2(-16, 0), b + Vector2(0, -8), b + Vector2(16, 0), b + Vector2(0, 8)]), Color("0a0806"))
+					draw_line(b + Vector2(-5, -6), b + Vector2(-5, 6), Color("9a7a52"), 2.0)
+					draw_line(b + Vector2(5, -6), b + Vector2(5, 6), Color("9a7a52"), 2.0)
+				"the ladder up":
+					draw_line(b + Vector2(-6, 0), b + Vector2(-6, -60), Color("9a7a52"), 2.5)
+					draw_line(b + Vector2(6, 0), b + Vector2(6, -60), Color("9a7a52"), 2.5)
+					for k in 7:
+						draw_line(b + Vector2(-6, -6 - k * 8), b + Vector2(6, -6 - k * 8), Color("9a7a52"), 2.0)
+				"the lift":  # an iron cage on a rope
+					_frame([b + Vector2(-12, 0), b + Vector2(12, 0), b + Vector2(12, -50), b + Vector2(-12, -50)], Color("8a8a90"), 2.0)
+					draw_line(b + Vector2(0, -50), b + Vector2(0, -90), Color("c8b89a"), 1.5)
+					for k in 4:
+						draw_line(b + Vector2(-12 + k * 8, 0), b + Vector2(-12 + k * 8, -50), Color("6a6a70"), 1.0)
 		"damage":  # the broken road
 			var b := P(x + 0.5, y + 0.5, h0)
 			match int(data.dmg):
