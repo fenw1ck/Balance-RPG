@@ -86,6 +86,8 @@ func _draw() -> void:
 			_shack(x, y, w, d, h0, h1, true)
 		"house" when data.get("style", "") == "budbarn":
 			_building(x, y, w, d, h0, h1)
+		"house" when data.get("style", "") == "aframe":
+			_aframe(x, y, w, d, h0, h1)
 		"house" when data.get("style", "") == "netshed":
 			_netshed(x, y, w, d, h0, h1)
 		"house" when data.has("style"):
@@ -193,6 +195,17 @@ func _draw() -> void:
 				_flat(bd, Color("a8845a"))
 				_frame(bd, Color("5a4030"), 1.0)
 				draw_string(ThemeDB.fallback_font, at + Vector2(4 if dx > 0 else -44, 9), a[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("2e2418"))
+				k += 1
+		"crate" when data.name == "the requirements board":  # what the summer passage takes, painted up
+			var b := P(x + 0.5, y + 0.5, h0)
+			for dx in [-26.0, 26.0]:
+				draw_line(b + Vector2(dx, 0), b + Vector2(dx, -70), Color("4a3624"), 3.0)
+			var bd := Rect2(b + Vector2(-34, -78), Vector2(68, 50))
+			draw_rect(bd, Color("2e3e4a"))
+			draw_rect(bd, Color("d8c8a0"), false, 1.5)
+			var k := 0
+			for ln in ["THE SUMMER PASSAGE", "lumber: 200 birch logs", "hardwood: 100 oak (Acorn)", "iron: 50 bars (Ruby)", "starmetal: 5 (Ruby)"]:
+				draw_string(ThemeDB.fallback_font, bd.position + Vector2(3, 9 + k * 9), ln, HORIZONTAL_ALIGNMENT_LEFT, 64, 6, Color("f0e6c8"))
 				k += 1
 		"crate" when data.name == "compost heap":  # a board bay; the heap in layers, green and brown (lasagna)
 			var lay: Array = data.get("layers", [])
@@ -621,6 +634,34 @@ func _planter(a: Vector2, b: Vector2, k: int) -> void:
 		var at := a.lerp(b, (i + 0.5) / n)
 		draw_circle(at + Vector2(0, -1.5), 2.6, Color("5a7a3a"))
 		draw_circle(at + Vector2(0.5, -3.5), 1.7, BLOOMS[int(_rnd(k * 13 + i + 700) * BLOOMS.size()) % BLOOMS.size()])
+
+
+## Crystal's A-frames (section 14): bright Norwegian colours, roofs to the ground under snow, a lit
+## gable window and a door in the gable end.
+func _aframe(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+	var paint: Color = data.get("paint", Color("b8362a"))
+	var mx := x + w / 2.0
+	var o := 0.3
+	var eave := h0 + 0.6
+	_flat([P(x - o, y - o, eave), P(x - o, y + d + o, eave), P(mx, y + d + o, h1), P(mx, y - o, h1)], Color("dfe6ea"))
+	_flat([P(x + w + o, y - o, eave), P(x + w + o, y + d + o, eave), P(mx, y + d + o, h1), P(mx, y - o, h1)], Color("c4ced6"))
+	for k in range(1, 4):  # the roof boards showing under the snow
+		var u := k / 4.0
+		draw_line(P(x + w + o, y - o, eave).lerp(P(mx, y - o, h1), u), P(x + w + o, y + d + o, eave).lerp(P(mx, y + d + o, h1), u), Color("9aa6b0"), 1.0)
+	var gable := [P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, eave), P(mx, y + d, h1 - 0.3), P(x, y + d, eave)]
+	_flat(gable, paint)
+	for k in range(1, int(w / 0.3)):  # vertical cladding
+		var gx := x + k * 0.3
+		var top := eave + (h1 - 0.3 - eave) * (1.0 - absf(gx - mx) / (w / 2.0))
+		draw_line(P(gx, y + d, h0), P(gx, y + d, top), paint.darkened(0.18), 1.0)
+	_frame([P(x - o, y + d + o, eave), P(mx, y + d + o, h1), P(x + w + o, y + d + o, eave)], Color("f4f4f0"), 2.0)
+	var door := [P(mx - 0.4, y + d, h0), P(mx + 0.4, y + d, h0), P(mx + 0.4, y + d, h0 + 1.9), P(mx - 0.4, y + d, h0 + 1.9)]
+	_flat(door, paint.darkened(0.45))
+	_frame(door, Color("f4f4f0"), 1.5)
+	var wz := h0 + 2.6
+	var q := [P(mx - 0.5, y + d, wz), P(mx + 0.5, y + d, wz), P(mx + 0.5, y + d, wz + 1.0), P(mx - 0.5, y + d, wz + 1.0)]
+	_window(q, Color("f4f4f0"), 3)
+	_flat([P(x - 0.1, y + d, h0), P(x + w + 0.1, y + d, h0), P(x + w + 0.1, y + d, h0 + 0.25), P(x - 0.1, y + d, h0 + 0.25)], Color("f2f6f8"))  # snow banked
 
 
 const CAPITAL_FACADES := [Color("e4dccb"), Color("e8d4a0"), Color("e6c8bc"), Color("cfdcc4"), Color("efe6d0"), Color("d8c8d8")]

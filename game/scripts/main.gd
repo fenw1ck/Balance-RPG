@@ -702,6 +702,9 @@ func _find_target() -> void:
 				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
 					target = t
 					act = "Open"
+			elif d.kind == "crate" and d.name == "the requirements board" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
+				target = t
+				act = "Read"
 			elif d.kind == "crate" and d.name == "compost heap" and Rect2(d.x - 1, d.y - 1, d.w + 2, d.d + 2).has_point(player.pos):
 				target = t
 				act = "Compost"
@@ -864,6 +867,11 @@ func _use() -> void:
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
+		return
+	if use_btn.text == "Read":  # the summer passage gate's board (owner: requirements clearly listed)
+		talk.say([["", "THE SUMMER PASSAGE. To open the gate, bring:"],
+			["", "Lumber: 200 birch logs. Hardwood: 100 oak, from Acorn. Iron: 50 bars and starmetal: 5, from Ruby."],
+			["", "The passage is open in summer only. Cross at your own risk. (Amounts proposed.)"]])
 		return
 	if use_btn.text == "Compost":
 		_compost_menu()
@@ -1676,6 +1684,10 @@ func _chose(e: String) -> void:
 		"reputation":
 			_say(quests.start("Capital Idea"))
 			_say("Lee will pay $ 500 when you bring back an answer")
+		"where":  # Crystal Clarity: the second bard tells you where the summer passage is
+			var who: String = quests.chances.keys()[-1] if quests.chances.size() > 0 else "Chance Encounter"
+			talk.say([[who, Quests.WHERE_PASSAGE]])
+			_quest("where")
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)
 		"seedlings":  # Bud's worry starts the town-level tutorial
@@ -2010,8 +2022,8 @@ func _on_moved() -> void:
 	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
 		_quest("moved")
 	var cdh: ChunkData = world.get_chunk(world.chunk_of(c.x, c.y))
-	if cdh and cdh.piece == "the edge of Crystal":
-		_quest("crystal")
+	if cdh and cdh.piece == "the summer passage gate":
+		_quest("gate")
 	if cdh and cdh.piece.begins_with("Bud") and quests.step.has("Start") and not quests.step.has("Budding Friendship") and quests.is_done("Start"):
 		_say(quests.start("Budding Friendship"))
 	var sti := int(quests.step.get("Start", -1))

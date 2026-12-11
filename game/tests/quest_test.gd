@@ -115,9 +115,18 @@ func _initialize() -> void:
 	check(String(qr.talk("Lee Starbeard")[0][0][1]).contains("What did they say"), "back with news")
 	qr.event("talk:Lee Starbeard")
 	check(qr.is_done("Capital Idea") and int(qr.step.get("Crystal Clarity", -1)) == 0, "Capital Idea done; Crystal Clarity begins")
-	check(String(qr.talk("Carrie Drop")[0][0][1]).contains("Crystal expects you"), "Carrie has written ahead")
-	qr.event("talk:Carrie Drop")
-	check(qr.current("Crystal Clarity").contains("three roads"), "then the north road")
+	var b1: Array = qr.talk("Chance Encounter")
+	check(String(b1[0][2][1]).contains("too dangerous") and b1[1].is_empty(), "the first Chance: too dangerous, nothing more")
+	qr.event("talk:Chance Encounter")
+	check(qr.where("Bon Chance") == "Crystal", "Bon Chance is in Crystal")
+	var b2: Array = qr.talk("Bon Chance")
+	check(String(b2[0][2][1]).contains("too dangerous") and b2[1][0][1] == "where", "the second Chance can be asked where the passage is")
+	qr.event("talk:Bon Chance")
+	check(int(qr.step["Crystal Clarity"]) == 1, "both bards talked to")
+	qr.event("where")
+	qr.event("gate")
+	check(qr.is_done("Crystal Clarity") and int(qr.step.get("Summer Passage", -1)) == 0, "the gate found: Crystal Clarity done, Summer Passage begins")
+	check(qr.where("Bon Chance") != "Crystal", "Bon goes home")
 
 	# Lee (docs/rules.md): told the Capital doesn't know, he sails for Bird; unheard by Spring 1 of Year 2, he goes and is contaminated
 	var ql := Quests.new()
@@ -191,20 +200,35 @@ func _initialize() -> void:
 				todo2.append(n3)
 	check(reach.has(Vector2i(7, 22)) and reach.has(Vector2i(16, 20)), "from the gate, through the inner gate, to Carrie's stall")
 
-	# Beyond the Capital: one split, three roads; the north road to the mountains and Crystal
+	# Beyond the Capital: the north road to Crystal, splitting first west to Acorn, then to Ruby (owner)
 	var bw := World.new()
-	var fork: Vector2i = bw.capital_square() + Vector2i(0, 1)
-	var fk: ChunkData = bw.get_chunk(fork)
-	check(fk.piece == "the three roads" and fk.kind(0, ChunkData.PATH_Y) == "path" and fk.kind(ChunkData.N - 1, ChunkData.PATH_Y) == "path" and fk.kind(ChunkData.PATH_X, ChunkData.N - 1) == "path", "the three roads: west, east and north")
-	check(bw.get_chunk(fork + Vector2i(-World.STUB, 0)).piece.begins_with("the road to Acorn") and bw.get_chunk(fork + Vector2i(World.STUB, 0)).piece.begins_with("the road to Ruby"), "Acorn west, Ruby east (to come)")
-	check(bw.get_chunk(fork + Vector2i(0, 1 + World.MOUNTAINS_AT)).piece == "the foot of the mountains" and bw.get_chunk(fork + Vector2i(0, World.CRYSTAL_ROWS)).piece == "the edge of Crystal", "the north road: the mountains' foot, then Crystal")
+	var sq0: Vector2i = bw.capital_square()
+	var ja: ChunkData = bw.get_chunk(sq0 + Vector2i(0, 1 + World.ACORN_AT))
+	var jr: ChunkData = bw.get_chunk(sq0 + Vector2i(0, 1 + World.RUBY_AT))
+	check(ja.piece == "the Acorn road junction" and jr.piece == "the Ruby road junction" and ja.kind(0, ChunkData.PATH_Y) == "path" and jr.kind(0, ChunkData.PATH_Y) == "path", "Acorn's turning, then Ruby's, both west")
+	check(bw.get_chunk(sq0 + Vector2i(-World.STUB, 1 + World.ACORN_AT)).piece.begins_with("the road to Acorn") and bw.get_chunk(sq0 + Vector2i(-World.STUB, 1 + World.RUBY_AT)).piece.begins_with("the road to Ruby"), "Acorn and Ruby (to come)")
+	check(bw.get_chunk(sq0 + Vector2i(0, 1 + World.MOUNTAINS_AT)).piece == "the foot of the mountains" and bw.get_chunk(sq0 + Vector2i(0, World.CRYSTAL_ROWS)).piece == "the edge of Crystal", "the mountains' foot, then Crystal")
 	var ok_road := true
 	for k in range(1, World.CRYSTAL_ROWS + 1):
-		var ch2: ChunkData = bw.get_chunk(fork + Vector2i(0, k))
+		var ch2: ChunkData = bw.get_chunk(sq0 + Vector2i(0, k))
 		if ch2 == null or not ch2.standable(ChunkData.PATH_X, 0) or not ch2.standable(ChunkData.PATH_X, ChunkData.PATH_Y):
 			ok_road = false
+			print("  road row ", k, " ", ch2.piece if ch2 else "null")
 	check(ok_road, "the north road can be walked all the way")
-	check(bw.get_chunk(fork + Vector2i(3, 5)) != null, "land beside the new roads")
+	var cs: ChunkData = bw.get_chunk(bw.crystal_street())
+	var gt: ChunkData = bw.get_chunk(bw.crystal_street() + Vector2i(1, 0))
+	check(cs.piece == "Crystal" and cs.things.any(func(t): return t.name == "Chance Encounter") and cs.things.any(func(t): return t.get("style", "") == "aframe"), "Crystal: A-frames along the flood wall, and the bards")
+	check(gt.piece == "the summer passage gate" and gt.things.any(func(t): return t.name == "the requirements board") and gt.standable(23, ChunkData.PATH_Y) and not gt.standable(24, ChunkData.PATH_Y), "the summer passage gate at the east end, the board, the gate shut")
+	var reach2 := {Vector2i(ChunkData.PATH_X, 0): true}
+	var todo3: Array = [Vector2i(ChunkData.PATH_X, 0)]
+	while not todo3.is_empty():
+		var p3: Vector2i = todo3.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n4: Vector2i = p3 + o
+			if not reach2.has(n4) and cs.standable(n4.x, n4.y):
+				reach2[n4] = true
+				todo3.append(n4)
+	check(reach2.has(Vector2i(ChunkData.N - 1, ChunkData.PATH_Y)) and reach2.has(Vector2i(15, 14)), "into Crystal, past the bards, out east to the gate")
 	var qc := Quests.new()
 	check(qc.sand_price() == 70, "glass sand: $ 70 while the summer passage is shut")
 	qc.step["Cross the summer passage"] = -1

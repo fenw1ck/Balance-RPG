@@ -38,12 +38,16 @@ func _init() -> void:
 	_build_branches()
 
 
-## Beyond the Capital (owner, 10 Dec 2026): one split, three roads: west to Acorn, east to Ruby, and the
-## north road to the foot of the mountains and on to Crystal. Map scale as the Good Road road (ROWS rows
-## for the 162 map units Good Road to the Capital): the Capital to Crystal is 120 units, about 62 rows,
-## the mountains' foot about 33 (the range runs through Ruby). Acorn and Ruby end in "to come" for now.
-const CRYSTAL_ROWS := 62
-const MOUNTAINS_AT := 33
+## Beyond the Capital (owner, 10 Dec 2026): the north road runs to the foot of the mountains and on to
+## Crystal. It splits twice: first a road west to Acorn, then, further north, a road to Ruby (the world
+## map, routes.py: Acorn's junction 12% along, Ruby's nearest Ruby). Crystal comes first in the story;
+## Acorn's hardwood and Ruby's metals are fetched after, for the summer passage. Length from the map:
+## 13 minutes' walk against the Good Road road's 20 for ROWS rows. Past the road's end: Crystal's street,
+## and east of it the summer passage gate. Acorn's and Ruby's roads stop at a barrier for now.
+const CRYSTAL_ROWS := 55
+const ACORN_AT := 6
+const RUBY_AT := 26
+const MOUNTAINS_AT := 28
 const STUB := 3
 
 
@@ -51,32 +55,40 @@ func capital_square() -> Vector2i:
 	return road_list[-1] + Vector2i(0, 1)
 
 
+func crystal_street() -> Vector2i:
+	return capital_square() + Vector2i(0, CRYSTAL_ROWS + 1)
+
+
 func _build_branches() -> void:
-	var fork := capital_square() + Vector2i(0, 1)
-	branch[fork] = {"in": NORTH, "out": Vector2i.ZERO, "piece": "the three roads"}
-	var cur := fork + S
+	var cur := capital_square() + S
 	for k in CRYSTAL_ROWS:
 		var piece: String
 		if k == CRYSTAL_ROWS - 1:
 			piece = "the edge of Crystal"
+		elif k == ACORN_AT:
+			piece = "the Acorn road junction"
+		elif k == RUBY_AT:
+			piece = "the Ruby road junction"
 		elif k == MOUNTAINS_AT:
 			piece = "the foot of the mountains"
 		elif k > MOUNTAINS_AT:
 			piece = "mountain road"
 		else:
 			piece = MORE[k % MORE.size()]
-		branch[cur] = {"in": NORTH, "out": Vector2i.ZERO if k == CRYSTAL_ROWS - 1 else S, "piece": piece}
+		branch[cur] = {"in": NORTH, "out": S, "piece": piece}
+		if k == ACORN_AT or k == RUBY_AT:
+			var town := "Acorn" if k == ACORN_AT else "Ruby"
+			var at := cur + W
+			for m in STUB:
+				branch[at] = {"in": E, "out": Vector2i.ZERO if m == STUB - 1 else W,
+					"piece": ("the road to %s" % town) if m == STUB - 1 else "bend"}
+				west = mini(west, at.x - 1)
+				at += W
 		cur += S
-	south = cur.y
-	for side in [[W, "Acorn"], [E, "Ruby"]]:
-		var d: Vector2i = side[0]
-		var at := fork + d
-		for k in STUB:
-			branch[at] = {"in": -d, "out": Vector2i.ZERO if k == STUB - 1 else d,
-				"piece": ("the road to %s" % side[1]) if k == STUB - 1 else "bend"}
-			west = mini(west, at.x - 1)
-			east = maxi(east, at.x + 1)
-			at += d
+	branch[cur] = {"in": NORTH, "out": E, "piece": "Crystal"}
+	branch[cur + E] = {"in": W, "out": Vector2i.ZERO, "piece": "the summer passage gate"}
+	east = maxi(east, cur.x + 1)  # nothing past the gate yet: the crossing is to come
+	south = cur.y - 1
 
 
 ## Lay the road chunk by chunk: it follows the shape of the Good Road to Capital road on the world map
@@ -191,12 +203,18 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.buds_farm()
 	if not road_list.is_empty() and c == road_list[-1] + Vector2i(0, 1):  # through the outer gate
 		return ChunkData.capital_square()
+	if not road_list.is_empty() and c.x > crystal_street().x + 1 and c.y >= crystal_street().y - 2:
+		return null  # nothing east of the summer passage gate until the crossing is built
 	if branch.has(c):
 		var b: Dictionary = branch[c]
 		var sd: int = c.x * 104729 + c.y * 7919
 		match String(b.piece):
-			"the three roads":
-				return ChunkData.three_roads()
+			"the Acorn road junction", "the Ruby road junction":
+				return ChunkData.junction(b.piece)
+			"Crystal":
+				return ChunkData.crystal_street()
+			"the summer passage gate":
+				return ChunkData.passage_gate()
 			"the foot of the mountains", "mountain road":
 				return ChunkData.mountain_road(sd, b.piece == "the foot of the mountains")
 			"the edge of Crystal":

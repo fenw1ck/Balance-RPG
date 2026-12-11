@@ -753,15 +753,15 @@ static func capital_square() -> ChunkData:
 	return c
 
 
-## The three roads (owner, 10 Dec 2026): south of the Capital's square the road splits once, three
-## ways: west to Acorn, east to Ruby, straight on (north on the world map) to the mountains and Crystal.
-static func three_roads() -> ChunkData:
-	var c := wild(41, false)
-	c.piece = "the three roads"
-	for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
+## A junction on the north road (owner, 10 Dec 2026): a road leaves west, to Acorn or to Ruby.
+static func junction(name: String) -> ChunkData:
+	var c := wild(name.hash() & 0xffff, false)
+	c.piece = name
+	for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1)]:
 		c.path_to_middle(d)
+	c.clear_paths()
 	c.add("crate", PATH_X + 1, PATH_Y - 2, 1, 1, 2.4, 0, "signpost")
-	c.things[-1]["arms"] = [["ACORN, WEST", 0], ["RUBY, EAST", 0], ["CRYSTAL, NORTH", 0]]
+	c.things[-1]["arms"] = [["%s, WEST" % ("ACORN" if name.contains("Acorn") else "RUBY"), 0], ["CRYSTAL, NORTH", 0]]
 	return c
 
 
@@ -770,6 +770,7 @@ static func road_end(entry: Vector2i, name: String) -> ChunkData:
 	var c := wild(name.hash() & 0xffff, false)
 	c.piece = name + " (to come)"
 	c.path_to_middle(entry)
+	c.clear_paths()
 	c.add("fence", PATH_X - 1, PATH_Y + 1, 3, 1, 1.0, 0, "a barrier: the road beyond is to come")
 	return c
 
@@ -793,17 +794,86 @@ static func mountain_road(seed: int, foot: bool) -> ChunkData:
 	return c
 
 
-## The edge of Crystal: tundra, the city still to build (owner: Crystal is the arctic north). Reaching it
-## finishes Crystal Clarity's road.
+## The edge of Crystal: tundra and snow, the road on into town.
 static func crystal_edge() -> ChunkData:
 	var c := wild(97, false)
 	c.piece = "the edge of Crystal"
+	_snow(c, 0.5)
 	c.path_to_middle(Vector2i(0, -1))
 	for y in range(PATH_Y, N):
 		c.setv(PATH_X, y, "path")
+	c.clear_paths()
 	c.add("crate", PATH_X + 1, PATH_Y - 2, 1, 1, 2.4, 0, "signpost")
-	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.7, 0, "a glassmaker")
+	c.things[-1]["arms"] = [["CRYSTAL", 0]]
 	return c
+
+
+static func _snow(c: ChunkData, share: float) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for y in N:
+		for x in N:
+			if c.kind(x, y) == "grass" and r.randf() < share + y * 0.5 / N:
+				c.setv(x, y, "snow")
+
+
+## Crystal (section 14: bright Norwegian colours on A-frame houses in a row along the flood wall; hygge,
+## snow and warmth). The street runs in from the road and east to the summer passage gate. The two bards
+## named Chance are here (owner): Bon Chance and Chance Encounter.
+static func crystal_street() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "Crystal"
+	for y in N:
+		for x in N:
+			c.setv(x, y, "snow")
+	for y in range(0, PATH_Y + 1):
+		c.setv(PATH_X, y, "path")
+	for x in range(PATH_X, N):
+		c.setv(x, PATH_Y, "path")
+	for x in range(2, N):
+		c.setv(x, 13, "path")  # the street along the houses
+	c.add("fence", 0, 4, PATH_X, 1, 3.0, 0, "the flood wall", true)
+	c.add("fence", PATH_X + 2, 4, N - PATH_X - 2, 1, 3.0, 0, "the flood wall", true)
+	var cols := [Color("b8362a"), Color("e0a832"), Color("3a6a9a"), Color("3a7a5a"), Color("f0ece0"), Color("c85a2a")]
+	var k := 0
+	for x in [2, 7, 12, 17, 25]:
+		c.add("house", x, 6, 4, 5, 5.5, 0, ["the Lindqvist house", "a bakery", "the bards' house", "a lens grinder's", "the ice-cutters' hall"][k], true)
+		c.things[-1]["style"] = "aframe"
+		c.things[-1]["paint"] = cols[k % cols.size()]
+		k += 1
+	c.add("npc", 9, 14, 1, 1, 1.7, 0, "Bon Chance")
+	c.add("npc", 15, 15, 1, 1, 1.7, 0, "Chance Encounter")
+	return c
+
+
+## The summer passage gate (owner): the easternmost part of Crystal, a toll gate with what it takes to
+## cross written up on a board.
+static func passage_gate() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the summer passage gate"
+	for y in N:
+		for x in N:
+			c.setv(x, y, "snow")
+	for x in range(0, 26):
+		c.setv(x, PATH_Y, "path")
+	c.add("fence", 0, 4, N, 1, 3.0, 0, "the flood wall", true)
+	c.add("house", 20, 10, 3, 3, 3.6, 0, "the toll house", true)
+	c.things[-1]["style"] = "aframe"
+	c.things[-1]["paint"] = Color("6a4a8a")
+	c.add("fence", 24, 5, 1, PATH_Y - 5, 1.4, 0, "the toll gate (shut)", true)
+	c.add("fence", 24, PATH_Y + 1, 1, N - PATH_Y - 1, 1.4, 0, "the toll gate (shut)", true)
+	c.add("fence", 24, PATH_Y, 1, 1, 1.2, 0, "the toll bar", true)
+	c.add("crate", 22, PATH_Y + 2, 1, 1, 2.2, 0, "the requirements board")
+	c.add("npc", 19, PATH_Y + 1, 1, 1, 1.7, 0, "the toll keeper")
+	for y in N:  # beyond the gate: the frozen way east
+		for x in range(26, N):
+			c.setv(x, y, "ice")
+	return c
+
+
+## Nothing solid left standing on a path (wild chunks scatter trees and stones before the road is laid).
+func clear_paths() -> void:
+	things = things.filter(func(t): return not (t.blocks and kind(t.x, t.y) == "path"))
 
 
 func inside(x: int, y: int) -> bool:
