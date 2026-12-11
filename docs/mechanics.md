@@ -30,6 +30,10 @@ Talking (dialogue, gifts, bargaining) and managing allies (assigning goals and w
 - **The walking stick:** the player starts with one, and upgrading it is part of how walking speed rises.
 - **Capes:** embroidery patches on a cape show the wearer's skills, for the player and every NPC.
 
+## Food keeps by ice boxes (owner, 10 Dec 2026)
+
+Perishable food has a clock: fish, fresh produce and cooked dishes each keep a few days, then spoil. Old-fashioned **ice boxes** (as cold storage was called before refrigerators) stop the clock: food inside doesn't age while there is ice in the box. **Ice blocks** are added to the box and slowly melt. **Upgrading** an ice box gives it more room and makes each ice block last longer.
+
 ## Interface decisions (8 Dec 2026)
 
 - The player has a **health bar** and **gets tired** (an energy bar, as in Stardew Valley).
