@@ -1,6 +1,7 @@
 extends CanvasLayer
-## The talk box (10 Dec 2026): a speaker's name and line along the bottom; tap, Space or E for the next
-## line; choices as buttons at the end. chosen(event) reports the choice.
+## The talk box (10 Dec 2026): a speaker's name and line along the bottom; the Next button, Space or E for
+## the next line; choices as buttons at the end. chosen(event) reports the choice. The button says "Next"
+## in words, with the key beside it on a keyboard (11 Dec 2026: the "▸" alone didn't say what to press).
 
 signal chosen(event: String)
 signal finished
@@ -9,6 +10,7 @@ var panel := PanelContainer.new()
 var who := Label.new()
 var text := Label.new()
 var row := HBoxContainer.new()
+var hint := Label.new()
 var lines: Array = []
 var choices: Array = []
 var i := 0
@@ -39,6 +41,9 @@ func _ready() -> void:
 	text.add_theme_font_size_override("font_size", 16)
 	v.add_child(text)
 	v.add_child(row)
+	hint.add_theme_color_override("font_color", Color(1, 0.95, 0.84, 0.55))
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.visible = false
 
 
@@ -55,7 +60,10 @@ func _show() -> void:
 	who.text = lines[i][0]
 	text.text = lines[i][1]
 	for b in row.get_children():
-		b.queue_free()
+		if b != hint:
+			b.queue_free()
+	if hint.get_parent():
+		row.remove_child(hint)
 	var last := i == lines.size() - 1
 	if last and choices:
 		for ch in choices:
@@ -66,10 +74,16 @@ func _show() -> void:
 			row.add_child(b)
 	else:
 		var b := Button.new()
-		b.text = "Next ▸" if not last else "Close"
+		b.text = "Next" if not last else "Close"
 		b.custom_minimum_size = Vector2(110, 36)
+		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(next)
 		row.add_child(b)
+		if not DisplayServer.is_touchscreen_available():  # a keyboard: say which key does the same
+			hint.text = "or press Space"
+			if hint.get_parent():
+				hint.get_parent().remove_child(hint)
+			row.add_child(hint)
 
 
 func next() -> void:

@@ -73,7 +73,14 @@ func _process(_d):
 	walk(Vector2i(32 + 13, 32 + 7), 60.0)
 	var f: bool = m.player.cell() == Vector2i(45, 39)
 	print("the lane to Bud's farm: ", m.player.pos, " ", f)
-	ok = a and b and c and d and e and f
+	# at 2 frames a second a tapped walk still arrives and stops (11 Dec 2026: it used to overshoot each
+	# corner and walk back and forth for ever)
+	m.player.walk_to(Vector2i(22, 40))
+	for i in 40:
+		m.player.step(Vector2.ZERO, 0.5)
+	var g: bool = m.player.path.size() == 0 and m.player.pos.distance_to(Vector2(22.5, 40.5)) < 0.05
+	print("a tapped walk at 2 fps arrives and stops: ", m.player.pos, " ", g)
+	ok = a and b and c and d and e and f and g
 	print("PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 	return true

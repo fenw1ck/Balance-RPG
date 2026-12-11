@@ -69,6 +69,11 @@ var family_name := "Assan"
 var story_form := false  # link option newgame=1 shows the new-game form (for screenshots)
 var talk := preload("res://scripts/dialogue.gd").new()
 var flash := ColorRect.new()  # the explosion's white light
+var shards := Control.new()   # the window's glass flying in, over the white light (screen space)
+var shard_t := -1.0
+var shard_list: Array = []
+var floor_glass := Node2D.new()  # broken glass glinting on the floor around you, the night of the explosion
+var glint_t := 0.0
 var glow := Node2D.new()      # the eerie glow over the sea (Coldspot's broken gateway)
 var story := false            # link option story=1
 var start_cell := Vector2i.ZERO
@@ -83,6 +88,8 @@ var repaired := {}         # houses mended with Joinery (by name and place), kep
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
+var pending_talk = null  # a person you clicked: walk over, then talk
+const TALK_REACH := 2.2  # tiles: how close you stand to talk
 
 
 ## Is box a in front of box b on screen? Footprints that do not overlap are separated along x or y;
@@ -178,6 +185,10 @@ func _ready() -> void:
 	glow.z_index = -1
 	add_child(glow)
 	move_child(glow, get_children().find(grounds) + 1)
+	floor_glass.visible = false
+	floor_glass.draw.connect(_draw_floor_glass)
+	add_child(floor_glass)
+	move_child(floor_glass, get_children().find(glow) + 1)  # on the ground, under the people
 	boat_node.visible = false
 	boat_node.draw.connect(func():  # Lee's rowing boat with the two of you, and (far off) the other boat
 		boat_node.draw_colored_polygon(PackedVector2Array([Vector2(-26, -4), Vector2(26, -4), Vector2(18, 6), Vector2(-18, 6)]), Color("6a4a2c"))
@@ -598,12 +609,14 @@ func _find_target() -> void:
 		sample_btn.visible = false
 		seed_btn.visible = false
 		return
-	for t in things:  # people first: Talk
+	var near_npc := TALK_REACH
+	for t in things:  # people first: Talk (the nearest in reach)
 		var dn: Dictionary = t.data
-		if dn.kind == "npc" and player.pos.distance_to(Vector2(dn.x + 0.5, dn.y + 0.5)) < 1.7:
+		var dd := player.pos.distance_to(Vector2(dn.x + 0.5, dn.y + 0.5))
+		if dn.kind == "npc" and dd < near_npc:
+			near_npc = dd
 			target = t
 			act = "Talk"
-			break
 	if act == "" and target == null and skills.has("Reading animals", "Taming"):
 		for an in fauna.get_children():
 			if not an.tame and an.kind != "frog" and player.pos.distance_to(an.pos) < 2.0:
@@ -679,6 +692,31 @@ func _find_target() -> void:
 	use_btn.text = act
 	use_btn.visible = act != ""
 	sample_btn.visible = target is Node2D and target.get_script() != preload("res://scripts/animal.gd") and target.data.has("sp") and not uses.sampled.has(target.data.sp)
+
+
+## Talk to someone (the Talk button, Space or E beside them, or clicking them).
+func _talk(t) -> void:
+	pending_talk = null
+	if talk.open:
+		return
+	var who: String = t.data.name
+	var said: Array = quests.talk(who)
+	people.chat(who, day)
+	var ch: Array = said[1].duplicate()
+	if ch.is_empty() and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
+		ch = [["Give a gift", "gift:" + who], ["Goodbye", ""]]
+	talk.say(said[0], ch)
+	if who == "Bud Early" and not quests.step.has("Budding Friendship") and quests.step.has("Start"):
+		_say(quests.start("Budding Friendship"))  # "If you have a second, come to the farm"
+		if not int(quests.step.get("Start", -1)) >= 0:  # met at the farm: his lines and the kit now
+			var again: Array = quests.talk(who)
+			talk.say(again[0], again[1])
+	var rep_before := int(quests.step.get("Earning our Reputation", -1))
+	if who != "Bud Early" or int(quests.step.get("Budding Friendship", -1)) != 0:
+		_quest("talk:" + who)
+	if rep_before == 1 and quests.is_done("Earning our Reputation"):
+		money += 500
+		_say("Lee pays you $ 500 more")
 
 
 ## Only the player's own bed: the western field at Bud's farm (the southern field is off limits).
@@ -773,24 +811,7 @@ func _use() -> void:
 		_lee_in_boat()
 		return
 	if use_btn.text == "Talk":
-		var who: String = target.data.name
-		var said: Array = quests.talk(who)
-		people.chat(who, day)
-		var ch: Array = said[1].duplicate()
-		if ch.is_empty() and people.can_gift(who, day) and not people.giftable(uses).is_empty() and int(quests.step.get("Start", -1)) < 0:
-			ch = [["Give a gift", "gift:" + who], ["Goodbye", ""]]
-		talk.say(said[0], ch)
-		if who == "Bud Early" and not quests.step.has("Budding Friendship") and quests.step.has("Start"):
-			_say(quests.start("Budding Friendship"))  # "If you have a second, come to the farm"
-			if not int(quests.step.get("Start", -1)) >= 0:  # met at the farm: his lines and the kit now
-				var again: Array = quests.talk(who)
-				talk.say(again[0], again[1])
-		var rep_before := int(quests.step.get("Earning our Reputation", -1))
-		if who != "Bud Early" or int(quests.step.get("Budding Friendship", -1)) != 0:
-			_quest("talk:" + who)
-		if rep_before == 1 and quests.is_done("Earning our Reputation"):
-			money += 500
-			_say("Lee pays you $ 500 more")
+		_talk(target)
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
@@ -1285,6 +1306,10 @@ func _hud() -> void:
 	horizon.draw.connect(_draw_horizon)
 	root.add_child(horizon)
 	root.add_child(flash)  # over everything
+	shards.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shards.draw.connect(_draw_shards)
+	root.add_child(shards)  # the glass, over the light
 
 
 ## What learned skills change (the ones marked * in Bag › Skills).
@@ -1372,15 +1397,95 @@ func _new_game() -> void:
 	player._place()
 	start_cell = player.cell()
 	_say(quests.start("Start"))
+	# Shown, not told (owner, 11 Dec 2026): white light, the window's glass flying everywhere, then darkness.
 	flash.color = Color(1, 1, 1, 1)
+	_burst_glass()
 	var tw := create_tween()
-	tw.tween_property(flash, "color", Color(1, 1, 1, 0), 0.6)
-	tw.tween_property(flash, "color", Color(0, 0, 0, 0.95), 0.4)
-	tw.tween_interval(1.2)
-	tw.tween_property(flash, "color", Color(0, 0, 0, 0), 1.5)
-	tw.tween_callback(func(): talk.say([["", "White light. Glass everywhere. Then darkness."],
+	tw.tween_interval(0.35)  # the white holds while the glass comes in
+	tw.tween_property(flash, "color", Color(1, 1, 1, 0.25), 0.7)
+	tw.tween_property(flash, "color", Color(0, 0, 0, 1), 0.5)  # then darkness
+	tw.tween_interval(1.6)
+	tw.tween_callback(func(): _place_floor_glass())
+	tw.tween_property(flash, "color", Color(0, 0, 0, 0), 1.8)
+	tw.tween_callback(func(): talk.say([
 		["Bud Early", "%s! %s, can you hear me? It's Bud. Don't move too fast, there's glass all over you." % [quests.PLAYER, quests.PLAYER]],
 		["Bud Early", "Something blew, out over the sea. The whole town's down on the shore. Come on, slowly. Can you walk?"]]))
+
+
+## The window blowing in: shards burst from it, spin and fly past you, catching the light.
+func _burst_glass() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	shard_list.clear()
+	for k in 46:
+		var a := rng.randf_range(-PI, PI)
+		var pts := PackedVector2Array()
+		var n := rng.randi_range(3, 4)
+		for j in n:  # an irregular sliver: long along one axis
+			var aa := TAU * j / n + rng.randf_range(-0.4, 0.4)
+			pts.append(Vector2(cos(aa) * rng.randf_range(0.6, 1.0), sin(aa) * rng.randf_range(0.15, 0.45)))
+		shard_list.append({"dir": Vector2(cos(a), sin(a) * 0.8), "speed": rng.randf_range(260.0, 900.0),
+			"spin": rng.randf_range(-9.0, 9.0), "rot": rng.randf_range(0.0, TAU), "size": rng.randf_range(10.0, 46.0),
+			"delay": rng.randf_range(0.0, 0.25), "pts": pts, "glint": rng.randf()})
+	shard_t = 0.0
+
+
+func _shard_tick(delta: float) -> void:
+	if shard_t < 0.0:
+		return
+	shard_t += delta
+	if shard_t > 1.9:
+		shard_t = -1.0
+	shards.queue_redraw()
+
+
+func _draw_shards() -> void:
+	if shard_t < 0.0:
+		return
+	var vs := get_viewport().get_visible_rect().size
+	var from := vs * Vector2(0.42, 0.4)  # the window
+	for sh in shard_list:
+		var t: float = shard_t - sh.delay
+		if t <= 0.0:
+			continue
+		var grow: float = 1.0 + t * 2.2  # coming toward you
+		var at: Vector2 = from + sh.dir * sh.speed * t + Vector2(0, 160.0 * t * t)
+		var rot: float = sh.rot + sh.spin * t
+		var fade := clampf(1.6 - t, 0.0, 1.0)
+		var poly := PackedVector2Array()
+		for q in sh.pts:
+			poly.append(at + (q as Vector2).rotated(rot) * sh.size * grow)
+		shards.draw_colored_polygon(poly, Color(0.82, 0.93, 0.97, 0.55 * fade))
+		poly.append(poly[0])
+		shards.draw_polyline(poly, Color(0.25, 0.42, 0.5, 0.85 * fade), 1.5, true)
+		var g := absf(sin(rot * 1.7 + sh.glint * TAU))  # a glint as it turns
+		if g > 0.8:
+			shards.draw_line(poly[0], poly[1], Color(1, 1, 1, fade * (g - 0.8) * 5.0), 2.5, true)
+
+
+## Glass on the floor where you woke: small glints that wink, until the Start night is over.
+func _place_floor_glass() -> void:
+	floor_glass.visible = true
+	floor_glass.set_meta("at", player.pos)
+	floor_glass.queue_redraw()
+
+
+func _draw_floor_glass() -> void:
+	if not floor_glass.visible or not floor_glass.has_meta("at"):
+		return
+	var c: Vector2 = floor_glass.get_meta("at")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for k in 40:
+		var p := c + Vector2(rng.randf_range(-2.2, 2.2), rng.randf_range(-2.2, 2.2))
+		var s := Iso.to_screen(p.x, p.y, world.height_at(p))
+		var a := rng.randf_range(0.0, TAU)
+		var l := rng.randf_range(2.0, 5.0)
+		var tw := absf(sin(glint_t * rng.randf_range(1.5, 4.0) + k))
+		floor_glass.draw_line(s - Vector2(cos(a), sin(a) * 0.5) * l, s + Vector2(cos(a), sin(a) * 0.5) * l,
+			Color(0.8, 0.92, 1.0, 0.35 + 0.55 * tw), 1.2)
+		if tw > 0.93:
+			floor_glass.draw_circle(s, 1.6, Color(1, 1, 1, 0.9))
 
 
 func _quest(e: String) -> void:
@@ -1397,8 +1502,11 @@ func _update_tracker() -> void:
 ## A choice in the talk box.
 func _chose(e: String) -> void:
 	match e:
-		"gonow":  # Start ends: straight into Closer Look, out in Lee's boat that night
+		"gonow":  # Start ends: straight into Closer Look, out in Lee's boat at first light
+			if int(quests.step.get("Start", -1)) >= 0:  # Lee offers this at any point of the night: it ends Start
+				quests.step["Start"] = Quests.QUESTS["Start"].steps.size() - 1
 			_quest("gonow")
+			minutes = 5.0 * 60.0  # the clock starts again at 5 am (same date: the night belongs to it)
 			_boat_trip()
 		"closer":  # the deep sea, explained; then the same question again
 			talk.say(Quests.CLOSER)
@@ -1605,6 +1713,14 @@ func _process(delta: float) -> void:
 	_fish_tick(delta)
 	_boat_tick(delta)
 	_horizon_tick(delta)
+	_shard_tick(delta)
+	if floor_glass.visible:
+		if int(quests.step.get("Start", -1)) < 0:
+			floor_glass.visible = false
+		else:
+			glint_t += delta
+			if fmod(glint_t, 0.12) < delta:
+				floor_glass.queue_redraw()
 	var hr := fmod(minutes / 60.0, 24.0)
 	glow.visible = hr < 7.5 or hr > 19.0  # the glow defies the night (and still shows at first light)
 	play_time += delta
@@ -1628,7 +1744,11 @@ func _process(delta: float) -> void:
 
 ## The day clock and the light: night is dark blue, dawn and dusk are warm.
 func _clock(delta: float) -> void:
-	minutes += delta * MINUTES_PER_SECOND
+	# The Start night is its own stretch of time, like a Stardew festival day (owner, 11 Dec 2026): it
+	# begins at 12:30 am and the clock stands still while you talk to everyone on the shore. Lee's trip
+	# (Closer Look) starts it again at 5 am.
+	if int(quests.step.get("Start", -1)) < 0:
+		minutes += delta * MINUTES_PER_SECOND
 	if minutes >= 26.0 * 60.0:  # 2 am: the day ends (as in Stardew Valley), the next starts at 6
 		minutes = 6.0 * 60.0
 		day += 1
@@ -1696,6 +1816,10 @@ func _on_moved() -> void:
 		var covers := pb.x > left - 6 and pb.x < right + 6 and pb.y - 1.7 * Iso.LH < bottom and pb.y > top
 		t.set_faded(front and covers)
 	_find_target()
+	if pending_talk != null and is_instance_valid(pending_talk) and not talk.open \
+			and player.pos.distance_to(Vector2(pending_talk.data.x + 0.5, pending_talk.data.y + 0.5)) < TALK_REACH:
+		player.path = PackedVector2Array()  # arrived beside the person you clicked
+		_talk(pending_talk)
 	var c := player.cell()
 	if start_cell != Vector2i.ZERO and (c - start_cell).length() > 2.5:
 		_quest("moved")
@@ -1732,6 +1856,20 @@ func _on_moved() -> void:
 		world.level(c.x, c.y), world.kind(c.x, c.y)]
 
 
+## Space and E come here first (11 Dec 2026): a button you had clicked kept the keyboard focus and took
+## Space for itself, so Space beside a person did nothing. Menus and the name form still get them.
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_SPACE or e.keycode == KEY_E)):
+		return
+	if bag.shown or worldmap.visible or saves.shown or cook_menu.visible or (title.is_inside_tree() and title.visible):
+		return
+	if talk.open:
+		talk.next()
+	else:
+		_use()
+	get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_M:
@@ -1739,10 +1877,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown):
 			bag.toggle()
 			_quest("bag")
-		elif (e.keycode == KEY_E or e.keycode == KEY_SPACE) and talk.open:
-			talk.next()
-		elif e.keycode == KEY_E or e.keycode == KEY_SPACE:
-			_use()
 		elif e.keycode == KEY_F:
 			_sample()
 		elif e.keycode == KEY_F5:
@@ -1786,8 +1920,41 @@ func _unhandled_input(e: InputEvent) -> void:
 			pinch_d0 = d
 
 
+## The person drawn under a point on screen (their figure, feet to head), nearest the front first.
+func _person_at(p: Vector2):
+	var hit = null
+	var depth := -INF
+	for t in things:
+		var d: Dictionary = t.data
+		if d.kind != "npc":
+			continue
+		var feet := Iso.to_screen(d.x + 0.5, d.y + 0.5, d.level)
+		var r := Rect2(feet.x - 12, feet.y - d.h * Iso.LH - 10, 24, d.h * Iso.LH + 16)
+		if r.has_point(p) and d.x + d.y > depth:
+			depth = d.x + d.y
+			hit = t
+	return hit
+
+
 ## Tap to walk: find the tile under the finger, trying the higher levels first.
 func _tap(p: Vector2) -> void:
+	if talk.open:
+		return
+	var who = _person_at(p)
+	if who != null:  # clicked a person: talk, walking over first if they're out of reach
+		var at := Vector2(who.data.x + 0.5, who.data.y + 0.5)
+		if player.pos.distance_to(at) < TALK_REACH:
+			_talk(who)
+			return
+		pending_talk = who
+		var best := Vector2i(-99999, -99999)
+		for o in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var c: Vector2i = Vector2i(who.data.x, who.data.y) + o
+			if world.standable(c.x, c.y) and Vector2(c).distance_to(player.pos) < Vector2(best).distance_to(player.pos):
+				best = c
+		player.walk_to(best if best.x > -99999 else Vector2i(who.data.x, who.data.y))
+		return
+	pending_talk = null
 	for lv in [2, 1, 0]:
 		var t := Iso.to_tile(p, lv)
 		var c := Vector2i(floori(t.x), floori(t.y))
