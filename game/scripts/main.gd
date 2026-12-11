@@ -161,7 +161,13 @@ func _ready() -> void:
 		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
 	uses.give("Watering can", "Tools", 1)
 	uses.give("Fishing rod", "Tools", 1)
-	_apply_link_options()
+	var placed := _apply_link_options()
+	if not placed:  # carry on from the last save
+		var d := Save.read()
+		if not d.is_empty():
+			Save.unpack(self, d)
+			player._place()
+			_apply_skills.call_deferred()
 	_load_around(true)
 	_weather_morning.call_deferred()
 	_on_moved()
@@ -170,7 +176,7 @@ func _ready() -> void:
 ## Options in the page address (web) or after -- on the command line, for sharing a view and for
 ## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300,
 ## view=3d (the 3D test scene).
-func _apply_link_options() -> void:
+func _apply_link_options() -> bool:
 	var q := ""
 	if OS.has_feature("web"):
 		q = str(JavaScriptBridge.eval("window.location.search")).trim_prefix("?")
@@ -226,6 +232,7 @@ func _apply_link_options() -> void:
 	if o.get("map", "0") == "1":
 		_toggle_map.call_deferred()
 	cam.position_smoothing_enabled = not o.has("x")
+	return not o.is_empty()
 
 
 ## Load the chunks in the ring around the player; forget the rest. Rebuilds drawing and paths.
@@ -713,6 +720,11 @@ func screen_to_tile_dir(v: Vector2) -> Vector2:
 	return t.normalized() * v.length()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:  # closing the game saves it
+		Save.write(self)
+
+
 func _process(delta: float) -> void:
 	_clock(delta)
 	# draw new ground a few patches a frame, nearest first, so walking never stalls
@@ -758,6 +770,7 @@ func _clock(delta: float) -> void:
 		minutes = 6.0 * 60.0
 		day += 1
 		uses.new_day(day)
+		Save.write(self)  # the night's save
 		_weather_morning()
 		_refresh_plants()  # crops grow, berries come back, stumps resprout
 	var h := fmod(minutes / 60.0, 24.0)
@@ -841,6 +854,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_use()
 		elif e.keycode == KEY_F:
 			_sample()
+		elif e.keycode == KEY_F5:
+			_say("Saved" if Save.write(self) else "Could not save")
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():
