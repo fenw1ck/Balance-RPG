@@ -33,12 +33,12 @@ const QUESTS := {
 	# coming season make it up to him, for less friendship, and turn Seedlings from missed to done.
 	"Make It Up to Bud": {"title": "Make It Up to Bud", "main": false, "steps": [
 		["Bring Bud something he likes or loves, and seed for the coming season", "makeup"]]},
-	# Crystal Clarity (owner, 10 Dec 2026): Carrie said "talk to the bard... what's his name? Chance." In
-	# Crystal there are two bards named Chance; neither knows, both say it's too dangerous. Ask the second
-	# where the summer passage is: the toll gate at the east end of town, its requirements on a board.
+	# Crystal Clarity (owner, 10 Dec 2026): Carrie sends you to the bard Chance Encounter in Crystal. He
+	# doesn't know: it's too dangerous, the passage isn't kept up, nobody has heard from the other side in
+	# years. Ask him where the passage is: the toll gate at the east end of town, its requirements on a board.
 	"Crystal Clarity": {"title": "Crystal Clarity", "main": true, "steps": [
-		["Find the bard called Chance in Crystal (the north road, past the Acorn and Ruby turnings)", "chances"],
-		["Ask where the summer passage is", "where"],
+		["Find the bard Chance Encounter in Crystal (the north road, past the Acorn and Ruby turnings)", "talk:Chance Encounter"],
+		["Ask Chance where the summer passage is", "where"],
 		["Find the summer passage: the east end of Crystal", "gate"]]},
 	# Summer Passage (owner): the gate asks for lumber in great quantity, hardwood and metal, which sends
 	# you to Acorn and Ruby before the crossing to the eastern continent. Amounts proposed.
@@ -112,9 +112,6 @@ func event(e: String) -> Array:
 		var i := int(step[q])
 		var want: String = QUESTS[q].steps[i][1]
 		var hit := want == e
-		if want == "chances" and (e == "talk:Bon Chance" or e == "talk:Chance Encounter"):  # both bards
-			chances[e.trim_prefix("talk:")] = true
-			hit = chances.size() >= 2
 		if want == "talk3" and e.begins_with("talk:"):
 			talked[e] = true
 			hit = talked.size() >= 3
@@ -156,8 +153,6 @@ func where(person: String) -> String:
 		return "Good Road waterfront"
 	if person == "Lee Starbeard" and lee != "home":
 		return "away"
-	if person == "Bon Chance" and int(step.get("Crystal Clarity", -1)) in [0, 1]:
-		return "Crystal"  # up north singing for the ice-cutters while you look for "Chance" (to confirm)
 	return {"Bud Early": "Bud's farm", "Lee Starbeard": "Good Road waterfront", "Bon Chance": "Good Road waterfront",
 		"Ida Knot": "Good Road inland", "Hank O'Hare": "Good Road inland", "Quinn Tuple": "Good Road inland",
 		"Dale Ease": "Good Road inland"}.get(person, "")
@@ -165,7 +160,6 @@ func where(person: String) -> String:
 
 ## What someone says now: [lines ([speaker, text]), choices ([label, event])].
 var day_now := 0               # main keeps these current, so people can speak to the date and the bag
-var chances := {}             # Crystal Clarity: the bards called Chance talked to, in order
 var seed_in_bag := false     # the next season's seed stock is in the bag
 var bud_gift := ""            # something in the bag Bud likes or loves ("" if none)
 var bud_seasons: Array = []   # the seasons Bud has had his seed for (year * 4 + season)
@@ -273,13 +267,6 @@ func talk(person: String) -> Array:
 		"Ida Knot":
 			return [[["Ida Knot", "Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?"]], []]
 		"Bon Chance":
-			if where("Bon Chance") == "Crystal":
-				var bc := _chance_talk("Bon Chance", [["Bon Chance", "Ha! Look who's come north! Came up to sing for the ice-cutters. They pay in hot cider, best fee I ever had."],
-					["Bon Chance", "Chance? I'm a Chance. Bon Chance! Though there's that other fellow, Chance Encounter, hogs the good corner."],
-					["Bon Chance", "The explosion? No idea. And the other side? I'd cross it in my sleep. But I won't. It's just too dangerous. If the passage were maintained, one thing. Nobody's heard from over there in years."]])
-				if not bc.is_empty():
-					return bc
-				return [[["Bon Chance", "Heave away, me lads, the ice is thick and the cider's hot!"]], []]
 			return [[["Bon Chance", "Best ice on the coast, cut by these very hands. Fifteen for a block, and I'm practically giving it away."]], []]
 		"Quinn Tuple":
 			return [[["Quinn Tuple", "Work goes faster with a song. One, two, and pull..."]], []]
@@ -295,11 +282,11 @@ func talk(person: String) -> Array:
 			if int(step.get("Capital Idea", -1)) == 0:
 				return [[["Carrie Drop", "Two for one on the pears, Mags, the small ones. Sorry, love, with you in a moment. Good Road? You walked the whole road? Hold that thought."],
 					["Carrie Drop", "The explosion. I've had the harbourmaster, two council clerks and the bishop's cook in here since dawn, and not one of them knows. The council's notice says they're 'looking into it'."],
-					["Carrie Drop", "If anyone's heard, it's that bard up in Crystal. Sings the news before the news knows it. What's his name... Chance! Talk to Chance."],
+					["Carrie Drop", "If anyone's heard, it's that bard up in Crystal. Sings the news before the news knows it. What's his name... Chance. Chance Encounter! Talk to him."],
 					["Carrie Drop", "North road out of the bottom of the square: past the turnings for Acorn and Ruby, to the foot of the mountains and over. I'll put word on the next cart that you're a friend of mine."],
 					["Carrie Drop", "But go home first and tell your people. No sense leaving them wondering. Next! Yes, the onions..."]], []]
 			if int(step.get("Crystal Clarity", -1)) >= 0:
-				return [[["Carrie Drop", "Still here? Chance, up in Crystal. North road, past the Acorn and Ruby turnings. Go! And bring me back word, I've half the square asking."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
+				return [[["Carrie Drop", "Still here? Chance Encounter, up in Crystal. North road, past the Acorn and Ruby turnings. Go! And bring me back word, I've half the square asking."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
 			return [[["Carrie Drop", "Fresh in from the prairies this morning. Mind the pears. Glass sand? It comes over the summer passage, so it's dear, but I know a man."]], [["Glass sand, $ %d a sack" % sand_price(), "buy:Glass sand:%d" % sand_price()], ["Goodbye", ""]]]
 		"Chance Encounter":  # a bard of Crystal (owner); lines proposed
 			var ce := _chance_talk("Chance Encounter", [["Chance Encounter", "Well! Fancy running into you. No, really: it's my name. Chance Encounter, bard, at your service."],
@@ -308,6 +295,14 @@ func talk(person: String) -> Array:
 			if not ce.is_empty():
 				return ce
 			return [[["Chance Encounter", "Still in one piece? Good. Stay that way."]], []]
+		"Ken Nell":  # the dog handler at Crystal's yard (owner: an animal handler who trains dogs); name proposed
+			return [[["Ken Nell", "Mind the circles, they'll lick you to death. Eight dogs, eight circles, nobody's chain reaches the next."],
+				["Ken Nell", "You want to cross with a team? Then I'll show you how it's done: the flat loop first, then the courses. Gee is right, haw is left, whoa to stop, and 'Let's go!' to go."],
+				["Ken Nell", "And if you ever get them over, I'll keep them on the Research Station side for you. A hundred a season, fed twice a day. (The training and the crossing are to come.)"]], []]
+		"an Acorn forester":
+			return [[["an Acorn forester", "Oak? You'll want a good axe: they're slow to fall and slower to grow back. Take the old ones, leave the young."]], []]
+		"a Ruby smelter":
+			return [[["a Ruby smelter", "Three of iron ore and one of coal, and the smelter gives you a bar. Starmetal you dig yourself; there's none anywhere but here."]], []]
 		"the toll keeper":
 			return [[["the toll keeper", "It's all on the board. Bring it, and the gate opens. Nobody's brought it in years."]], []]
 		"a stallholder":
@@ -323,13 +318,12 @@ func talk(person: String) -> Array:
 	return [[[person, "Hello."]], []]
 
 
-## Crystal Clarity: a bard called Chance. The second one you talk to can be asked where the passage is.
+## Crystal Clarity: Chance Encounter can be asked where the passage is.
 func _chance_talk(who: String, lines: Array) -> Array:
 	var i := int(step.get("Crystal Clarity", -1))
 	if i == 0:
-		var second: bool = chances.size() == 1 and not chances.has(who)
-		return [lines, [["Where is the summer passage?", "where"], ["Goodbye", ""]] if second else []]
-	if i == 1 and chances.keys()[-1] == who:
+		return [lines, [["Where is the summer passage?", "where"], ["Goodbye", ""]]]
+	if i == 1:
 		return [[[who, "You still want the passage? Fine."]], [["Where is the summer passage?", "where"], ["Goodbye", ""]]]
 	return []
 
@@ -378,15 +372,12 @@ const LIKE_WHAT := [
 
 
 func pack() -> Dictionary:
-	return {"step": step, "lee": lee, "bud": bud, "bud_seasons": bud_seasons, "chances": chances.keys()}
+	return {"step": step, "lee": lee, "bud": bud, "bud_seasons": bud_seasons}
 
 
 func unpack(d: Dictionary) -> void:
 	lee = d.get("lee", "home")
 	bud = d.get("bud", "")
-	chances = {}
-	for k in d.get("chances", []):
-		chances[k] = true
 	bud_seasons = d.get("bud_seasons", []).map(func(v): return int(v))
 	step = {}
 	for q in d.get("step", {}):

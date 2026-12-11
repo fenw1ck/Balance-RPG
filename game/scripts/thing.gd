@@ -86,6 +86,14 @@ func _draw() -> void:
 			_shack(x, y, w, d, h0, h1, true)
 		"house" when data.get("style", "") == "budbarn":
 			_building(x, y, w, d, h0, h1)
+		"house" when data.get("style", "") == "ledge":  # Ruby: stone homes cut into the crater's ledges
+			_flat(left, Color("6a4a3e"))
+			_flat(right, Color("54382e"))
+			_flat(top, Color("7a5a4a"))
+			var dr := [P(x + w * 0.4, y + d, h0), P(x + w * 0.6, y + d, h0), P(x + w * 0.6, y + d, h0 + 2.0), P(x + w * 0.4, y + d, h0 + 2.0)]
+			_flat(dr, Color("2a1e18"))
+			var q := [P(x + w, y + d * 0.35, h0 + 1.2), P(x + w, y + d * 0.65, h0 + 1.2), P(x + w, y + d * 0.65, h0 + 2.0), P(x + w, y + d * 0.35, h0 + 2.0)]
+			_window(q, Color("c8a888"), 1)
 		"house" when data.get("style", "") == "aframe":
 			_aframe(x, y, w, d, h0, h1)
 		"house" when data.get("style", "") == "netshed":
@@ -196,6 +204,93 @@ func _draw() -> void:
 				_frame(bd, Color("5a4030"), 1.0)
 				draw_string(ThemeDB.fallback_font, at + Vector2(4 if dx > 0 else -44, 9), a[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("2e2418"))
 				k += 1
+		"dogcircle":  # a dog's circle (owner): the pole, the chain's worn ring, a bowl, the dog box, the dog
+			var c0 := P(x + 0.5, y + 0.5, h0)
+			var ring := PackedVector2Array()
+			for i in 24:
+				var a := TAU * i / 24.0
+				ring.append(P(x + 0.5 + cos(a) * 1.5, y + 0.5 + sin(a) * 1.5, h0 + 0.01))
+			draw_colored_polygon(ring, Color(0.55, 0.5, 0.42, 0.35))  # trodden snow inside the circle
+			ring.append(ring[0])
+			draw_polyline(ring, Color(0.35, 0.3, 0.25, 0.6), 1.0)
+			var box := [P(x - 0.6, y - 0.5, h0 + 0.2), P(x + 0.3, y - 0.5, h0 + 0.2), P(x + 0.3, y + 0.3, h0 + 0.2), P(x - 0.6, y + 0.3, h0 + 0.2)]
+			for leg in [P(x - 0.5, y + 0.25, h0), P(x + 0.25, y + 0.25, h0), P(x + 0.25, y - 0.45, h0)]:  # short feet
+				draw_line(leg, leg + Vector2(0, -6), Color("4a3624"), 2.0)
+			_flat([P(x + 0.3, y - 0.5, h0 + 0.2), P(x + 0.3, y + 0.3, h0 + 0.2), P(x + 0.3, y + 0.3, h0 + 0.9), P(x + 0.3, y - 0.5, h0 + 0.9)], Color("8a5a36"))
+			_flat([P(x - 0.6, y + 0.3, h0 + 0.2), P(x + 0.3, y + 0.3, h0 + 0.2), P(x + 0.3, y + 0.3, h0 + 0.9), P(x - 0.15, y + 0.3, h0 + 1.25), P(x - 0.6, y + 0.3, h0 + 0.9)], Color("a06a40"))
+			draw_circle(P(x - 0.15, y + 0.3, h0 + 0.5), 4.0, Color("2a1e14"))  # the door hole
+			_flat([P(x - 0.7, y - 0.55, h0 + 0.9), P(x - 0.15, y - 0.55, h0 + 1.3), P(x - 0.15, y + 0.35, h0 + 1.3), P(x - 0.7, y + 0.35, h0 + 0.9)], Color("5a5a5e"))
+			_flat([P(x + 0.4, y - 0.55, h0 + 0.9), P(x - 0.15, y - 0.55, h0 + 1.3), P(x - 0.15, y + 0.35, h0 + 1.3), P(x + 0.4, y + 0.35, h0 + 0.9)], Color("48484c"))
+			var bowl := P(x + 1.0, y + 0.9, h0)
+			draw_colored_polygon(PackedVector2Array([bowl + Vector2(-5, -1), bowl + Vector2(5, -1), bowl + Vector2(4, 2), bowl + Vector2(-4, 2)]), Color("8a9aa4"))
+			draw_line(c0, c0 + Vector2(0, -26), Color("5a4a3a"), 2.5)  # the pole
+			var dog := P(x + 1.1, y + 0.2, h0)  # a sled dog sitting up: body, head, ears, curled tail
+			var fur: Color = [Color("3a3a3e"), Color("c8c0b4"), Color("8a6a4a"), Color("e8e4dc")][abs(String(data.name).hash()) % 4]
+			draw_colored_polygon(PackedVector2Array([dog + Vector2(-5, 0), dog + Vector2(5, 0), dog + Vector2(4, -9), dog + Vector2(-3, -10)]), fur)
+			draw_circle(dog + Vector2(0, -12), 4.0, fur)
+			draw_colored_polygon(PackedVector2Array([dog + Vector2(-3, -14), dog + Vector2(-2, -19), dog + Vector2(0, -15)]), fur.darkened(0.2))
+			draw_colored_polygon(PackedVector2Array([dog + Vector2(1, -15), dog + Vector2(3, -19), dog + Vector2(3, -14)]), fur.darkened(0.2))
+			draw_circle(dog + Vector2(1.5, -11), 1.6, Color("e8e4dc"))
+			draw_arc(dog + Vector2(-6, -4), 3.0, PI * 0.5, PI * 1.6, 8, fur.darkened(0.1), 2.0)
+			draw_line(dog + Vector2(-2, -8), c0 + Vector2(0, -3), Color(0.3, 0.3, 0.3, 0.7), 1.0)  # the chain
+		"greattree":  # Acorn's great oak: root doors, spiral stairs, a railed platform, canopy houses, crown
+			var b := P(x + w / 2.0, y + d / 2.0, h0)
+			var tw := 26.0
+			_flat([b + Vector2(-tw, 0), b + Vector2(tw, 0), b + Vector2(tw * 0.7, -190), b + Vector2(-tw * 0.7, -190)], Color("5a4632"))
+			for side in [-1.0, 1.0]:  # great roots
+				_flat([b + Vector2(side * tw, 0), b + Vector2(side * (tw + 22), 8), b + Vector2(side * (tw - 4), -26)], Color("4e3c2a"))
+			_flat([b + Vector2(-8, 0), b + Vector2(8, 0), b + Vector2(8, -22), b + Vector2(0, -27), b + Vector2(-8, -22)], Color("2e2218"))
+			draw_circle(b + Vector2(5, -11), 1.5, Color("c8a04a"))
+			for k in 9:  # the spiral stair winding up the trunk
+				var yy := -30.0 - k * 17.0
+				var sx := tw * 0.85 * (1.0 if k % 2 == 0 else -1.0)
+				draw_line(b + Vector2(-sx, yy), b + Vector2(sx, yy - 17), Color("b89a6a"), 2.0)
+			var pz := -180.0
+			var plat := PackedVector2Array()
+			for i in 20:
+				var a := TAU * i / 20.0
+				plat.append(b + Vector2(cos(a) * 70, pz + sin(a) * 30))
+			draw_colored_polygon(plat, Color("8a6a44"))
+			for i in 20:  # the railing
+				var p0: Vector2 = plat[i]
+				draw_line(p0, p0 + Vector2(0, -10), Color("6a4e32"), 1.5)
+			plat.append(plat[0])
+			draw_polyline(plat, Color("6a4e32"), 1.5)
+			for hp in [Vector2(-44, -8), Vector2(30, -4), Vector2(-6, 14)]:  # canopy houses on the platform
+				var hb := b + Vector2(hp.x, pz + hp.y)
+				_flat([hb + Vector2(-13, 0), hb + Vector2(13, 0), hb + Vector2(13, -18), hb + Vector2(-13, -18)], Color("a8845a"))
+				_flat([hb + Vector2(-16, -18), hb + Vector2(16, -18), hb + Vector2(0, -32)], Color("5a6e3a"))
+				draw_rect(Rect2(hb + Vector2(-4, -12), Vector2(8, 7)), Color("e8c878").darkened(0.3))
+			for cl in [[-60, -250, 60], [40, -265, 64], [-10, -300, 70], [70, -225, 44], [-80, -215, 40]]:  # the crown
+				_blob(b + Vector2(cl[0], cl[1]), cl[2], cl[2] * 0.7, Color("3f6a32").darkened(0.05 * (cl[0] % 3)))
+			draw_line(b + Vector2(66, pz), b + Vector2(300, pz + 60), Color(0.2, 0.2, 0.2, 0.6), 1.0)  # a zipline to the next tree
+		"dome":  # a Research Station dome, Grime-streaked, its ribs showing
+			var b := P(x + w / 2.0, y + d / 2.0, h0)
+			var r := w * Iso.LH * 0.55
+			var pts := PackedVector2Array()
+			for i in 17:
+				var a := PI + PI * i / 16.0
+				pts.append(b + Vector2(cos(a) * r * 1.4, sin(a) * r))
+			draw_colored_polygon(pts, Color("b8c0c4"))
+			for k in range(1, 4):
+				draw_arc(b, r * k / 4.0 * 1.4, PI, TAU, 16, Color("8a9298"), 1.0)
+			draw_line(b + Vector2(-r * 1.4, 0), b + Vector2(r * 1.4, 0), Color("6a7278"), 2.0)
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-6, 0), b + Vector2(6, 0), b + Vector2(6, -14), b + Vector2(-6, -14)]), Color("2a2e30"))
+			for k in 4:  # Grime streaks
+				draw_line(b + Vector2(-r + k * r * 0.6, -r * 0.6 + k * 4), b + Vector2(-r + k * r * 0.6 + 6, 0), Color(0.45, 0.25, 0.5, 0.5), 3.0)
+		"crate" when data.name == "smelter":  # a stone bloomery, glowing at the mouth
+			var b := P(x + 0.5, y + 0.5, h0)
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-14, 0), b + Vector2(14, 0), b + Vector2(9, -42), b + Vector2(-9, -42)]), Color("7a6e62"))
+			draw_circle(b + Vector2(0, -9), 6.0, Color("e8782a"))
+			draw_line(b + Vector2(-9, -42), b + Vector2(9, -42), Color("4a423a"), 3.0)
+		"crate" when data.name == "a lava tube":  # a dark round mouth in the crater wall
+			var b := P(x + 0.5, y + 0.5, h0)
+			draw_circle(b + Vector2(0, -8), 11.0, Color("2a1e1a"))
+			draw_arc(b + Vector2(0, -8), 11.0, PI, TAU, 12, Color("8a3a2a"), 2.0)
+		"crate" when String(data.name).begins_with("Ruby's mine mouth"):
+			var b := P(x + 1.0, y + 1.0, h0)
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-22, 0), b + Vector2(22, 0), b + Vector2(16, -26), b + Vector2(0, -34), b + Vector2(-16, -26)]), Color("1e1612"))
+			draw_polyline(PackedVector2Array([b + Vector2(-22, 0), b + Vector2(-16, -26), b + Vector2(0, -34), b + Vector2(16, -26), b + Vector2(22, 0)]), Color("6a4a30"), 4.0)
 		"crate" when data.name == "the requirements board":  # what the summer passage takes, painted up
 			var b := P(x + 0.5, y + 0.5, h0)
 			for dx in [-26.0, 26.0]:
@@ -822,6 +917,18 @@ func _plant_art(b: Vector2) -> bool:
 			_blob(b + Vector2(0, -13), 7.0, 6.0, Color("527a3e"))
 			for k in int(data.get("left", 0)):
 				draw_circle(b + Vector2(-9 + k * 3.6, -8 - (k % 3) * 3.0), 1.8, Color("3d4fa8"))
+			return true
+		"oak":  # a broad old oak: thick furrowed trunk, wide rounded crown
+			if stg == "stump":
+				draw_rect(Rect2(b.x - 8, b.y - 8, 16, 8), Color("5a4632"))
+				draw_circle(b + Vector2(0, -8), 7.0, Color("b89a6a"))
+				return true
+			var tall: float = data.h * Iso.LH
+			_flat([b + Vector2(-7, 0), b + Vector2(7, 0), b + Vector2(5, -tall * 0.5), b + Vector2(-5, -tall * 0.5)], Color("5a4632"))
+			for k in 3:
+				draw_line(b + Vector2(-3 + k * 3, -4), b + Vector2(-2 + k * 3, -tall * 0.45), Color("3e3022"), 1.0)
+			for cl in [[-22, 0.55, 26], [22, 0.58, 26], [0, 0.72, 30], [-14, 0.85, 22], [14, 0.88, 22], [0, 1.0, 20]]:
+				_blob(b + Vector2(cl[0], -tall * cl[1]), cl[2], cl[2] * 0.75, Color("4a6e34").darkened(0.08 if cl[1] < 0.7 else 0.0))
 			return true
 		"birch":
 			if stg == "stump":

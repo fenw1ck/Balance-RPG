@@ -52,6 +52,9 @@ const SPECIES := {
 		"strokes": 6, "yield": 1, "regrow": 56, "fleck": Color("c8d8ff")},
 	"birch": {"name": "silver birch", "use": "cut", "item": "Birch logs", "t": "Materials", "tool": "Axe",
 		"strokes": 3, "yield": 3, "regrow": 28},
+	# Acorn's oaks (owner: hardwood for the summer passage): slow to fell, slow to come back
+	"oak": {"name": "oak", "use": "cut", "item": "Oak logs", "t": "Materials", "tool": "Axe",
+		"strokes": 6, "yield": 2, "regrow": 56},
 }
 const STAGES := ["seedling", "growing", "ripe", "past"]
 const ENERGY := {"forage": 1.0, "harvest": 1.0, "cut": 4.0, "plant": 2.0, "sample": 0.5, "water": 0.5}

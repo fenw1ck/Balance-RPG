@@ -818,8 +818,8 @@ static func _snow(c: ChunkData, share: float) -> void:
 
 
 ## Crystal (section 14: bright Norwegian colours on A-frame houses in a row along the flood wall; hygge,
-## snow and warmth). The street runs in from the road and east to the summer passage gate. The two bards
-## named Chance are here (owner): Bon Chance and Chance Encounter.
+## snow and warmth). The street runs in from the road and east to the summer passage gate. The bard
+## Chance Encounter is here (owner).
 static func crystal_street() -> ChunkData:
 	var c := ChunkData.new()
 	c.piece = "Crystal"
@@ -841,8 +841,109 @@ static func crystal_street() -> ChunkData:
 		c.things[-1]["style"] = "aframe"
 		c.things[-1]["paint"] = cols[k % cols.size()]
 		k += 1
-	c.add("npc", 9, 14, 1, 1, 1.7, 0, "Bon Chance")
 	c.add("npc", 15, 15, 1, 1, 1.7, 0, "Chance Encounter")
+	dog_yard(c, 3, 20, 4, 2)  # the dog yard (owner): eight circles below the street
+	c.add("npc", 19, 21, 1, 1, 1.7, 0, "Ken Nell")
+	return c
+
+
+## A dog yard (owner, 10 Dec 2026): each dog's circle is a pole with a chain; inside it a bowl and a dog
+## box (a dog house on short feet). Circles never overlap: poles 4 tiles apart, chains 1.5 long.
+static func dog_yard(c: ChunkData, x0: int, y0: int, cols: int, rows: int) -> void:
+	var k := 0
+	for j in rows:
+		for i in cols:
+			c.add("dogcircle", x0 + i * 4, y0 + j * 4, 1, 1, 1.2, 0, DOGS[k % DOGS.size()])
+			c.things[-1]["blocks"] = true
+			k += 1
+
+
+const DOGS := ["Juniper", "Tok", "Birch", "Sable", "Kodiak", "Moss", "Flint", "Aurora"]  # proposed names
+
+
+## Acorn (section 14): old-growth oaks, treehouses and ziplines. Spiral stairs round each great trunk rise
+## to a railed platform with the canopy houses; ground-floor homes have their doors in the great roots.
+## Oaks round about for hardwood (the summer passage gate asks for 100).
+static func acorn() -> ChunkData:
+	var c := wild(331, false)
+	c.piece = "Acorn"
+	c.things = c.things.filter(func(t): return t.kind != "tree" and t.get("sp", "") != "birch")
+	c.path_to_middle(Vector2i(1, 0))
+	for p in [[6, 6], [16, 4], [24, 9], [8, 18], [20, 20]]:
+		c.add("greattree", p[0], p[1], 4, 4, 16.0, 0, "a great oak (treehouses)", true)
+	for p in [[2, 12], [13, 12], [28, 16], [4, 26], [14, 27], [27, 26], [30, 4], [11, 1]]:
+		c.add_plant("oak", p[0], p[1], 9.0, "oak")
+	c.clear_paths()
+	c.add("npc", PATH_X - 3, PATH_Y + 1, 1, 1, 1.7, 0, "an Acorn forester")
+	return c
+
+
+## Ruby (section 14): inside a blown-out volcanic cone. The east side is blown out, so the road walks
+## straight in to the crater floor; homes stand on ledges round the inner walls; lava tubes open in the
+## walls; the mine mouth is at the bottom. Starmetal only here (owner), with iron, copper and coal; a
+## smelter turns iron ore into bars.
+static func ruby() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "Ruby"
+	var m := Vector2(15.5, 15.5)
+	for y in N:
+		for x in N:
+			var dist := Vector2(x, y).distance_to(m)
+			var breach: bool = x > 15 and absi(y - PATH_Y) <= 2
+			if dist < 7.0 or breach:
+				c.setv(x, y, "cave" if not breach else "path")
+			else:
+				c.setv(x, y, "rock")
+				c.levels[y][x] = clampi(int((dist - 7.0) / 2.5) + 1, 1, 5)
+	for y in range(PATH_Y - 2, PATH_Y + 3):
+		for x in range(16, N):
+			c.levels[y][x] = 0
+	c.add("crate", 14, 14, 2, 2, 0.3, 0, "Ruby's mine mouth (to come)")
+	for p in [[11, 11], [19, 11], [11, 19], [13, 21]]:
+		c.add_plant("iron_rock", p[0], p[1], 0.8, "rust-stained rock")
+	for p in [[10, 15], [18, 20], [20, 12]]:
+		c.add_plant("starmetal_rock", p[0], p[1], 0.8, "starmetal-flecked stone")
+	c.add_plant("coal_rock", 12, 9, 0.8, "coal seam")
+	c.add_plant("copper_rock", 17, 9, 0.8, "copper-stained rock")
+	c.add("crate", 21, PATH_Y - 2, 1, 1, 1.6, 0, "smelter")
+	var homes := [[3, 4, 3], [24, 3, 3], [2, 22, 3], [8, 1, 4], [21, 26, 3]]
+	for h in homes:
+		c.add("house", h[0], h[1], 3, 3, 3.0, int(h[2]), "a ledge home", true)
+		c.things[-1]["style"] = "ledge"
+	for p in [[6, 9], [26, 22], [9, 26]]:
+		c.add("crate", p[0], p[1], 1, 1, 1.0, 2, "a lava tube")
+	c.add("npc", 22, PATH_Y + 1, 1, 1, 1.7, 0, "a Ruby smelter")
+	return c
+
+
+## The Research Station (section 14: about ten domes joined by corridors on the ground; while Grime holds
+## it, horror in the spirit of Dead Space). Across the summer passage, with no way there until the crossing
+## is built. Its dog yard (owner): where the handler keeps your team on this side.
+static func research_station(yard: bool) -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the Research Station" if not yard else "the Research Station's dog yard"
+	for y in N:
+		for x in N:
+			c.setv(x, y, "snow")
+	if yard:
+		dog_yard(c, 4, 6, 4, 2)
+		c.add("house", 22, 6, 4, 4, 3.2, 0, "the handler's hut", true)
+		c.things[-1]["style"] = "aframe"
+		c.things[-1]["paint"] = Color("8a8a8a")
+		return c
+	var domes := [[4, 4, 5], [13, 3, 4], [22, 4, 5], [3, 14, 4], [12, 13, 6], [23, 14, 4], [5, 24, 4], [14, 24, 4], [23, 24, 5], [27, 1, 3]]
+	for d in domes:
+		c.add("dome", d[0], d[1], d[2], d[2], d[2] * 0.6, 0, "a dome", true)
+	for e in [[0, 1], [1, 2], [0, 3], [1, 4], [2, 5], [3, 4], [4, 5], [3, 6], [4, 7], [5, 8], [6, 7], [7, 8], [2, 9]]:
+		var a: Array = domes[e[0]]
+		var b: Array = domes[e[1]]
+		var ac := Vector2i(int(a[0]) + int(a[2]) / 2, int(a[1]) + int(a[2]) / 2)
+		var bc := Vector2i(int(b[0]) + int(b[2]) / 2, int(b[1]) + int(b[2]) / 2)
+		var p := ac
+		while p != bc:  # a ground corridor, straight runs between domes
+			p += Vector2i(signi(bc.x - p.x), 0) if p.x != bc.x else Vector2i(0, signi(bc.y - p.y))
+			c.setv(p.x, p.y, "flags")
+	c.grime_patch(15.0, 16.0, 11.0)  # the Grime holds it
 	return c
 
 

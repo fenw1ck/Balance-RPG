@@ -50,6 +50,22 @@ static func blow_glass(u: PlantUse) -> void:
 	u.give("Window glass", "Materials", 1)
 
 
+## Smelting (Ruby's smelter): 3 iron ore and 1 coal make an iron bar.
+const SMELT := [3, 1]
+
+
+static func smelt_blocked(u: PlantUse) -> String:
+	if u.count("Iron ore") < SMELT[0] or u.count("Coal") < SMELT[1]:
+		return "%d iron ore and %d coal" % SMELT
+	return ""
+
+
+static func smelt(u: PlantUse) -> void:
+	u.give("Iron ore", "Materials", -SMELT[0])
+	u.give("Coal", "Materials", -SMELT[1])
+	u.give("Iron bars", "Materials", 1)
+
+
 ## Why this work can't be done now ("" when it can). self_made: working the forge yourself.
 static func blocked(w: Array, u: PlantUse, money: int, sk: Skills, self_made: bool) -> String:
 	if u.count(w[0]) > 0:

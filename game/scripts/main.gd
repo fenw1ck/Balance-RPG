@@ -702,6 +702,9 @@ func _find_target() -> void:
 				elif d.name.begins_with("an old cache") and not repaired.has("opened@%d,%d" % [d.x, d.y]) and world.level(player.cell().x, player.cell().y) == d.level:
 					target = t
 					act = "Open"
+			elif d.kind == "crate" and d.name == "smelter" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
+				target = t
+				act = "Smelt"
 			elif d.kind == "crate" and d.name == "the requirements board" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
 				target = t
 				act = "Read"
@@ -867,6 +870,18 @@ func _use() -> void:
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
+		return
+	if use_btn.text == "Smelt":  # Ruby's smelter: iron ore and coal into iron bars (the summer passage wants 50)
+		var why := Smithy.smelt_blocked(uses)
+		if why != "":
+			_say("To smelt an iron bar: " + why)
+			return
+		Smithy.smelt(uses)
+		energy_bar.value -= 3.0
+		_say("You smelt an iron bar (%d in your bag)" % uses.count("Iron bars"))
+		var lv := skills.gain("Fire and heat", 2)
+		if lv != "":
+			_say(lv)
 		return
 	if use_btn.text == "Read":  # the summer passage gate's board (owner: requirements clearly listed)
 		talk.say([["", "THE SUMMER PASSAGE. To open the gate, bring:"],
@@ -1685,8 +1700,7 @@ func _chose(e: String) -> void:
 			_say(quests.start("Capital Idea"))
 			_say("Lee will pay $ 500 when you bring back an answer")
 		"where":  # Crystal Clarity: the second bard tells you where the summer passage is
-			var who: String = quests.chances.keys()[-1] if quests.chances.size() > 0 else "Chance Encounter"
-			talk.say([[who, Quests.WHERE_PASSAGE]])
+			talk.say([["Chance Encounter", Quests.WHERE_PASSAGE]])
 			_quest("where")
 		"likewhat":
 			talk.say(Quests.LIKE_WHAT)

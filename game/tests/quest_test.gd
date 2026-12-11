@@ -115,18 +115,14 @@ func _initialize() -> void:
 	check(String(qr.talk("Lee Starbeard")[0][0][1]).contains("What did they say"), "back with news")
 	qr.event("talk:Lee Starbeard")
 	check(qr.is_done("Capital Idea") and int(qr.step.get("Crystal Clarity", -1)) == 0, "Capital Idea done; Crystal Clarity begins")
+	check(String(qr.talk("Carrie Drop")[0][0][1]).contains("Chance Encounter"), "Carrie names Chance Encounter")
 	var b1: Array = qr.talk("Chance Encounter")
-	check(String(b1[0][2][1]).contains("too dangerous") and b1[1].is_empty(), "the first Chance: too dangerous, nothing more")
+	check(String(b1[0][2][1]).contains("too dangerous") and b1[1][0][1] == "where", "Chance: too dangerous; ask him where the passage is")
 	qr.event("talk:Chance Encounter")
-	check(qr.where("Bon Chance") == "Crystal", "Bon Chance is in Crystal")
-	var b2: Array = qr.talk("Bon Chance")
-	check(String(b2[0][2][1]).contains("too dangerous") and b2[1][0][1] == "where", "the second Chance can be asked where the passage is")
-	qr.event("talk:Bon Chance")
-	check(int(qr.step["Crystal Clarity"]) == 1, "both bards talked to")
 	qr.event("where")
 	qr.event("gate")
 	check(qr.is_done("Crystal Clarity") and int(qr.step.get("Summer Passage", -1)) == 0, "the gate found: Crystal Clarity done, Summer Passage begins")
-	check(qr.where("Bon Chance") != "Crystal", "Bon goes home")
+	check(qr.where("Bon Chance") == "Good Road waterfront", "Bon stays in Good Road")
 
 	# Lee (docs/rules.md): told the Capital doesn't know, he sails for Bird; unheard by Spring 1 of Year 2, he goes and is contaminated
 	var ql := Quests.new()
@@ -206,7 +202,34 @@ func _initialize() -> void:
 	var ja: ChunkData = bw.get_chunk(sq0 + Vector2i(0, 1 + World.ACORN_AT))
 	var jr: ChunkData = bw.get_chunk(sq0 + Vector2i(0, 1 + World.RUBY_AT))
 	check(ja.piece == "the Acorn road junction" and jr.piece == "the Ruby road junction" and ja.kind(0, ChunkData.PATH_Y) == "path" and jr.kind(0, ChunkData.PATH_Y) == "path", "Acorn's turning, then Ruby's, both west")
-	check(bw.get_chunk(sq0 + Vector2i(-World.STUB, 1 + World.ACORN_AT)).piece.begins_with("the road to Acorn") and bw.get_chunk(sq0 + Vector2i(-World.STUB, 1 + World.RUBY_AT)).piece.begins_with("the road to Ruby"), "Acorn and Ruby (to come)")
+	var ac: ChunkData = bw.get_chunk(sq0 + Vector2i(-World.ACORN_LEN - 1, 1 + World.ACORN_AT))
+	var rb: ChunkData = bw.get_chunk(sq0 + Vector2i(-World.RUBY_LEN - 1, 1 + World.RUBY_AT))
+	check(ac.piece == "Acorn" and ac.things.any(func(t): return t.get("sp", "") == "oak") and rb.piece == "Ruby" and rb.things.any(func(t): return t.get("sp", "") == "starmetal_rock"), "Acorn's oaks and Ruby's starmetal at the ends of their roads")
+	var rr := {Vector2i(ChunkData.N - 1, ChunkData.PATH_Y): true}
+	var rt: Array = [Vector2i(ChunkData.N - 1, ChunkData.PATH_Y)]
+	while not rt.is_empty():
+		var p5: Vector2i = rt.pop_back()
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n5: Vector2i = p5 + o
+			if not rr.has(n5) and rb.standable(n5.x, n5.y) and rb.level(n5.x, n5.y) == 0:
+				rr[n5] = true
+				rt.append(n5)
+	check(rr.has(Vector2i(18, 20)) and rr.has(Vector2i(10, 15)), "into Ruby's crater through the blown-out side, to the starmetal")
+	var pu2 := PlantUse.new()
+	pu2.give("Iron ore", "Materials", 6)
+	pu2.give("Coal", "Materials", 2)
+	Smithy.smelt(pu2)
+	check(pu2.count("Iron bars") == 1 and pu2.count("Iron ore") == 3, "smelting: 3 ore and a coal, a bar")
+	var st: ChunkData = bw.get_chunk(bw.station)
+	var sy: ChunkData = bw.get_chunk(bw.station + Vector2i(1, 0))
+	check(st.things.filter(func(t): return t.kind == "dome").size() == 10 and not st.grime.is_empty() and sy.things.filter(func(t): return t.kind == "dogcircle").size() == 8, "the Research Station: ten domes, Grime, a dog yard")
+	var cy: Array = bw.get_chunk(bw.crystal_street()).things.filter(func(t): return t.kind == "dogcircle")
+	var apart := true
+	for a2 in cy:
+		for b2 in cy:
+			if a2 != b2 and Vector2(a2.x, a2.y).distance_to(Vector2(b2.x, b2.y)) < 3.0:
+				apart = false
+	check(cy.size() == 8 and apart, "Crystal's dog yard: eight circles that don't overlap")
 	check(bw.get_chunk(sq0 + Vector2i(0, 1 + World.MOUNTAINS_AT)).piece == "the foot of the mountains" and bw.get_chunk(sq0 + Vector2i(0, World.CRYSTAL_ROWS)).piece == "the edge of Crystal", "the mountains' foot, then Crystal")
 	var ok_road := true
 	for k in range(1, World.CRYSTAL_ROWS + 1):

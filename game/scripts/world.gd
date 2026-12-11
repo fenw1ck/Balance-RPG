@@ -31,6 +31,8 @@ var east := 1
 
 var branch := {}   # the roads beyond the Capital: Vector2i -> {"in", "out", "piece"}
 var south := 0     # the furthest chunk row with a road
+var station := Vector2i.ZERO  # the Research Station's first chunk (across the summer passage)
+const PASSAGE_W := 8          # chunks of summer passage between Crystal's gate and the Research Station
 
 
 func _init() -> void:
@@ -48,7 +50,10 @@ const CRYSTAL_ROWS := 55
 const ACORN_AT := 6
 const RUBY_AT := 26
 const MOUNTAINS_AT := 28
-const STUB := 3
+## Branch lengths from the world map's walking times (chunks = ROWS * minutes / 20): Acorn's road 38
+## minutes, Ruby's 4.
+const ACORN_LEN := 160
+const RUBY_LEN := 17
 
 
 func capital_square() -> Vector2i:
@@ -79,16 +84,21 @@ func _build_branches() -> void:
 		if k == ACORN_AT or k == RUBY_AT:
 			var town := "Acorn" if k == ACORN_AT else "Ruby"
 			var at := cur + W
-			for m in STUB:
-				branch[at] = {"in": E, "out": Vector2i.ZERO if m == STUB - 1 else W,
-					"piece": ("the road to %s" % town) if m == STUB - 1 else "bend"}
-				west = mini(west, at.x - 1)
+			var n := ACORN_LEN if town == "Acorn" else RUBY_LEN
+			for m in n:
+				branch[at] = {"in": E, "out": W, "piece": "bend" if m % 7 != 3 else MORE[m % MORE.size()]}
 				at += W
+			branch[at] = {"in": E, "out": Vector2i.ZERO, "piece": town}
+			west = mini(west, at.x - 1)
 		cur += S
 	branch[cur] = {"in": NORTH, "out": E, "piece": "Crystal"}
 	branch[cur + E] = {"in": W, "out": Vector2i.ZERO, "piece": "the summer passage gate"}
 	east = maxi(east, cur.x + 1)  # nothing past the gate yet: the crossing is to come
 	south = cur.y - 1
+	# the Research Station, across the summer passage: there is no way over until the crossing is built
+	station = cur + Vector2i(PASSAGE_W, 0)
+	for dx in range(0, 2):
+		branch[station + Vector2i(dx, 0)] = {"in": NORTH, "out": Vector2i.ZERO, "piece": "the Research Station" if dx == 0 else "the Research Station's dog yard"}
 
 
 ## Lay the road chunk by chunk: it follows the shape of the Good Road to Capital road on the world map
@@ -193,6 +203,8 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.mine_level(ml)
 	if ml < 0:
 		return ChunkData.solid_rock()
+	if branch.has(c) and String(branch[c].piece).begins_with("the Research Station"):
+		return ChunkData.research_station(branch[c].piece == "the Research Station's dog yard")
 	if c.x < west or c.x > east or c.y < 0 or c.y > maxi(ROWS + 5, south + 1):
 		return null
 	if c == Vector2i(0, 0):
@@ -219,8 +231,10 @@ func layout(c: Vector2i) -> ChunkData:
 				return ChunkData.mountain_road(sd, b.piece == "the foot of the mountains")
 			"the edge of Crystal":
 				return ChunkData.crystal_edge()
-			var p when String(p).begins_with("the road to"):
-				return ChunkData.road_end(b.in, String(p))
+			"Acorn":
+				return ChunkData.acorn()
+			"Ruby":
+				return ChunkData.ruby()
 		return ChunkData.route(b.piece, sd, b.in, b.out)
 	if road.has(c):
 		var r: Dictionary = road[c]
