@@ -45,6 +45,9 @@ static var _patch := FastNoiseLite.new()
 static var _ready := false
 
 
+const DETAIL := false  # tufts and wildflowers drawn in the ground (off: too slow on phones)
+
+
 static func _init_noise() -> void:
 	if _ready:
 		return
@@ -103,6 +106,13 @@ static func draw_tile(g: Batch, S: Callable, tx: int, ty: int, gx: int, gy: int,
 	var c: Vector2 = S.call(tx + 1, ty + 1, h)
 	var d: Vector2 = S.call(tx, ty + 1, h)
 	g.poly([a, b, c, d], base)
+	# (10 Dec 2026, the owner: the base layer is plain grass, at 50+ fps. Abundance and magic come from
+	# object-layer plants and animals instead. Tufts and wildflowers here cost 4-5 fps on the harbour
+	# stairs. community() still decides which wild plants belong where, for placing object plants.)
+	if not DETAIL:
+		if grime > 0.05:
+			_grime_blooms(g, S, tx, ty, gx, gy, h, grime)
+		return
 	# grass tufts: many kinds and heights where wild; few, short and alike where worked; none under deep Grime
 	# (10 Dec 2026, for speed: a meadow chunk drew 20,000 triangles and 32,000 lines; now each tuft is
 	# one thin triangle and there are fewer of them, about a quarter of the work for the same look)
@@ -130,8 +140,13 @@ static func draw_tile(g: Batch, S: Callable, tx: int, ty: int, gx: int, gy: int,
 					continue
 				var p: Vector2 = S.call(tx + 0.1 + rnd(gx, gy, 230 + k) * 0.8, ty + 0.1 + rnd(gx, gy, 250 + k) * 0.8, h)
 				_flower(g, p, FLOWERS[fi], rnd(gx, gy, 270 + k))
-	# Grime blooms: the same flower, the same size, in a lattice, shining
 	if grime > 0.05:
+		_grime_blooms(g, S, tx, ty, gx, gy, h, grime)
+
+
+## Grime blooms: the same flower, the same size, in a lattice, shining (kept on plain grass: a warning)
+static func _grime_blooms(g: Batch, S: Callable, tx: int, ty: int, gx: int, gy: int, h: float, grime: float) -> void:
+	if true:
 		var n := 4 if grime > 0.5 else 2
 		for i in n:
 			if rnd(gx, gy, 300 + i) > grime:
