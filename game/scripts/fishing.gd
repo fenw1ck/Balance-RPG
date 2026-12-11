@@ -17,6 +17,9 @@ const FISH := [
 	["Black rockfish", "sea", [1, 2], "day", 2.0, "medium"],
 	["Great sculpin", "sea", [0, 1, 2, 3], "any", 2.0, "small"],
 	["Pacific halibut", "sea", [1], "day", 0.4, "huge"],
+	["Lingcod", "boat", [0, 1, 2, 3], "any", 2.0, "large"],
+	["Yelloweye rockfish", "boat", [1, 2], "any", 1.5, "medium"],
+	["King salmon", "boat", [0, 1], "any", 1.0, "huge"],
 	["Dolly Varden", "river", [0, 1, 2], "any", 3.0, "medium"],
 	["Rainbow trout", "river", [0, 1, 2], "day", 2.5, "medium"],
 	["Arctic grayling", "river", [1], "day", 2.0, "small"],
@@ -53,17 +56,20 @@ static func spot(w: World, from: Vector2i) -> Dictionary:
 
 
 ## What bites. good_cast: a fine cast reaches better water (bigger fish more likely).
-static func bite(water: String, day: int, hour: float, r: RandomNumberGenerator, good_cast: bool) -> String:
+## boat: from a boat, out on open water: better luck (bites come sooner, big fish likelier) and fish that
+## keep off the shore (lingcod, yelloweye, king salmon).
+static func bite(water: String, day: int, hour: float, r: RandomNumberGenerator, good_cast: bool, boat := false) -> String:
 	var season := day % 112 / 28
 	var night := hour < 6.0 or hour >= 21.0
 	var pool: Array = []
 	var total := 0.0
 	for f in FISH:
-		if f[1] != water or not f[2].has(season):
+		if (f[1] != water and not (boat and f[1] == "boat")) or not f[2].has(season):
 			continue
 		if (f[3] == "day" and night) or (f[3] == "night" and not night):
 			continue
-		var wt: float = f[4] * (1.6 if good_cast and (f[5] == "large" or f[5] == "huge") else 1.0)
+		var big: bool = f[5] == "large" or f[5] == "huge"
+		var wt: float = f[4] * (1.6 if good_cast and big else 1.0) * (1.5 if boat and big else 1.0)
 		pool.append([f[0], wt])
 		total += wt
 	if pool.is_empty():

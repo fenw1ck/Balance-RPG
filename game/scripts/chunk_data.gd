@@ -330,6 +330,32 @@ func _ore(cpos: Vector2i) -> void:
 			things[-1]["blocks"] = true
 
 
+## The broken road (Fix the Road): one damage in each of the first five road chunks, across the path.
+## [name, what fixes it, logs, tool, skill]
+const DAMAGE := [
+	["a fallen spruce across the road", "Clear", 0, "axe", ""],
+	["the road washed out at the ford", "Mend", 4, "", ""],
+	["a rockfall on the road", "Break up", 0, "Pickaxe", ""],
+	["a mud hole by the camp", "Fill", 4, "", ""],
+	["the bridge's broken planks", "Replank", 6, "", "Joinery and building › Pegs and joints"],
+]
+
+
+func add_damage(i: int) -> void:
+	for y in range(12, 22):  # the first path (or bridge) tile across the middle of the chunk
+		for x in N:
+			var k := kind(x, y)
+			if (k == "path" and i != 4) or (k == "bridge" and i == 4):
+				add("damage", x, y, 1, 1, 0.6, level(x, y), DAMAGE[i][0])
+				things[-1]["blocks"] = true
+				things[-1]["dmg"] = i
+				return
+
+
+func remove_damage() -> void:
+	things = things.filter(func(t): return t.kind != "damage")
+
+
 ## A crag (10 Dec 2026): a 4 x 3 ledge one level up with no stairs, in some wild chunks, on open grass
 ## at least 3 tiles from any path, water or thing; an old cache on top that only a climber can reach
 ## (Knots and rope › Climbing rope).

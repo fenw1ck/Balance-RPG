@@ -23,6 +23,9 @@ var chunks := {}   # Vector2i -> ChunkData
 var road := {}     # Vector2i -> {"in": Vector2i, "out": Vector2i, "piece": String, "i": int}
 var road_list: Array = []  # the road's chunks in walking order
 var west := -1
+## Fix the Road (owner): in a story game the road out of town is broken in five places until mended.
+var road_damage_on := false
+var damage_fixed := {}  # damage index -> true
 var east := 1
 
 
@@ -145,6 +148,8 @@ func get_chunk(c: Vector2i) -> ChunkData:
 		chunks[c] = layout(c)
 		if chunks[c]:
 			chunks[c].place_wild(c)
+			if road_damage_on and road.has(c) and int(road[c].i) < ChunkData.DAMAGE.size() and not damage_fixed.has(int(road[c].i)):
+				chunks[c].add_damage(int(road[c].i))
 	return chunks[c]
 
 

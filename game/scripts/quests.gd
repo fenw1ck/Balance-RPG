@@ -8,7 +8,7 @@ class_name Quests
 ## "shore", "talk:<person>", "bed", "boat", "fished", "planted" ...). People's lines come from their
 ## personalities (docs/story.md, The people of Good Road).
 
-const PLAYER := "Wren"  # until the new-game screen lets the player choose (wireframe section 8)
+var PLAYER := "Wren"  # the new-game screen sets it (wireframe section 8)
 
 const QUESTS := {
 	"Start": {"title": "Start: the night of the explosion", "main": true, "steps": [
@@ -16,19 +16,27 @@ const QUESTS := {
 		["Look around: zoom with + and − (or the mouse wheel)", "zoom"],
 		["Open your bag (the Bag button, I or Tab)", "bag"],
 		["Go down to the shore, where everyone is looking", "shore"],
-		["Talk to the people on the shore (3)", "talk3"],
-		["Thank Bud, and go back to bed", "bed"]]},
+		["Talk to Lee when you're ready to go (or check on the others first)", "gonow"]]},
+	# Closer Look (owner, 10 Dec 2026): straight from Start, that night, in Lee's boat
 	"Closer Look": {"title": "Closer Look", "main": true, "steps": [
-		["Meet Lee at the pier at first light", "talk:Lee Starbeard"],
-		["Row out with Lee in his boat", "boat"],
-		["Catch a fish with the old rod", "fished"],
-		["Ask Lee about Good Road", "talk:Lee Starbeard"]]},
+		["Look across the water with Lee", "something"],
+		["Lee: \"We have to find out what happened\"", "accept"],
+		["Catch a fish from the boat", "fished"],
+		["Ask Lee to go back", "back"]]},
 	"Budding Friendship": {"title": "Budding Friendship", "main": false, "steps": [
-		["Go to Bud's farm, east of the inland town", "talk:Bud Early"],
+		["Go to Bud's farm, east of the inland town, and talk to Bud", "talk:Bud Early"],
 		["Plant something in your western field", "planted"]]},
+	# Fix the Road (owner): the road out of Good Road toward Cotyledon and the Capital is too broken to
+	# travel. Five places, in walking order (World.DAMAGE).
+	"Fix the Road": {"title": "Fix the Road", "main": true, "steps": [
+		["Clear the fallen spruce on the switchback (an axe)", "fixed:0"],
+		["Mend the washed-out road at the ford (4 birch logs)", "fixed:1"],
+		["Break up the rockfall below the overlook (a pickaxe)", "fixed:2"],
+		["Fill the mud hole by the camp (4 birch logs)", "fixed:3"],
+		["Replank the broken bridge (6 birch logs and Joinery › Pegs and joints)", "fixed:4"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
-const TO_COME := ["Fix the road to Cotyledon", "Go to the Capital", "The grocer's word: go to Crystal",
+const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
 	"Cross the summer passage", "Retake the Research Station", "Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
@@ -94,8 +102,8 @@ func event(e: String) -> Array:
 func _after(q: String) -> Array:
 	match q:
 		"Start":
-			return [start("Closer Look"), start("Budding Friendship")]
-		"Closer Look":
+			return [start("Closer Look")]
+		"Fix the Road":
 			return ["Next: " + TO_COME[0] + " (to come)"]
 	return []
 
@@ -115,15 +123,12 @@ func talk(person: String) -> Array:
 	if int(step.get("Start", -1)) >= 0:
 		match person:
 			"Bud Early":
-				if current("Start").begins_with("Thank"):
-					return [[["Bud Early", "Still with me, %s? Good. Nothing more to see tonight, and the cows won't care what blew up, they'll want milking at six all the same." % P],
-						["Bud Early", "Come by the farm when you're up. I've a few things you'll need, the way the world's going."]],
-						[["Thank you, Bud. I'm going back to bed.", "bed"]]]
 				return [[["Bud Early", "There you are! You had glass in your hair like confetti. Hold still, let me look... no, you'll live. Ha!"],
-					["Bud Early", "Whole town's out in their nightclothes. Go on, say hello, then come back to me."]], []]
+					["Bud Early", "Whole town's down here in their nightclothes. If you have a second, come to the farm. Not tonight! But soon. I've a few things you'll need, the way the world's going."]], []]
 			"Lee Starbeard":
 				return [[["Lee Starbeard", "Do you think they are ok? Whoever's out there."],
-					["Lee Starbeard", "That's no fire I know. I'll take the boat out at first light to look. Come down to the pier if you're willing."]], []]
+					["Lee Starbeard", "I'm taking the boat out for a closer look. I'd be glad of a second pair of eyes."]],
+					[["Go now", "gonow"], ["Check on the others first", ""]]]
 			"Ida Knot":
 				return [[["Ida Knot", "What could it be? It's... did I bank the forge? I banked the forge. I think. What was I saying?"]], []]
 			"Bon Chance":
@@ -142,16 +147,17 @@ func talk(person: String) -> Array:
 		"Lee Starbeard":
 			var i := int(step.get("Closer Look", -1))
 			if i == 0:
-				return [[["Lee Starbeard", "You came. Good. The water's flat at this hour."],
-					["Lee Starbeard", "Take an oar. We'll go as far as the point and look across."]], [["Row out with Lee", "boat"]]]
+				return [[["Lee Starbeard", "I still can't see what caused the explosion."]],
+					[["Can we go closer?", "closer"], ["I think I see something...", "something"]]]
 			if i == 1:
-				return [[["Lee Starbeard", "The boat's ready when you are."]], [["Row out with Lee", "boat"]]]
+				return [[["Lee Starbeard", "We have to find out what happened. Maybe the Capital would know, but the road is in such bad shape, I don't think anyone could make it right now."]],
+					[["Then we'll fix the road", "accept"]]]
 			if i == 2:
-				return [[["Lee Starbeard", "Cast where the water's open. Wait for the float to go under, then strike."]], []]
+				return [[["Lee Starbeard", "Cast where it's open. Wait for the float to go under, then strike."]], []]
 			if i == 3:
-				return [[["Lee Starbeard", "That rod was the second to last fisher's. I'm the last one, now."],
-					["Lee Starbeard", "We'll have to go to the Capital soon, all of us. Good Road can't keep itself like this. Not without some big changes."]],
-					[["Like what?", "likewhat"]]]
+				return [[["Lee Starbeard", "Good fish. That's breakfast, anyway."]], [["Can we go back?", "back"]]]
+			if is_done("Closer Look") and not is_done("Fix the Road"):
+				return [[["Lee Starbeard", "The road first. Nothing gets to the Capital till it's mended. Bud has logs, Ida has tools."]], []]
 			return [[["Lee Starbeard", "Fair winds, %s." % P]], []]
 		"Bud Early":
 			if int(step.get("Budding Friendship", -1)) == 0:
@@ -172,6 +178,14 @@ func talk(person: String) -> Array:
 		"Hank O'Hare":
 			return [[["Hank O'Hare", "Feel this wool. No, really, feel it. Almost as soft as my hair."]], []]
 	return [[[person, "Hello."]], []]
+
+
+## Closer Look, in the boat (owner, 10 Dec 2026).
+const CLOSER := [["Lee Starbeard", "Not in this boat. Past the shelf the water goes deep and the currents run hard. Deep water wants charts, a lit coast and a bigger hull."],
+	["Lee Starbeard", "The lighthouses used to light the way. They've been dark for years. Light them again and the deep sea opens up. Not tonight, though."]]
+const ACCEPTED := [["Lee Starbeard", "Nothing we can do about it from here. Might as well do some fishing."],
+	["", "Oh. I, uh, didn't bring my fishing rod."],
+	["Lee Starbeard", "I always bring a spare. It was Gil Netter's, the second to last fisher in Good Road."]]
 
 
 ## Lee's answer to "Like what?" (Main Story): the fisher's house, the road, the empty homes.
