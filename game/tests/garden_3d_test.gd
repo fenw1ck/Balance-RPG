@@ -30,11 +30,9 @@ func _process(_d):
 	for k in budgets:
 		var f := FileAccess.open("res://assets/plants3d/%s-mature.glb" % k, FileAccess.READ)
 		var kb := f.get_length() / 1024.0 if f else 1e9
-		if kb > budgets[k]:
-			# the moss is a known exception, parked until it is rebuilt as shells (Art-Assets engine/README.md)
-			if k != "haircap_moss":
-				ok = false
-			print("  over budget: ", k, " ", snappedf(kb, 1), " KB (budget ", budgets[k], ")", " (known, parked)" if k == "haircap_moss" else "")
+		if kb > budgets[k]:  # every model within its budget (the moss is now shells: 10 Dec 2026)
+			ok = false
+			print("  over budget: ", k, " ", snappedf(kb, 1), " KB (budget ", budgets[k], ")")
 	print("3D garden: ", g.plants, " plant models; the willow stands ", snappedf(h, 0.1), " m: ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
 	return true

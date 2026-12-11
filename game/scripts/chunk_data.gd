@@ -220,6 +220,74 @@ func plant_bed(x0: int, y0: int, w: int, d: int, front: Vector2i, scheme: String
 			g += 1
 
 
+## Wild plants and animals as objects (10 Dec 2026), by nature's rules: wetland plants only near water
+## and in bands, clonal plants in stands, others scattered singly (Nature.community); none on worked
+## or planned ground, on things, or right in front of trees. At most MAX_WILD clumps and 4 animals.
+var wild_plants: Array = []   # [tx, ty, flower index, stems], back to front
+var animals: Array = []       # [kind, tx, ty]
+const MAX_WILD := 70
+
+
+func place_wild(cpos: Vector2i) -> void:
+	if piece.begins_with("Good Road") or piece.begins_with("Bud") or piece.begins_with("the Capital"):
+		return  # planned spaces: their plants are planted (beds, fields), not wild
+	var taken := {}
+	for t in things:
+		for yy in range(t.y - (1 if t.kind == "tree" else 0), t.y + t.d + (1 if t.kind == "tree" else 0)):
+			for xx in range(t.x - (1 if t.kind == "tree" else 0), t.x + t.w + (1 if t.kind == "tree" else 0)):
+				taken[Vector2i(xx, yy)] = true
+	var found: Array = []
+	var wet := 0.0
+	var dry: Array = []
+	var damp: Array = []
+	var sandy: Array = []
+	for ty in N:
+		for tx in N:
+			var k := kind(tx, ty)
+			if k == "sand":
+				sandy.append(Vector2i(tx, ty))
+			if (k != "grass" and k != "lane" and k != "rise") or taken.has(Vector2i(tx, ty)) or worked_at(tx, ty) > 0.3 or grime.has(Vector2i(tx, ty)):
+				continue
+			var m := moisture(tx, ty)
+			wet = maxf(wet, m)
+			(damp if m > 0.6 else dry).append(Vector2i(tx, ty))
+			var counts := Nature.community(cpos.x * N + tx, cpos.y * N + ty, m)
+			var best := -1
+			for i in counts.size():
+				if counts[i] > 0 and (best < 0 or counts[i] > counts[best]):
+					best = i
+			if best >= 0:
+				found.append([tx, ty, best, mini(counts[best], 6)])
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(cpos) + 77
+	var keep := minf(1.0, float(MAX_WILD) / maxf(1.0, found.size()))
+	for w in found:
+		if r.randf() < keep:
+			wild_plants.append(w)
+	# animals where they belong: rabbits in dry meadow, deer by the woods, herons and frogs at the water,
+	# gulls on the shore, a raven anywhere
+	var trees := things.filter(func(t): return t.kind == "tree").size()
+	var want: Array = []
+	if dry.size() > 40:
+		for i in r.randi_range(0, 2):
+			want.append(["rabbit", dry])
+	if trees >= 8 and dry.size() > 40 and r.randf() < 0.5:
+		want.append(["deer", dry])
+	if wet > 0.8 and damp.size() > 4:
+		if r.randf() < 0.6:
+			want.append(["heron", damp])
+		for i in r.randi_range(1, 2):
+			want.append(["frog", damp])
+	if sandy.size() > 10:
+		for i in r.randi_range(1, 2):
+			want.append(["gull", sandy])
+	if r.randf() < 0.35 and dry.size() > 0:
+		want.append(["raven", dry])
+	for a in want.slice(0, 4):
+		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
+		animals.append([a[0], spot.x, spot.y])
+
+
 static func wild(seed: int, road := false) -> ChunkData:
 	var c := ChunkData.new()
 	c.piece = "wild"
