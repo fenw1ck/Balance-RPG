@@ -44,8 +44,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. Coldspot windows: place them in the carved front's trunk, branches, leaves and niches (Art-Assets wireframes).
-2. Godot: the plant actions from Art-Assets section 18 (forage, harvest, cut, plant, archive) on the living layer, starting at Bud's farm.
-3. Godot: art for the ground and each town's buildings in place of the placeholder blocks, starting with Good Road and Bud's farm.
-4. Relationship maps: confirm or change the skill-tree proposals (the new professions' techniques, and which abilities each technique trains), then each profession's own tiers.
-5. Godot 3D view: more of the art engine's plants as models (with the new leaf cards), and the 3D chunk from the same world description as the 2D view.
+1. Godot: the plant actions from Art-Assets section 18 (forage, harvest, cut, plant, archive) at Bud's farm, with every plant drawn within its game-model budget.
+2. Godot: art for the ground and each town's buildings in place of the placeholder blocks, starting with Good Road and Bud's farm, reusing Euclid art where it fits (item icons, tools, chests, vines over doors).
+3. Skill trees: the owner's review (Jeweler as Cutter's gem branch? the point ladders), then docs/skills.md updated to match.
+4. Godot 3D view: more plants as budgeted models (the garden plants; moss under 100 KB) and the 3D chunk from the same world description as the 2D view.
+5. Art engine: game models for pea and nasturtium (climber and trailing budgets), checked in the 3D scene.
