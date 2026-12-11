@@ -211,7 +211,15 @@ func _draw() -> void:
 			var col: Color = PEOPLE_COL.get(data.name, Color("b9a98a"))
 			if data.get("pajamas", false):
 				col = col.lerp(Color("e8e4dc"), 0.6)
-			_person(P(x + 0.5, y + 0.5, h0), data.h, col)
+			var bb := P(x + 0.5, y + 0.5, h0)
+			var hh2: float = data.h * Iso.LH
+			if not data.get("pajamas", false):  # everyone's cape, with patches for their trades
+				draw_colored_polygon(PackedVector2Array([bb + Vector2(-7, -hh2 * 0.72), bb + Vector2(7, -hh2 * 0.72), bb + Vector2(9, -hh2 * 0.1), bb + Vector2(-9, -hh2 * 0.1)]), col.darkened(0.35))
+			_person(bb, data.h, col)
+			if not data.get("pajamas", false):
+				var pats: Array = NPC_PATCHES.get(data.name, [])
+				for i in pats.size():
+					draw_rect(Rect2(bb + Vector2(-6 + i * 4.5, -hh2 * 0.5), Vector2(3.5, 3.5)), pats[i])
 			if data.get("pajamas", false):
 				var b := P(x + 0.5, y + 0.5, h0)
 				for k in 3:
@@ -226,6 +234,11 @@ func _draw() -> void:
 			_poly(top, Color("8a6a46"))
 
 
+## Their trades' patches (docs/story.md: Bud farms, keeps bees, heals; Lee sails and fishes; ...).
+const NPC_PATCHES := {"Bud Early": [Color("6fa046"), Color("a07a4a"), Color("e0a0b0")], "Lee Starbeard": [Color("ffd27a"), Color("c8b89a"), Color("8ab8e0")],
+	"Ida Knot": [Color("e0703a"), Color("b8c0c8"), Color("c8a0e0")], "Quinn Tuple": [Color("b8c0c8"), Color("d9534f")],
+	"Dale Ease": [Color("d4a73a"), Color("8a6a46")], "Bon Chance": [Color("d9534f"), Color("b8c0c8"), Color("c8b89a")],
+	"Hank O'Hare": [Color("a07a4a"), Color("e0a0b0")]}
 const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
 	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a")}
 

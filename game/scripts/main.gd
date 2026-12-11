@@ -1288,7 +1288,22 @@ func _hud() -> void:
 
 
 ## What learned skills change (the ones marked * in Bag › Skills).
+## A patch on the cape for each technique you've learned a skill in (docs/mechanics.md).
+const PATCH := {"Knots and rope": Color("c8b89a"), "Edges": Color("b8c0c8"), "Fire and heat": Color("e0703a"),
+	"Weather reading": Color("8ab8e0"), "Navigation": Color("ffd27a"), "Reading animals": Color("a07a4a"),
+	"Preserving food": Color("6aa0a0"), "Measuring and mixing": Color("c8a0e0"), "Joinery and building": Color("8a6a46"),
+	"Mending and stitching": Color("e0a0b0"), "Growing": Color("6fa046"), "Rhythm and performance": Color("d9534f"),
+	"Bargaining and reading people": Color("d4a73a"), "Grime handling": Color("43d6c8")}
+
+
 func _apply_skills() -> void:
+	player.patches = []
+	for t in PATCH:
+		for h in skills.have:
+			if String(h).begins_with(t + " › "):
+				player.patches.append(PATCH[t])
+				break
+	player.queue_redraw()
 	var climb := skills.has("Knots and rope", "Climbing rope")
 	if climb != world.climb:  # the walking graph changes: rebuild it
 		world.climb = climb
@@ -1633,6 +1648,9 @@ func _clock(delta: float) -> void:
 		day += 1
 		uses.new_day(day)
 		_food_night()
+		var ln := quests.lee_day(day)
+		if ln != "":
+			_say(ln)
 		if not shipping.is_empty():
 			var n := 0
 			for x in shipping:

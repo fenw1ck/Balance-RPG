@@ -48,6 +48,9 @@ const TO_COME := [ "The grocer's word: go to Crystal",
 var step := {}      # quest -> index of the current step; absent: not started; -1: done
 var talked := {}    # people talked to during the current step
 var log_lines: Array = []
+## Lee (docs/rules.md): told that the Capital doesn't know, he sails for Bird to see for himself; if he
+## hasn't heard from you by Spring 1 of Year 2 (day 112), he goes anyway and comes back contaminated.
+var lee := "home"  # "home", "bird" or "contaminated"
 
 
 func start(q: String) -> String:
@@ -119,6 +122,8 @@ func _after(q: String) -> Array:
 func where(person: String) -> String:
 	if int(step.get("Start", -1)) >= 0:
 		return "Good Road waterfront"
+	if person == "Lee Starbeard" and lee != "home":
+		return "away"
 	return {"Bud Early": "Bud's farm", "Lee Starbeard": "Good Road waterfront", "Bon Chance": "Good Road waterfront",
 		"Ida Knot": "Good Road inland", "Hank O'Hare": "Good Road inland", "Quinn Tuple": "Good Road inland",
 		"Dale Ease": "Good Road inland"}.get(person, "")
@@ -196,6 +201,19 @@ func talk(person: String) -> Array:
 	return [[[person, "Hello."]], []]
 
 
+## Each new day: Lee's choice (docs/rules.md). Returns a line for the toast, or "".
+func lee_day(day: int) -> String:
+	if lee != "home":
+		return ""
+	if is_done("Capital Idea"):
+		lee = "bird"
+		return "Lee's boat is gone from the pier. A note on the post: \"Gone to Bird to see for myself. Mind the nets. L.\""
+	if day >= 112:
+		lee = "contaminated"
+		return "Lee's boat is gone: he waited for news, then sailed for Bird alone."
+	return ""
+
+
 ## Closer Look, in the boat (owner, 10 Dec 2026).
 const CLOSER := [["Lee Starbeard", "Not in this boat. Past the shelf the water goes deep and the currents run hard. Deep water wants charts, a lit coast and a bigger hull."],
 	["Lee Starbeard", "The lighthouses used to light the way. They've been dark for years. Light them again and the deep sea opens up. Not tonight, though."]]
@@ -215,10 +233,11 @@ const LIKE_WHAT := [
 
 
 func pack() -> Dictionary:
-	return {"step": step}
+	return {"step": step, "lee": lee}
 
 
 func unpack(d: Dictionary) -> void:
+	lee = d.get("lee", "home")
 	step = {}
 	for q in d.get("step", {}):
 		step[q] = int(d.step[q])

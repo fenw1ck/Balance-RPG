@@ -98,7 +98,8 @@ func cell() -> Vector2i:
 
 ## The drawn height: it follows the ground, except up and down walls with Climbing rope, where the
 ## player climbs hand over hand on a rope (about 1.5 m a second) instead of popping up.
-var cape := Color("b8402e")  # chosen at the new-game screen; skill patches will go on it
+var cape := Color("b8402e")  # chosen at the new-game screen
+var patches: Array = []  # one colour per technique with a learned skill (docs/mechanics.md: patches show skills)
 var vis_h := 0.0
 var climbing := false
 const CLIMB_SPEED := 1.5
@@ -177,6 +178,9 @@ func _draw() -> void:
 		body.append(b + Vector2(cos(a) * 6.0, -hh * 0.42 + sin(a) * hh * 0.38))
 	var cp := PackedVector2Array([b + Vector2(-7, -hh * 0.72), b + Vector2(7, -hh * 0.72), b + Vector2(9, -hh * 0.1), b + Vector2(-9, -hh * 0.1)])
 	draw_colored_polygon(cp, cape)  # the cape, behind
+	for i in patches.size():  # embroidered patches, two rows down the cape
+		var px := b + Vector2(-5 + (i % 3) * 4.5, -hh * 0.62 + (i / 3) * 5.0)
+		draw_rect(Rect2(px, Vector2(3.5, 3.5)), patches[i])
 	draw_colored_polygon(body, Color("e6b54a"))
 	body.append(body[0])
 	draw_polyline(body, Color("120c06"), 1.0, true)

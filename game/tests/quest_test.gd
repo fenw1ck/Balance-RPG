@@ -115,5 +115,12 @@ func _initialize() -> void:
 	qr.event("talk:Lee Starbeard")
 	check(qr.is_done("Capital Idea"), "Capital Idea done")
 
+	# Lee (docs/rules.md): told the Capital doesn't know, he sails for Bird; unheard by Spring 1 of Year 2, he goes and is contaminated
+	var ql := Quests.new()
+	ql.step = {"Capital Idea": -1}
+	check(ql.lee_day(20).contains("Gone to Bird") and ql.where("Lee Starbeard") == "away", "after Capital Idea Lee sails for Bird")
+	var ql2 := Quests.new()
+	check(ql2.lee_day(111) == "" and ql2.lee_day(112) != "" and ql2.lee == "contaminated", "unheard by Spring 1, Year 2: he goes alone, contaminated")
+
 	print("quests: " + ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(1 if fails else 0)
