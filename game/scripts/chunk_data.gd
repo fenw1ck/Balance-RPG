@@ -68,6 +68,22 @@ func setv(x: int, y: int, t: String, l := -1) -> void:
 			levels[y][x] = l
 
 
+## A prop drawn from the Euclid art (Art-Assets tools/game-props.py: chest, firewood, kindling,
+## cauldron, campfire, iron-ax), h metres tall.
+func add_prop(k: String, x: int, y: int, h: float, name: String, level := 0) -> void:
+	add("prop", x, y, 1, 1, h, level, name, false, false, k)
+	things[-1]["blocks"] = k != "kindling"
+
+
+## How a place builds (10 Dec 2026): "turf" (Good Road: an old fishing village, not to code, built
+## for warmth: thick walls, small deep windows, turf roofs over birch bark), "farm" (shingles,
+## bigger windows), "barn" (red boards, a gambrel roof, the big doors).
+func style_houses(style: String) -> void:
+	for t in things:
+		if t.kind == "house" and not t.has("style") and t.name != "tent" and t.name != "gate tower":
+			t["style"] = style
+
+
 ## A usable plant (scripts/plant_use.gd): `sp` is its species there.
 func add_plant(sp: String, x: int, y: int, h: float, name: String, sprite := "") -> void:
 	add("plant", x, y, 1, 1, h, 0, name, false, false, sprite)
@@ -117,6 +133,13 @@ static func good_road_waterfront() -> ChunkData:
 	c.add("npc", 15, 8, 1, 1, 1.6, 0, "townsfolk")
 	c.add("npc", 16, 10, 1, 1, 1.7, 0, "Bud Early")
 	c.add("crate", 21, 10, 1, 1, 0.8, 0, "crate")
+	# Euclid props (10 Dec 2026): every home keeps a woodpile; a chest on the porch, the fish-stew pot
+	c.add_prop("firewood", 8, 18, 0.7, "woodpile", 1)
+	c.add_prop("chest", 7, 16, 0.6, "chest", 1)
+	c.add_prop("firewood", 19, 16, 0.7, "woodpile")
+	c.add_prop("firewood", 28, 18, 0.7, "woodpile")
+	c.add_prop("cauldron", 16, 12, 0.8, "the fish-stew pot")
+	c.style_houses("turf")
 	return c
 
 
@@ -323,7 +346,7 @@ static func route(kind: String, seed: int, entry := Vector2i(0, -1), exit := Vec
 				for x in range(P - 8, P):
 					c.setv(x, y, "sand")
 			c.add("house", P - 7, 13, 3, 3, 1.6, 0, "tent", true)
-			c.add("crate", P - 3, 16, 1, 1, 0.3, 0, "campfire")
+			c.add_prop("campfire", P - 3, 16, 0.9, "campfire")
 			c.add("npc", P - 2, 18, 1, 1, 1.7, 0, "traveller")
 		"ruin":  # walls of a house broken by the explosion
 			for y in N:
@@ -372,6 +395,10 @@ static func good_road_inland() -> ChunkData:
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Bud's farm (east), the Capital (inland)")
 	for p in [[2, 20], [8, 24], [12, 28], [3, 29], [28, 26], [26, 22], [30, 30], [16, 22]]:
 		c.add("tree", p[0], p[1], 1, 1, 6.5, 0, "spruce", true)
+	c.add_prop("firewood", 9, 5, 0.7, "the smithy's charcoal wood")
+	c.add_prop("firewood", 8, 13, 0.7, "woodpile")
+	c.add_prop("chest", 20, 3, 0.6, "Quinn's chest")
+	c.style_houses("turf")
 	return c
 
 
@@ -386,6 +413,12 @@ static func buds_farm() -> ChunkData:
 		c.setv(13, y, "path")
 	c.add("house", 11, 1, 5, 4, 3.6, 0, "Bud Early's farmhouse", true)
 	c.add("house", 18, 1, 6, 5, 4.4, 0, "barn", true)
+	c.things[-1]["style"] = "barn"
+	c.things[-2]["style"] = "farm"
+	c.add_prop("iron-ax", 9, 7, 1.0, "the chopping block (Bud's axe)")
+	c.add_prop("firewood", 10, 5, 0.7, "woodpile")
+	c.add_prop("kindling", 6, 8, 0.3, "kindling")
+	c.add_prop("chest", 17, 6, 0.6, "the shipping chest")
 	c.add("npc", 14, 7, 1, 1, 1.8, 0, "Bud Early")
 	# the western field (the player's own bed), worked rows
 	for y in range(19, 27):

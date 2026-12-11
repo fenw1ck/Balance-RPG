@@ -19,7 +19,7 @@ func setup(d: Dictionary) -> void:
 	data = d
 	position = Iso.to_screen(d.x + d.w, d.y + d.d, 0)
 	if d.get("sprite", "") != "":
-		tex = load("res://assets/plants/%s.webp" % d.sprite)
+		tex = load(("res://assets/props/%s.webp" if d.kind == "prop" else "res://assets/plants/%s.webp") % d.sprite)
 
 
 func set_faded(f: bool) -> void:
@@ -66,6 +66,15 @@ func _draw() -> void:
 				draw_set_transform(at - sp.anchor * k, 0.0, Vector2(k, k))
 				draw_texture(tex, Vector2.ZERO)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"prop":  # Euclid art, standing on the tile's middle, h metres tall
+			if tex:
+				var k: float = data.h * Iso.LH / tex.get_height()
+				var at := P(x + 0.5, y + 0.5, h0)
+				draw_set_transform(at - Vector2(tex.get_width() / 2.0, tex.get_height()) * k, 0.0, Vector2(k, k))
+				draw_texture(tex, Vector2.ZERO)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"house" when data.has("style"):
+			_building(x, y, w, d, h0, h1)
 		"house":
 			_poly(right, Color("5a4030"))
 			_poly(left, Color("4a3426"))
@@ -74,6 +83,38 @@ func _draw() -> void:
 			_poly([top[0], top[3], r1, r0], Color("6a2f22"))
 			_poly([top[1], top[2], r1, r0], Color("8a4636"))
 			_poly([top[3], top[2], r1], Color("5a4030"))
+		"tree" when String(data.name).begins_with("apple"):  # a round crown of leaf clusters, fruit
+			var b := P(x + 0.5, y + 0.5, h0)
+			var tall: float = (h1 - h0) * Iso.LH
+			# fruit trees are pruned low and wide: a short trunk, a crown as wide as the tree is tall
+			draw_line(b, b + Vector2(0, -tall * 0.35), Color("5a4030"), 5.0)
+			var cc := b + Vector2(0, -tall * 0.6)
+			var R := tall * 0.2
+			for k in 8:
+				var a := TAU * k / 8.0
+				_blob(cc + Vector2(cos(a) * R * 1.3, sin(a) * R * 0.7), R * 0.75, R * 0.6, Color("5e8a3e").darkened(0.15 if k >= 4 else 0.0))
+			_blob(cc + Vector2(0, -R * 0.2), R * 0.9, R * 0.7, Color("6a9646"))
+			for k in 12:
+				draw_circle(cc + Vector2(sin(k * 2.4) * R * 1.5, cos(k * 1.7) * R * 0.8), 2.4, Color("c43a2a"))
+		"crate" when data.name == "beehive":  # white supers stacked under a lid (a Langstroth hive)
+			for k in 3:
+				var z0 := h0 + 0.1 + k * 0.25
+				var bx := [P(x + 0.2, y + 0.2, z0), P(x + 0.8, y + 0.2, z0), P(x + 0.8, y + 0.8, z0), P(x + 0.2, y + 0.8, z0)]
+				_flat([P(x + 0.8, y + 0.2, z0), P(x + 0.8, y + 0.8, z0), P(x + 0.8, y + 0.8, z0 + 0.24), P(x + 0.8, y + 0.2, z0 + 0.24)], Color("d8d4c8"))
+				_flat([P(x + 0.2, y + 0.8, z0), P(x + 0.8, y + 0.8, z0), P(x + 0.8, y + 0.8, z0 + 0.24), P(x + 0.2, y + 0.8, z0 + 0.24)], Color("f0ece0"))
+			var zt := h0 + 0.85
+			_flat([P(x + 0.15, y + 0.15, zt), P(x + 0.85, y + 0.15, zt), P(x + 0.85, y + 0.85, zt), P(x + 0.15, y + 0.85, zt)], Color("8a8a86"))
+			_flat([P(x + 0.4, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.16), P(x + 0.4, y + 0.8, h0 + 0.16)], Color("2a2620"))
+		"crate" when data.name == "well":  # a stone ring with a roof on two posts
+			var b := P(x + 0.5, y + 0.5, h0)
+			for r in [[16.0, 9.0, Color("8c877c")], [12.0, 6.5, Color("2a3a44")]]:
+				var pts := PackedVector2Array()
+				for i in 16:
+					pts.append(b + Vector2(cos(TAU * i / 16.0) * r[0], sin(TAU * i / 16.0) * r[1] - 8.0))
+				draw_colored_polygon(pts, r[2])
+			draw_line(b + Vector2(-14, -8), b + Vector2(-14, -40), Color("5a4030"), 2.5)
+			draw_line(b + Vector2(14, -8), b + Vector2(14, -40), Color("5a4030"), 2.5)
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-20, -38), b + Vector2(20, -38), b + Vector2(0, -52)]), Color("6a2f22"))
 		"tree":
 			var b := P(x + 0.5, y + 0.5, h0)
 			draw_rect(Rect2(b.x - 2, b.y - 18, 4, 18), Color("5a4030"))
@@ -100,6 +141,152 @@ func _draw() -> void:
 			_poly(right, Color("6a5034"))
 			_poly(left, Color("5a4228"))
 			_poly(top, Color("8a6a46"))
+
+
+## Buildings (10 Dec 2026). The south face is the gable end with the door; the east face has the
+## windows. Cheap: flat polygons and lines, drawn once and cached by the canvas item.
+const STYLE := {
+	"turf": {"wall": Color("6a5a48"), "board": Color("5a4a3a"), "roof": Color("5f7b46"), "edge": Color("d8d0c0"),
+		"trim": Color("e8e0cc"), "win": Vector2(0.6, 0.7), "rise": 1.2},
+	"farm": {"wall": Color("c9b48a"), "board": Color("a8946c"), "roof": Color("5a3a2e"), "edge": Color("3e2820"),
+		"trim": Color("f0e8d8"), "win": Vector2(0.9, 1.2), "rise": 1.8},
+	"barn": {"wall": Color("8a3a2a"), "board": Color("6e2c20"), "roof": Color("4a4440"), "edge": Color("2e2a28"),
+		"trim": Color("f0e8d8"), "win": Vector2(0.8, 0.8), "rise": 2.2},
+}
+
+
+func _building(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+	var st: Dictionary = STYLE[data.style]
+	var dmg: bool = data.damaged
+	var wall: Color = st.wall
+	var E := wall.darkened(0.18)  # the east face is in shade
+	var barn: bool = data.style == "barn"
+	# walls
+	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)], E)
+	_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)], wall)
+	# boards: clapboard runs across; the barn's boards stand upright
+	if barn:
+		for k in range(1, int(w / 0.5)):
+			draw_line(P(x + k * 0.5, y + d, h0), P(x + k * 0.5, y + d, h1), st.board, 1.0)
+		for k in range(1, int(d / 0.5)):
+			draw_line(P(x + w, y + k * 0.5, h0), P(x + w, y + k * 0.5, h1), st.board.darkened(0.18), 1.0)
+	else:
+		var z := h0 + 0.5
+		while z < h1:
+			draw_line(P(x, y + d, z), P(x + w, y + d, z), st.board, 1.0)
+			draw_line(P(x + w, y, z), P(x + w, y + d, z), st.board.darkened(0.18), 1.0)
+			z += 0.35
+	# a stone footing
+	_flat([P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h0 + 0.4), P(x, y + d, h0 + 0.4)], Color("8c877c"))
+	_flat([P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h0 + 0.4), P(x + w, y, h0 + 0.4)], Color("767268"))
+	# the door, in the gable end; the barn's big double doors with their X braces and the hay door above
+	var mx := x + w / 2.0
+	if barn:
+		var dw := 1.4
+		_flat([P(mx - dw, y + d, h0), P(mx + dw, y + d, h0), P(mx + dw, y + d, h0 + 3.0), P(mx - dw, y + d, h0 + 3.0)], st.board)
+		for s0 in [-dw, 0.0]:
+			_frame([P(mx + s0, y + d, h0), P(mx + s0 + dw, y + d, h0), P(mx + s0 + dw, y + d, h0 + 3.0), P(mx + s0, y + d, h0 + 3.0)], st.trim)
+			draw_line(P(mx + s0, y + d, h0), P(mx + s0 + dw, y + d, h0 + 3.0), st.trim, 1.5)
+			draw_line(P(mx + s0, y + d, h0 + 3.0), P(mx + s0 + dw, y + d, h0), st.trim, 1.5)
+	else:
+		var dw := 0.5
+		var door := [P(mx - dw, y + d, h0 + 0.1), P(mx + dw, y + d, h0 + 0.1), P(mx + dw, y + d, h0 + 2.0), P(mx - dw, y + d, h0 + 2.0)]
+		_flat(door, Color("3e2c1e") if not dmg else Color("1a1410"))
+		# a thick frame (old walls are deep) and, at Good Road, a stoop of stones
+		_frame(door, st.trim, 2.5)
+	# windows on the east face (small and deep in the cold), and beside the door on wide houses
+	var ww: float = st.win.x
+	var wh: float = st.win.y
+	var wz := h0 + 1.1
+	var spots: Array = []
+	for f in ([0.3, 0.72] if d >= 4 else [0.5]):
+		spots.append(["e", y + d * f])
+	if w >= 5 and not barn:
+		spots.append(["s", x + w * 0.2])
+		spots.append(["s", x + w * 0.8])
+	var n := 0
+	for sp in spots:
+		var q: Array
+		if sp[0] == "e":
+			q = [P(x + w, sp[1] - ww / 2, wz), P(x + w, sp[1] + ww / 2, wz), P(x + w, sp[1] + ww / 2, wz + wh), P(x + w, sp[1] - ww / 2, wz + wh)]
+		else:
+			q = [P(sp[1] - ww / 2, y + d, wz), P(sp[1] + ww / 2, y + d, wz), P(sp[1] + ww / 2, y + d, wz + wh), P(sp[1] - ww / 2, y + d, wz + wh)]
+		var lit := Color("e8c878") if not dmg else Color("1a1814")
+		_flat(q, lit.darkened(0.35))
+		_frame(q, st.trim, 2.5)
+		draw_line((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, st.trim, 1.2)  # the mullions
+		draw_line((q[0] + q[3]) / 2, (q[1] + q[2]) / 2, st.trim, 1.2)
+		if dmg and n % 2 == 0:  # boarded up after the blast
+			draw_line(q[0], q[2], Color("8a6a46"), 3.0)
+			draw_line(q[1], q[3], Color("8a6a46"), 3.0)
+		n += 1
+	# the roof: the ridge runs back to front over the middle
+	var rise: float = st.rise
+	var o := 0.3  # the eaves overhang
+	var r0 := P(mx, y - o, h1 + rise)
+	var r1 := P(mx, y + d + o, h1 + rise)
+	var eW0 := P(x - o, y - o, h1 - 0.1)
+	var eW1 := P(x - o, y + d + o, h1 - 0.1)
+	var eE0 := P(x + w + o, y - o, h1 - 0.1)
+	var eE1 := P(x + w + o, y + d + o, h1 - 0.1)
+	var roof: Color = st.roof
+	if barn:  # a gambrel: steep below the break, shallow above
+		var b_z := h1 + rise * 0.6
+		var bW0 := P(x + w * 0.18, y - o, b_z)
+		var bW1 := P(x + w * 0.18, y + d + o, b_z)
+		var bE0 := P(x + w * 0.82, y - o, b_z)
+		var bE1 := P(x + w * 0.82, y + d + o, b_z)
+		_flat([P(x, y + d, h1), P(x + w, y + d, h1), P(x + w * 0.82, y + d, b_z), P(mx, y + d, h1 + rise), P(x + w * 0.18, y + d, b_z)], wall)
+		_flat([bW0, bW1, r1, r0], roof.lightened(0.08))
+		_flat([eW0, eW1, bW1, bW0], roof)
+		_flat([bE0, bE1, r1, r0], roof.darkened(0.12))
+		_flat([eE0, eE1, bE1, bE0], roof.darkened(0.2))
+		for e in [[eW1, bW1], [bW1, r1], [r1, bE1], [bE1, eE1]]:
+			draw_line(e[0], e[1], st.edge, 2.0)
+		var hy := h1 + 0.2  # the hay door, in the gable
+		var hq := [P(mx - 0.6, y + d, hy), P(mx + 0.6, y + d, hy), P(mx + 0.6, y + d, hy + 1.1), P(mx - 0.6, y + d, hy + 1.1)]
+		_flat(hq, st.board.darkened(0.3))
+		_frame(hq, st.trim)
+		draw_line(hq[0], hq[2], st.trim, 1.2)
+	else:
+		_flat([P(x, y + d, h1), P(x + w, y + d, h1), P(mx, y + d, h1 + rise)], wall)  # the gable
+		_flat([eW0, eW1, r1, r0], roof.lightened(0.05))
+		_flat([eE0, eE1, r1, r0], roof.darkened(0.14))
+		if data.style == "turf":  # the birch-bark edge under the sod, and grass hanging at the eaves
+			draw_line(eW1, r1, st.edge, 2.5)
+			draw_line(r1, eE1, st.edge, 2.5)
+			for k in 9:
+				var u := (k + 0.5) / 9.0
+				var at := eE0.lerp(eE1, u)
+				draw_line(at, at + Vector2(-1, 5), Color("7a9a52"), 1.5)
+		else:  # shingle courses parallel to the eaves
+			for k in range(1, 5):
+				var u := k / 5.0
+				draw_line(eE0.lerp(r0, u), eE1.lerp(r1, u), roof.darkened(0.3), 1.0)
+				draw_line(eW0.lerp(r0, u), eW1.lerp(r1, u), roof.darkened(0.2), 1.0)
+			draw_line(eW1, r1, st.edge, 2.0)
+			draw_line(r1, eE1, st.edge, 2.0)
+		if dmg:  # a hole the blast tore in the roof
+			var c := eE0.lerp(eE1, 0.6).lerp(r0.lerp(r1, 0.6), 0.45)
+			_flat([c + Vector2(-9, -2), c + Vector2(-2, -7), c + Vector2(8, -3), c + Vector2(6, 5), c + Vector2(-5, 4)], Color("1a1410"))
+		# a stone chimney near the back of the ridge
+		var cx := mx + 0.35
+		var cy := y + 0.9
+		var cz0 := h1 + rise * 0.6
+		var cz1 := h1 + rise + 0.8
+		_flat([P(cx, cy + 0.6, cz0), P(cx + 0.6, cy + 0.6, cz0), P(cx + 0.6, cy + 0.6, cz1), P(cx, cy + 0.6, cz1)], Color("8c877c"))
+		_flat([P(cx + 0.6, cy, cz0), P(cx + 0.6, cy + 0.6, cz0), P(cx + 0.6, cy + 0.6, cz1), P(cx + 0.6, cy, cz1)], Color("6e6a62"))
+		_flat([P(cx, cy, cz1), P(cx + 0.6, cy, cz1), P(cx + 0.6, cy + 0.6, cz1), P(cx, cy + 0.6, cz1)], Color("3a3630"))
+
+
+func _flat(p: Array, c: Color) -> void:
+	draw_colored_polygon(PackedVector2Array(p), c)
+
+
+func _frame(p: Array, c: Color, wdt := 1.5) -> void:
+	var pts := PackedVector2Array(p)
+	pts.append(p[0])
+	draw_polyline(pts, c, wdt)
 
 
 ## The usable plants' ring (section 18): gold when the codex wants it, green when ready, grey growing.
