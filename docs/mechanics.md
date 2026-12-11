@@ -34,6 +34,26 @@ Talking (dialogue, gifts, bargaining) and managing allies (assigning goals and w
 
 Perishable food has a clock: fish, fresh produce and cooked dishes each keep a few days, then spoil. Old-fashioned **ice boxes** (as cold storage was called before refrigerators) stop the clock: food inside doesn't age while there is ice in the box. **Ice blocks** are added to the box and slowly melt. **Upgrading** an ice box gives it more room and makes each ice block last longer.
 
+## Distance and delivery (owner, 10 Dec 2026)
+
+What has to cross the world costs what the crossing costs. Glass sand comes over the summer passage: $ 70 a sack while the passage is shut, $ 40 once it is reopened, $ 10 once the main mission is complete. Every lighthouse, landing strip and portal repaired brings instant delivery anywhere on the two continents.
+
+## When the summer passage reopens (owner, 10 Dec 2026)
+
+Goods flow between the continents again: items from the other continent cost half, and the shops carry a wider selection. A new run of friendship quests opens: people ask for more exotic things, or ask you to carry something to someone in another city ("Since you are heading that way, would you bring this handknit sweater to Sunny?"). The crossing itself: docs/summer-passage.md.
+
+## Healthy towns (owner, 10 Dec 2026)
+
+A healthy town has a local discount: its people pay less for the supplies they need for their work. (Proposed beside it: healthy people work longer days and stay; a sickly town loses a little each season.) Health today: Bag › Towns › Health and Grime (scripts/town.gd).
+
+## Soil and compost (owner, 10 Dec 2026)
+
+Soil is a 1 in 6 drop from tilling (the hoe, Bud's grandpa's). Compost by the lasagna method: greens (produce, greens, berries) and browns (shredded birch) in alternating layers in Bud's bay by the western field; six layers make a heap, and two weeks later it turns out as six sacks of soil. Soil goes into window boxes. Bud also sells it ($ 5 a sack, proposed).
+
+## Profession side quests
+
+The formula for friendship side quests built from a profession's ingredients, tools and finished work: docs/side-quests.md.
+
 ## Interface decisions (8 Dec 2026)
 
 - The player has a **health bar** and **gets tired** (an energy bar, as in Stardew Valley).
