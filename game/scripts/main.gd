@@ -54,6 +54,10 @@ var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
 var bar := preload("res://scripts/timing_bar.gd").new()  # the chop timing bar
+var bar_mode := "chop"     # what the timing bar is for: chop, cast or reel
+var fish := {}             # the fishing in progress: {"state": wait/bite, "spot", "t", "good"}
+var bobber := Node2D.new()
+var fish_rng := RandomNumberGenerator.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
 
 
@@ -127,6 +131,15 @@ func _ready() -> void:
 	add_child(grounds)
 	add_child(wilds)
 	add_child(fauna)
+	bobber.visible = false
+	bobber.z_index = 0
+	bobber.draw.connect(func():  # the line from the rod tip, then a red and white float
+		var tip := Iso.to_screen(player.pos.x, player.pos.y, player.height()) + Vector2(10, -2.2 * Iso.LH) - bobber.position
+		bobber.draw_line(tip, Vector2(0, -4), Color(0.95, 0.95, 0.9, 0.6), 1.0)
+		bobber.draw_circle(Vector2(0, -3), 3.5, Color("e8e2d4"))
+		bobber.draw_circle(Vector2(0, -5), 3.5, Color("d9534f"))
+		bobber.draw_arc(Vector2(0, 0), 7.0, 0, TAU, 16, Color(1, 1, 1, 0.5), 1.0))
+	add_child(bobber)  # over the water, under the things
 	add_child(things_layer)
 	player.world = world
 	player.moved.connect(_on_moved)
@@ -147,6 +160,7 @@ func _ready() -> void:
 	for sp in ["parsnip", "kohlrabi", "celeriac", "cauliflower", "broccoli", "romanesco"]:  # Bud's seed box
 		uses.give(PlantUse.SPECIES[sp].seed, "Crops and forage", 2)
 	uses.give("Watering can", "Tools", 1)
+	uses.give("Fishing rod", "Tools", 1)
 	_apply_link_options()
 	_load_around(true)
 	_weather_morning.call_deferred()
@@ -192,6 +206,13 @@ func _apply_link_options() -> void:
 				uses.planted[at] = sps[i]
 				var g: Array = PlantUse.SPECIES[sps[i]].grow
 				uses.state[at] = {"sown": day, "grown": [g[1] - 1, g[1] + 1, g[2]][j], "watered": -1}
+	if o.get("demo", "") == "fish":  # a line already out, for screenshots
+		(func():
+			var sp := Fishing.spot(world, player.cell())
+			if not sp.is_empty():
+				fish = {"state": "wait", "spot": sp, "good": true, "t": 999.0}
+				_show_bobber(sp.at)
+				_find_target()).call_deferred()
 	if o.has("learn"):  # learn a technique's whole tree at once (learn=Reading%20animals), for trying it
 		var t: String = o.learn.uri_decode()
 		if skills.data.techniques.has(t):
@@ -335,6 +356,13 @@ func _find_target() -> void:
 		if world.kind(c.x, c.y) == "field" and sp != "" and not uses.planted.has(c) and _plantable(c):
 			target = c
 			act = "Plant %s" % PlantUse.SPECIES[sp].name
+	if act == "" and uses.count("Fishing rod") > 0 and fish.is_empty():
+		var sp := Fishing.spot(world, player.cell())
+		if not sp.is_empty():
+			target = sp
+			act = "Fish"
+	if not fish.is_empty():
+		act = "Strike!" if fish.state == "bite" else "Reel in"
 	seed_btn.visible = target is Vector2i and uses.seeds_in_bag().size() > 1
 	seed_btn.text = "Seed ▸"
 	use_btn.text = act
@@ -371,7 +399,16 @@ func _use() -> void:
 		_find_target()
 		return
 	if use_btn.text == "Chop":  # chopping is a timing bar: strike in the gold
+		bar_mode = "chop"
 		bar.start(int(Time.get_ticks_msec()))
+		return
+	if use_btn.text == "Fish":  # cast: a timing bar; a good cast reaches better water
+		fish = {"state": "cast", "spot": target}
+		bar_mode = "cast"
+		bar.start(int(Time.get_ticks_msec()))
+		return
+	if not fish.is_empty():
+		_fish_press()
 		return
 	var said := ""
 	var kind := ""
@@ -408,6 +445,33 @@ func _use() -> void:
 
 
 func _stroke(good: bool) -> void:
+	if bar_mode == "cast":
+		fish.good = good
+		fish.state = "wait"
+		var near_sign := false
+		for an in fauna.get_children():
+			if (an.kind == "gull" or an.kind == "heron") and an.pos.distance_to(Vector2(fish.spot.at) + Vector2(0.5, 0.5)) < 5.0:
+				near_sign = true
+		fish.t = fish_rng.randf_range(2.0, 6.0) * (0.5 if near_sign else 1.0)
+		_show_bobber(fish.spot.at)
+		_say("A fine cast" if good else "A short cast")
+		energy_bar.value -= 0.5
+		_find_target()
+		return
+	if bar_mode == "reel":
+		var water: String = fish.spot.water
+		var got := Fishing.bite(water, day, fmod(minutes / 60.0, 24.0), fish_rng, fish.good)
+		_end_fishing()
+		if good and got != "":
+			uses.give(got, "Fish", 1)
+			_say("Caught a %s!" % got.to_lower())
+			var lv := skills.gain("Reading animals", 3)
+			var lk := skills.gain("Knots and rope", 1)
+			if lv != "" or lk != "":
+				_say(lv if lv != "" else lk)
+		else:
+			_say("It slipped the hook")
+		return
 	if not (target is Node2D):
 		return
 	var d: Dictionary = target.data
@@ -419,6 +483,53 @@ func _stroke(good: bool) -> void:
 	var lv := skills.gain("Edges", 3)
 	_say(said if lv == "" else lv)
 	_refresh_plants()
+
+
+func _fish_press() -> void:
+	if fish.state == "bite":  # struck in time: now reel it in
+		fish.state = "reel"
+		bar_mode = "reel"
+		bar.period = 0.8  # a fish fights: the marker runs faster
+		bar.start(int(Time.get_ticks_msec()))
+	elif fish.state == "wait":  # pulled in too soon
+		_end_fishing()
+		_say("You reel in an empty line")
+
+
+func _show_bobber(at: Vector2i) -> void:
+	bobber.position = Iso.to_screen(at.x + 0.5, at.y + 0.5, -0.1)
+	bobber.visible = true
+	bobber.queue_redraw()
+
+
+func _end_fishing() -> void:
+	fish = {}
+	bobber.visible = false
+	bar.period = 1.1
+	_find_target()
+
+
+func _fish_tick(delta: float) -> void:
+	if fish.is_empty():
+		return
+	if player.pos.distance_to(Vector2(fish.spot.at) + Vector2(0.5, 0.5)) > Fishing.REACH + 1.5:
+		_end_fishing()  # walked away: the line comes in
+		return
+	if fish.state == "wait":
+		fish.t -= delta
+		bobber.position.y = Iso.to_screen(fish.spot.at.x + 0.5, fish.spot.at.y + 0.5, -0.1).y + sin(Time.get_ticks_msec() / 300.0) * 1.5
+		bobber.queue_redraw()
+		if fish.t <= 0.0:
+			fish.state = "bite"
+			fish.t = 1.2  # strike within this
+			bobber.position.y += 5.0  # the float dips under
+			_say("A bite! Strike!")
+			_find_target()
+	elif fish.state == "bite":
+		fish.t -= delta
+		if fish.t <= 0.0:
+			_end_fishing()
+			_say("It got away")
 
 
 func _sample() -> void:
@@ -621,6 +732,7 @@ func _process(delta: float) -> void:
 			p.build()
 	if build_queue.is_empty():
 		player.build_some()
+	_fish_tick(delta)
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast.modulate.a = clampf(toast_t, 0.0, 1.0)
