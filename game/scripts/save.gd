@@ -37,7 +37,7 @@ static func pack(g: Node) -> Dictionary:
 		"bag": u.bag, "state": st, "planted": pl, "sampled": u.sampled.keys(), "seed_pick": u.seed_pick,
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
 		"place": g.place_name(), "play_time": g.play_time, "weather": Weather.say(g.day).split(",")[0],
-		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys()}
+		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack()}
 
 
 static func unpack(g: Node, d: Dictionary) -> void:
@@ -81,6 +81,16 @@ static func unpack(g: Node, d: Dictionary) -> void:
 		g.friends[f] = true
 	g.play_time = float(d.get("play_time", 0.0))
 	g.money = int(d.get("money", 0))
+	g.quests.unpack(d.get("quests", {}))
+	g.iceboxes = d.get("iceboxes", {})
+	for k in g.iceboxes:
+		g.iceboxes[k].tier = int(g.iceboxes[k].tier)
+		for it in g.iceboxes[k].items:
+			it.c = int(it.c)
+			it.left = int(it.left)
+	for it in g.uses.bag:
+		if it.has("left"):
+			it.left = int(it.left)
 	g.repaired = {}
 	for r in d.get("repaired", []):
 		g.repaired[r] = true

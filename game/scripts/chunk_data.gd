@@ -130,12 +130,15 @@ static func good_road_waterfront() -> ChunkData:
 	c.add("plant", 15, 25, 1, 1, 1.5, 0, "garden pea (on the fence)", false, false, "pea-mature")
 	c.add("plant", 7, 18, 1, 1, 0.6, 1, "nasturtium (flower bed)", false, false, "nasturtium-mature")
 	c.add("boat", 23, 3, 3, 1, 0.8, 0, "Lee's boat")
-	c.add("npc", 13, 9, 1, 1, 1.7, 0, "townsfolk")
-	c.add("npc", 15, 8, 1, 1, 1.6, 0, "townsfolk")
-	c.add("npc", 16, 10, 1, 1, 1.7, 0, "Bud Early")
+	# the people of Good Road (docs/story.md): on the shore the night of the explosion (Bud, Ida, Quinn,
+	# Dale and Hank go home after; Lee and Bon stay by the water). Quests.where() decides who shows.
+	for p in [["Bud Early", 16, 10, 1.8], ["Lee Starbeard", 18, 8, 1.8], ["Bon Chance", 13, 9, 1.7], ["Quinn Tuple", 15, 8, 1.6],
+			["Ida Knot", 14, 10, 1.65], ["Dale Ease", 11, 10, 1.75], ["Hank O'Hare", 20, 11, 1.85]]:
+		c.add("npc", p[1], p[2], 1, 1, p[3], 0, p[0])
 	c.add("crate", 21, 10, 1, 1, 0.8, 0, "crate")
 	# Euclid props (10 Dec 2026): every home keeps a woodpile; a chest on the porch, the fish-stew pot
 	c.add_prop("firewood", 8, 18, 0.7, "woodpile", 1)
+	c.add("crate", 7, 18, 1, 1, 1.0, 1, "ice box")  # your home's ice box (docs/mechanics.md)
 	c.add_prop("chest", 7, 16, 0.6, "chest", 1)
 	c.add_prop("firewood", 19, 16, 0.7, "woodpile")
 	c.add_prop("firewood", 28, 18, 0.7, "woodpile")
@@ -238,6 +241,7 @@ func place_wild(cpos: Vector2i) -> void:
 	if piece.begins_with("Good Road") or piece.begins_with("Bud") or piece.begins_with("the Capital"):
 		return  # planned spaces: their plants are planted (beds, fields), not wild
 	_crag(cpos)
+	_ore(cpos)
 	var taken := {}
 	for t in things:
 		for yy in range(t.y - (1 if t.kind == "tree" else 0), t.y + t.d + (1 if t.kind == "tree" else 0)):
@@ -293,6 +297,37 @@ func place_wild(cpos: Vector2i) -> void:
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
+
+
+## Ore (10 Dec 2026): a few stained rocks on open ground in wild chunks (copper, iron, coal), a hidden
+## iron vein now and then (the dip needle shows it), and starmetal-flecked stone on top of crags.
+func _ore(cpos: Vector2i) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(cpos) + 777
+	var kinds := ["copper_rock", "iron_rock", "coal_rock", "iron_vein"]
+	for k in r.randi_range(0, 3):
+		for attempt in 10:
+			var x := r.randi_range(2, N - 3)
+			var y := r.randi_range(2, N - 3)
+			if kind(x, y) != "grass" or level(x, y) != 0:
+				continue
+			var clear := true
+			for t in things:
+				if Rect2(t.x - 1, t.y - 1, t.w + 2, t.d + 2).has_point(Vector2(x, y)):
+					clear = false
+			for py in range(y - 2, y + 3):
+				for px in range(x - 2, x + 3):
+					if kind(px, py) == "path":
+						clear = false
+			if clear:
+				add_plant(kinds[r.randi_range(0, kinds.size() - 1)], x, y, 0.8, "ore")
+				things[-1]["blocks"] = true
+				break
+	for t in things.duplicate():  # a crag's cache shares its ledge with starmetal, sometimes
+		if String(t.name).begins_with("an old cache") and r.randf() < 0.6:
+			add_plant("starmetal_rock", t.x + 1, t.y, 0.8, "ore")
+			things[-1]["level"] = 1
+			things[-1]["blocks"] = true
 
 
 ## A crag (10 Dec 2026): a 4 x 3 ledge one level up with no stairs, in some wild chunks, on open grass
@@ -495,6 +530,8 @@ static func good_road_inland() -> ChunkData:
 	c.plant_bed(16, 6, 5, 2, Vector2i(0, 1), "analogous", 61)   # Quinn Tuple's front bed, seen from the back street
 	c.add("npc", 13, 9, 1, 1, 1.7, 0, "Ida Knot")
 	c.add("npc", 26, 11, 1, 1, 1.8, 0, "Hank O'Hare")
+	c.add("npc", 21, 7, 1, 1, 1.6, 0, "Quinn Tuple")
+	c.add("npc", 9, 13, 1, 1, 1.75, 0, "Dale Ease")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Bud's farm (east), the Capital (inland)")
 	for p in [[2, 20], [8, 24], [12, 28], [3, 29], [28, 26], [26, 22], [30, 30], [16, 22]]:
 		c.add("tree", p[0], p[1], 1, 1, 6.5, 0, "spruce", true)
@@ -522,6 +559,7 @@ static func buds_farm() -> ChunkData:
 	c.add_prop("firewood", 10, 5, 0.7, "woodpile")
 	c.add_prop("kindling", 6, 8, 0.3, "kindling")
 	c.add_prop("chest", 17, 6, 0.6, "the shipping chest")
+	c.add("crate", 16, 3, 1, 1, 1.0, 0, "ice box")  # Bud's ice box
 	c.add("npc", 14, 7, 1, 1, 1.8, 0, "Bud Early")
 	# the western field (the player's own bed), worked rows
 	for y in range(19, 27):

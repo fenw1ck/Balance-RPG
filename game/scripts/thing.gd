@@ -120,6 +120,13 @@ func _draw() -> void:
 			var zt := h0 + 0.85
 			_flat([P(x + 0.15, y + 0.15, zt), P(x + 0.85, y + 0.15, zt), P(x + 0.85, y + 0.85, zt), P(x + 0.15, y + 0.85, zt)], Color("8a8a86"))
 			_flat([P(x + 0.4, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.1), P(x + 0.6, y + 0.8, h0 + 0.16), P(x + 0.4, y + 0.8, h0 + 0.16)], Color("2a2620"))
+		"crate" when data.name == "ice box":  # an old-fashioned ice box: oak, zinc trim, brass latches
+			_flat([P(x + 0.85, y + 0.2, h0), P(x + 0.85, y + 0.8, h0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.85, y + 0.2, h0 + 1.0)], Color("7a5634"))
+			_flat([P(x + 0.15, y + 0.8, h0), P(x + 0.85, y + 0.8, h0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.15, y + 0.8, h0 + 1.0)], Color("9a6c40"))
+			_flat([P(x + 0.15, y + 0.2, h0 + 1.0), P(x + 0.85, y + 0.2, h0 + 1.0), P(x + 0.85, y + 0.8, h0 + 1.0), P(x + 0.15, y + 0.8, h0 + 1.0)], Color("b0814f"))
+			for z in [0.35, 0.75]:  # two doors: ice above, food below
+				_frame([P(x + 0.22, y + 0.8, h0 + z - 0.28), P(x + 0.78, y + 0.8, h0 + z - 0.28), P(x + 0.78, y + 0.8, h0 + z + 0.15), P(x + 0.22, y + 0.8, h0 + z + 0.15)], Color("b8c0c4"), 1.5)
+				draw_circle(P(x + 0.7, y + 0.8, h0 + z), 1.8, Color("d4a73a"))
 		"crate" when data.name == "anvil":  # an iron anvil on a stump, Ida's tongs against it
 			var b := P(x + 0.5, y + 0.5, h0)
 			_flat([b + Vector2(-9, 0), b + Vector2(9, 0), b + Vector2(8, -16), b + Vector2(-8, -16)], Color("6a4a30"))
@@ -154,8 +161,15 @@ func _draw() -> void:
 				draw_line(b + Vector2(dx * 0.4, 0), b + Vector2(dx, -tall * (0.75 + 0.05 * (k % 3))), Color("4f7a3a"), 1.4)
 				draw_circle(b + Vector2(dx, -tall * (0.8 + 0.06 * (k % 3))), 2.2 + data.get("tier", 0) * 0.5, col)
 			draw_circle(b + Vector2(0, -2), 5.0, Color("4a6e36"))
-		"npc":
-			_person(P(x + 0.5, y + 0.5, h0), data.h, Color("b9a98a"))
+		"npc":  # each person their own colour; nightclothes, pale and striped, the night of the explosion
+			var col: Color = PEOPLE_COL.get(data.name, Color("b9a98a"))
+			if data.get("pajamas", false):
+				col = col.lerp(Color("e8e4dc"), 0.6)
+			_person(P(x + 0.5, y + 0.5, h0), data.h, col)
+			if data.get("pajamas", false):
+				var b := P(x + 0.5, y + 0.5, h0)
+				for k in 3:
+					draw_line(b + Vector2(-5, -data.h * Iso.LH * (0.2 + k * 0.15)), b + Vector2(5, -data.h * Iso.LH * (0.2 + k * 0.15)), col.darkened(0.25), 1.0)
 		"boat":
 			_poly(left, Color("6a4a2c"))
 			_poly(right, Color("5a3c22"))
@@ -164,6 +178,10 @@ func _draw() -> void:
 			_poly(right, Color("6a5034"))
 			_poly(left, Color("5a4228"))
 			_poly(top, Color("8a6a46"))
+
+
+const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
+	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a")}
 
 
 ## Buildings (10 Dec 2026). The south face is the gable end with the door; the east face has the
@@ -503,6 +521,28 @@ func _crop_art(b: Vector2, stg: String) -> bool:
 ## the sprite. Leaf clusters with a darker inside, as the art engine's cards and crown darkening.
 func _plant_art(b: Vector2) -> bool:
 	var stg: String = data.get("stage", "ripe")
+	var spd: Dictionary = PlantUse.SPECIES.get(data.sp, {})
+	if spd.get("use", "") == "mine":  # a rock with ore in it; rubble when mined out
+		if data.get("hidden", false):
+			return true  # under the turf: the dip needle shows it
+		if stg == "stump":
+			for k in 4:
+				draw_circle(b + Vector2(-8 + k * 5, -2 - (k % 2) * 2), 3.0, Color("7a766e"))
+			return true
+		var vein: bool = data.sp == "iron_vein"
+		var rock := Color("6e6a62") if not vein else Color("5f7b46")
+		var pts := PackedVector2Array([b + Vector2(-16, 0), b + Vector2(-12, -14), b + Vector2(-2, -20), b + Vector2(11, -15), b + Vector2(16, -2), b + Vector2(6, 5), b + Vector2(-10, 4)])
+		if vein:  # a low grassy hump with rust showing where the turf has slipped
+			pts = PackedVector2Array([b + Vector2(-16, 0), b + Vector2(-8, -7), b + Vector2(8, -8), b + Vector2(16, -1), b + Vector2(6, 4), b + Vector2(-10, 4)])
+		draw_colored_polygon(pts, rock)
+		draw_colored_polygon(PackedVector2Array([b + Vector2(-12, -14), b + Vector2(-2, -20), b + Vector2(11, -15), b + Vector2(0, -10)]) if not vein else PackedVector2Array([b + Vector2(-8, -7), b + Vector2(8, -8), b + Vector2(0, -4)]), rock.lightened(0.15))
+		var fl: Color = spd.fleck
+		for k in 6:
+			draw_circle(b + Vector2(-10 + (k * 37) % 20, -3 - (k * 23) % (6 if vein else 14)), 1.8, fl)
+		if data.sp == "starmetal_rock":
+			for k in 3:
+				draw_circle(b + Vector2(-6 + k * 6, -12 + (k % 2) * 4), 3.0, Color(0.8, 0.9, 1.0, 0.35))
+		return true
 	if _crop_art(b, stg):
 		return true
 	match data.sp:

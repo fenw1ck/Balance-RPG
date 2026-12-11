@@ -59,6 +59,7 @@ jobs:
           $G --headless --path game -s tests/fishing_test.gd
           $G --headless --path game -s tests/save_test.gd
           $G --headless --path game -s tests/economy_test.gd
+          $G --headless --path game -s tests/quest_test.gd
           mkdir -p play
           $G --headless --path game --export-release "Web" ../play/index.html
           ls -la play

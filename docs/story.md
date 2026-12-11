@@ -33,12 +33,36 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 
 ## The main mission (owner, 10 Dec 2026)
 
-1. **Start**: the explosion; the basic game mechanics tutorial; the shoreline conversation.
-2. **Closer Look**, straight after Start: Lee Starbeard teaches boating and fishing; the boat's silhouette crosses the explosion's glow.
-3. **Budding Friendship** (Bud's starter quest) is early days, beside the main line.
-4. A progression of quests leading to **repairing the Coldspot portal for fast travel** (the broken gateway ring in Coldspot's blast). The steps between are still to write.
+1. **Start**: the explosion night; the basic game mechanics tutorial; the shoreline conversation (Main Story, above).
+2. **Closer Look**, straight after: Lee Starbeard teaches boating and fishing; from the boat, a boat's silhouette crosses the explosion's glow. (**Budding Friendship**, Bud's starter quest, runs beside it in the early days.)
+3. **Fix the road** from Good Road to Cotyledon.
+4. **Go to the Capital.**
+5. A **grocer in the Capital** sends you to **Crystal**.
+6. From Crystal, **cross the summer passage** and **retake the Research Station**.
+7. Two threads at once from the Research Station:
+   - **Research the Grime**: expands the remediation options and improves Magic's efficiency, so Magic makes less Grime.
+   - **Find the source** of the Grime.
+8. **The grand finale: reopen the portals.** It needs all four:
+   - knowing each portal's **locational code**;
+   - **restoring each of the rings** (Coldspot's broken gateway ring among them);
+   - providing a **power source**;
+   - **testing** the working portal by sending an inanimate object through before walking through oneself.
 
-Conversations wait for this: each person's personality (Characters sheet) and their place in the quests come first, then what they say.
+Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
+
+## The people of Good Road (owner, 10 Dec 2026)
+
+| Person | Personality | Loves (from far away; proposed, to confirm) |
+|---|---|---|
+| Bud Early | gregarious and hard working | dates from Cotyledon's hanging gardens |
+| Lee Starbeard | honorable and calm | cloudberry preserves from Crystal |
+| Ida Knot | frazzled and distracted | strong coffee beans from the Capital's all-night shops |
+| Quinn Tuple | a throwback; sings work songs | old songbooks from Basket's store street |
+| Dale Ease | a salesman and dealmaker | sea glass from Pirate's Cove |
+| Bon Chance | a braggart; sings sea shanties | a ship in a bottle from Tidal |
+| Hank O'Hare | obsessed with fiber arts; proud of his full head of handsome man hair | cliff-goat cashmere from Bird |
+
+Everyone in Good Road likes fish and fish dishes. Each also has one item from far away that they love (the column above: proposals until the owner confirms).
 
 ## Quest flow (from the Miro board, 8 Dec 2026)
 

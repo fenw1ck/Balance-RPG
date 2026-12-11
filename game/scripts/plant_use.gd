@@ -33,6 +33,19 @@ const SPECIES := {
 		"grow": [0, 5, 12], "ripe_for": 5, "yield": 1, "seed": "Romanesco seeds", "seasons": [0, 2]},
 	"nasturtium": {"name": "nasturtium", "use": "harvest", "item": "Nasturtium flowers", "t": "Crops and forage",
 		"again": true, "grow": [0, 3, 6], "ripe_for": 10, "yield": 3, "seasons": [1, 2]},
+	# rocks with ore (10 Dec 2026): mined with a pickaxe, a few strokes, back after a while (fresh faces
+	# weather out). Iron veins under the turf show only with Navigation › Dip needle; starmetal-flecked
+	# stone (from the sky) lies on crags, where only climbers go.
+	"copper_rock": {"name": "copper-stained rock", "use": "mine", "item": "Copper ore", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 4, "yield": 2, "regrow": 14, "fleck": Color("4fa88a")},
+	"iron_rock": {"name": "rust-stained rock", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 4, "yield": 2, "regrow": 14, "fleck": Color("b0582e")},
+	"coal_rock": {"name": "coal seam", "use": "mine", "item": "Coal", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 3, "yield": 3, "regrow": 14, "fleck": Color("1e1e22")},
+	"iron_vein": {"name": "iron vein (dip needle)", "use": "mine", "item": "Iron ore", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 5, "yield": 4, "regrow": 28, "fleck": Color("b0582e"), "hidden": "Navigation › Dip needle"},
+	"starmetal_rock": {"name": "starmetal-flecked stone", "use": "mine", "item": "Starmetal", "t": "Materials", "tool": "Pickaxe",
+		"strokes": 6, "yield": 1, "regrow": 56, "fleck": Color("c8d8ff")},
 	"birch": {"name": "silver birch", "use": "cut", "item": "Birch logs", "t": "Materials", "tool": "Axe",
 		"strokes": 3, "yield": 3, "regrow": 28},
 }
@@ -62,22 +75,31 @@ func count(item: String) -> int:
 	return 0
 
 
-func give(item: String, t: String, n: int) -> void:
+## Add (or, with n < 0, take) items. Perishables carry "left": the days they keep (Icebox); a stack keeps
+## as long as its oldest item.
+func give(item: String, t: String, n: int, left := -1) -> void:
+	if left < 0:
+		left = Icebox.keeps(item)
 	for it in bag:
 		if it.n == item:
 			it.c += n
+			if n > 0 and left >= 0:
+				it.left = mini(int(it.get("left", left)), left)
 			if it.c <= 0:
 				bag.erase(it)
 			return
 	if n > 0:
-		bag.append({"n": item, "t": t, "c": n})
+		var it := {"n": item, "t": t, "c": n}
+		if left >= 0:
+			it.left = left
+		bag.append(it)
 
 
 ## The plant's stage today. Wild forage is always "ripe" while it has berries left above half.
 func stage(at: Vector2i, sp: String, day: int) -> String:
 	var s: Dictionary = SPECIES[sp]
 	var st: Dictionary = state.get(at, {})
-	if s.use == "cut":
+	if s.use == "cut" or s.use == "mine":
 		return "stump" if st.has("cut") and day - st.cut < s.regrow else "ripe"
 	if s.use == "forage":
 		if not s.seasons.has(season(day)):
@@ -142,6 +164,10 @@ func action(at: Vector2i, sp: String, day: int) -> String:
 			if stg == "stump":
 				return ""
 			return "Chop" if Smithy.axe_tier(self) >= 0 else ""
+		"mine":
+			if stg == "stump":
+				return ""
+			return "Mine" if count("Pickaxe") > 0 else ""
 	return ""
 
 
@@ -178,6 +204,15 @@ func use(at: Vector2i, sp: String, day: int, row: Array = []) -> String:
 					planted.erase(p)
 			give(s.item, s.t, got)
 			return "+%d %s" % [got, s.item.to_lower()]
+		"Mine":  # each stroke chips; the last one breaks the ore free
+			var st: Dictionary = state.get(at, {})
+			st.hits = int(st.get("hits", 0)) + 1
+			state[at] = st
+			if st.hits < s.strokes:
+				return "Mine (%d of %d)" % [st.hits, s.strokes]
+			state[at] = {"cut": day}
+			give(s.item, s.t, s.yield)
+			return "+%d %s" % [s.yield, s.item.to_lower()]
 		"Chop":
 			var st: Dictionary = state.get(at, {})
 			st.hits = int(st.get("hits", 0)) + 1
