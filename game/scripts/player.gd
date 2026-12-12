@@ -29,45 +29,81 @@ var path_want: Array = []
 
 
 ## Say which chunks the graph should cover; forgotten chunks leave at once, new ones are added by
-## build_some() a chunk a frame, or all at once when a tap needs them.
+## build_some() a few rows a frame, or all at once when a tap needs them.
 func build_paths(loaded: Array, now := false) -> void:
 	path_want = loaded.duplicate()
 	for c in path_chunks.duplicate():
 		if not loaded.has(c):
 			_drop_chunk_paths(c)
+	if job_c != NO_JOB and not loaded.has(job_c):  # half built and no longer wanted
+		_drop_chunk_paths(job_c)
+		job_c = NO_JOB
 	if now:
 		while build_some():
 			pass
 
 
-## Add one missing chunk to the graph. Returns false when nothing is missing.
-func build_some() -> bool:
-	for c in path_want:
-		if not path_chunks.has(c):
-			_add_chunk_paths(c)
-			return true
-	return false
+## Work on the graph for up to budget_ms (11 Dec 2026, G0: a whole chunk in one frame took 36 ms and
+## stalled every walk into a new area). budget_ms < 0 finishes the chunk. Returns false when nothing is missing.
+const NO_JOB := Vector2i(-999999, -999999)
+var job_c := NO_JOB
+var job_links := false
+var job_y := 0
 
 
-func _add_chunk_paths(c: Vector2i) -> void:
-	path_chunks.append(c)
+func build_some(budget_ms := -1.0) -> bool:
+	if job_c == NO_JOB:
+		for c in path_want:
+			if not path_chunks.has(c):
+				job_c = c
+				job_links = false
+				job_y = c.y * ChunkData.N
+				break
+		if job_c == NO_JOB:
+			return false
+	var stop := Time.get_ticks_usec() + int(budget_ms * 1000.0)
 	var N := ChunkData.N
-	for y in range(c.y * N, c.y * N + N):
-		for x in range(c.x * N, c.x * N + N):
-			if world.standable(x, y):
-				astar.add_point(pid(x, y), Vector2(x + 0.5, y + 0.5))
-	for y in range(c.y * N, c.y * N + N):
-		for x in range(c.x * N, c.x * N + N):
-			if not astar.has_point(pid(x, y)):
-				continue
-			var a := Vector2i(x, y)
-			for o in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
-				var b: Vector2i = a + o
-				var inside := b.x >= c.x * N and b.x < c.x * N + N and b.y >= c.y * N and b.y < c.y * N + N
-				if inside and (o.x < 0 or o.y < 0):
-					continue  # inside the chunk, each pair once
-				if astar.has_point(pid(b.x, b.y)) and world.can_step(a, b) and world.can_step(b, a):
-					astar.connect_points(pid(x, y), pid(b.x, b.y))
+	var c := job_c
+	while true:
+		if not job_links:
+			for x in range(c.x * N, c.x * N + N):
+				if world.standable(x, job_y):
+					astar.add_point(pid(x, job_y), Vector2(x + 0.5, job_y + 0.5))
+		else:
+			_link_row(c, job_y)
+		job_y += 1
+		if job_y >= c.y * N + N:
+			if job_links:
+				path_chunks.append(c)
+				job_c = NO_JOB
+				return true
+			job_links = true
+			job_y = c.y * N
+		if budget_ms >= 0.0 and Time.get_ticks_usec() >= stop:
+			return true
+	return true
+
+
+func _add_chunk_paths(c: Vector2i) -> void:  # the whole chunk at once (tests)
+	job_c = c
+	job_links = false
+	job_y = c.y * ChunkData.N
+	build_some()
+
+
+func _link_row(c: Vector2i, y: int) -> void:
+	var N := ChunkData.N
+	for x in range(c.x * N, c.x * N + N):
+		if not astar.has_point(pid(x, y)):
+			continue
+		var a := Vector2i(x, y)
+		for o in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var b: Vector2i = a + o
+			var inside := b.x >= c.x * N and b.x < c.x * N + N and b.y >= c.y * N and b.y < c.y * N + N
+			if inside and (o.x < 0 or o.y < 0):
+				continue  # inside the chunk, each pair once
+			if astar.has_point(pid(b.x, b.y)) and world.can_step(a, b) and world.can_step(b, a):
+				astar.connect_points(pid(x, y), pid(b.x, b.y))
 
 
 func _drop_chunk_paths(c: Vector2i) -> void:

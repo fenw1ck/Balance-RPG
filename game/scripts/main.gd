@@ -88,7 +88,8 @@ var repaired := {}         # houses mended with Joinery (by name and place), kep
 var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
-var pending_talk = null  # a person you clicked: walk over, then talk
+var pending_talk = null
+var prefetch: Array = []  # chunks just outside the loaded ones, made ahead of time  # a person you clicked: walk over, then talk
 const TALK_REACH := 2.2  # tiles: how close you stand to talk
 
 
@@ -118,11 +119,33 @@ static func back_to_front(list: Array) -> Array:
 	waiting.resize(n)
 	for i in n:
 		after.append([])
+	# Only things that can overlap on screen need an order between them (11 Dec 2026, G0: every pair,
+	# 37,000 tests for 194 things, took 14 ms). Screen x is x - y, so a thing covers the columns from
+	# x - (y + d) to x + w - y; pairs that share no column never overlap.
+	var cols := {}
 	for i in n:
-		for j in n:
-			if i != j and in_front(rects[j], rects[i]):
-				after[i].append(j)
-				waiting[j] += 1
+		var r: Rect2 = rects[i]
+		for col in range(floori(r.position.x - r.end.y) - 1, ceili(r.end.x - r.position.y) + 1):
+			if not cols.has(col):
+				cols[col] = []
+			cols[col].append(i)
+	var seen := {}
+	for col in cols:
+		var ids: Array = cols[col]
+		for a in ids.size():
+			for b in range(a + 1, ids.size()):
+				var i: int = ids[a]
+				var j: int = ids[b]
+				var pair := mini(i, j) * n + maxi(i, j)
+				if seen.has(pair):
+					continue
+				seen[pair] = true
+				if in_front(rects[j], rects[i]):
+					after[i].append(j)
+					waiting[j] += 1
+				elif in_front(rects[i], rects[j]):
+					after[j].append(i)
+					waiting[i] += 1
 	var ready: Array = []
 	for i in n:
 		if waiting[i] == 0:
@@ -483,7 +506,14 @@ func _load_around(force := false) -> void:
 	if not force and want == loaded:
 		return
 	loaded = want
-	world.forget_far(want)
+	# The ring just outside stays in memory and is made ahead of time, a chunk a frame (11 Dec 2026,
+	# G0: making 5 chunks in the frame you crossed into them took 70 ms).
+	prefetch = []
+	for dy in range(-r - 1, r + 2):
+		for dx in range(-r - 1, r + 2):
+			if absi(dx) == r + 1 or absi(dy) == r + 1:
+				prefetch.append(pc + Vector2i(dx, dy))
+	world.forget_far(want + prefetch)
 	for c in ground_of.keys():
 		if not want.has(c):
 			ground_of[c].queue_free()
@@ -493,10 +523,6 @@ func _load_around(force := false) -> void:
 			for n in wild_of[c]:
 				n.queue_free()
 			wild_of.erase(c)
-	for n in things_layer.get_children():
-		if n != player:
-			things_layer.remove_child(n)
-			n.queue_free()
 	var sorted := want.duplicate()
 	sorted.sort_custom(func(a, b): return a.x + a.y < b.x + b.y)
 	var all: Array = []
@@ -542,12 +568,30 @@ func _load_around(force := false) -> void:
 		for at in uses.planted:  # crops the player planted
 			if world.chunk_of(at.x, at.y) == c:
 				all.append(_crop(at, uses.planted[at]))
+	# Keep the things that are still in view, as they are (11 Dec 2026, G0: freeing and remaking all of
+	# them, 130 to 195, made every crossing into a new area redraw everything in one frame).
+	var old := {}
+	for t in things:
+		if is_instance_valid(t):
+			old[t.get_meta("src")] = t
 	things.clear()
+	var order := 0
 	for d in back_to_front(all):
-		var t := preload("res://scripts/thing.gd").new()
-		t.setup(d)
-		things_layer.add_child(t)
+		var key: int = d.hash()
+		var t = old.get(key)
+		if t != null:
+			old.erase(key)
+		else:
+			t = preload("res://scripts/thing.gd").new()
+			t.setup(d)
+			t.set_meta("src", key)
+			things_layer.add_child(t)
+		things_layer.move_child(t, order)
+		order += 1
 		things.append(t)
+	for t in old.values():
+		things_layer.remove_child(t)
+		t.queue_free()
 	if player.get_parent() == null:
 		things_layer.add_child(player)
 	player.build_paths(loaded)
@@ -1708,8 +1752,11 @@ func _process(delta: float) -> void:
 		build_queue.remove_at(best)
 		if is_instance_valid(p):
 			p.build()
-	if build_queue.is_empty():
-		player.build_some()
+	if build_queue.is_empty() and not player.build_some(3.0):  # walking paths, 3 ms a frame
+		for c in prefetch:  # then the next ring of land, one chunk a frame
+			if not world.chunks.has(c):
+				world.get_chunk(c)
+				break
 	_fish_tick(delta)
 	_boat_tick(delta)
 	_horizon_tick(delta)
