@@ -6,6 +6,8 @@ class_name Thing
 
 var data: Dictionary
 var faded := false
+var no_picture := false   # true for the copies StandIns draws from (and anything that must draw itself)
+var on_picture := false   # drawn from a StandIns picture just now
 
 ## Plant art from Art-Assets (the art engine's Euclid images, 2x): anchor = where the plant stands,
 ## px_per_cm sets its true size (1 m = 32 pixels up at normal zoom).
@@ -26,7 +28,30 @@ func setup(d: Dictionary) -> void:
 func set_faded(f: bool) -> void:
 	if f != faded:
 		faded = f
-		modulate.a = 0.35 if f else 1.0
+		_fade()
+
+
+## A picture holds premultiplied colour, so fading it dims the colour with the alpha.
+func _fade() -> void:
+	var a := 0.35 if faded else 1.0
+	modulate = Color(a, a, a, a) if on_picture else Color(1, 1, 1, a)
+
+
+## What the thing looks like: everything in data (some kinds vary with position, so x and y count too).
+func look_key() -> int:
+	return data.hash()
+
+
+## The thing's box on screen, in its own pixels at zoom 1: the footprint from a little below the ground to
+## well above its height. StandIns adds a margin and checks that nothing ran past it.
+func local_box() -> Rect2:
+	var h0: float = data.level - 0.6
+	var h1: float = data.level + data.h + 2.2
+	var r := Rect2(P(data.x, data.y, h0), Vector2.ZERO)
+	for c in [Vector2(data.x, data.y), Vector2(data.x + data.w, data.y), Vector2(data.x + data.w, data.y + data.d), Vector2(data.x, data.y + data.d)]:
+		r = r.expand(P(c.x, c.y, h0))
+		r = r.expand(P(c.x, c.y, h1))
+	return r
 
 
 func P(x: float, y: float, h: float) -> Vector2:
@@ -45,6 +70,26 @@ func _poly(p: Array, fill: Color, edge := Color("c08a2a")) -> void:
 
 
 func _draw() -> void:
+	var si := StandIns.current
+	if si != null and not no_picture and StandIns.works():
+		var e := si.picture(look_key())
+		if e.has("page") and si.pages[e.page] != null:
+			if not on_picture:
+				on_picture = true
+				material = si.material
+				_fade()
+			draw_texture_rect_region(si.pages[e.page], e.rect, e.region)
+			return
+		if not e.has("skip"):
+			si.ask(self)
+	if on_picture:
+		on_picture = false
+		material = null
+		_fade()
+	_draw_shapes()
+
+
+func _draw_shapes() -> void:
 	var x: float = data.x
 	var y: float = data.y
 	var w: float = data.w
