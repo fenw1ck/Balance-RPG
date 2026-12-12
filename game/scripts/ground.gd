@@ -14,8 +14,16 @@ class Patch extends Node2D:
 	var py := 0
 	var built := false
 
-	func build() -> void:
+	var batch: Batch  # the patch's shapes, made in build() so main.gd's time budget counts the real work
+
+	func build() -> void:  # 11 Dec 2026, G0: the work was in _draw, so the budget measured nothing
 		built = true
+		g.B = Batch.new()
+		for ty in range(py * P, py * P + P):
+			for tx in range(px * P, px * P + P):
+				g._tile(tx, ty)
+		batch = g.B
+		g.B = null
 		queue_redraw()
 
 	func center() -> Vector2:
@@ -24,12 +32,9 @@ class Patch extends Node2D:
 	func _draw() -> void:
 		if not built:
 			return
-		g.B = Batch.new()
-		for ty in range(py * P, py * P + P):
-			for tx in range(px * P, px * P + P):
-				g._tile(tx, ty)
-		g.B.flush(self)
-		g.B = null
+		if batch == null:  # redrawn after a change (show_grid): make the shapes again
+			build()
+		batch.flush(self)
 
 const COL := {
 	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
@@ -81,6 +86,7 @@ func patches() -> Array:
 
 func redraw_all() -> void:
 	for p in get_children():
+		p.batch = null  # the shapes change: made again on the next draw
 		p.queue_redraw()
 
 
