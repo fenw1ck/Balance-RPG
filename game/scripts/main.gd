@@ -89,7 +89,8 @@ var shipping: Array = []   # [item, count] in the shipping chest, paid overnight
 var cook_menu := VBoxContainer.new()
 var target = null  # the plant thing in reach, or a Vector2i field tile to plant, or null
 var pending_talk = null
-var prefetch: Array = []  # chunks just outside the loaded ones, made ahead of time  # a person you clicked: walk over, then talk
+var prefetch: Array = []
+var stand_ins := StandIns.new()  # G4: things drawn once to pictures on shared pages  # chunks just outside the loaded ones, made ahead of time  # a person you clicked: walk over, then talk
 const TALK_REACH := 2.2  # tiles: how close you stand to talk
 
 
@@ -226,7 +227,13 @@ func _ready() -> void:
 	add_child(boat_node)
 	player.world = world
 	player.moved.connect(_on_moved)
+	add_child(stand_ins)
+	stand_ins.cleared.connect(func():
+		for t in things:
+			if is_instance_valid(t):
+				t.queue_redraw())
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
+	stand_ins.set_zoom(ZOOMS[zoom_i])
 	cam.position_smoothing_enabled = true
 	add_child(cam)
 	_hud()
@@ -302,6 +309,7 @@ func _apply_link_options() -> bool:
 	if o.has("zoom"):
 		zoom_i = clampi(int(o.zoom), 0, 2)
 		cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
+	stand_ins.set_zoom(ZOOMS[zoom_i])
 	if o.get("grid", "0") == "1":
 		show_grid = true
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
@@ -1719,6 +1727,7 @@ func _zoom(d: int) -> void:
 	_quest("zoom")
 	zoom_i = clampi(zoom_i + d, 0, ZOOMS.size() - 1)
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
+	stand_ins.set_zoom(ZOOMS[zoom_i])
 	_load_around()
 
 
