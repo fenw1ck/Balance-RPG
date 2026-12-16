@@ -111,7 +111,7 @@ Releasing a dog that is not both Friendly and Loyal: it wanders off; an Adventur
 dog runs off and is hard to catch without treats. Angry is a state (from High Energy without runs,
 or from a fight), not a trait.
 
-### Six more traits (Claude's suggestions, for the owner to keep or drop)
+### Six more traits (proposed by Claude, approved by the owner 15 Dec 2026)
 
 | Trait | Effect | Why |
 |---|---|---|
@@ -122,13 +122,13 @@ or from a fight), not a trait.
 | Cold Hardy | Loses HP from cold at half the rate. | Ties into cold as an HP effect (below). |
 | Picky Eater | Gets nothing from rancid food, but 1.25x HP from fresh. | Makes the rancid-or-fresh choice matter per dog. |
 
-## Team positions (owner's notes; Claude's proposed rules)
+## Team positions (rules approved by the owner, 15 Dec 2026)
 
 The owner's view: positions matter, but less than people say. Any dog can lead. Lead needs a smart
 but obedient dog that does not mind having no butt to zone out on. Wheel needs a steady weight
 puller that can dodge the sled. The friendlier dogs do best in the middle, to avoid fights.
 
-Proposed rules:
+Rules:
 - **Each position has two preferred traits.** A dog matching one gets the position's bonus; a dog
   matching both gets it doubled. No penalty for a dog with no match: any dog can run anywhere.
 - **Position experience:** each run in a position adds to the dog's skill there (Quick Learner
@@ -144,13 +144,22 @@ Proposed rules:
 
 Neighbours matter too: two High Energy or two Angry dogs side by side raise the nip chance.
 
+## Affinity (owner)
+
+High affinity:
+- the dog obeys "[name], no" more often and comes back when released;
+- a lead dog with high affinity is more likely to choose the unencumbered (or less encumbered) path;
+- the dog only nips when Angry, and Angry takes 10 points more to reach;
+- the dog does not tug on its harness or scream while the team is being hooked up.
+
 ## Food and the cook stop (owner)
 
 - Tie the dogs up to rest. Start a fire and put the cookpot on it.
 - Shovel snow into the pot (a lot of snow makes a little water).
 - Put in the meat: frozen meat, frozen fish, rancid meat or rancid fish. Stir with the shovel.
 - Serve it to the dogs in bowls at their circles (sleeping spots).
-- **Rancid** food gives 50 HP less than fresh, but it is a good use of the supplies.
+- **A bowl of dog slop** restores 150 HP; **rancid** dog slop restores 100 HP, still a good use
+  of the supplies.
 - **The musher eats packed food**, or heats a separate meal. Eating the rancid meat gives the musher
   a 70% chance of being sick.
 
@@ -168,8 +177,11 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 - **The run fails** when any dog drops to 30 HP or the musher to 10 HP.
 - The choice is then "Try again" or "Back to safety" (go and train more). Escape always opens a menu
   with the same choice.
-- **Recovery outside a run:** a visit to Ken costs $500; medicine costs $200; each day of rest
-  recovers 60 HP.
+- **Two kinds of HP:** training raises a dog's maximum HP permanently (its conditioning); lost HP
+  comes back by eating dog slop, taking medicine, resting or seeing the vet.
+- **Recovery outside a run:** the vet costs $500 and heals a dog fully; medicine costs $200; each day
+  of rest recovers 60 HP. The vet can be Ken or a new character (not built yet; Ken already levels
+  dogs, so a separate vet is suggested).
 
 ## Training and rewards (owner)
 
@@ -184,33 +196,35 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 **The ideal path** is strewn with sled and dog upgrades: extra booties, a longer sprint meter, a
 3-second time pause, and meat.
 
-## Controls
+## Controls (keyboard agreed 15 Dec 2026; controller and mobile to come)
 
-The owner's keyboard plan, with Claude's suggestions alongside (controller and mobile wanted too).
+| Action | Keyboard |
+|---|---|
+| Ride the left / right runner (turns) | A / D |
+| Knock the brake off its hook | W |
+| Brake (when the brake is down) | hold S |
+| Step off the runners (brake up) | S |
+| Run beside or behind the sled (sprint meter) | tap Space repeatedly |
+| Hop back onto a runner | A or D (that runner) |
+| Duck | C |
+| Ice hook | R |
+| Haw / gee (left / right) | Q / E, or left / right click |
+| Hike / whoa (one toggle; the label shows the next command) | F or middle click |
+| On by | Space when the prompt shows |
+| "[name], no" | the dog's number (1 to 8), or click the dog |
 
-| Action | Owner's key | Claude's suggestion |
-|---|---|---|
-| Ride the left / right runner (turns) | A / D | keep |
-| Knock the brake off its hook | W | keep |
-| Brake (brake down) / step off the runners | S | keep: hold S to brake |
-| Sprint (running beside the sled) | tap Space repeatedly | keep |
-| Duck | Enter | C or Ctrl (the usual crouch keys); Enter is far from WASD |
-| Ice hook | R | keep |
-| Haw / gee (left / right) | left / right click | keep, and also Q / E, so the left hand alone can steer |
-| Hike / whoa (one toggle, label shows the next command) | middle click | keep, and also F |
-| On by | (not set) | the quick-time key shown on screen (Space, which is already under the thumb) |
-| "[name], no" | (not set) | press the dog's number (1 to 8) or click the dog |
+**Uphill:** S steps off the runners and tapping Space runs behind the sled, pushing on the
+handlebar, which takes the musher's weight off and helps the team up the hill. It uses the sprint
+meter. A or D hops back onto that runner; if the meter runs out first the musher stumbles and
+drops behind until they hop on. During a whole-team sprint, stepping off is a stumble.
 
 Controller: left stick left/right for the runners; triggers for the brake (a real brake is
-pressure); bumpers for haw and gee; A to duck; X to sprint (tap repeatedly); Y for hike/whoa;
+pressure); bumpers for haw and gee; A to duck; X to run (tap repeatedly); Y for hike/whoa;
 B for On by; the D-pad picks a dog for "[name], no".
 
-Mobile: swipe left or right for the runners; hold a brake button; buttons for duck, sprint (tap
+Mobile: swipe left or right for the runners; hold a brake button; buttons for duck, run (tap
 repeatedly), haw, gee and hike/whoa; tap a dog to correct it.
 
-## Open questions for the owner (second round)
+## Open questions
 
-1. Ken: is Ken the vet and trainer? Does a $500 visit heal fully?
-2. Fresh food: how much HP does a meal of fresh meat or fish give (rancid is that minus 50)?
-3. HP as training: do training gains raise a dog's maximum HP (its conditioning), its current HP, or both?
-4. Affinity: what does high affinity unlock (obeys "[name], no" more often, comes back when released)?
+- The vet: Ken, or a new character?
