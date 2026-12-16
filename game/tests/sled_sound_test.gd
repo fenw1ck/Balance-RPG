@@ -43,6 +43,9 @@ func _process(_d):
 	for k in ["runner_hiss", "panting", "screaming"]:
 		ok(s.sfx.has(k) and s.sfx[k].loop_mode != AudioStreamWAV.LOOP_DISABLED, k + " loops")
 	ok(s.dogs.all(func(d): return d["ears"] != null), "every dog has its ears")
+	ok(s.angry_voices.size() == 2, "the owner's Mixkit growl and bark load for an angry dog")
+	var cr = JSON.parse_string(FileAccess.get_file_as_string("res://data/credits.json"))
+	ok(cr != null and JSON.stringify(cr).contains("be-steele") and JSON.stringify(cr).contains("Mixkit"), "the credits list the recordings")
 	_run(0.5)
 	ok(s.loops["screaming"].playing, "the hooked-up team screams to go")
 	ok(s.dogs[6]["ears"].want == "ears_focused", "a waiting leader's ears are forward (%s)" % s.dogs[6]["ears"].want)

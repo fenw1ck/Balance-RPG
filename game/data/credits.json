@@ -1,0 +1,55 @@
+{
+  "note": "The Credits tab (bag, under Settings) reads this. Every sound or asset from outside the project goes here with its licence.",
+  "sections": [
+    {
+      "title": "Recorded sounds",
+      "items": [
+        {
+          "what": "The team screaming to go at hook-up; moans, barks and yips (Settings)",
+          "work": "\"Sled Dog Team Ready for Take Off\"",
+          "by": "be-steele",
+          "where": "Freesound, freesound.org/people/be-steele/sounds/369576",
+          "licence": "CC BY-NC 4.0 (credit the author; no commercial use)"
+        },
+        {
+          "what": "An angry dog's growl",
+          "work": "\"Giant dog aggressive growl\"",
+          "by": "Mixkit",
+          "where": "mixkit.co/free-sound-effects/dog",
+          "licence": "Mixkit Sound Effects Free License"
+        },
+        {
+          "what": "An angry dog's bark",
+          "work": "\"Annoyed big dog barking\"",
+          "by": "Mixkit",
+          "where": "mixkit.co/free-sound-effects/dog",
+          "licence": "Mixkit Sound Effects Free License"
+        }
+      ]
+    },
+    {
+      "title": "Made for the game",
+      "items": [
+        {
+          "what": "Runner hiss, panting, the first screaming, whimper, howl, yelp",
+          "work": "made from scratch by tools/sled_sounds.py",
+          "by": "Balance RPG",
+          "where": "",
+          "licence": ""
+        }
+      ]
+    },
+    {
+      "title": "Engine",
+      "items": [
+        {
+          "what": "The game engine",
+          "work": "Godot Engine",
+          "by": "Juan Linietsky, Ariel Manzur and contributors",
+          "where": "godotengine.org",
+          "licence": "MIT licence"
+        }
+      ]
+    }
+  ]
+}

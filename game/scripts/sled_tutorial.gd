@@ -1648,6 +1648,7 @@ func _ear_want(i: int, mood_anim: String) -> String:
 # ---- sounds (owner, 16 Dec 2026), made by tools/sled_sounds.py ----
 const SFX_DIR := "res://assets/sounds/sled/"
 var sfx := {}
+var angry_voices: Array = []   # the recorded growl and bark (Mixkit), for an angry dog
 var loops := {}                # runner_hiss, panting, screaming: always playing, faded in and out
 var voices: Array = []         # one-shot players, used in turn
 var voice_i := 0
@@ -1672,6 +1673,11 @@ func _build_sound() -> void:
 			rec.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			rec.loop_end = int(rec.get_length() * rec.mix_rate)
 		sfx["screaming"] = rec
+	angry_voices = []                 # owner's Mixkit picks: an angry dog growls or barks
+	for f in ["mixkit/mixkit_growl", "mixkit/mixkit_bark"]:
+		var st = load(SFX_DIR + f + ".wav")
+		if st:
+			angry_voices.append(st)
 	for n in ["runner_hiss", "panting", "screaming"]:
 		var pl := AudioStreamPlayer3D.new()
 		pl.name = n
@@ -1706,6 +1712,8 @@ func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0, who: Node3D = null) -
 	var v: AudioStreamPlayer3D = voices[voice_i]
 	voice_i = (voice_i + 1) % voices.size()
 	v.stream = sfx[n]
+	if n == "growl_bark" and not angry_voices.is_empty():
+		v.stream = angry_voices[randi() % angry_voices.size()]
 	v.global_position = at
 	v.pitch_scale = pitch * randf_range(0.96, 1.04)
 	v.volume_db = db

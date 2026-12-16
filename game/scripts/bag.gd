@@ -4,7 +4,7 @@ extends CanvasLayer
 ## answers "where could this go?" for the selected item. Opened with the Bag button, I or Tab;
 ## closed the same way or with Esc. The three items are the wireframe's samples until items exist.
 
-const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map", "Settings"]
+const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map", "Settings", "Credits"]
 const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Materials", "Treasures", "Key items"]
 const SLOTS := 24
 const GOLD := Color("ffd27a")
@@ -152,6 +152,9 @@ func _build() -> void:
 	if tab == "Settings":
 		_settings_tab()
 		return
+	if tab == "Credits":
+		_credits_tab()
+		return
 	if tab != "Bag":
 		_label(tab, Vector2(0, 0), GOLD, 22)
 		_label(OTHER[tab], Vector2(0, 40), INK, 15, 600)
@@ -260,6 +263,29 @@ func _build() -> void:
 
 
 ## Settings (owner, 15 Dec 2026): the controls, and the key prompts (always on while training).
+## Who made what (owner, 16 Dec 2026): every sound or asset from outside the project, with its
+## licence, from data/credits.json.
+func _credits_tab() -> void:
+	_label("Credits", Vector2(0, 0), GOLD, 22)
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/credits.json"))
+	if data == null:
+		return
+	var y := 44.0
+	for sec in data["sections"]:
+		_label(sec["title"], Vector2(0, y), GOLD, 17)
+		y += 30.0
+		for it in sec["items"]:
+			var line := "%s, by %s" % [it["work"], it["by"]]
+			if String(it["where"]) != "":
+				line += " (%s)" % it["where"]
+			if String(it["licence"]) != "":
+				line += ". " + String(it["licence"]) + "."
+			_label(it["what"], Vector2(0, y), INK, 14, 1000)
+			_label(line, Vector2(20, y + 20), Color(1, 0.95, 0.84, 0.75), 13, 980)
+			y += 46.0 + 20.0 * floorf(line.length() / 140.0)
+		y += 10.0
+
+
 func _settings_tab() -> void:
 	GameSettings.ensure_loaded()
 	_label("Settings", Vector2(0, 0), GOLD, 22)
@@ -308,6 +334,8 @@ const SOUNDS := [
 	["runner_hiss", "Runner hiss (louder and higher with speed)"],
 	["panting", "Panting (builds while running)"],
 	["rec/rec_screaming", "Recorded: the team screaming to go (in the game)"],
+	["mixkit/mixkit_growl", "Mixkit: aggressive growl (in the game: an angry dog)"],
+	["mixkit/mixkit_bark", "Mixkit: annoyed big dog barking (in the game: an angry dog)"],
 	["screaming", "Made: the team screaming (the first one)"],
 	["growl_bark", "Angry growling barks"],
 	["yelp", "Yelp (hurt, caught in a tangle)"],
@@ -348,7 +376,7 @@ func _sound_list(at: Vector2) -> void:
 		body.add_child(b)
 		_label(row[1], Vector2(at.x + 66, y), INK, 12, 200)
 		y += 36
-	_label("A loop plays for four seconds; press again to stop. Recordings: be-steele, Freesound, CC BY-NC 4.0.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 11, 270)
+	_label("A loop plays for four seconds; press again to stop. Who made the recordings: the Credits tab.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 11, 270)
 
 
 ## Skills: the techniques down the left (level, experience, points), the chosen technique's branches

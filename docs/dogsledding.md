@@ -223,6 +223,11 @@ hook-up, the pull on the bight undoes it.
   rec_screaming (now the hook-up screaming in the game), two moans near a howl, two barks and yips; all
   listed in Settings to compare with the made ones. Credits: game/assets/sounds/sled/rec/CREDITS.md. The
   NonCommercial term means these are replaced before the game is ever sold.
+- **Mixkit** (owner's picks, 16 Dec 2026): "Giant dog aggressive growl" and "Annoyed big dog barking"
+  (Mixkit Sound Effects Free License: commercial use allowed, credit appreciated) are an angry dog's
+  voice in the game, one or the other each time. Credits: game/assets/sounds/sled/mixkit/CREDITS.md.
+- **Credits tab** (owner): the bag has a Credits tab under Settings, read from game/data/credits.json;
+  every sound or asset from outside the project goes there with its licence.
 - Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are
   field recordings of sled dogs being hitched up), Mixkit (dog barks, growls, whimpers, panting), Pixabay,
   OpenGameArt and the Sonniss GDC bundles. Each file's licence goes in a credits list in the game.
