@@ -345,7 +345,9 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 | Hop back onto a runner | A or D (that runner) |
 | Duck | C |
 | Snow hook (set when stopped / pull) | R |
-| Clear an obstacle (stopped beside it) | Enter |
+| Clear an obstacle (stopped beside it): six ax strikes for a tree, six pickaxe strikes for stones | Enter |
+| Walking a dog to the line | lean against its pull: mouse, arrows, finger or stick |
+| Clipping in | aim at the harness loop; click, tap, Space or trigger |
 | Haw / gee (left / right) | Q / E, or left / right click |
 | Hike / whoa (one toggle; the label shows the next command) | F or middle click |
 | On by | Space when the prompt shows |

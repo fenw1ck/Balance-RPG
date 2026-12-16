@@ -24,6 +24,7 @@ const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
 const STROKES := preload("res://assets/animals/alaskan_husky-strokes.png")
 const COAT := preload("res://shaders/dog_coat.gdshader")
 const EYES := preload("res://shaders/dog_eyes.gdshader")
+const DETAILS := preload("res://shaders/dog_details.gdshader")   # eyes, mouth, nose, pads, teeth: one draw
 const HARNESS_COLOUR := Color(0.75, 0.1, 0.1)
 const TEAM_COATS := [3, 7, 4, 5, 9, 2, 8, 0]   # heart pair nearest the sled (data/alaskan_husky.json)
 const HARNESS := [Color("b8262b"), Color("1f4fa0")]
@@ -67,6 +68,7 @@ func _ready() -> void:
 		course.names = lit["tutorial_team"]    # littermates run as pairs: Snow and Shoe in wheel
 		course.load_dogs(lit.get("tutorial_dogs", {}))
 	course.puzzle_on = true      # tangles are untangled by hand: hold one dog at a time
+	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
 	_environment()
@@ -310,6 +312,8 @@ func _forest() -> void:
 		var p := Vector3(r.randf_range(-58, 58), 0, r.randf_range(25, -430))   # the valley floor and lower walls
 		if _near_trail(p, 4.5) or p.distance_to(Vector3(0, 0, 8)) < 16 or p.distance_to(Vector3(0, 0, -408)) < 16:
 			continue
+		if absf(p.x) < 21.0 and (p.z > -30.0 or p.z < -388.0):   # the town streets, between the houses
+			continue
 		# birch in stands (patches), spruce elsewhere: about a third birch
 		var birchy := sin(p.x * 0.05) * cos(p.z * 0.04) > 0.35
 		var k := (n_spruce + r.randi() % (kinds.size() - n_spruce)) if birchy and kinds.size() > n_spruce else r.randi() % n_spruce
@@ -350,6 +354,7 @@ func _forest() -> void:
 				elif far:
 					mmi.visibility_range_begin = NEAR
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					far_nodes.append(mmi)
 				else:
 					mmi.visibility_range_end = NEAR
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -418,7 +423,15 @@ func _cone(top: float, bottom: float, h: float) -> CylinderMesh:
 func _crystal() -> void:
 	# Crystal: bright Norwegian colours on A-frame houses (docs/world.md), at the start and the finish
 	var colours := [Color("c8302c"), Color("e8b437"), Color("2f6fb5"), Color("3c8a55"), Color("d9673a")]
-	var spots := [Vector3(-9, 0, 6), Vector3(9, 0, 10), Vector3(-15, 0, 16), Vector3(-9, 0, -410), Vector3(10, 0, -414)]
+	# a street of houses on both sides of the trail out of town and at the finish (owner, 16 Dec 2026:
+	# houses block the view, so the forest behind them need not be drawn while the team is in town)
+	var spots := []
+	for z in [22.0, 13.0, 4.0, -5.0, -14.0, -23.0]:
+		spots.append(Vector3(-13.0 - fmod(absf(z), 3.0), 0, z))
+		spots.append(Vector3(13.0 + fmod(absf(z) + 1.0, 3.0), 0, z))
+	for z in [-396.0, -405.0, -414.0, -423.0]:
+		spots.append(Vector3(-13.0, 0, z))
+		spots.append(Vector3(13.0, 0, z))
 	for i in spots.size():
 		var house := Node3D.new()
 		var walls := MeshInstance3D.new()
@@ -452,7 +465,7 @@ func _crystal() -> void:
 		door.material_override = dmat
 		house.add_child(door)
 		house.position = spots[i] + Vector3(0, SledCourse.ground(spots[i].z), 0)
-		house.rotation.y = PI if spots[i].z > 0 else 0.0
+		house.rotation.y = -PI / 2.0 if spots[i].x < 0 else PI / 2.0   # gable ends toward the street
 		add_child(house)
 		# the snowy roof is a white prism just larger than the walls, cut to show the coloured gables
 		roof.scale = Vector3(1.0, 1.0, 0.94)
@@ -708,6 +721,14 @@ func _dress(dog: Node, v: Dictionary, colours: Dictionary, seed: float) -> void:
 				m.set_shader_parameter("use_strokes", true)
 				m.set_shader_parameter("strokes", STROKES)
 				mi.set_surface_override_material(s, m)
+			elif nm.begins_with("details"):
+				var dm := ShaderMaterial.new()
+				dm.shader = DETAILS
+				dm.set_shader_parameter("left_eye", Color(colours[v["eyes"][0]]))
+				dm.set_shader_parameter("right_eye", Color(colours[v["eyes"][1]]))
+				dm.set_shader_parameter("nose_colour", Color(colours[v["nose"]]))
+				dm.set_shader_parameter("pads_colour", Color(colours[v["pads"]]))
+				mi.set_surface_override_material(s, dm)
 			elif nm.begins_with("eyes"):
 				var e := ShaderMaterial.new()
 				e.shader = EYES
@@ -969,6 +990,15 @@ func _ui() -> void:
 	prompt_label.offset_top = 210
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui.add_child(prompt_label)
+	hand.custom_minimum_size = HAND_SIZE
+	hand.size = HAND_SIZE
+	hand.anchor_left = 1.0
+	hand.anchor_right = 1.0
+	hand.offset_left = -HAND_SIZE.x - 16
+	hand.offset_top = 280
+	hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand.draw.connect(_draw_hand)
+	ui.add_child(hand)
 	var bag_btn := Button.new()     # the bag, bottom right (I or Tab); time stops while it is open
 	bag_btn.text = "Bag"
 	bag_btn.custom_minimum_size = Vector2(84, 54)
@@ -1042,6 +1072,10 @@ func _back() -> void:
 
 
 var show_debug := false      # F3: what a frame costs (to compare machines)
+var far_nodes: Array = []     # the far stand-in strips (skipped while the houses hide them in town)
+var hand := Control.new()      # the hook-up panel: walking a dog to the line, then clipping it in
+var touch_vec := Vector2.ZERO  # a finger's drag from the panel centre (touch)
+const HAND_SIZE := Vector2(320, 240)
 var hold_stop := 0.0          # seconds Shift or the right mouse button has been held
 var right_down := false
 
@@ -1052,6 +1086,18 @@ func _distraction_ahead() -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if course.clipping >= 0:      # clip the snap: click, tap, Space or a trigger
+		var go: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
+			or (e is InputEventScreenTouch and e.pressed) \
+			or (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_SPACE) \
+			or (e is InputEventJoypadButton and e.pressed)
+		if go:
+			course.clip_try(_aim())
+			return
+	if e is InputEventScreenDrag or (e is InputEventScreenTouch and e.pressed):
+		touch_vec = (e.position - (hand.global_position + HAND_SIZE / 2.0)) / 110.0
+	if e is InputEventScreenTouch and not e.pressed:
+		touch_vec = Vector2.ZERO
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3:
 		show_debug = not show_debug
 		return
@@ -1137,9 +1183,60 @@ func _unhandled_input(e: InputEvent) -> void:
 				right_down = false
 
 
+func _counter() -> Vector2:
+	# the player's lean against the dog: arrow keys or WASD, a stick, a finger, or the mouse from the
+	# panel's centre (whichever is strongest)
+	var k := Vector2(float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)),
+		float(Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)))
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	var mouse := (get_viewport().get_mouse_position() - (hand.global_position + HAND_SIZE / 2.0)) / 110.0
+	var best := mouse.limit_length(1.4)
+	for v in [k, stick, touch_vec]:
+		if v.length() > 0.2:
+			best = v.limit_length(1.4)
+	return best
+
+
+func _aim() -> Vector2:
+	# where the snap is: the mouse (or finger, or stick) in the clip box, -1..1
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if stick.length() > 0.2:
+		return stick
+	var p := get_viewport().get_mouse_position() - (hand.global_position + HAND_SIZE / 2.0)
+	return (p / (HAND_SIZE / 2.0 - Vector2(20, 20))).clamp(Vector2(-1, -1), Vector2(1, 1))
+
+
+func _draw_hand() -> void:
+	if course.walking >= 0:
+		var c := HAND_SIZE / 2.0
+		hand.draw_rect(Rect2(Vector2.ZERO, HAND_SIZE), Color(0.08, 0.07, 0.15, 0.75))
+		hand.draw_circle(c, 92.0, Color(1, 1, 1, 0.08))
+		hand.draw_line(c, c + course.pull * 90.0, Color("e2534b"), 6.0)       # the dog's pull
+		hand.draw_line(c, c + _counter() * 90.0, Color("7fd36a"), 6.0)       # your lean against it
+		var net := course.pull + _counter()
+		hand.draw_circle(c + net * 90.0, 9.0, Color("ffe27a") if net.length() < 0.45 else Color("ff8a5c"))
+		hand.draw_rect(Rect2(Vector2(16, HAND_SIZE.y - 22), Vector2((HAND_SIZE.x - 32) * course.walk_progress, 10)), Color("7fd36a"))
+		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Walking %s to the line: lean against the red pull" % course.names[course.walking], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	elif course.clipping >= 0:
+		var c := HAND_SIZE / 2.0
+		var half := HAND_SIZE / 2.0 - Vector2(20, 20)
+		hand.draw_rect(Rect2(Vector2.ZERO, HAND_SIZE), Color(0.08, 0.07, 0.15, 0.75))
+		hand.draw_rect(Rect2(c - Vector2(60, 90), Vector2(120, 180)), Color(0.45, 0.45, 0.48, 0.5))   # the dog's back, from above
+		var lp: Vector2 = c + course.loop_pos * half
+		hand.draw_arc(lp, 12.0, 0, TAU, 20, Color("c0392b"), 4.0)              # the harness loop
+		var ap := c + _aim() * half
+		hand.draw_line(ap - Vector2(10, 0), ap + Vector2(10, 0), Color("ffe27a"), 2.0)   # the snap
+		hand.draw_line(ap - Vector2(0, 10), ap + Vector2(0, 10), Color("ffe27a"), 2.0)
+		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Clip %s in: aim at the red loop, click" % course.names[course.clipping], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+
+
 func _held(delta: float) -> void:
 	if bag.shown:
 		return
+	if course.walking >= 0:
+		course.walk_step(_counter(), delta)
+	hand.visible = course.walking >= 0 or course.clipping >= 0
+	hand.queue_redraw()
 	course.braking = Input.is_key_pressed(KEY_S) and course.brake_down
 	course.teeth = Input.is_key_pressed(KEY_X)
 	if Input.is_key_pressed(KEY_SHIFT) or right_down:
@@ -1162,6 +1259,9 @@ func _process(delta: float) -> void:
 			n.visible = not course.passed.has(k)
 			n.rotate_y(delta * 1.5)
 	(post.get_node("rope") as Node3D).visible = course.post_tied
+	var in_town := course.dist < 40.0 or course.dist > course.total_length() - 40.0
+	for n in far_nodes:          # in town the street's houses hide the far forest: skip drawing it
+		(n as Node3D).visible = not in_town or absf((n as Node3D).position.z - sled.position.z) < 110.0
 	camp.visible = course.cook in ["snow", "meat", "stir", "serve", "sleep", "done"]
 	if camp.visible and camp.get_child_count() == 0:
 		_build_camp()

@@ -127,7 +127,7 @@ var elapsed := 0.0
 var pause_left := 0.0        # a 3-second time pause (an upgrade from the bag)
 var meter_max := 1.0
 var dog_max := [100, 100, 100, 100, 100, 100, 100, 100]
-var bag := {"booties": 0, "meat": 1, "fish": 1, "rancid meat": 1, "rancid fish": 0, "pause": 0, "packed food": 2}
+var bag := {"ax": 1, "pickaxe": 1, "booties": 0, "meat": 1, "fish": 1, "rancid meat": 1, "rancid fish": 0, "pause": 0, "packed food": 2}
 var booties_on := false
 var hill := 0                # +1 climbing, -1 descending, 0 level
 var hill_hit := {}
@@ -141,6 +141,20 @@ var sleeping := false
 var stage := ""              # "", "hookup" (bringing dogs out), "untie", "pull"
 var hooked := [false, false, false, false, false, false, false, false]
 var post_tied := false
+# by hand (owner, 16 Dec 2026): walk each dog from its circle against its pull, then squeeze it between
+# your legs and clip the snap to its harness loop. Off in tests (hookup_next hooks a dog at once).
+var by_hand := false
+var walking := -1            # the dog being walked to the line, or -1
+var pull := Vector2.ZERO     # the dog's pull (screen directions: x right, y down)
+var pull_time := 0.0
+var walk_progress := 0.0     # 0..1 to the line
+var off_balance := 0.0
+var clipping := -1           # the dog being clipped in, or -1
+var loop_pos := Vector2.ZERO # the harness loop, -1..1 in the clip box
+var loop_vel := Vector2.ZERO
+var knot_tight := false      # the snow hook pulled first: the team cinched the slipped clove hitch
+var knot_work := 0
+var strikes := 0             # ax or pickaxe strikes on the obstacle at hand (6 to clear)
 var notice := 0.0            # seconds left before the dogs notice they are loose
 # the dogs (data/litters.json tutorial_dogs): traits, affinity (0..100), mood
 var traits := [[], [], [], [], [], [], [], []]
@@ -330,6 +344,12 @@ func command(c: String) -> void:
 				run_left = minf(run_left + 0.35, 1.2)
 				meter = maxf(0.0, meter - 0.02)
 		"snow_hook":
+			if hook_set and post_tied and stage == "untie":
+				hook_set = false
+				knot_tight = true
+				knot_work = 0
+				say("You pull the hook first: the team surges and cinches the slipped clove hitch tight. It won't quick-release now; work it loose (Enter).")
+				return
 			if hook_set and post_tied:
 				say("The post still holds the sled: untie it first (Enter).")
 				return
@@ -416,12 +436,34 @@ func command(c: String) -> void:
 			say("On by! The leaders keep their noses on the trail.")
 			_learn("on by")
 		"clear":
+			var rk := hazard_ahead("rocks", 15.0)
+			if not rk.is_empty() and speed < 0.1:   # owner: a stone takes the pickaxe, six strikes
+				if bag["pickaxe"] <= 0:
+					say("You need a pickaxe to break the stones.")
+					return
+				strikes += 1
+				if strikes < 6:
+					say("Pickaxe: strike %d of 6. Chips of stone fly." % strikes)
+					return
+				strikes = 0
+				passed["h%d" % int(rk["i"])] = true
+				say("The stones break apart and you kick them off the trail: cleared, for this run and the next.")
+				_learn("pickaxe")
+				return
 			var o := obstacle_ahead()
 			if o.is_empty() or o["kind"] != "tree" or speed > 0.1 or o["d"] - dist > 15.0:
 				say("Nothing to clear here. Stop near an obstacle first (Whoa!), then walk up to it.")
 				return
+			if bag["ax"] <= 0:           # owner: a downed tree takes the ax, six strikes
+				say("You need an ax to clear the spruce.")
+				return
+			strikes += 1
+			if strikes < 6:
+				say("Ax: strike %d of 6. The spruce trunk bites back." % strikes)
+				return
+			strikes = 0
 			cleared[o["branch"]] = true
-			say("You set the snow hook, drag the spruce off the trail and step back on the runners. Hike! when ready.")
+			say("Six strikes and the trunk parts; you drag the pieces off the trail. Hike! when ready.")
 			_learn("clear")
 
 
@@ -469,7 +511,16 @@ func _hookup_next() -> void:
 	match stage:
 		"hookup":
 			var order := [6, 7, 4, 5, 2, 3, 0, 1]     # leaders first, wheel dogs last
+			if by_hand and (walking >= 0 or clipping >= 0):
+				return
 			for i in order:
+				if not hooked[i] and by_hand:
+					walking = i
+					walk_progress = 0.0
+					off_balance = 0.0
+					_new_pull()
+					say("You take %s by the collar and walk it to the line. It pulls: move against it." % names[i])
+					return
 				if not hooked[i]:
 					hooked[i] = true
 					var calm: bool = affinity[i] >= 70
@@ -479,15 +530,97 @@ func _hookup_next() -> void:
 						say("All eight in. Untie the slipped clove hitch from the post (Enter), then pull the snow hook (R) before they notice.")
 					return
 		"untie":
+			if knot_tight:          # owner: the snow hook first lets the team cinch the knot tight
+				knot_work += 1
+				if knot_work < 5:
+					say("The hitch is cinched tight under the team's pull: you work at it (%d of 5)." % knot_work)
+					return
+				knot_tight = false
+				post_tied = false
+				stage = ""
+				target = HIKE_SPEED
+				health["musher"] -= 5
+				runner = "left"
+				say("The knot finally gives and the team bolts; you lunge for the handlebar off balance (musher -5). Hitch first, then the hook.")
+				return
 			post_tied = false
 			stage = "pull"
 			notice = 3.0 + 2.0 * avg_affinity() / 100.0    # tutorial: 3 to 5 s (owner); calmer dogs notice later
 			say("You pull the tail of the slipped clove hitch and it falls free of the post. Only the snow hook holds them now: pull it (R) and get on the runners!")
 
 
+func _new_pull() -> void:
+	# a low-affinity dog pulls harder and changes direction more often
+	var strength: float = 0.6 + 0.6 * (1.0 - affinity[walking] / 100.0) if walking >= 0 else 0.8
+	pull = Vector2.from_angle(rng.randf() * TAU) * strength
+	pull_time = rng.randf_range(0.6, 1.4) * (0.6 + affinity[walking] / 100.0 if walking >= 0 else 1.0)
+
+
+func walk_step(counter: Vector2, dt: float) -> void:
+	# owner: the dog pulls (say up and left); the player moves the other way (right and down)
+	if walking < 0:
+		return
+	pull_time -= dt
+	if pull_time <= 0.0:
+		_new_pull()
+	var net := pull + counter
+	if net.length() < 0.45:
+		walk_progress += dt / 2.5
+		off_balance = maxf(0.0, off_balance - dt)
+	elif net.length() > 0.9:
+		off_balance += dt
+		if off_balance > 0.7:
+			off_balance = 0.0
+			walk_progress = maxf(0.0, walk_progress - 0.25)
+			health["musher"] -= 2
+			say("%s drags you sideways through the snow (musher -2). Lean against the pull." % names[walking])
+	if walk_progress >= 1.0:
+		clipping = walking
+		walking = -1
+		loop_pos = Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+		loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.6
+		say("At the line. You squeeze %s between your legs, facing its tail: clip the snap to the harness loop." % names[clipping])
+
+
+func clip_step(dt: float) -> void:
+	# the harness loop wobbles as the dog squirms (more for a low-affinity dog)
+	if clipping < 0:
+		return
+	var wob: float = 0.4 + 0.8 * (1.0 - affinity[clipping] / 100.0)
+	loop_pos += loop_vel * wob * dt
+	if absf(loop_pos.x) > 0.8:
+		loop_vel.x = -loop_vel.x
+	if absf(loop_pos.y) > 0.8:
+		loop_vel.y = -loop_vel.y
+	loop_pos = loop_pos.clamp(Vector2(-0.8, -0.8), Vector2(0.8, 0.8))
+	if rng.randf() < dt * 0.8:
+		loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.6
+
+
+func clip_try(aim: Vector2) -> bool:
+	# aim and click (mouse), drag and tap (touch), stick and trigger (controller): -1..1 in the clip box
+	if clipping < 0:
+		return false
+	if aim.distance_to(loop_pos) <= 0.16:
+		var i := clipping
+		clipping = -1
+		hooked[i] = true
+		say("Click: %s is clipped in%s." % [names[i], ", standing steady" if affinity[i] >= 70 else " and screaming to go"])
+		if hooked.count(true) == hooked.size():
+			stage = "untie"
+			say("All eight in. Pull the slipped clove hitch off the post (Enter), then the snow hook (R).")
+		return true
+	loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.9
+	say("The snap misses the loop and %s squirms. Again." % names[clipping])
+	return false
+
+
 func correct(i: int) -> void:
 	# "[name], no": a correction works on the dog that is misbehaving (+10 HP, its neighbours +2)
 	if i < 0 or i >= names.size():
+		return
+	if mood[i] == "angry":       # owner: an angry dog ignores the musher
+		say("%s, no! %s is angry and doesn't even look at you." % [names[i], names[i]])
 		return
 	if i == nipping:
 		dog_hp[i] = mini(100, dog_hp[i] + 10)
@@ -531,6 +664,8 @@ func step(dt: float) -> void:
 			health["musher"] -= 10
 			runner = "left"
 			say("Too slow! The team notices, rips the hook out and bolts; you grab the handlebar off balance (sled -10, musher -10).")
+	if stage == "hookup":
+		clip_step(dt)
 	if stage != "":
 		return
 	if down >= 0:
@@ -771,8 +906,16 @@ func prompt() -> String:
 	if finished:
 		return ""
 	match stage:
-		"hookup": return "[Enter] bring out the next dog (%d of 8 hooked)" % hooked.count(true)
-		"untie": return "[Enter] pull the slipped clove hitch off the post"
+		"hookup":
+			if walking >= 0:
+				return "%s pulls: move the mouse (or arrows, finger, stick) the other way" % names[walking]
+			if clipping >= 0:
+				return "aim at the harness loop and click (tap, trigger) to clip %s in" % names[clipping]
+			return "[Enter] bring out the next dog (%d of 8 hooked)" % hooked.count(true)
+		"untie":
+			if knot_tight:
+				return "[Enter] work the cinched knot loose (%d of 5)" % knot_work
+			return "[Enter] pull the slipped clove hitch off the post"
 		"pull": return "[R] pull the snow hook NOW (%.1f s)" % maxf(0.0, notice)
 	if puzzle_on and not crossings.is_empty():
 		if not staked:
@@ -799,6 +942,8 @@ func prompt() -> String:
 		return "[T] tip the sled on its side"
 	if not hazard_ahead("low_branch", 18.0).is_empty():
 		return "[C] duck"
+	if not hazard_ahead("rocks", 15.0).is_empty() and speed < 0.1:
+		return "[Enter] pickaxe strike %d of 6" % (strikes + 1)
 	if crabbing >= 0:
 		return "[%d] %s, no!" % [crabbing + 1, names[crabbing]]
 	var o := obstacle_ahead()
@@ -807,7 +952,7 @@ func prompt() -> String:
 		if o["kind"] == "moose" and od < 40.0 and on_by_until < float(o["d"]):
 			return "[Space] On by!"
 		if o["kind"] == "tree" and od < 30.0:
-			return "[Enter] clear the spruce" if speed < 0.1 and od < 15.0 else "[F] Whoa!"
+			return ("[Enter] ax strike %d of 6" % (strikes + 1)) if speed < 0.1 and od < 15.0 else "[F] Whoa!"
 		if o["kind"] == "ice" and od < 30.0 and speed > EASY_SPEED + 0.5:
 			return "[W] drag mat down, hold [S] to slow"
 	var f := next_fork()

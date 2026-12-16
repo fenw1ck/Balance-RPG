@@ -10,7 +10,8 @@ func _initialize():
 
 func _process(_d):
 	n += 1
-	if n == 3:   # hook up: eight dogs out, the slipped clove hitch off the post, the snow hook pulled
+	if n == 3:   # hook up (instantly here): eight dogs out, the slipped clove hitch off the post, the hook pulled
+		s.course.by_hand = false
 		for i in 9:
 			s.course.command("hookup_next")
 		s.course.command("snow_hook")
