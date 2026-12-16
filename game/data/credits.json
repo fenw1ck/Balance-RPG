@@ -45,6 +45,20 @@
           "by": "Mixkit",
           "where": "mixkit.co/free-sound-effects",
           "licence": "Mixkit Sound Effects Free License"
+        },
+        {
+          "what": "A dog's whimper",
+          "work": "\"20131202_dog whimper_ZoomH4nXY.wav\"",
+          "by": "Soundscape_Leuphana (recorded by Claudio Vater)",
+          "where": "Freesound, freesound.org/people/soundscape_leuphana/sounds/210440",
+          "licence": "CC0 (public domain; credited with thanks)"
+        },
+        {
+          "what": "A dog's yelp",
+          "work": "\"DogYelp.wav\"",
+          "by": "TobiasKosmos",
+          "where": "Freesound, freesound.org/people/tobiaskosmos/sounds/163280",
+          "licence": "CC BY 4.0"
         }
       ]
     },
@@ -52,7 +66,7 @@
       "title": "Made for the game",
       "items": [
         {
-          "what": "The first screaming, whimper, howl, yelp (and the first runners and panting, in Settings)",
+          "what": "The first screaming (and the first runners, panting, whimper, howl and yelp, in Settings)",
           "work": "made from scratch by tools/sled_sounds.py",
           "by": "Balance RPG",
           "where": "",

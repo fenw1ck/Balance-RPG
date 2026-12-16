@@ -237,6 +237,9 @@ hook-up, the pull on the bight undoes it.
   in different keys to sound like a bigger pack, the voices do not line up, and some trail off longer:
   six voices at pitches deliberately apart (not a chord), entering 0.5-0.8 s after one another, three
   with the tail after the held note slowed so it falls and lasts. tools/sled_recordings.py --howl.
+- **Whimper and yelp from Freesound** (owner, 16 Dec 2026): three phrases of Soundscape_Leuphana's dog
+  whimper (CC0, recorded by Claudio Vater), one or another each time; TobiasKosmos's DogYelp (CC BY 4.0).
+  With these every sound in play is recorded except the first screaming, kept in Settings.
 - **Credits tab** (owner): the bag has a Credits tab under Settings, read from game/data/credits.json;
   every sound or asset from outside the project goes there with its licence.
 - Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are
