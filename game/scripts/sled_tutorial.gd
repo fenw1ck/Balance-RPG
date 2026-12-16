@@ -1260,15 +1260,54 @@ func _ui() -> void:
 	bar.offset_left = 12
 	bar.add_theme_constant_override("separation", 8)
 	ui.add_child(bar)
-	for c in [["Haw", "haw"], ["Hike/Whoa", "toggle"], ["Easy", "easy"], ["Gee", "gee"], ["On by", "on by"], ["Clear", "clear"],
+	for c in [["Haw", "haw"], ["Hike/Whoa", "toggle"], ["Easy", "easy"], ["Gee", "gee"], ["On by", "on by"],
 			["Duck", "duck"], ["Hook", "snow_hook"], ["Stop", "stop"]]:
 		var b := Button.new()
 		b.text = c[0]
-		b.custom_minimum_size = Vector2(76, 54)
+		b.custom_minimum_size = Vector2(70, 54)
 		b.focus_mode = Control.FOCUS_NONE
 		var cmd: String = c[1]
 		b.pressed.connect(func(): course.command(cmd))
 		bar.add_child(b)
+		drive_buttons.append(b)
+	# touch (owner: controls throughout): the Shift action, and a brake to hold
+	var doit := Button.new()
+	doit.text = "Do it"
+	doit.custom_minimum_size = Vector2(80, 54)
+	doit.focus_mode = Control.FOCUS_NONE
+	doit.pressed.connect(func(): if _enter_context(): _do_enter() else: course.command("clear"))
+	bar.add_child(doit)
+	var brk := Button.new()
+	brk.text = "Brake"
+	brk.custom_minimum_size = Vector2(70, 54)
+	brk.focus_mode = Control.FOCUS_NONE
+	brk.button_down.connect(func():
+		if not course.brake_down:
+			course.command("brake_hook")
+		touch_brake = true)
+	brk.button_up.connect(func(): touch_brake = false)
+	bar.add_child(brk)
+	drive_buttons.append(brk)
+	# in a tangle: walk the line, hold a dog (press and hold: to a tree)
+	for c in [["< Sled", -1.0], ["Leaders >", 1.0]]:
+		var tb := Button.new()
+		tb.text = c[0]
+		tb.custom_minimum_size = Vector2(90, 54)
+		tb.focus_mode = Control.FOCUS_NONE
+		var dx: float = c[1]
+		tb.pressed.connect(func(): course.walk_line(dx * 1.0))
+		tb.visible = false
+		bar.add_child(tb)
+		tangle_buttons.append(tb)
+	var hb := Button.new()
+	hb.text = "Hold dog"
+	hb.custom_minimum_size = Vector2(96, 54)
+	hb.focus_mode = Control.FOCUS_NONE
+	hb.button_down.connect(func(): touch_hold = true)
+	hb.button_up.connect(func(): touch_hold = false)
+	hb.visible = false
+	bar.add_child(hb)
+	tangle_buttons.append(hb)
 	var back := Button.new()
 	back.text = "Back"
 	back.custom_minimum_size = Vector2(84, 54)
@@ -1325,6 +1364,9 @@ func _distraction_ahead() -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed:
+		if _pad(e.button_index):
+			return
 	if rope_rig.visible and (e is InputEventMouseButton or e is InputEventMouseMotion or e is InputEventScreenTouch or e is InputEventScreenDrag):
 		return                 # the rope rig takes the mouse, the finger and the stick
 	if course.clipping >= 0:      # clip the snap: click, tap, Space or a trigger
@@ -1547,8 +1589,9 @@ func _held(delta: float) -> void:
 		course.walk_step(_counter(), delta)
 	hand.visible = course.walking >= 0 or course.clipping >= 0
 	hand.queue_redraw()
-	course.braking = Input.is_key_pressed(KEY_S) and course.brake_down
-	course.teeth = Input.is_key_pressed(KEY_X)
+	var rt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 and not rope_rig.visible
+	course.braking = (Input.is_key_pressed(KEY_S) or touch_brake or rt) and course.brake_down
+	course.teeth = Input.is_key_pressed(KEY_X) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.5
 	if not Input.is_key_pressed(KEY_SHIFT):
 		shift_used = false
 	if ((Input.is_key_pressed(KEY_SHIFT) and not shift_used) or right_down) and course.crossings.is_empty():
@@ -1592,6 +1635,7 @@ func _process(delta: float) -> void:
 	_sound(delta)
 	_lesson()
 	_rope()
+	_touch_bar()
 	knot_view.visible = course.knot_open and not bag.shown
 	knot_view.strip = not GameSettings.rope_diagram    # by hand in 3D: only the steps and keys, along the bottom
 	if knot_view.strip:              # at the top, under the status lines, clear of the rope
@@ -2029,7 +2073,7 @@ func _tangle_keys(delta: float) -> void:
 		return
 	if rope_rig.visible:          # a controller works the rope: left stick the hand, right trigger (or A) holds
 		var jv := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-		var hold := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+		var hold := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 		if jv.length() > 0.2 or hold or rope_rig.grab >= 0:
 			rope_rig.stick(jv if jv.length() > 0.2 else Vector2.ZERO, hold, delta)
 	if course.walking < 0 and course.held < 0:
@@ -2039,7 +2083,7 @@ func _tangle_keys(delta: float) -> void:
 			dx = joy
 		if dx != 0.0 and not Input.is_key_pressed(KEY_SHIFT):
 			course.walk_line(dx * delta * 1.6)
-	if Input.is_key_pressed(KEY_SPACE):
+	if Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A) or touch_hold:
 		space_down += delta
 		if space_down >= 0.45 and not space_led:
 			space_led = true
@@ -2371,3 +2415,82 @@ func _coat_for(i: int) -> int:
 	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
 	var k: int = lit.get("tutorial_team", []).find(nm)
 	return TEAM_COATS[k] if k >= 0 else TEAM_COATS[i]
+
+
+# ---- controller and touch (owner, 16 Dec 2026: controls throughout) ----
+var touch_brake := false
+var touch_hold := false
+var drive_buttons: Array = []
+var tangle_buttons: Array = []
+
+
+func _touch_bar() -> void:
+	var tangled := not course.crossings.is_empty()
+	for b in drive_buttons:
+		(b as Button).visible = not tangled
+	for b in tangle_buttons:
+		(b as Button).visible = tangled
+
+
+## A controller button: true when it was used. A hike/whoa (a tangle: hold the dog), B the Shift action,
+## X the snow hook, Y duck, LB / RB the runners, the D-pad haw / gee / easy / the mat off its hook (with a
+## rope in hand: over, under and the turns), Back on by, Start the bag; RT presses the mat (a rope: take
+## hold), LT the ice teeth; the left stick walks a dog, the line, the hand.
+func _pad(b: int) -> bool:
+	if b == JOY_BUTTON_START:
+		_toggle_bag()
+		return true
+	if bag.shown:
+		return false
+	var rope_on := course.knot_open or (not course.crossings.is_empty() and course.held >= 0)
+	if rope_on and b in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		var m: String = {JOY_BUTTON_DPAD_UP: "over", JOY_BUTTON_DPAD_DOWN: "under", JOY_BUTTON_DPAD_LEFT: "turn_ccw", JOY_BUTTON_DPAD_RIGHT: "turn_cw"}[b]
+		if course.knot_open:
+			if not course.knot_move(m):
+				knot_view.wrong()
+		else:
+			course.command(m)
+		return true
+	if course.cook != "":
+		match b:
+			JOY_BUTTON_B:
+				course.command("cook")
+				return true
+			JOY_BUTTON_A:
+				course.command("shovel")
+				return true
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN:
+				if course.cook == "meat":
+					course.choose_food({JOY_BUTTON_DPAD_LEFT: 1, JOY_BUTTON_DPAD_UP: 2, JOY_BUTTON_DPAD_RIGHT: 3, JOY_BUTTON_DPAD_DOWN: 4}[b])
+					return true
+	match b:
+		JOY_BUTTON_A:
+			if not course.crossings.is_empty():
+				return true          # held in _tangle_keys: tap holds a dog, hold walks it to a tree
+			course.command("toggle")
+		JOY_BUTTON_B:
+			if _enter_context():
+				_do_enter()
+			else:
+				course.command("clear")
+		JOY_BUTTON_X:
+			course.command("snow_hook")
+		JOY_BUTTON_Y:
+			course.command("duck")
+		JOY_BUTTON_LEFT_SHOULDER:
+			course.command("runner_left")
+		JOY_BUTTON_RIGHT_SHOULDER:
+			course.command("runner_right")
+		JOY_BUTTON_DPAD_LEFT:
+			course.command("haw")
+		JOY_BUTTON_DPAD_RIGHT:
+			course.command("gee")
+		JOY_BUTTON_DPAD_UP:
+			course.command("easy")
+		JOY_BUTTON_DPAD_DOWN:
+			course.command("brake_hook")
+		JOY_BUTTON_BACK:
+			course.command("on by")
+		_:
+			return false
+	return true

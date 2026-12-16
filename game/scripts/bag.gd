@@ -345,14 +345,32 @@ func _settings_tab() -> void:
 	rd.position = Vector2(900, 40)
 	rd.toggled.connect(func(on): GameSettings.rope_diagram = on; GameSettings.save())
 	body.add_child(rd)
-	_label("Dogsledding controls (keyboard)", Vector2(0, 84), GOLD, 16)
-	var y := 112.0
-	for row in GameSettings.SLED_CONTROLS:
-		_label(row[0], Vector2(0, y), INK, 13, 470)
-		_label(row[1], Vector2(490, y), GOLD, 13)
-		y += 24
-	_label("Controller and touch controls: to come.", Vector2(0, y + 10), Color(1, 0.95, 0.84, 0.6), 13)
-	_sound_list(Vector2(872, 84))
+	_label("Dogsledding controls", Vector2(0, 84), GOLD, 16)
+	for v in [["keyboard", "Keyboard"], ["pad", "Controller and touch"]]:
+		var vbtn := Button.new()
+		vbtn.text = v[1]
+		vbtn.position = Vector2(190 if v[0] == "keyboard" else 290, 80)
+		vbtn.toggle_mode = true
+		vbtn.button_pressed = GameSettings.controls_view == v[0]
+		var which: String = v[0]
+		vbtn.pressed.connect(func(): GameSettings.controls_view = which; _build())
+		body.add_child(vbtn)
+	var y := 116.0
+	if GameSettings.controls_view == "pad":
+		_label("Controller", Vector2(470, y - 4), GOLD, 13)
+		_label("Touch", Vector2(680, y - 4), GOLD, 13)
+		y += 22
+		for row in GameSettings.PAD_CONTROLS:
+			_label(row[0], Vector2(0, y), INK, 13, 460)
+			_label(row[1], Vector2(470, y), GOLD, 13, 200)
+			_label(row[2], Vector2(680, y), GOLD, 13, 180)
+			y += 26
+	else:
+		for row in GameSettings.SLED_CONTROLS:
+			_label(row[0], Vector2(0, y), INK, 13, 470)
+			_label(row[1], Vector2(490, y), GOLD, 13)
+			y += 24
+	_sound_list(Vector2(860, 84))
 
 
 ## Every sound, each with its own play button (owner, 16 Dec 2026), to hear them one at a time.
@@ -402,7 +420,7 @@ func _sound_list(at: Vector2) -> void:
 				if _listen.stream == st:
 					_listen.stop()))
 		body.add_child(b)
-		_label(row[1], Vector2(at.x + 66, y), INK, 11, 210)
+		_label(row[1], Vector2(at.x + 62, y), INK, 11, 265)
 		y += 27
 	_label("A loop plays for four seconds; press again to stop. Who made the recordings: the Credits tab.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 11, 270)
 
