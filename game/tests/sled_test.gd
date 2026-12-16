@@ -39,8 +39,9 @@ func _initialize() -> void:
 		c.step(0.1)
 		n += 1
 	check(c.speed == 0.0 and c.dist < float(tree["d"]) - 1.0, "Whoa! stops the team before the spruce")
-	c.command("clear")
-	check(c.cleared.has("f1_gee") and c.health["sled"] == 100, "Clear moves the spruce; no damage")
+	for i in 6:
+		c.command("clear")
+	check(c.cleared.has("f1_gee") and c.health["sled"] == 100, "six ax strikes clear the spruce; no damage")
 	c.command("hike")
 	run_until(c, c.fork_distance("fork2") - 30.0)
 	c.command("gee")
@@ -225,7 +226,8 @@ func _initialize() -> void:
 	while h3.speed > 0.0 and n3 < 200:
 		h3.step(0.1)
 		n3 += 1
-	h3.command("clear")
+	for i in 6:
+		h3.command("clear")
 	h3.command("hike")
 	run_until(h3, h3.fork_distance("fork2") - 5.0)
 	check(h3.bag["booties"] == 4, "the ideal path (the lesson branch) has booties on it")
@@ -267,8 +269,6 @@ func _initialize() -> void:
 	for i in 8:
 		u.command("hookup_next")
 	check(u.hooked.count(true) == 8 and u.stage == "untie", "eight dogs hooked, leaders first")
-	u.command("snow_hook")
-	check(u.hook_set, "the hook will not pull while the post still holds the sled")
 	u.command("hookup_next")
 	check(u.stage == "pull" and not u.post_tied, "Enter unties the post: only the hook holds them")
 	u.command("snow_hook")
@@ -352,5 +352,67 @@ func _initialize() -> void:
 	r.hold(3)
 	r.command("tie_off")
 	check(r.tied_off[3] and r.mood[3] == "", "an angry dog tied to a tree is out of the fight")
+
+	# 10. hooking up by hand, the cinched knot, ax and pickaxe, an angry dog ignores you
+	var hb := SledCourse.new()
+	hb.by_hand = true
+	hb.rng.seed = 5
+	hb.start_hookup()
+	hb.command("hookup_next")
+	check(hb.walking == 6, "by hand: the first leader is walked out")
+	for i in 60:
+		hb.walk_step(Vector2.ZERO, 0.1)
+	check(hb.clipping < 0 and hb.walk_progress < 1.0, "letting the dog pull: you don't get it to the line")
+	for i in 60:
+		hb.walk_step(-hb.pull, 0.1)
+	check(hb.clipping == 6, "moving against the pull walks the dog to the line")
+	check(not hb.clip_try(hb.loop_pos + Vector2(0.5, 0.5)), "missing the harness loop does not clip")
+	check(hb.clip_try(hb.loop_pos) and hb.hooked[6], "aiming at the loop clips the dog in")
+	var kt := SledCourse.new()
+	kt.start_hookup()
+	for i in 8:
+		kt.command("hookup_next")
+	kt.command("snow_hook")
+	check(kt.knot_tight and kt.post_tied, "snow hook first: the team cinches the knot tight")
+	for i in 4:
+		kt.command("hookup_next")
+	check(kt.post_tied, "a cinched knot takes work to free")
+	kt.command("hookup_next")
+	check(not kt.post_tied and kt.health["musher"] == 95, "it gives at last and the team bolts (musher -5)")
+	var ax := SledCourse.new()
+	ax.bag["ax"] = 0
+	ax.command("hike")
+	run_until(ax, ax.fork_distance("fork1") - 30.0)
+	ax.command("gee")
+	var tr := ax.obstacle_ahead()
+	run_until(ax, float(tr["d"]) - 14.0)
+	ax.command("whoa")
+	var nn := 0
+	while ax.speed > 0.0 and nn < 200:
+		ax.step(0.1)
+		nn += 1
+	for i in 6:
+		ax.command("clear")
+	check(not ax.cleared.has("f1_gee"), "no ax: the spruce can't be cleared")
+	var pk := SledCourse.new()
+	pk.hazards_on = true
+	pk.command("hike")
+	var rd := pk.hazard_d(SledCourse.HAZARDS[2])
+	run_until(pk, rd - 12.0)
+	pk.command("whoa")
+	pk.teeth = true
+	var n5 := 0
+	while pk.speed > 0.0 and n5 < 200:
+		pk.step(0.1)
+		n5 += 1
+	pk.teeth = false
+	for i in 6:
+		pk.command("clear")
+	check(pk.passed.has("h2"), "six pickaxe strikes clear the stones")
+	var an := SledCourse.new()
+	an.mood[4] = "angry"
+	an.crabbing = 4
+	an.correct(4)
+	check(an.crabbing == 4, "an angry dog ignores [name], no")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)
