@@ -180,8 +180,9 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 - **Two kinds of HP:** training raises a dog's maximum HP permanently (its conditioning); lost HP
   comes back by eating dog slop, taking medicine, resting or seeing the vet.
 - **Recovery outside a run:** the vet costs $500 and heals a dog fully; medicine costs $200; each day
-  of rest recovers 60 HP. The vet can be Ken or a new character (not built yet; Ken already levels
-  dogs, so a separate vet is suggested).
+  of rest recovers 60 HP.
+- **The vets (owner, 15 Dec 2026):** Hugh Mane in Crystal and Bess Friend at the Research Station
+  (Healer, Animal Handling; on the Characters sheet). Ken still levels the dogs.
 
 ## Training and rewards (owner)
 
@@ -225,6 +226,3 @@ B for On by; the D-pad picks a dog for "[name], no".
 Mobile: swipe left or right for the runners; hold a brake button; buttons for duck, run (tap
 repeatedly), haw, gee and hike/whoa; tap a dog to correct it.
 
-## Open questions
-
-- The vet: Ken, or a new character?
