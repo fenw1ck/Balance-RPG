@@ -726,7 +726,7 @@ func _team() -> void:
 	for i in 8:
 		var dog: Node3D = packed.instantiate()
 		add_child(dog)
-		var v: Dictionary = coats["variants"][TEAM_COATS[i]]
+		var v: Dictionary = coats["variants"][_coat_for(i) % coats["variants"].size()]
 		_dress(dog, v, coats["colours"], float(i) * 1.7)
 		if v.has("ear_bent"):                 # a bent ear tip, this dog's own look
 			for sk in dog.find_children("*", "Skeleton3D", true, false):
@@ -2360,3 +2360,14 @@ func _knot_rope() -> void:
 	rope_rig.cross_at = centre - u * (rr + 0.12) + up * 0.15     # the standing part, by the rod
 	rope_rig.colour = Color("ffd23a")
 	rope_rig.lay(path, anchor)
+
+
+func _coat_for(i: int) -> int:
+	# the tutorial team's coats; a bought dog keeps the coat it had in Ken's yard
+	var nm: String = course.names[i] if i < course.names.size() else ""
+	for d in Kennel.dogs:
+		if d["name"] == nm:
+			return int(d["coat"])
+	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
+	var k: int = lit.get("tutorial_team", []).find(nm)
+	return TEAM_COATS[k] if k >= 0 else TEAM_COATS[i]

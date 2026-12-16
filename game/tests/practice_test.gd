@@ -15,6 +15,10 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _initialize():
+	Kennel.path = "user://kennel_practice_test.cfg"
+	Kennel.reset(1)
+	Kennel.buy(0, "Toast")
+	Kennel.team = ["Snow", "Shoe", "Pot", "Pie", "Mac", "Cheese", "Toast", "Plug"]
 	Knot.SAVE = "user://knots_practice_test.cfg"
 	Knot.tied = {}
 	Knot._loaded = true
@@ -32,6 +36,7 @@ func _next() -> void:
 		s = null
 	if queue.is_empty():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Knot.SAVE))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Kennel.path))
 		print("practice: %d failed" % fails.size())
 		quit(0 if fails.is_empty() else 1)
 		return
@@ -95,6 +100,7 @@ func _process(_d):
 				"sled:run":
 					ok(c.stage == "tie" and c.lesson_fight, cur + ": the tutorial from the yard (the knot first)")
 				"sled:team":
-					ok(c.names.size() == 8, cur + ": a team of eight")
+					ok(c.names.size() == 8 and c.names[6] == "Toast", cur + ": your team, Toast in lead")
+					ok(s._coat_for(6) == int(Kennel.dogs[0]["coat"]), cur + ": Toast keeps the coat it had in Ken's yard")
 	_next()
 	return false
