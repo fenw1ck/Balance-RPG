@@ -20,12 +20,16 @@ const EYES := preload("res://shaders/dog_eyes.gdshader")
 const HARNESS_COLOUR := Color(0.75, 0.1, 0.1)
 const TEAM_COATS := [3, 7, 4, 5, 9, 2, 8, 0]   # heart pair nearest the sled (data/alaskan_husky.json)
 const HARNESS := [Color("b8262b"), Color("1f4fa0")]
+const SLED := "res://assets/props/sled.glb"          # Art-Assets engine/props/sledding.py
+const SPRUCE := "res://assets/props/spruce.glb"
+const BIRCH := "res://assets/props/birch.glb"
 
 var course := SledCourse.new()
 var cam := Camera3D.new()
 var sled := Node3D.new()
 var dogs: Array = []          # {node, player, pair, side}
 var gang := MeshInstance3D.new()
+var brake: Node3D = null      # the sled's brake bar (swings down when braking)
 var gang_mesh := ImmediateMesh.new()
 var sun := DirectionalLight3D.new()
 var sky := ProceduralSkyMaterial.new()
@@ -50,6 +54,7 @@ func _ready() -> void:
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color("1b2440")
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	gang.material_override = gm
 	add_child(gang)
 	add_child(cam)
@@ -208,35 +213,50 @@ func _near_trail(p: Vector3, r: float) -> bool:
 	return false
 
 
+func _meshes(path: String) -> Array:
+	"""The meshes in a props glb, one per variant."""
+	var out := []
+	var packed = load(path)
+	if packed == null:
+		push_warning("missing " + path)
+		return out
+	var root: Node = packed.instantiate()
+	for c in root.find_children("*", "MeshInstance3D", true, false):
+		out.append((c as MeshInstance3D).mesh)
+	root.free()
+	return out
+
+
 func _forest() -> void:
-	# spruce as stacked cones with snow on top, drawn as three MultiMeshes (one draw each)
+	# arctic black spruce and winter birch (Art-Assets props), drawn as one MultiMesh per variant
 	var r := RandomNumberGenerator.new()
 	r.seed = 15
-	var spots := []
-	while spots.size() < 520:
+	var kinds := _meshes(SPRUCE) + _meshes(BIRCH)
+	var n_spruce := _meshes(SPRUCE).size()
+	if kinds.is_empty():
+		return
+	var spots := {}
+	var placed := 0
+	while placed < 620:
 		var p := Vector3(r.randf_range(-90, 90), 0, r.randf_range(25, -430))
-		if not _near_trail(p, 4.5) and p.distance_to(Vector3(0, 0, 8)) > 16 and p.distance_to(Vector3(0, 0, -408)) > 16:
-			spots.append([p, r.randf_range(0.7, 1.4), r.randf() * TAU])
-	var parts := [
-		[_cone(0.12, 0.16, 1.2), Color("4a3524"), 0.6, 0.0],
-		[_cone(0.0, 1.5, 3.4), Color("1f3b33"), 2.4, 0.0],
-		[_cone(0.0, 0.85, 1.6), Color("f2f4ff"), 4.0, 0.0],
-	]
-	for part in parts:
+		if _near_trail(p, 4.5) or p.distance_to(Vector3(0, 0, 8)) < 16 or p.distance_to(Vector3(0, 0, -408)) < 16:
+			continue
+		# birch in stands (patches), spruce elsewhere: about a third birch
+		var birchy := sin(p.x * 0.05) * cos(p.z * 0.04) > 0.35
+		var k := (n_spruce + r.randi() % (kinds.size() - n_spruce)) if birchy and kinds.size() > n_spruce else r.randi() % n_spruce
+		if not spots.has(k):
+			spots[k] = []
+		spots[k].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), p))
+		placed += 1
+	for k in spots:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = part[0]
-		mm.instance_count = spots.size()
-		for i in spots.size():
-			var s: float = spots[i][1]
-			var t := Transform3D(Basis(Vector3.UP, spots[i][2]).scaled(Vector3.ONE * s), spots[i][0] + Vector3(0, part[2] * s, 0))
-			mm.set_instance_transform(i, t)
+		mm.mesh = kinds[k]
+		mm.instance_count = spots[k].size()
+		for i in spots[k].size():
+			mm.set_instance_transform(i, spots[k][i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = part[1]
-		mat.roughness = 0.8
-		mmi.material_override = mat
 		add_child(mmi)
 
 
@@ -319,19 +339,15 @@ func _obstacles() -> void:
 		node.look_at_from_position(p, p + d, Vector3.UP)
 		match o["kind"]:
 			"tree":   # a fallen spruce across the trail
-				var log := MeshInstance3D.new()
-				var c := _cone(0.22, 0.3, 5.5)
-				log.mesh = c
-				log.rotation_degrees = Vector3(0, 0, 90)
-				log.position.y = 0.3
-				log.material_override = _flat(Color("4a3524"))
-				node.add_child(log)
-				var crown := MeshInstance3D.new()
-				crown.mesh = _cone(0.0, 1.0, 3.0)
-				crown.rotation_degrees = Vector3(0, 0, 90)
-				crown.position = Vector3(3.6, 0.8, 0)
-				crown.material_override = _flat(Color("1f3b33"))
-				node.add_child(crown)
+				var fallen := MeshInstance3D.new()
+				var sp := _meshes(SPRUCE)
+				if sp.size() > 0:
+					fallen.mesh = sp[0]
+				fallen.rotation_degrees = Vector3(0, 0, -90)
+				if fallen.mesh:   # centre the lying tree across the trail
+					var c: Vector3 = fallen.basis * fallen.mesh.get_aabb().get_center()
+					fallen.position = Vector3(-c.x, 0.45, -c.z)
+				node.add_child(fallen)
 			"ice":    # the creek, frozen over: glossy blue across the trail
 				var ice := MeshInstance3D.new()
 				var pm := PlaneMesh.new()
@@ -377,14 +393,17 @@ func _flat(c: Color) -> StandardMaterial3D:
 # ---------- the sled and the team ----------
 
 func _build_sled() -> void:
-	var wood := _flat(Color("8a5a32"))
-	_box(sled, Vector3(0.08, 0.06, 2.6), Vector3(-0.32, 0.03, 0.3), _flat(Color("2a2a2a")))   # runners
-	_box(sled, Vector3(0.08, 0.06, 2.6), Vector3(0.32, 0.03, 0.3), _flat(Color("2a2a2a")))
-	_box(sled, Vector3(0.7, 0.35, 1.4), Vector3(0, 0.4, -0.1), _flat(Color("2f5d8a")))       # basket bag
-	_box(sled, Vector3(0.75, 0.05, 1.6), Vector3(0, 0.22, 0.0), wood)
-	_box(sled, Vector3(0.06, 0.9, 0.06), Vector3(-0.32, 0.6, 0.95), wood)                    # handlebar
-	_box(sled, Vector3(0.06, 0.9, 0.06), Vector3(0.32, 0.6, 0.95), wood)
-	_box(sled, Vector3(0.7, 0.06, 0.06), Vector3(0, 1.05, 0.95), wood)
+	# the basket sled from Art-Assets: runners, brushbow, basket and bag, handlebar, the brake with its
+	# ice teeth (its own node, swung down when braking) and the snow hook
+	var packed = load(SLED)
+	if packed:
+		var model: Node3D = packed.instantiate()
+		sled.add_child(model)
+		var found := model.find_child("sled_brake", true, false)
+		if found:
+			brake = found as Node3D
+	else:
+		push_warning("missing " + SLED)
 	var musher := MeshInstance3D.new()                                                        # on the runners
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.24
@@ -468,35 +487,45 @@ func _place_all(delta: float, snap := false) -> void:
 	var p: Vector3 = here["pos"]
 	var d: Vector3 = here["dir"]
 	sled.look_at_from_position(p, p + d, Vector3.UP)
-	# the team ahead on the trail, in pairs
+	# the team ahead on the trail, in pairs. The main line runs out from the centre of the sled
+	# between the pairs; each dog has its own short tug line from the back of its harness to the main line
 	gang_mesh.clear_surfaces()
-	gang_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var prev := p + d * 1.0 + Vector3(0, 0.45, 0)
+	gang_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev := p + d * 0.95 + Vector3(0, 0.22, 0)
 	for dg in dogs:
 		var at := course.locate(course.dist + 3.0 + dg["pair"] * 2.3)
 		if at.is_empty():
 			continue
 		var ad: Vector3 = at["dir"]
 		var side := ad.cross(Vector3.UP).normalized()
-		var mid: Vector3 = at["pos"] + Vector3(0, 0.45, 0)
+		var mid: Vector3 = at["pos"] + Vector3(0, 0.38, 0)
 		var pos: Vector3 = at["pos"] + side * dg["side"]
 		if course.tangled:   # a tangle: the pairs swing off line
 			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6
 		var node: Node3D = dg["node"]
 		node.look_at_from_position(pos, pos + ad, Vector3.UP)
-		gang_mesh.surface_add_vertex(prev)
-		gang_mesh.surface_add_vertex(mid)
-		gang_mesh.surface_add_vertex(mid)
-		gang_mesh.surface_add_vertex(pos + Vector3(0, 0.42, 0.25))
+		var hitch: Vector3 = pos - ad * 0.42 + Vector3(0, 0.44, 0)     # the back of the X-back harness
+		_line(hitch, mid - ad * 0.75, 0.018)
 		if dg["side"] > 0:
+			_line(prev, mid, 0.028)
 			prev = mid
 		_animate(dg)
 	gang_mesh.surface_end()
+	if brake:
+		brake.rotation.x = deg_to_rad(-22.0 if course.speed > 0.2 and course.target < course.speed - 0.5 else -6.0)
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	cam.position = cam_pos
 	cam.look_at(p + d * 10.0, Vector3.UP)
+
+
+func _line(a: Vector3, b: Vector3, w: float) -> void:
+	"""A rope as a flat ribbon facing up (the camera looks down on the team)."""
+	var s := (b - a).cross(Vector3.UP).normalized() * w * 0.5
+	for v in [a - s, a + s, b + s, a - s, b + s, b - s]:
+		gang_mesh.surface_set_normal(Vector3.UP)
+		gang_mesh.surface_add_vertex(v)
 
 
 func _animate(dg: Dictionary) -> void:
