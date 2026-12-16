@@ -160,24 +160,26 @@ or from a fight), not a trait.
 | Cold Hardy | Loses HP from cold at half the rate. | Ties into cold as an HP effect (below). |
 | Picky Eater | Gets nothing from rancid food, but 1.25x HP from fresh. | Makes the rancid-or-fresh choice matter per dog. |
 
-## Litters and names (owner, 15 Dec 2026; names proposed by Claude for the owner to cull)
+## Litters and names (owner, 15 Dec 2026)
 
 Dogs are named by litter, 4 to 7 puppies, each litter on a Crystal theme. The names pair up into
 puns within the litter, the way the townspeople's first and last names do (Paige Turner). Littermates
-running as a pair read as one phrase: "Hurry" and "Hard" in wheel. Data: `game/data/litters.json`.
+running as a pair read as one phrase: "Spark" and "Plug" side by side. Data: `game/data/litters.json`.
+
+**Name rules:** no repeated names; no name longer than two syllables (read from the owner's cull:
+Kindling became Kindle).
 
 | Theme | Puppies | Pairs |
 |---|---|---|
-| Curling | Hurry, Hard, Sweep, Stone, Button, House, Hammer | Hurry Hard (the sweepers' call), Sweep Stone, Button House |
-| Warm beverages | Hot, Toddy, Marsh, Mallow, Chai, Latte | Hot Toddy, Marsh Mallow, Chai Latte |
-| Skiing | Powder, Day, Schuss, Boomer, Apres, Ski | Powder Day, Schuss Boomer, Apres Ski |
-| Ice climbing | Ice, Screw, Belay, On, Crampon | Ice Screw, Belay On (the climber's call) |
+| Curling | Hard, Sweep, Broom, Stone, Button, House | Sweep Broom, Hard Stone, Button House |
+| Warm beverages | Hot, Marsh, Mallow, Chai, Latte | Marsh Mallow, Chai Latte |
+| Ice climbing | Ice, Screw, Belay, Crampon | Ice Screw |
 | Warm meals | Pot, Pie, Mac, Cheese, Chowder, Head | Pot Pie, Mac Cheese, Chowder Head |
-| Heating | Spark, Plug, Wood, Stove, Kindling, Ember | Spark Plug, Wood Stove, Kindling Ember |
-| Hygge | Cozy, Nook, Candle, Light, Wool, Sock | Cozy Nook, Candle Light, Wool Sock |
-| Winter sports | Mush, Room, Snow, Shoe, Bob, Sled, Luge | Mush Room, Snow Shoe, Bob Sled |
+| Heating | Spark, Plug, Wood, Stove, Kindle | Spark Plug, Wood Stove |
+| Hygge | Cozy, Nook, Flame, Light, Wool, Sock | Cozy Nook, Flame Light, Wool Sock |
+| Winter sports | Snow, Shoe, Sled, Luge | Snow Shoe |
 
-The tutorial team: Hurry and Hard (wheel), Hot and Toddy, Spark and Plug, Mush and Room (lead).
+The tutorial team: Snow and Shoe (wheel), Pot and Pie, Mac and Cheese, Spark and Plug (lead).
 
 **Naming:** the player can type their own name for a puppy. Renaming an adult dog costs a training
 fee: -60 maximum HP until the new name is trained in.
@@ -287,8 +289,8 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 | Ride the left / right runner (weight on the inside runner of a turn) | A / D |
 | Knock the brake off its hook | W |
 | Press the drag mat (when it is down) | hold S |
-| Ice teeth ("I said STOP") | hold X (Claude's choice; to confirm) |
-| Tip the sled on its side / right it (low diagonal logs) | T (Claude's choice; to confirm) |
+| Ice teeth ("I said STOP") | hold X |
+| Tip the sled on its side / right it (low diagonal logs) | T |
 | Step off the runners (brake up) | S |
 | Run beside or behind the sled (sprint meter) | tap Space repeatedly |
 | Hop back onto a runner | A or D (that runner) |

@@ -30,6 +30,7 @@ const HARNESS := [Color("b8262b"), Color("1f4fa0")]
 const SLED := "res://assets/props/sled.glb"          # Art-Assets engine/props/sledding.py
 const SPRUCE := "res://assets/props/spruce.glb"
 const BIRCH := "res://assets/props/birch.glb"
+const MUSHER := "res://assets/props/musher.glb"
 
 var course := SledCourse.new()
 var cam := Camera3D.new()
@@ -38,7 +39,8 @@ var dogs: Array = []          # {node, player, pair, side}
 var gang := MeshInstance3D.new()
 var brake: Node3D = null      # the drag mat (pressed onto the snow when braking)
 var teeth: Node3D = null      # the ice teeth, the emergency claw brake
-var musher: MeshInstance3D = null
+var musher: Node3D = null      # Art-Assets engine/props/musher.py: ride, duck, run, work
+var musher_anim: AnimationPlayer = null
 var bag := preload("res://scripts/bag.gd").new()
 var prompt_label := Label.new()
 var training := true           # the tutorial is training: key prompts always show
@@ -141,11 +143,23 @@ func _ramp(t: float, c: Array) -> Color:
 # ---------- the land ----------
 
 func _snow() -> void:
+	# the snow, raised into the course's hills (SledCourse.ground): a grid 240 m wide, 2 m rows
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 24
+	var rows := 280
+	for r in rows:
+		for c in cols:
+			var quad := []
+			for q in [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]]:
+				var x: float = -120.0 + 240.0 * q[0] / cols
+				var z: float = 80.0 - 560.0 * q[1] / rows
+				quad.append(Vector3(x, SledCourse.ground(z), z))
+			for k in [0, 2, 1, 1, 2, 3]:
+				st.add_vertex(quad[k])
+	st.generate_normals()
 	var m := MeshInstance3D.new()
-	var p := PlaneMesh.new()
-	p.size = Vector2(240, 560)
-	m.mesh = p
-	m.position = Vector3(0, 0, -200)
+	m.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("f4f6ff")
 	mat.roughness = 0.32               # glossy enough to throw the sky's colours back (glare)
@@ -225,6 +239,8 @@ func _dense(poly: Array, step: float) -> Array:
 		for k in n:
 			out.append(a.lerp(b, float(k) / n))
 	out.append(poly[-1])
+	for i in out.size():    # on the ground's hills
+		out[i].y = SledCourse.ground(out[i].z)
 	return out
 
 
@@ -271,6 +287,7 @@ func _forest() -> void:
 		var k := (n_spruce + r.randi() % (kinds.size() - n_spruce)) if birchy and kinds.size() > n_spruce else r.randi() % n_spruce
 		if not spots.has(k):
 			spots[k] = []
+		p.y = SledCourse.ground(p.z)
 		spots[k].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), p))
 		placed += 1
 	for k in spots:
@@ -331,7 +348,7 @@ func _crystal() -> void:
 		dmat.albedo_color = Color("3a2a1e")
 		door.material_override = dmat
 		house.add_child(door)
-		house.position = spots[i]
+		house.position = spots[i] + Vector3(0, SledCourse.ground(spots[i].z), 0)
 		house.rotation.y = PI if spots[i].z > 0 else 0.0
 		add_child(house)
 		# the snowy roof is a white prism just larger than the walls, cut to show the coloured gables
@@ -347,7 +364,9 @@ func _point_on(seg: String, frac: float) -> Dictionary:
 	for i in range(1, poly.size()):
 		var l: float = (poly[i] - poly[i - 1]).length()
 		if want <= l:
-			return {"pos": (poly[i - 1] as Vector3).lerp(poly[i], want / l), "dir": (poly[i] - poly[i - 1]).normalized()}
+			var at := (poly[i - 1] as Vector3).lerp(poly[i], want / l)
+			at.y = SledCourse.ground(at.z)
+			return {"pos": at, "dir": (poly[i] - poly[i - 1]).normalized()}
 		want -= l
 	return {"pos": poly[-1], "dir": Vector3.FORWARD}
 
@@ -523,13 +542,16 @@ func _build_sled() -> void:
 			teeth = found as Node3D
 	else:
 		push_warning("missing " + SLED)
-	musher = MeshInstance3D.new()                                                        # on the runners
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.24
-	cap.height = 1.65
-	musher.mesh = cap
-	musher.position = Vector3(0, 0.9, 1.35)
-	musher.material_override = _flat(Color("b23a48"))
+	var mp = load(MUSHER)         # on the foot boards, hands in the giant mittens on the handlebar
+	musher = mp.instantiate() if mp else Node3D.new()
+	musher.position = Vector3(0, 0.06, 1.45)
+	for c in musher.find_children("*", "AnimationPlayer", true, false):
+		musher_anim = c
+	if musher_anim:
+		for a in ["ride", "run", "work"]:
+			if musher_anim.has_animation(a):
+				musher_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		musher_anim.play("ride")
 	sled.add_child(musher)
 	add_child(sled)
 
@@ -605,7 +627,9 @@ func _place_all(delta: float, snap := false) -> void:
 		return
 	var p: Vector3 = here["pos"]
 	var d: Vector3 = here["dir"]
-	sled.look_at_from_position(p, p + d, Vector3.UP)
+	var ahead := course.locate(minf(course.dist + 1.5, course.total_length()))
+	var slope_d: Vector3 = ((ahead["pos"] as Vector3) - p).normalized() if not ahead.is_empty() and (ahead["pos"] as Vector3).distance_to(p) > 0.1 else d
+	sled.look_at_from_position(p, p + slope_d, Vector3.UP)
 	# the team ahead on the trail, in pairs. The main line runs out from the centre of the sled
 	# between the pairs; each dog has its own short tug line from the back of its harness to the main line
 	gang_mesh.clear_surfaces()
@@ -622,7 +646,11 @@ func _place_all(delta: float, snap := false) -> void:
 		if course.tangled:   # a tangle: the pairs swing off line
 			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6
 		var node: Node3D = dg["node"]
-		node.look_at_from_position(pos, pos + ad, Vector3.UP)
+		var at2 := course.locate(course.dist + 4.0 + dg["pair"] * 2.3)
+		var up_d: Vector3 = ad
+		if not at2.is_empty():
+			up_d = Vector3(ad.x, (float(at2["pos"].y) - float(at["pos"].y)), ad.z).normalized()
+		node.look_at_from_position(pos, pos + up_d, Vector3.UP)
 		var hitch: Vector3 = pos - ad * 0.42 + Vector3(0, 0.44, 0)     # the back of the X-back harness
 		_line(hitch, mid - ad * 0.75, 0.018)
 		if dg["side"] > 0:
@@ -630,12 +658,23 @@ func _place_all(delta: float, snap := false) -> void:
 			prev = mid
 		_animate(dg)
 	gang_mesh.surface_end()
-	if musher:    # on a runner (weight to that side), ducking low, or running behind the sled
-		var side := {"both": 0.0, "left": -0.2, "right": 0.2}[course.runner] as float
-		var back := 0.0 if course.on_runners else 0.55
-		var low := 0.45 if course.ducking > 0.0 else 0.0
-		musher.position = musher.position.lerp(Vector3(side, 0.9 - low, 1.35 + back), clampf(delta * 8.0, 0.0, 1.0))
-		musher.scale = Vector3(1, 1.0 - low * 0.6, 1)
+	if musher:    # weight on a runner (that side), ducking, running behind the sled, or at the cook stop
+		var side := {"both": 0.0, "left": -0.14, "right": 0.14}[course.runner] as float
+		var back := 0.0 if course.on_runners else 0.6
+		var lean := {"both": 0.0, "left": 8.0, "right": -8.0}[course.runner] as float
+		musher.position = musher.position.lerp(Vector3(side, 0.06, 1.45 + back), clampf(delta * 8.0, 0.0, 1.0))
+		musher.rotation.z = lerp_angle(musher.rotation.z, deg_to_rad(lean), clampf(delta * 8.0, 0.0, 1.0))
+		if musher_anim:
+			var want_a := "ride"
+			if course.cook in ["fire", "snow", "meat", "stir", "serve"]:
+				want_a = "work"
+			elif course.ducking > 0.0:
+				want_a = "duck"
+			elif not course.on_runners:
+				want_a = "run"
+			if musher_anim.current_animation != want_a and musher_anim.has_animation(want_a):
+				musher_anim.play(want_a, 0.15)
+			musher_anim.speed_scale = clampf(course.speed / 4.0, 0.6, 1.8) if want_a == "run" else 1.0
 	var braking := course.speed > 0.2 and (course.target < course.speed - 0.5 or course.braking)
 	if brake:     # the drag mat: pressed flat when braking, its tail lifted off the snow otherwise
 		brake.rotation.x = deg_to_rad(4.0 if braking else -12.0)
@@ -913,6 +952,7 @@ func _process(delta: float) -> void:
 		_build_camp()
 	if camp.visible:
 		camp.global_position = sled.global_position + sled.global_basis.x * 1.5 - sled.global_basis.z * 2.2
+		camp.global_position.y = SledCourse.ground(camp.global_position.z)
 	if sled.get_child_count() > 0:  # the sled on its side to slide under a low log
 		var model: Node3D = sled.get_child(0)
 		model.rotation.z = lerp_angle(model.rotation.z, deg_to_rad(80.0) if course.tipped else 0.0, clampf(delta * 6.0, 0.0, 1.0))

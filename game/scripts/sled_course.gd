@@ -72,7 +72,7 @@ var ducking := 0.0           # seconds left of a duck
 var stop_called := false     # a stop called (the cook stop follows)
 var bends := {}              # bends already ridden (by position), so each is judged once
 # the dogs: names for "[name], no", and their HP
-var names := ["Hurry", "Hard", "Hot", "Toddy", "Spark", "Plug", "Mush", "Room"]   # data/litters.json
+var names := ["Snow", "Shoe", "Pot", "Pie", "Mac", "Cheese", "Spark", "Plug"]   # data/litters.json
 var dog_hp := [100, 100, 100, 100, 100, 100, 100, 100]
 var events := false          # calm-running events (crabbing) on; the tutorial turns them on
 var crabbing := -1           # the dog crabbing now, or -1
@@ -92,8 +92,28 @@ const HAZARDS := [
 const HILLS := [           # (segment, from, to, +1 uphill or -1 downhill)
 	{"seg": "s1", "from": 0.05, "to": 0.3, "grade": 1},
 	{"seg": "s2", "from": 0.65, "to": 1.0, "grade": -1},
-	{"seg": "s3", "from": 0.45, "to": 0.85, "grade": 1},
+	{"seg": "s3", "from": 0.15, "to": 0.4, "grade": 1},
+	{"seg": "s3", "from": 0.55, "to": 0.85, "grade": -1},
 ]
+# The ground's height along the run (the course runs toward -z): the hills above, raised in the snow.
+# (z from, z to, height from, height to); level between.
+const RISES := [
+	[-132.0, -142.0, 0.0, 3.0],     # s1 uphill
+	[-271.0, -285.0, 3.0, 0.0],     # s2 downhill, back to the valley
+	[-361.0, -373.0, 0.0, 2.2],     # s3 over a rise
+	[-379.75, -393.25, 2.2, 0.0],
+]
+
+
+static func ground(z: float) -> float:
+	var h := 0.0
+	for r in RISES:
+		if z <= r[0] and z >= r[1]:
+			var t: float = (r[0] - z) / (r[0] - r[1])
+			return lerpf(r[2], r[3], t * t * (3.0 - 2.0 * t))
+		if z < r[1]:
+			h = r[3]
+	return h
 const PICKUPS := [         # the ideal path (the lesson branches) is strewn with upgrades
 	{"seg": "f1_gee", "at": 0.8, "item": "booties"},
 	{"seg": "f2_gee", "at": 0.8, "item": "meat"},
@@ -166,7 +186,9 @@ func locate(d: float) -> Dictionary:
 			var l := (b - a).length()
 			if d <= acc + l or (s == segs[-1] and i == p.size() - 1):
 				var t := clampf((d - acc) / l, 0.0, 1.0)
-				return {"seg": s, "pos": a.lerp(b, t), "dir": (b - a).normalized(), "start": acc - _into(s, i)}
+				var at := a.lerp(b, t)
+				at.y = ground(at.z)
+				return {"seg": s, "pos": at, "dir": (b - a).normalized(), "start": acc - _into(s, i)}
 			acc += l
 	return {}
 
@@ -440,7 +462,7 @@ func _hazards(before: float) -> void:
 		var k := "h%d" % i
 		if d < 0.0 or passed.has(k):
 			continue
-		if before < d - 30.0 and dist >= d - 30.0:
+		if before < d - 45.0 and dist >= d - 45.0:   # seen from further off
 			say({"low_branch": "A low spruce branch hangs over the trail ahead: duck (C)!",
 				"branches": "Fallen branches litter the trail: take them at Easy, or the sled bucks.",
 				"rocks": "Rocks poke through the snow ahead: slow down, or they gouge the runners.",
