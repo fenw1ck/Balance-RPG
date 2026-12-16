@@ -1,0 +1,22 @@
+{
+  "note": "Crystal's litters (proposed 15 Dec 2026; the owner will cull names). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in.",
+  "litters": [
+    {"theme": "curling", "names": ["Hurry", "Hard", "Sweep", "Stone", "Button", "House", "Hammer"],
+     "pairs": ["Hurry Hard (the sweepers' call)", "Sweep Stone", "Button House", "Hammer"]},
+    {"theme": "warm beverages", "names": ["Hot", "Toddy", "Marsh", "Mallow", "Chai", "Latte"],
+     "pairs": ["Hot Toddy", "Marsh Mallow", "Chai Latte"]},
+    {"theme": "skiing", "names": ["Powder", "Day", "Schuss", "Boomer", "Apres", "Ski"],
+     "pairs": ["Powder Day", "Schuss Boomer", "Apres Ski"]},
+    {"theme": "ice climbing", "names": ["Ice", "Screw", "Belay", "On", "Crampon"],
+     "pairs": ["Ice Screw", "Belay On (the climber's call)", "Crampon"]},
+    {"theme": "warm meals", "names": ["Pot", "Pie", "Mac", "Cheese", "Chowder", "Head"],
+     "pairs": ["Pot Pie", "Mac Cheese", "Chowder Head"]},
+    {"theme": "heating", "names": ["Spark", "Plug", "Wood", "Stove", "Kindling", "Ember"],
+     "pairs": ["Spark Plug", "Wood Stove", "Kindling Ember"]},
+    {"theme": "hygge", "names": ["Cozy", "Nook", "Candle", "Light", "Wool", "Sock"],
+     "pairs": ["Cozy Nook", "Candle Light", "Wool Sock"]},
+    {"theme": "winter sports", "names": ["Mush", "Room", "Snow", "Shoe", "Bob", "Sled", "Luge"],
+     "pairs": ["Mush Room", "Snow Shoe", "Bob Sled", "Luge"]}
+  ],
+  "tutorial_team": ["Hurry", "Hard", "Hot", "Toddy", "Spark", "Plug", "Mush", "Room"]
+}

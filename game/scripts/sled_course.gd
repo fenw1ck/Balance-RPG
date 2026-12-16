@@ -72,13 +72,50 @@ var ducking := 0.0           # seconds left of a duck
 var stop_called := false     # a stop called (the cook stop follows)
 var bends := {}              # bends already ridden (by position), so each is judged once
 # the dogs: names for "[name], no", and their HP
-const NAMES := ["Juniper", "Moxie", "Tundra", "Biscuit", "Sitka", "Pepper", "Kobuk", "Maple"]
+var names := ["Hurry", "Hard", "Hot", "Toddy", "Spark", "Plug", "Mush", "Room"]   # data/litters.json
 var dog_hp := [100, 100, 100, 100, 100, 100, 100, 100]
 var events := false          # calm-running events (crabbing) on; the tutorial turns them on
 var crabbing := -1           # the dog crabbing now, or -1
 var crab_time := 0.0
 var next_event := 60.0       # route distance of the next calm-running event
 var rng := RandomNumberGenerator.new()
+# the trail (docs/dogsledding.md, Driving): hazards, hills, the ideal path's upgrades, the expected time
+var hazards_on := false      # the tutorial turns these on; the fork lessons run without them in tests
+const HAZARDS := [
+	{"seg": "s0", "at": 0.6, "kind": "low_branch"},
+	{"seg": "s1", "at": 0.35, "kind": "branches"},
+	{"seg": "s1", "at": 0.8, "kind": "rocks"},
+	{"seg": "f2_haw", "at": 0.5, "kind": "water"},
+	{"seg": "s2", "at": 0.45, "kind": "log"},
+	{"seg": "s3", "at": 0.3, "kind": "low_branch"},
+]
+const HILLS := [           # (segment, from, to, +1 uphill or -1 downhill)
+	{"seg": "s1", "from": 0.05, "to": 0.3, "grade": 1},
+	{"seg": "s2", "from": 0.65, "to": 1.0, "grade": -1},
+	{"seg": "s3", "from": 0.45, "to": 0.85, "grade": 1},
+]
+const PICKUPS := [         # the ideal path (the lesson branches) is strewn with upgrades
+	{"seg": "f1_gee", "at": 0.8, "item": "booties"},
+	{"seg": "f2_gee", "at": 0.8, "item": "meat"},
+	{"seg": "f3_haw", "at": 0.8, "item": "sprint"},
+	{"seg": "s3", "at": 0.6, "item": "pause"},
+]
+const EXPECTED_TIME := 150.0  # seconds: about what an average player takes
+var passed := {}             # hazards and pickups dealt with (by index key)
+var tipped := false          # the sled on its side (to slide under a log)
+var elapsed := 0.0
+var pause_left := 0.0        # a 3-second time pause (an upgrade from the bag)
+var meter_max := 1.0
+var dog_max := [100, 100, 100, 100, 100, 100, 100, 100]
+var bag := {"booties": 0, "meat": 1, "fish": 1, "rancid meat": 1, "rancid fish": 0, "pause": 0, "packed food": 2}
+var booties_on := false
+var hill := 0                # +1 climbing, -1 descending, 0 level
+var hill_hit := {}
+# the cook stop (owner): tie off, fire, shovel snow, meat in the pot, stir, serve, sleep
+var cook := ""               # "" or the stage: hook, tie, fire, snow, meat, stir, serve, sleep, done
+var shovels := 0
+var food := ""
+var sleeping := false
 
 
 func _init() -> void:
@@ -189,6 +226,13 @@ func command(c: String) -> void:
 			if hook_set:
 				say("The team lunges, but the snow hook holds. Pull it (R) to go.")
 				return
+			if cook != "" and cook != "done":
+				say("Finish the stop first (or pull the hook when the team is fed and rested).")
+				return
+			if cook == "done":
+				cook = ""
+				sleeping = false
+				say("You harness the team. They wake, stretch and scream to go.")
 			if tangled:
 				tangled = false
 				say("You straighten the lines. Hike! The team surges forward.")
@@ -238,6 +282,9 @@ func command(c: String) -> void:
 				target = 0.0
 				say("You stamp the snow hook 6 inches into the snow: parked.")
 				_learn("snow hook")
+				if cook == "hook":
+					cook = "tie"
+					say("Now tie the dogs off (Enter): each to its own spot along the line.")
 			else:
 				say("The snow hook skips across the snow: stop first, then set it.")
 		"duck":
@@ -245,9 +292,41 @@ func command(c: String) -> void:
 		"toggle":
 			command("whoa" if target > 0.0 else "hike")
 		"stop":
+			if cook != "":
+				return
 			stop_called = true
 			command("whoa")
-			say("You call a stop. Once the team is down, set the hook and tie them off (the cook stop).")
+			cook = "hook"
+			say("You call a stop. Once the team has stopped, set the snow hook (R).")
+		"tip":
+			_tip()
+		"cook":
+			_cook_next()
+		"shovel":
+			if cook == "snow":
+				shovels += 1
+				say("You shovel snow into the pot (%d of 6). It takes a lot of snow to make a little water." % shovels)
+				if shovels >= 6:
+					cook = "meat"
+					say("Water. Now the meat: 1 frozen meat, 2 frozen fish, 3 rancid meat, 4 rancid fish (rancid feeds 50 less).")
+			elif cook == "stir":
+				shovels += 1
+				if shovels >= 3:
+					cook = "serve"
+					say("The slop steams. Enter to serve it in bowls at each dog's circle.")
+		"use_pause":
+			if bag["pause"] > 0:
+				bag["pause"] -= 1
+				pause_left = 3.0
+				say("Time pauses for 3 seconds: breathe.")
+		"booties":
+			if speed > 0.1:
+				say("Booties go on only while stopped.")
+			elif bag["booties"] > 0 or booties_on:
+				if not booties_on:
+					bag["booties"] -= 1
+				booties_on = true
+				say("Bright booties on every paw: no limping on the crust.")
 		"on by":
 			on_by_until = dist + 30.0
 			say("On by! The leaders keep their noses on the trail.")
@@ -264,7 +343,7 @@ func command(c: String) -> void:
 
 func correct(i: int) -> void:
 	# "[name], no": a correction works on the dog that is misbehaving (+10 HP, its neighbours +2)
-	if i < 0 or i >= NAMES.size():
+	if i < 0 or i >= names.size():
 		return
 	if i == crabbing:
 		dog_hp[i] = mini(100, dog_hp[i] + 10)
@@ -272,10 +351,10 @@ func correct(i: int) -> void:
 			if j >= 0 and j < dog_hp.size():
 				dog_hp[j] = mini(100, dog_hp[j] + 2)
 		crabbing = -1
-		say("%s, no! %s swings back onto the line." % [NAMES[i], NAMES[i]])
+		say("%s, no! %s swings back onto the line." % [names[i], names[i]])
 		_learn("name, no")
 	else:
-		say("%s, no! %s looks back at you, puzzled: nothing to correct." % [NAMES[i], NAMES[i]])
+		say("%s, no! %s looks back at you, puzzled: nothing to correct." % [names[i], names[i]])
 
 
 func _learn(what: String) -> void:
@@ -286,11 +365,23 @@ func _learn(what: String) -> void:
 func step(dt: float) -> void:
 	if finished:
 		return
+	if pause_left > 0.0:
+		pause_left -= dt
+		return
+	elapsed += dt
 	# speed toward the target
 	if tangled:
 		target = 0.0
-	var rate := ACCEL if target > speed else BRAKE
-	speed = move_toward(speed, 0.0 if hook_set else target, rate * dt)
+	var want := 0.0 if hook_set else target
+	hill = hill_at(dist) if hazards_on else 0
+	if hill > 0:                        # uphill: slow, unless the musher runs and takes weight off
+		want *= 0.85 if (not on_runners and run_left > 0.0) else 0.5
+	elif hill < 0 and want > 0.0:       # downhill: the sled runs up on the dogs
+		want *= 1.35
+	if tipped:
+		want = minf(want, 2.0)
+	var rate := ACCEL if want > speed else BRAKE
+	speed = move_toward(speed, want, rate * dt)
 	if braking and brake_down:          # the drag mat: steady braking
 		speed = move_toward(speed, 0.0, 5.0 * dt)
 	if teeth:                           # the ice teeth: a hard stop, two lines gouged in the trail
@@ -299,20 +390,245 @@ func step(dt: float) -> void:
 	var before := dist
 	dist = minf(dist + speed * dt, total_length())
 	_hints(before)
+	if hazards_on:
+		_hazards(before)
 	_bends()
 	_events(dt)
 	_obstacles(before)
 	if dist >= total_length() - 0.01:
 		finished = true
 		speed = 0.0
+		if elapsed < EXPECTED_TIME:
+			for i in dog_max.size():
+				dog_max[i] += 10
+			say("Under the expected time (%d s): every dog +10 HP." % int(EXPECTED_TIME))
 		say("Back in Crystal. Every lesson: %s. Team %d, sled %d, musher %d." % [
 			", ".join(learned), health["team"], health["sled"], health["musher"]])
+
+
+func hill_at(d: float) -> int:
+	for h in HILLS:
+		var a := segment_start(h["seg"])
+		if a < 0.0:
+			continue
+		var l := seg_length(h["seg"])
+		if d >= a + l * float(h["from"]) and d <= a + l * float(h["to"]):
+			return int(h["grade"])
+	return 0
+
+
+func hazard_d(h: Dictionary) -> float:
+	var a := segment_start(h["seg"])
+	return -1.0 if a < 0.0 else a + seg_length(h["seg"]) * float(h["at"])
+
+
+func hazard_ahead(kind: String, within: float) -> Dictionary:
+	if not hazards_on:
+		return {}
+	for i in HAZARDS.size():
+		var h: Dictionary = HAZARDS[i]
+		var d := hazard_d(h)
+		if h["kind"] == kind and d >= 0.0 and not passed.has("h%d" % i) and d - dist <= within and d >= dist - 1.5:
+			return {"i": i, "d": d}
+	return {}
+
+
+func _hazards(before: float) -> void:
+	for i in HAZARDS.size():
+		var h: Dictionary = HAZARDS[i]
+		var d := hazard_d(h)
+		var k := "h%d" % i
+		if d < 0.0 or passed.has(k):
+			continue
+		if before < d - 30.0 and dist >= d - 30.0:
+			say({"low_branch": "A low spruce branch hangs over the trail ahead: duck (C)!",
+				"branches": "Fallen branches litter the trail: take them at Easy, or the sled bucks.",
+				"rocks": "Rocks poke through the snow ahead: slow down, or they gouge the runners.",
+				"water": "Standing water over the trail: it soaks the dogs' feet (cold, twice as fast).",
+				"log": "A log lies diagonally across the trail at chest height: stop, tip the sled on its side (T), and slide under."}[h["kind"]])
+		if h["kind"] == "log":
+			if not tipped and dist >= d - 1.0:
+				dist = d - 1.0
+				if speed > 0.5:
+					health["sled"] -= 20
+					health["team"] -= 5
+					say("Crash! The sled jams under the log (sled -20, team -5). Tip it on its side (T) to slide under.")
+				speed = 0.0
+				target = 0.0
+			elif tipped and dist >= d + 2.0:
+				passed[k] = true
+				say("The sled slides under on its side. Right it (T).")
+				_learn("tip under")
+			continue
+		if before < d and dist >= d:
+			passed[k] = true
+			match h["kind"]:
+				"low_branch":
+					if ducking > 0.0:
+						say("You duck under the branch.")
+						_learn("duck")
+					else:
+						health["musher"] -= 10
+						say("The branch catches you across the chest (musher -10). Duck sooner (C).")
+				"branches":
+					if speed > EASY_SPEED + 0.5:
+						health["sled"] -= 3
+						say("The sled bucks over the branches (sled -3).")
+					else:
+						say("The runners rattle gently over the branches.")
+				"rocks":
+					var hurt := 10 if speed > EASY_SPEED + 0.5 else 3
+					health["sled"] -= hurt
+					say("The rocks gouge the runners (sled -%d)." % hurt)
+				"water":
+					health["team"] -= 4
+					for j in dog_hp.size():
+						dog_hp[j] -= 4
+					say("The dogs splash through: wet feet, cold at twice the rate (team -4).")
+	for i in PICKUPS.size():
+		var p: Dictionary = PICKUPS[i]
+		var k := "p%d" % i
+		var a := segment_start(p["seg"])
+		if a < 0.0 or passed.has(k):
+			continue
+		var d := a + seg_length(p["seg"]) * float(p["at"])
+		if before < d and dist >= d:
+			passed[k] = true
+			match p["item"]:
+				"booties":
+					bag["booties"] += 4
+					say("On the trail: a bag of lime-green booties (+4 sets). Put them on while stopped.")
+				"meat":
+					bag["meat"] += 2
+					say("A cache of frozen meat (+2) for the cook stop.")
+				"sprint":
+					meter_max += 0.25
+					say("Your legs warm up: the sprint meter grows (+25%).")
+				"pause":
+					bag["pause"] += 1
+					say("A moment's calm (+1 time pause in the bag).")
+	if hill != 0 and not hill_hit.has(hill_key()):
+		if hill < 0 and speed > HIKE_SPEED + 1.5 and not (braking and brake_down) and not teeth:
+			hill_hit[hill_key()] = true
+			health["team"] -= 5
+			say("Downhill too fast: the sled runs up into the wheel dogs (team -5). Hold the drag mat (S) downhill.")
+
+
+func hill_key() -> int:
+	return int(segment_start(locate(dist).get("seg", "s0")))
+
+
+func _tip() -> void:
+	if tipped:
+		tipped = false
+		say("You heave the sled back onto its runners.")
+		return
+	var log := hazard_ahead("log", 12.0)
+	if log.is_empty() or speed > 0.3:
+		say("Tip the sled only when stopped at a low log.")
+		return
+	tipped = true
+	say("You lay the sled on its side. Hike! and it slides under the log.")
+
+
+func _cook_next() -> void:
+	match cook:
+		"hook":
+			say("Set the snow hook first (R).")
+		"tie":
+			cook = "fire"
+			say("The dogs are tied off along the line. Now a fire (Enter).")
+		"fire":
+			cook = "snow"
+			shovels = 0
+			say("The fire catches. Shovel snow into the pot (tap Space).")
+		"serve":
+			var fresh := not food.begins_with("rancid")
+			for i in dog_hp.size():
+				dog_hp[i] = mini(dog_max[i], dog_hp[i] + (150 if fresh else 100))
+			health["team"] = mini(100, health["team"] + (20 if fresh else 12))
+			bag["packed food"] = maxi(0, bag["packed food"] - 1)
+			cook = "sleep"
+			say("The dogs wolf the %s slop and curl up in their circles. You eat your packed food. Enter: sleep an hour." % food)
+			sleeping = true
+		"sleep":
+			for i in dog_hp.size():
+				dog_hp[i] = mini(dog_max[i], dog_hp[i] + 10)
+			health["musher"] = mini(100, health["musher"] + 10)
+			cook = "done"
+			say("An hour's sleep (+10 HP each). Pull the hook (R) and Hike! when ready.")
+
+
+func choose_food(n: int) -> void:
+	var kinds := ["meat", "fish", "rancid meat", "rancid fish"]
+	if cook != "meat" or n < 1 or n > 4:
+		return
+	var k: String = kinds[n - 1]
+	if bag[k] <= 0:
+		say("No %s in the bag." % k)
+		return
+	bag[k] -= 1
+	food = k
+	cook = "stir"
+	shovels = 0
+	say("The %s goes in. Stir with the shovel (tap Space)." % k)
+
+
+func prompt() -> String:
+	# The key to press now (shown when key prompts are on: always in training, a setting after)
+	match cook:
+		"hook": return "[R] set the snow hook" if speed < 0.3 else "hold [S] drag mat to stop"
+		"tie": return "[Enter] tie the dogs off"
+		"fire": return "[Enter] light the fire"
+		"snow": return "tap [Space] shovel snow (%d/6)" % shovels
+		"meat": return "[1] meat  [2] fish  [3] rancid meat  [4] rancid fish"
+		"stir": return "tap [Space] stir"
+		"serve": return "[Enter] serve the slop"
+		"sleep": return "[Enter] sleep an hour"
+		"done": return "[R] pull the hook, then [F] Hike!"
+	if finished:
+		return ""
+	if hook_set:
+		return "[R] pull the snow hook"
+	if tipped:
+		return "[T] right the sled" if hazard_ahead("log", 12.0).is_empty() else "[F] Hike! to slide under"
+	var lg := hazard_ahead("log", 30.0)
+	if not lg.is_empty():
+		if speed > 0.3:
+			return "hold [S] drag mat (or [X] ice teeth): stop before the log" if brake_down else "[W] drag mat down, then hold [S]"
+		return "[T] tip the sled on its side"
+	if not hazard_ahead("low_branch", 18.0).is_empty():
+		return "[C] duck"
+	if crabbing >= 0:
+		return "[%d] %s, no!" % [crabbing + 1, names[crabbing]]
+	var o := obstacle_ahead()
+	if not o.is_empty():
+		var od := float(o["d"]) - dist
+		if o["kind"] == "moose" and od < 40.0 and on_by_until < float(o["d"]):
+			return "[Space] On by!"
+		if o["kind"] == "tree" and od < 30.0:
+			return "[Enter] clear the spruce" if speed < 0.1 and od < 15.0 else "[F] Whoa!"
+		if o["kind"] == "ice" and od < 30.0 and speed > EASY_SPEED + 0.5:
+			return "[W] drag mat down, hold [S] to slow"
+	var f := next_fork()
+	if f != "" and not choice.has(f) and fork_distance(f) - dist < 45.0:
+		return "[Q] Haw   [E] Gee"
+	if hill > 0:
+		return "[S] step off, tap [Space] to run up the hill"
+	if hill < 0:
+		return "hold [S] drag mat downhill"
+	var t := turn_ahead()
+	if absf(t) > 0.35 and speed > 4.0:
+		return "[A] left runner" if t > 0.0 else "[D] right runner"
+	if speed < 0.1 and target == 0.0:
+		return "[F] Hike!"
+	return ""
 
 
 func _musher(dt: float) -> void:
 	ducking = maxf(0.0, ducking - dt)
 	if on_runners:
-		meter = minf(1.0, meter + 0.12 * dt)
+		meter = minf(meter_max, meter + 0.12 * dt)
 		return
 	if run_left > 0.0:
 		run_left -= dt
@@ -366,15 +682,15 @@ func _events(dt: float) -> void:
 		if crab_time <= 0.0:
 			dog_hp[crabbing] -= 5
 			health["team"] -= 2
-			say("%s crabs on and on, tiring itself (team -2). Call %s, no! (%d)." % [NAMES[crabbing], NAMES[crabbing], crabbing + 1])
+			say("%s crabs on and on, tiring itself (team -2). Call %s, no! (%d)." % [names[crabbing], names[crabbing], crabbing + 1])
 			crab_time = 6.0
 		return
 	if not events or speed < 4.0 or dist < next_event or not obstacle_ahead().is_empty() and float(obstacle_ahead()["d"]) - dist < 50.0:
 		return
-	crabbing = rng.randi() % NAMES.size()
+	crabbing = rng.randi() % names.size()
 	crab_time = 6.0
 	next_event = dist + rng.randf_range(70.0, 120.0)
-	say("%s is crabbing, running off the line. Call %s, no! (key %d)." % [NAMES[crabbing], NAMES[crabbing], crabbing + 1])
+	say("%s is crabbing, running off the line. Call %s, no! (key %d)." % [names[crabbing], names[crabbing], crabbing + 1])
 
 
 func _hints(before: float) -> void:

@@ -171,5 +171,87 @@ func _initialize() -> void:
 	c3.dog_hp[crab ^ 1] = 80
 	c3.correct(crab)
 	check(c3.crabbing == -1 and c3.dog_hp[crab] == 90 and c3.dog_hp[crab ^ 1] == 82, "[name], no: the dog swings back (+10 HP), its neighbours +2")
+
+	# 5. the trail's hazards, hills and upgrades (hazards on, as in the tutorial)
+	var h := SledCourse.new()
+	h.hazards_on = true
+	h.command("hike")
+	var lb := h.hazard_d(SledCourse.HAZARDS[0])
+	run_until(h, lb - 5.0)
+	check(h.prompt() == "[C] duck", "a low branch ahead: the prompt says C, duck")
+	h.command("duck")
+	run_until(h, lb + 1.0)
+	check(h.health["musher"] == 100 and h.learned.has("duck"), "ducking under the low branch: no harm")
+	var h2 := SledCourse.new()
+	h2.hazards_on = true
+	h2.command("hike")
+	run_until(h2, lb + 1.0)
+	check(h2.health["musher"] == 90, "not ducking: the branch catches the musher (-10)")
+	var up_d := h2.segment_start("s1") + h2.seg_length("s1") * 0.15
+	run_until(h2, up_d)
+	check(h2.hill == 1 and h2.speed < SledCourse.HIKE_SPEED * 0.75, "uphill the team slows")
+	h2.command("step_off")
+	for i in 15:
+		h2.command("run")
+		h2.step(0.1)
+	check(h2.speed > SledCourse.HIKE_SPEED * 0.55, "running up the hill takes weight off: faster")
+	h2.command("runner_left")
+	run_until(h2, h2.hazard_d(SledCourse.HAZARDS[2]) + 1.0)
+	check(h2.health["sled"] <= 100 - 13, "fast over branches and rocks: the sled bucks and is gouged")
+	var lg_d := h2.hazard_d(SledCourse.HAZARDS[4])
+	run_until(h2, lg_d + 3.0, 600)
+	check(h2.dist <= lg_d - 1.0 + 0.01 and h2.speed == 0.0 and h2.health["sled"] <= 67, "into the low log at speed: the sled jams (sled -20)")
+	h2.command("tip")
+	check(h2.tipped, "T tips the sled on its side, stopped at the log")
+	h2.command("hike")
+	run_until(h2, lg_d + 3.0, 600)
+	check(h2.passed.has("h4"), "on its side the sled slides under the log")
+	h2.command("tip")
+	check(not h2.tipped, "T rights the sled")
+	var h3 := SledCourse.new()
+	h3.hazards_on = true
+	h3.command("hike")
+	run_until(h3, h3.fork_distance("fork1") - 30.0)
+	h3.command("gee")
+	var t3 := h3.obstacle_ahead()
+	run_until(h3, float(t3["d"]) - 14.0)
+	h3.command("whoa")
+	var n3 := 0
+	while h3.speed > 0.0 and n3 < 200:
+		h3.step(0.1)
+		n3 += 1
+	h3.command("clear")
+	h3.command("hike")
+	run_until(h3, h3.fork_distance("fork2") - 5.0)
+	check(h3.bag["booties"] == 4, "the ideal path (the lesson branch) has booties on it")
+	# 6. the cook stop
+	var k := SledCourse.new()
+	k.command("hike")
+	run_until(k, 20.0)
+	k.dog_hp = [20, 20, 20, 20, 20, 20, 20, 20]
+	k.command("stop")
+	check(k.cook == "hook" and k.prompt().begins_with("hold [S]"), "calling a stop: the prompt is to brake")
+	var n4 := 0
+	while k.speed > 0.0 and n4 < 300:
+		k.step(0.1)
+		n4 += 1
+	k.command("snow_hook")
+	check(k.cook == "tie", "the snow hook set: tie the dogs off next")
+	k.command("cook")
+	k.command("cook")
+	for i in 6:
+		k.command("shovel")
+	check(k.cook == "meat", "fire lit, six shovels of snow: the meat next")
+	k.choose_food(3)
+	for i in 3:
+		k.command("shovel")
+	k.command("cook")
+	check(k.dog_hp[0] == 100 and k.sleeping, "rancid slop: +100 HP a dog (20 to 100), and they curl up to sleep")
+	k.dog_hp[0] = 50
+	k.command("cook")
+	check(k.dog_hp[0] == 60 and k.cook == "done", "an hour's sleep: +10 HP")
+	k.command("snow_hook")
+	k.command("hike")
+	check(k.cook == "" and k.target > 0.0, "pull the hook and Hike!: on the trail again")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)
