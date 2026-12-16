@@ -15,12 +15,20 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **Hauling dogs out:** each dog is brought to the sled one at a time and attached: the harness
   to its small tug line, the tug line to the main line (gangline). The main line runs out from the
   centre of the sled between the pairs.
+- **Walking a dog from its circle to the line (owner, 16 Dec 2026):** the dog pulls; the player
+  moves the joystick, finger or mouse against it (it pulls up and left, you move right and down).
+- **Clipping in:** squeeze the dog between your legs, facing its tail, and clip the snap on the
+  line to the loop on the harness: aim and click (mouse), drag and tap (touch), or stick and
+  trigger (controller).
 - **The waiting team:** hooked-up dogs scream and lunge, wanting to go.
 - **The knot:** the sled is tied to the post with a slipped clove hitch, so one pull on its tail
   frees it (owner, 15 Dec 2026).
 - **Pulling the hook:** the sled is tied to a post and held by an ice hook. The musher unties from
   the post, then unhooks the ice hook, before the dogs notice they are loose. Too slow, or in the
   wrong order, and the team bolts: sled damage, an HP cost and an unbalanced start.
+- **Timing (owner):** the quick-release knot and the snow hook take about 1 to 2 seconds in all.
+  Pulling the snow hook first lets the team load the knot and tighten it, so it stops being quick
+  release.
 
 ## The sled
 
@@ -61,6 +69,8 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 ## Course difficulty (owner, 15 Dec 2026)
 
 - **Tutorial:** gentle hills (a few metres), one hazard at a time, prompts for every key.
+- **Where the expert course goes (owner, 16 Dec 2026):** it is the summer passage main quest
+  material, before the ice climbing.
 - **Expert:** elevation changes of about 2000 ft within about as many feet of trail. Not straight up,
   but steep uphills and steep downhills (in videos, close to 60 degrees, with hazards all the way
   down), sharp turns, turns on hills, and turns on hills with obstacles or a branching trail.
@@ -86,7 +96,8 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - A moose or another possible distraction or threat calls for "On by" (do not engage).
 - This is a **quick-time event**. The team's training level is measured against the encounter's
   threshold. On a failure the dogs attack, stop or go to investigate.
-- A dog that is already Angry ignores "On by".
+- A dog that is already Angry ignores "On by" (and the musher's other commands) and tries to engage
+  with the encounter.
 - Dogs naturally crab toward the encounter.
 
 ## Discipline: nips, crabbing, fights
@@ -147,6 +158,23 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   - Mushers do not carry water. They start a fire and melt snow in a pot, shovelling it in; it
     takes a lot of snow to make a little water.
   - Dogs do not drink water on its own: it goes into their food.
+
+## Clearing obstacles (owner, 16 Dec 2026)
+
+- A downed tree needs an ax; a stone needs a pickaxe. Six strikes each.
+- Cleared obstacles stay cleared for future runs.
+
+## Buying dogs (owner, 16 Dec 2026)
+
+- Not every named dog is rendered: when the player buys a dog they pick its name from the litter
+  table, type their own, or press the dice button to scroll through the existing names seven at a
+  time.
+- The player starts with enough money for five dogs, so the game moves along.
+
+## Sounds (owner, 16 Dec 2026)
+
+Runner hiss, panting, the team screaming at hook-up, the howl, and yelping, whimpering and angry
+growling barks.
 
 ## The world
 
