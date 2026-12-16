@@ -1,0 +1,486 @@
+{
+  "id": "steps_and_gorge",
+  "title": "The Steps and the Gorge (expert)",
+  "note": "Expert course for the summer passage main quest, before the ice climbing (owner, 16 Dec 2026): about 2000 ft of climb and drop in all, after the Iditarod's Happy River Steps and Dalzell Gorge. A climb of about 200 m out of Crystal; three steep steps down (the second with a gentler switchback to choose, gee); a narrow, twisting gorge with rocks, open water, a short climb, and a choice of an ice bridge (haw) or the creek bank (gee).",
+  "segments": {
+    "s0": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        -80
+      ],
+      [
+        0,
+        0,
+        -150
+      ]
+    ],
+    "climb": [
+      [
+        0,
+        0,
+        -150
+      ],
+      [
+        -6,
+        0,
+        -260
+      ],
+      [
+        5,
+        0,
+        -380
+      ],
+      [
+        0,
+        0,
+        -500
+      ],
+      [
+        0,
+        0,
+        -600
+      ]
+    ],
+    "step1": [
+      [
+        0,
+        0,
+        -600
+      ],
+      [
+        0,
+        0,
+        -640
+      ],
+      [
+        0,
+        0,
+        -700
+      ]
+    ],
+    "bench1": [
+      [
+        0,
+        0,
+        -700
+      ],
+      [
+        0,
+        0,
+        -760
+      ]
+    ],
+    "step2_drop": [
+      [
+        0,
+        0,
+        -760
+      ],
+      [
+        -2,
+        0,
+        -790
+      ],
+      [
+        0,
+        0,
+        -820
+      ]
+    ],
+    "step2_switch": [
+      [
+        0,
+        0,
+        -760
+      ],
+      [
+        9,
+        0,
+        -772
+      ],
+      [
+        -9,
+        0,
+        -784
+      ],
+      [
+        9,
+        0,
+        -796
+      ],
+      [
+        -9,
+        0,
+        -808
+      ],
+      [
+        0,
+        0,
+        -820
+      ]
+    ],
+    "bench2": [
+      [
+        0,
+        0,
+        -820
+      ],
+      [
+        0,
+        0,
+        -880
+      ]
+    ],
+    "step3": [
+      [
+        0,
+        0,
+        -880
+      ],
+      [
+        0,
+        0,
+        -940
+      ]
+    ],
+    "gorge1": [
+      [
+        0,
+        0,
+        -940
+      ],
+      [
+        6,
+        0,
+        -1000
+      ],
+      [
+        -6,
+        0,
+        -1060
+      ],
+      [
+        5,
+        0,
+        -1120
+      ],
+      [
+        0,
+        0,
+        -1170
+      ]
+    ],
+    "gorge_ice": [
+      [
+        0,
+        0,
+        -1170
+      ],
+      [
+        -5,
+        0,
+        -1200
+      ],
+      [
+        -5,
+        0,
+        -1240
+      ],
+      [
+        0,
+        0,
+        -1270
+      ]
+    ],
+    "gorge_bank": [
+      [
+        0,
+        0,
+        -1170
+      ],
+      [
+        6,
+        0,
+        -1200
+      ],
+      [
+        7,
+        0,
+        -1245
+      ],
+      [
+        0,
+        0,
+        -1270
+      ]
+    ],
+    "gorge2": [
+      [
+        0,
+        0,
+        -1270
+      ],
+      [
+        -5,
+        0,
+        -1330
+      ],
+      [
+        4,
+        0,
+        -1390
+      ],
+      [
+        0,
+        0,
+        -1450
+      ]
+    ]
+  },
+  "route": [
+    "s0",
+    "climb",
+    "step1",
+    "bench1",
+    "fork_steps",
+    "bench2",
+    "step3",
+    "gorge1",
+    "fork_gorge",
+    "gorge2"
+  ],
+  "forks": {
+    "fork_steps": {
+      "gee": "step2_switch",
+      "haw": "step2_drop",
+      "skip": "haw",
+      "learn": "gee",
+      "hint": "Gee! takes the switchback down the second step, slower and safe; Haw! goes straight over the drop: fast, and only with the drag mat and the ice teeth."
+    },
+    "fork_gorge": {
+      "gee": "gorge_bank",
+      "haw": "gorge_ice",
+      "skip": "haw",
+      "learn": "gee",
+      "hint": "Haw! crosses the creek on an ice bridge over open water; Gee! keeps to the bank, over rocks."
+    }
+  },
+  "obstacles": {
+    "gorge_ice": {
+      "kind": "ice",
+      "at": 0.5
+    }
+  },
+  "hazards": [
+    {
+      "seg": "climb",
+      "at": 0.3,
+      "kind": "low_branch"
+    },
+    {
+      "seg": "climb",
+      "at": 0.7,
+      "kind": "branches"
+    },
+    {
+      "seg": "bench1",
+      "at": 0.5,
+      "kind": "log"
+    },
+    {
+      "seg": "bench2",
+      "at": 0.5,
+      "kind": "low_branch"
+    },
+    {
+      "seg": "gorge1",
+      "at": 0.3,
+      "kind": "rocks"
+    },
+    {
+      "seg": "gorge1",
+      "at": 0.72,
+      "kind": "water"
+    },
+    {
+      "seg": "gorge_bank",
+      "at": 0.5,
+      "kind": "rocks"
+    },
+    {
+      "seg": "gorge2",
+      "at": 0.35,
+      "kind": "log"
+    },
+    {
+      "seg": "gorge2",
+      "at": 0.7,
+      "kind": "water"
+    }
+  ],
+  "hills": [
+    {
+      "seg": "s0",
+      "from": 0.6,
+      "to": 1.0,
+      "grade": 1
+    },
+    {
+      "seg": "climb",
+      "from": 0.0,
+      "to": 0.18,
+      "grade": 1
+    },
+    {
+      "seg": "climb",
+      "from": 0.18,
+      "to": 0.42,
+      "grade": 2
+    },
+    {
+      "seg": "climb",
+      "from": 0.5,
+      "to": 0.9,
+      "grade": 2
+    },
+    {
+      "seg": "step1",
+      "from": 0.4,
+      "to": 0.83,
+      "grade": -2
+    },
+    {
+      "seg": "step2_drop",
+      "from": 0.08,
+      "to": 0.92,
+      "grade": -2
+    },
+    {
+      "seg": "step2_switch",
+      "from": 0.05,
+      "to": 0.95,
+      "grade": -1
+    },
+    {
+      "seg": "step3",
+      "from": 0.08,
+      "to": 0.83,
+      "grade": -2
+    },
+    {
+      "seg": "gorge1",
+      "from": 0.0,
+      "to": 0.6,
+      "grade": -1
+    },
+    {
+      "seg": "gorge1",
+      "from": 0.6,
+      "to": 0.85,
+      "grade": 1
+    },
+    {
+      "seg": "gorge_ice",
+      "from": 0.0,
+      "to": 1.0,
+      "grade": -1
+    },
+    {
+      "seg": "gorge_bank",
+      "from": 0.0,
+      "to": 1.0,
+      "grade": -1
+    },
+    {
+      "seg": "gorge2",
+      "from": 0.0,
+      "to": 1.0,
+      "grade": -1
+    }
+  ],
+  "rises": [
+    [
+      -90.0,
+      -170.0,
+      0.0,
+      30.0
+    ],
+    [
+      -230.0,
+      -330.0,
+      30.0,
+      95.0
+    ],
+    [
+      -380.0,
+      -540.0,
+      95.0,
+      200.0
+    ],
+    [
+      -640.0,
+      -690.0,
+      200.0,
+      140.0
+    ],
+    [
+      -765.0,
+      -815.0,
+      140.0,
+      80.0
+    ],
+    [
+      -885.0,
+      -930.0,
+      80.0,
+      20.0
+    ],
+    [
+      -940.0,
+      -1080.0,
+      20.0,
+      -40.0
+    ],
+    [
+      -1080.0,
+      -1120.0,
+      -40.0,
+      -10.0
+    ],
+    [
+      -1120.0,
+      -1450.0,
+      -10.0,
+      -110.0
+    ]
+  ],
+  "pickups": [
+    {
+      "seg": "bench1",
+      "at": 0.7,
+      "item": "booties"
+    },
+    {
+      "seg": "bench2",
+      "at": 0.25,
+      "item": "meat"
+    },
+    {
+      "seg": "gorge1",
+      "at": 0.45,
+      "item": "pause"
+    }
+  ],
+  "expected_time": 360.0,
+  "valley_half": 20.0,
+  "wall_height": 45.0,
+  "town_start": true,
+  "town_end": false,
+  "finish": "The gorge opens onto the river flats: the summer passage lies ahead."
+}

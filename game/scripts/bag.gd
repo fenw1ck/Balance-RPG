@@ -267,8 +267,19 @@ func _build() -> void:
 
 ## Settings (owner, 15 Dec 2026): the controls, and the key prompts (always on while training).
 ## Practice (owner, 16 Dec 2026): every new chunk of the game, opened straight from the bag for testing.
+## Which build this is (the browser build writes data/build.json): shown in Practice and Settings, so a
+## tester can tell a reload brought the newest one.
+static func build_text() -> String:
+	var t := FileAccess.get_file_as_string("res://data/build.json")
+	var d = JSON.parse_string(t) if t != "" else null
+	if d is Dictionary:
+		return "Build %s, %s" % [d.get("commit", "?"), d.get("built", "?")]
+	return "Local build"
+
+
 func _practice_tab() -> void:
 	_label("Practice", Vector2(0, 0), GOLD, 22)
+	_label(build_text(), Vector2(760, 6), Color(1, 0.95, 0.84, 0.6), 12)
 	_label("Each new part of the game, ready to try. In the sled scenes, the bag (I) brings you back here.", Vector2(130, 6), INK, 12)
 	var y := 46.0
 	for sec in Practice.ENTRIES:
@@ -315,6 +326,7 @@ func _credits_tab() -> void:
 func _settings_tab() -> void:
 	GameSettings.ensure_loaded()
 	_label("Settings", Vector2(0, 0), GOLD, 22)
+	_label(build_text(), Vector2(130, 8), Color(1, 0.95, 0.84, 0.6), 12)
 	var cb := CheckBox.new()
 	cb.text = "Show key prompts (always shown while training)"
 	cb.button_pressed = GameSettings.show_prompts

@@ -204,6 +204,23 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   or A to hold. The camera comes right in on the leg.
 - **Rope as a diagram:** a Settings checkbox lays the rope flat, without gravity.
 
+## Courses as data, and the expert course (16 Dec 2026)
+
+A course is a file, data/courses/<id>.json: its segments (polylines), route, forks (with their own hint),
+obstacles, hazards, hills (grade 1, or 2 for steep), the ground's rises, pickups, expected time, the
+valley's width and walls, and whether it starts and ends in town. The tutorial is crystal_tutorial.json
+(exactly the course it was); the scene builds its snow, forest, walls and towns from whichever is loaded.
+
+**The Steps and the Gorge** (steps_and_gorge.json, Practice: Expert), for the summer passage main quest
+before the ice climbing: about 1,870 ft of climb and drop in 1.45 km, after the Iditarod's Happy River
+Steps and Dalzell Gorge. Out of Crystal a climb of about 200 m with two steep pitches (riding both
+runners is a crawl; run behind, or ride one runner); then three steep steps down (on a steep drop the
+sled runs up on the wheel dogs unless the drag mat is held or the ice teeth are down: sled -6, wheel dogs
+-6, and a tip at speed); at the second step a fork: Gee! the switchback (slower, safe), Haw! straight
+over the drop; then a narrow, twisting gorge (walls 20 m from the trail) with rocks, open water, a log,
+a short climb, and a second fork: Haw! an ice bridge over open water, Gee! the creek bank over rocks. It
+ends at the gorge's mouth, not in town.
+
 ## Praise and scolding (owner, 16 Dec 2026)
 
 In place of a key for each dog: **1 praises, 2 scolds** (a controller: press the left / right stick;
