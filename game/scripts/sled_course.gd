@@ -353,6 +353,7 @@ func command(c: String) -> void:
 			choice[f] = c
 			say("%s! Your leaders swing %s at the fork." % [c.capitalize(), "right" if c == "gee" else "left"])
 			_learn(c)
+			_did_well(6)
 		"runner_left", "runner_right":
 			var r := "left" if c == "runner_left" else "right"
 			if not on_runners:
@@ -570,6 +571,9 @@ func knot_move(m: String) -> bool:
 				knot_open = false
 				knot = null
 				_tether(knot_dog)
+			"practice":
+				knot_open = false
+				say("Tied: %s. Shift to tie it again; the bag (I), Practice, for another." % knot.title())
 			"lash":
 				knot_open = false
 				knot = null
@@ -764,6 +768,7 @@ func correct(i: int) -> void:
 		say("%s, no! %s drops its head and pulls straight again." % [names[i], names[i]])
 		nipping = -1
 		_learn("name, no")
+		_did_well(i)
 		return
 	if i == crabbing:
 		dog_hp[i] = mini(100, dog_hp[i] + 10)
@@ -773,8 +778,86 @@ func correct(i: int) -> void:
 		crabbing = -1
 		say("%s, no! %s swings back onto the line." % [names[i], names[i]])
 		_learn("name, no")
+		_did_well(i)
 	else:
 		say("%s, no! %s looks back at you, puzzled: nothing to correct." % [names[i], names[i]])
+
+
+# ---- praise and scolding (owner, 16 Dec 2026): 1 praise, 2 scold, in place of a key for each dog ----
+var picked := -1               # a dog chosen by tapping it (touch) or clicking it: praise and scolding go to it
+var good_dog := -1             # the dog that last did right (back in line, a command taken, freed from a tangle)
+var good_until := 0.0          # praise lands best within a few seconds of it
+var clock := 0.0
+var praised_n := 0             # how many times anyone has been praised (the scene's ears read it)
+var praised := -1              # the dog last praised (-2: the whole team)
+var praise_next := {}          # a dog praised again too soon is only puzzled
+
+
+func _did_well(i: int) -> void:
+	good_dog = i
+	good_until = clock + 5.0
+
+
+## 1: praise. To the dog you picked, or the one that just did right; otherwise the whole team.
+func praise() -> int:
+	var i := picked
+	if i < 0 and good_dog >= 0 and clock <= good_until:
+		i = good_dog
+	praised_n += 1
+	if i < 0:
+		praised = -2
+		if clock < float(praise_next.get(-2, 0.0)):
+			say("Good dogs! (They have heard it; it means more when they have done something.)")
+			return -2
+		praise_next[-2] = clock + 30.0
+		for k in names.size():
+			if mood[k] != "angry":
+				affinity[k] = mini(100, affinity[k] + 1)
+		say("Good dogs! Tails go up all down the line (affinity +1 each).")
+		_learn("praise")
+		return -2
+	praised = i
+	if mood[i] == "angry":
+		say("Good %s... %s is too angry to hear it." % [names[i], names[i]])
+		return i
+	if clock < float(praise_next.get(i, 0.0)):
+		say("Good %s! %s glances back: yes, it heard you the first time." % [names[i], names[i]])
+		return i
+	praise_next[i] = clock + 6.0
+	var just_did := i == good_dog and clock <= good_until
+	var gain := 5 if just_did else 2
+	affinity[i] = mini(100, affinity[i] + gain)
+	if just_did:
+		say("Good %s! Right when it mattered: %s's tail goes up (affinity +%d)." % [names[i], names[i], gain])
+	else:
+		say("Good %s! (affinity +%d)" % [names[i], gain])
+	good_dog = -1
+	_learn("praise")
+	return i
+
+
+## 2: scold. To the dog you picked, or the one misbehaving (a nip, crabbing, an angry dog).
+func scold() -> int:
+	var i := picked
+	if i < 0:
+		if nipping >= 0:
+			i = nipping
+		elif crabbing >= 0:
+			i = crabbing
+		else:
+			for k in names.size():
+				if mood[k] == "angry":
+					i = k
+					break
+	if i < 0:
+		scolded_n += 1
+		scolded = -2
+		for k in names.size():
+			affinity[k] = maxi(0, affinity[k] - 1)
+		say("No! The whole team flinches: nobody was doing anything (affinity -1 each). Scold the dog that is.")
+		return -2
+	correct(i)
+	return i
 
 
 func _learn(what: String) -> void:
@@ -783,6 +866,7 @@ func _learn(what: String) -> void:
 
 
 func step(dt: float) -> void:
+	clock += dt
 	if finished:
 		return
 	if pause_left > 0.0:
@@ -1076,7 +1160,7 @@ func prompt() -> String:
 					return "[Space] hold %s" % names[d]
 				return "[%s] walk to %s" % ["W" if d / 2 > pair_here() else "S", names[d]]
 	if nipping >= 0:
-		return "[%d] %s, no!" % [nipping + 1, names[nipping]]
+		return "[2] %s, no!" % names[nipping]
 	if hook_set:
 		return "[R] pull the snow hook"
 	if tipped:
@@ -1091,7 +1175,7 @@ func prompt() -> String:
 	if not hazard_ahead("rocks", 15.0).is_empty() and speed < 0.1:
 		return "[Shift] pickaxe strike %d of 6" % (strikes + 1)
 	if crabbing >= 0:
-		return "[%d] %s, no!" % [crabbing + 1, names[crabbing]]
+		return "[2] %s, no!" % names[crabbing]
 	var o := obstacle_ahead()
 	if not o.is_empty():
 		var od := float(o["d"]) - dist
@@ -1289,6 +1373,7 @@ func _work(action: String) -> void:
 		return
 	if action == fix_for(c):
 		c["done"] = true
+		_did_well(dog)
 		say("Free: %s." % crossing_text(c))
 		if dog == down and next_crossing(dog) < 0:
 			down = -1

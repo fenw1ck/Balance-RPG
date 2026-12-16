@@ -597,6 +597,8 @@ func _die_icon() -> ImageTexture:
 # ---------- what Shift does ----------
 
 func _find_near() -> Dictionary:
+	if pos.distance_to(SHOP + Vector3(0, 0, 5.6)) < 1.6:   # standing at the counter: the team, even with Ken by
+		return {"kind": "counter"}
 	if pos.distance_to(ken_pos) < 2.6:
 		return {"kind": "ken"}
 	for d in sale:
@@ -616,6 +618,8 @@ func _prompt_text() -> String:
 	match near.get("kind", ""):
 		"ken":
 			return "[Shift] talk to Ken"
+		"counter":
+			return "[Shift] choose your team for a run (at the shop counter)"
 		"sale":
 			var s: Dictionary = Kennel.for_sale[near["i"]]
 			return "[Shift] see %s" % s["name"] if s["sold"] else "[Shift] meet the dog from the %s litter" % s["litter"]
@@ -641,6 +645,8 @@ func _act() -> void:
 	match near.get("kind", ""):
 		"ken":
 			talk_ken()
+		"counter":
+			show_team()
 		"sale":
 			show_dog(near["i"])
 		"team":
@@ -650,6 +656,81 @@ func _act() -> void:
 			d["t"] = 3.0
 		"ridge":
 			say("You pat Ridge. His muzzle is white; he leans his whole weight on your knees. Ken: \"He ran lead for me for eleven years.\"")
+
+
+## Your team for a run (owner: positions chosen in Ken's yard): eight places, lead pair to wheel pair,
+## from your bought dogs and Crystal's team. Then run the course with them.
+const PLACES := ["Lead, left", "Lead, right", "Swing, left", "Swing, right", "Team, left", "Team, right",
+	"Wheel, left", "Wheel, right"]
+var team_pick: Array = []
+
+
+func team_choices() -> Array:
+	var out: Array = []
+	for d in Kennel.dogs:
+		out.append(d["name"])
+	for n in Kennel.data().get("tutorial_team", []):
+		out.append(n)
+	return out
+
+
+func default_team() -> Array:
+	# course order: 0-1 wheel ... 6-7 lead; your dogs first into the places, Crystal's team after
+	var mine: Array = Kennel.dogs.map(func(d): return d["name"])
+	var t: Array = Kennel.data().get("tutorial_team", []).duplicate()
+	var k := 0
+	for i in [6, 7, 4, 5, 2, 3, 0, 1]:
+		if k < mine.size():
+			t[i] = mine[k]
+			k += 1
+	return t
+
+
+func show_team() -> void:
+	_clear_panel()
+	naming = -1
+	team_pick = Kennel.team.duplicate() if Kennel.team.size() == 8 else default_team()
+	_text("Your team for a run", 22, Color("f3d27a"))
+	_text("Pick a dog for each place. Your own dogs, and Crystal's team to fill the rest.", 14)
+	var choices := team_choices()
+	var grid := GridContainer.new()
+	grid.columns = 2
+	panel_body.add_child(grid)
+	for row in 8:
+		var ci: int = [6, 7, 4, 5, 2, 3, 0, 1][row]      # shown lead first
+		var l := Label.new()
+		l.text = PLACES[row]
+		l.custom_minimum_size = Vector2(130, 0)
+		grid.add_child(l)
+		var ob := OptionButton.new()
+		for n in choices:
+			ob.add_item(n)
+		ob.select(maxi(0, choices.find(team_pick[ci])))
+		ob.item_selected.connect(func(k): team_pick[ci] = choices[k])
+		ob.name = "Place%d" % ci
+		grid.add_child(ob)
+	var err := _text("", 14, Color("ff9b8a"))
+	err.name = "Problem"
+	var row2 := HBoxContainer.new()
+	panel_body.add_child(row2)
+	_button("Run the course with this team", run_team, row2)
+	_button("Close (Esc)", close_panel, row2)
+	panel.visible = true
+
+
+func run_team() -> String:
+	var seen := {}
+	for n in team_pick:
+		if seen.has(n):
+			var p := panel_body.get_node_or_null("Problem") as Label
+			if p:
+				p.text = "%s is in two places." % n
+			return "twice"
+		seen[n] = true
+	Kennel.team = team_pick.duplicate()
+	Kennel.save()
+	Practice.start(get_tree(), "sled:team")
+	return ""
 
 
 func _ken_on(n: String) -> String:

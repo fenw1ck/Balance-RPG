@@ -204,6 +204,26 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   or A to hold. The camera comes right in on the leg.
 - **Rope as a diagram:** a Settings checkbox lays the rope flat, without gravity.
 
+## Praise and scolding (owner, 16 Dec 2026)
+
+In place of a key for each dog: **1 praises, 2 scolds** (a controller: press the left / right stick;
+touch: Good dog / No!). Scolding goes to the dog misbehaving (a nip, then crabbing, then an angry dog,
+which ignores it); with nobody misbehaving the whole team flinches (affinity -1 each). Praise goes to the
+dog that just did right (back on the line after a correction, the leaders taking a gee or haw, a dog
+freed from a loop): +5 within a few seconds of it, +2 otherwise; with nothing just done it is "Good
+dogs!" (+1 each, once in a while). Tapping or clicking a dog picks it, and praise and scolding go to it;
+in a tangle they go to the dog in hand. Ears go forward at praise, back at a scolding.
+
+## Knots by hand in 3D (16 Dec 2026)
+
+The rope rig now ties the knots too: at the yard's post (the slipped clove hitch), the tree's trunk (the
+round turn and two half hitches) and two crossed rods (the square lashing). The rope is laid as the knot
+so far (each turn a wrap down the rod, each over or under a crossing of the standing part, a bight a
+fold), grips the rod where it bears on it (friction, so wraps hold under gravity), and its free end
+hangs. Holding the standing part still, taking the running end, going round the rod, dragging into the
+over/under wedge and pulling a bight from the middle are the moves; the keys do the same. A strip at the
+top shows the step and the keys; "Rope as a diagram" in Settings brings back the drawn close-up.
+
 ## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
 
 Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,

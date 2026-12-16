@@ -77,6 +77,12 @@ func _ready() -> void:
 	course.tie_knot = true        # tie the snub line to the post yourself (owner: knot tying)    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
+	practice = Practice.take()     # opened from the bag's Practice tab (owner): set up that part
+	if practice != "" and practice != "sled:run":
+		course.tie_knot = practice.begins_with("knot:") or practice.begins_with("loop:")
+		course.lesson_fight = practice == "sled:fight"
+	if practice == "sled:team":
+		_own_team()
 	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
 	_environment()
@@ -103,6 +109,8 @@ func _ready() -> void:
 	comic = Comic.new()
 	comic.name = "Comic"
 	add_child(comic)
+	knot_rods.name = "KnotRods"
+	add_child(knot_rods)
 	rope_rig.name = "RopeRig"
 	rope_rig.visible = false
 	add_child(rope_rig)
@@ -718,7 +726,7 @@ func _team() -> void:
 	for i in 8:
 		var dog: Node3D = packed.instantiate()
 		add_child(dog)
-		var v: Dictionary = coats["variants"][TEAM_COATS[i]]
+		var v: Dictionary = coats["variants"][_coat_for(i) % coats["variants"].size()]
 		_dress(dog, v, coats["colours"], float(i) * 1.7)
 		if v.has("ear_bent"):                 # a bent ear tip, this dog's own look
 			for sk in dog.find_children("*", "Skeleton3D", true, false):
@@ -860,7 +868,11 @@ func _place_all(delta: float, snap := false) -> void:
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
 	var look := p + d * 10.0
-	if in_tangle and musher:   # the tangle: over the musher's shoulder, on the loop at hand
+	if course.knot_open and not GameSettings.rope_diagram and knot_target != Vector3.ZERO:   # a knot by hand
+		var sv := d.cross(Vector3.UP).normalized()
+		look = knot_target + Vector3(0, 0.05, 0)
+		want = look - d * 0.35 - sv * 1.25 + Vector3(0, 0.35, 0)
+	elif in_tangle and musher:   # the tangle: over the musher's shoulder, on the loop at hand
 		var side_v := d.cross(Vector3.UP).normalized()
 		var mp2 := musher.global_position
 		want = mp2 - d * 2.4 - side_v * 3.2 + Vector3(0, 2.6, 0)    # across the line from the musher
@@ -1248,15 +1260,67 @@ func _ui() -> void:
 	bar.offset_left = 12
 	bar.add_theme_constant_override("separation", 8)
 	ui.add_child(bar)
-	for c in [["Haw", "haw"], ["Hike/Whoa", "toggle"], ["Easy", "easy"], ["Gee", "gee"], ["On by", "on by"], ["Clear", "clear"],
+	for c in [["Haw", "haw"], ["Hike/Whoa", "toggle"], ["Easy", "easy"], ["Gee", "gee"], ["On by", "on by"],
 			["Duck", "duck"], ["Hook", "snow_hook"], ["Stop", "stop"]]:
 		var b := Button.new()
 		b.text = c[0]
-		b.custom_minimum_size = Vector2(76, 54)
+		b.custom_minimum_size = Vector2(70, 54)
 		b.focus_mode = Control.FOCUS_NONE
 		var cmd: String = c[1]
 		b.pressed.connect(func(): course.command(cmd))
 		bar.add_child(b)
+		drive_buttons.append(b)
+	# touch (owner: controls throughout): the Shift action, and a brake to hold
+	var doit := Button.new()
+	doit.text = "Do it"
+	doit.custom_minimum_size = Vector2(80, 54)
+	doit.focus_mode = Control.FOCUS_NONE
+	doit.pressed.connect(func(): if _enter_context(): _do_enter() else: course.command("clear"))
+	bar.add_child(doit)
+	for pc in [["Good dog", true], ["No!", false]]:   # praise and scolding (owner); tap a dog first to aim it
+		var pb := Button.new()
+		pb.text = pc[0]
+		pb.custom_minimum_size = Vector2(76, 54)
+		pb.focus_mode = Control.FOCUS_NONE
+		var good: bool = pc[1]
+		pb.pressed.connect(func():
+			if good:
+				course.praise()
+			else:
+				course.scold()
+			course.picked = -1)
+		bar.add_child(pb)
+	var brk := Button.new()
+	brk.text = "Brake"
+	brk.custom_minimum_size = Vector2(70, 54)
+	brk.focus_mode = Control.FOCUS_NONE
+	brk.button_down.connect(func():
+		if not course.brake_down:
+			course.command("brake_hook")
+		touch_brake = true)
+	brk.button_up.connect(func(): touch_brake = false)
+	bar.add_child(brk)
+	drive_buttons.append(brk)
+	# in a tangle: walk the line, hold a dog (press and hold: to a tree)
+	for c in [["< Sled", -1.0], ["Leaders >", 1.0]]:
+		var tb := Button.new()
+		tb.text = c[0]
+		tb.custom_minimum_size = Vector2(90, 54)
+		tb.focus_mode = Control.FOCUS_NONE
+		var dx: float = c[1]
+		tb.pressed.connect(func(): course.walk_line(dx * 1.0))
+		tb.visible = false
+		bar.add_child(tb)
+		tangle_buttons.append(tb)
+	var hb := Button.new()
+	hb.text = "Hold dog"
+	hb.custom_minimum_size = Vector2(96, 54)
+	hb.focus_mode = Control.FOCUS_NONE
+	hb.button_down.connect(func(): touch_hold = true)
+	hb.button_up.connect(func(): touch_hold = false)
+	hb.visible = false
+	bar.add_child(hb)
+	tangle_buttons.append(hb)
 	var back := Button.new()
 	back.text = "Back"
 	back.custom_minimum_size = Vector2(84, 54)
@@ -1313,6 +1377,9 @@ func _distraction_ahead() -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed:
+		if _pad(e.button_index):
+			return
 	if rope_rig.visible and (e is InputEventMouseButton or e is InputEventMouseMotion or e is InputEventScreenTouch or e is InputEventScreenDrag):
 		return                 # the rope rig takes the mouse, the finger and the stick
 	if course.clipping >= 0:      # clip the snap: click, tap, Space or a trigger
@@ -1399,8 +1466,13 @@ func _unhandled_input(e: InputEvent) -> void:
 				KEY_L:
 					course.command("release")
 					return
-			if e.keycode >= KEY_1 and e.keycode <= KEY_8:
-				course.hold(e.keycode - KEY_1)
+			if e.keycode == KEY_1 or e.keycode == KEY_2:     # praise or scold the dog in hand
+				course.picked = course.held
+				if e.keycode == KEY_1:
+					course.praise()
+				else:
+					course.scold()
+				course.picked = -1
 				return
 		if course.cook != "":
 			match e.keycode:
@@ -1430,10 +1502,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: course.command("toggle")
 			KEY_ENTER, KEY_KP_ENTER: course.command("clear")
 			_:
-				if e.keycode >= KEY_1 and e.keycode <= KEY_8:
-					course.correct(e.keycode - KEY_1)
+				if e.keycode == KEY_1:            # owner: 1 praise, 2 scold (not a key for each dog)
+					course.praise()
+				elif e.keycode == KEY_2:
+					course.scold()
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			var pk := _dog_under(e.position)
+			if pk >= 0:                  # a tap or click on a dog picks it: praise and scolding go to it
+				course.picked = pk
+				course.say("%s: picked. 1 (Good dog) to praise, 2 (No!) to scold." % course.names[pk])
+				return
 			course.command("haw")
 		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed:
 			course.command("toggle")
@@ -1508,6 +1587,12 @@ func _enter_context() -> bool:
 
 
 func _do_enter() -> void:
+	if practice.begins_with("knot:") and not course.knot_open:   # practice: tie it again
+		course.knot = Knot.new(practice.get_slice(":", 1))
+		course.knot_goal = "practice"
+		course.knot_open = true
+		rope_knot_step = -1
+		return
 	if course.finished:       # owner: the tutorial ends at Ken's house, by the pass's gate booth
 		get_tree().change_scene_to_file("res://scenes/ken_yard.tscn")
 		return
@@ -1529,8 +1614,9 @@ func _held(delta: float) -> void:
 		course.walk_step(_counter(), delta)
 	hand.visible = course.walking >= 0 or course.clipping >= 0
 	hand.queue_redraw()
-	course.braking = Input.is_key_pressed(KEY_S) and course.brake_down
-	course.teeth = Input.is_key_pressed(KEY_X)
+	var rt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 and not rope_rig.visible
+	course.braking = (Input.is_key_pressed(KEY_S) or touch_brake or rt) and course.brake_down
+	course.teeth = Input.is_key_pressed(KEY_X) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.5
 	if not Input.is_key_pressed(KEY_SHIFT):
 		shift_used = false
 	if ((Input.is_key_pressed(KEY_SHIFT) and not shift_used) or right_down) and course.crossings.is_empty():
@@ -1567,11 +1653,22 @@ func _process(delta: float) -> void:
 		model.rotation.z = lerp_angle(model.rotation.z, deg_to_rad(80.0) if course.tipped else 0.0, clampf(delta * 6.0, 0.0, 1.0))
 	_dawn(course.dist / course.total_length())
 	clock += delta
+	if not practice_done:
+		practice_done = true
+		_practice_setup()
 	_ear_notes()
 	_sound(delta)
 	_lesson()
 	_rope()
+	_touch_bar()
 	knot_view.visible = course.knot_open and not bag.shown
+	knot_view.strip = not GameSettings.rope_diagram    # by hand in 3D: only the steps and keys, along the bottom
+	if knot_view.strip:              # at the top, under the status lines, clear of the rope
+		knot_view.offset_top = -250
+		knot_view.offset_bottom = -140
+	else:
+		knot_view.offset_top = -260
+		knot_view.offset_bottom = 230
 	if knot_view.visible:
 		prompt_label.text = ""
 	if knot_view.visible:
@@ -1604,6 +1701,7 @@ var clock := 0.0               # seconds since the scene opened (the ears' and t
 var ear_note := {}             # dog -> [ear action, until]: a brief reaction to the musher
 var heard_seen := 0
 var scolded_seen := 0
+var praised_seen := 0
 
 
 func _ear_notes() -> void:
@@ -1613,6 +1711,12 @@ func _ear_notes() -> void:
 			for i in [6, 7]:     # the leaders listen: sure of it, ears forward; still green, an ear twitches
 				var green := course.training < 50 and not course.has_trait(i, "Quick Learner")
 				ear_note[i] = ["ear_twitch" if green else "ears_focused", clock + (1.0 if green else 0.8)]
+	if course.praised_n != praised_seen:
+		praised_seen = course.praised_n
+		var who: Array = range(dogs.size()) if course.praised == -2 else [course.praised]
+		for i in who:
+			if i >= 0 and course.mood[i] != "angry":
+				ear_note[i] = ["ears_focused", clock + 1.2]
 	if course.scolded_n != scolded_seen:
 		scolded_seen = course.scolded_n
 		ear_note[course.scolded] = ["ears_back", clock + 1.5]   # "[name], no"
@@ -2001,7 +2105,7 @@ func _tangle_keys(delta: float) -> void:
 		return
 	if rope_rig.visible:          # a controller works the rope: left stick the hand, right trigger (or A) holds
 		var jv := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-		var hold := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+		var hold := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 		if jv.length() > 0.2 or hold or rope_rig.grab >= 0:
 			rope_rig.stick(jv if jv.length() > 0.2 else Vector2.ZERO, hold, delta)
 	if course.walking < 0 and course.held < 0:
@@ -2011,7 +2115,7 @@ func _tangle_keys(delta: float) -> void:
 			dx = joy
 		if dx != 0.0 and not Input.is_key_pressed(KEY_SHIFT):
 			course.walk_line(dx * delta * 1.6)
-	if Input.is_key_pressed(KEY_SPACE):
+	if Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A) or touch_hold:
 		space_down += delta
 		if space_down >= 0.45 and not space_led:
 			space_led = true
@@ -2067,6 +2171,11 @@ func _limb(dog: int, part: int) -> Array:
 
 
 func _rope() -> void:
+	if course.knot_open and course.knot != null and not GameSettings.rope_diagram and not bag.shown:
+		_knot_rope()
+		return
+	knot_target = Vector3.ZERO
+	knot_rods.visible = false
 	var k := course.next_crossing(course.held) if course.held >= 0 else -1
 	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
 	if not show:
@@ -2131,7 +2240,308 @@ func _rope() -> void:
 
 
 func _on_rope_move(m: String) -> void:
+	if course.knot_open:           # a knot by hand: every term is a move
+		if not course.knot_move(m):
+			knot_view.wrong()
+		rope_knot_step = -1        # lay the rope again to show the knot so far
+		return
 	if not m in ["over", "under", "turn_cw", "turn_ccw"]:
 		return                     # the standing part, the running end and a bight: for knots
 	course.command(m)
 	rope_for = -1                  # lay it again for the next loop (or show the twist)
+
+
+# ---- Practice (owner, 16 Dec 2026): opened from the bag; and knots tied by hand in 3D ----
+var practice := ""
+var practice_done := false
+var knot_target := Vector3.ZERO
+var knot_rods := Node3D.new()
+var rope_knot_step := -1
+
+
+func _own_team() -> void:
+	# a run with the team chosen in Ken's yard: its names, traits and affinity (owner)
+	Kennel.ensure_loaded()
+	if Kennel.team.size() != 8:
+		return
+	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
+	var info: Dictionary = lit.get("tutorial_dogs", {}).duplicate()
+	for d in Kennel.dogs:
+		info[d["name"]] = {"traits": d["traits"], "affinity": int(Kennel.affinity.get(d["name"], d["affinity"]))}
+	course.names = Kennel.team.duplicate()
+	course.load_dogs(info)
+	for i in 8:
+		if Kennel.affinity.has(course.names[i]):
+			course.affinity[i] = int(Kennel.affinity[course.names[i]])
+	course.lesson_fight = false
+
+
+func _practice_setup() -> void:
+	match practice.get_slice(":", 0):
+		"knot":
+			course.stage = "hookup"          # the yard, the dogs still on their circles: nothing runs
+			course.post_tied = true
+			course.knot = Knot.new(practice.get_slice(":", 1))
+			course.knot_goal = "practice"
+			course.knot_open = true
+			course.say("Practice: %s. Take the rope: a finger, the stick and trigger, the mouse, or the keys." % course.knot.title())
+		"loop":
+			_quick_hookup()
+			course.dist = 25.0
+			course.puzzle_on = true
+			course._start_tangle([2, 3], -1)
+			course.command("stake")
+			var k := course.next_crossing(2)
+			course.crossings[k]["kind"] = practice.get_slice(":", 1)
+			course.crossings[k]["part"] = 0
+			course.hold(2)
+			course.say("Practice: work the yellow line on Pot's foreleg.")
+		"sled":
+			match practice:
+				"sled:hookup":
+					course.say("Practice: hooking up. Shift brings out each dog.")
+				"sled:fight":
+					_quick_hookup()
+					course.dist = course.hazard_d({"seg": "s1", "at": 0.55}) - 25.0
+					course.command("snow_hook")
+					course.command("hike")
+					course.say("Practice: the staged fight is just ahead.")
+				"sled:team":
+					if Kennel.team.size() != 8:
+						course.say("Choose your team in Ken's yard first (Team, by the shop); this run uses Crystal's team.")
+
+
+func _quick_hookup() -> void:
+	# every dog on the line at once, then parked on the snow hook (no timer to pull it, nobody bolts)
+	var bh := course.by_hand
+	course.by_hand = false
+	for i in 10:
+		if course.stage == "" or course.stage == "pull":
+			break
+		course.command("hookup_next")
+	course.by_hand = bh
+	course.stage = ""
+	course.post_tied = false
+	course.hook_set = true
+	course.speed = 0.0
+	course.target = 0.0
+
+
+func _knot_spot() -> Array:
+	# where a knot is tied, and its rods: [centre, radius, two rods?]
+	match course.knot_goal:
+		"post":
+			return [post.global_position + Vector3(0, 0.75, 0), 0.11, false]
+		"tree":
+			return [_tree_spot(course.to_tree) + Vector3(0, 0.6, 0), 0.16, false]
+	var at := course.locate(course.dist + 1.0)
+	var side: Vector3 = (at["dir"] as Vector3).cross(Vector3.UP).normalized() if not at.is_empty() else Vector3.RIGHT
+	var base: Vector3 = (at["pos"] if not at.is_empty() else Vector3.ZERO) + side * 1.4
+	var two: bool = course.knot.recipe == "square_lashing"
+	var r := 0.16 if course.knot.recipe.begins_with("round_turn") else 0.05
+	return [base + Vector3(0, 0.6, 0), r, two]
+
+
+func _rods(centre: Vector3, r: float, two: bool) -> void:
+	for ch in knot_rods.get_children():
+		ch.queue_free()
+	var wood := _flat(Color("6b4a30"))
+	var up := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = r
+	cy.bottom_radius = r
+	cy.height = 1.2
+	up.mesh = cy
+	up.material_override = wood
+	knot_rods.add_child(up)
+	up.global_position = centre
+	if two:
+		var cross := MeshInstance3D.new()
+		var c2 := CylinderMesh.new()
+		c2.top_radius = r
+		c2.bottom_radius = r
+		c2.height = 0.9
+		cross.mesh = c2
+		cross.material_override = wood
+		knot_rods.add_child(cross)
+		var u := cam.global_basis.x
+		u.y = 0.0
+		u = u.normalized()
+		var wz := cam.global_basis.z
+		wz.y = 0.0
+		wz = wz.normalized()
+		cross.global_position = centre + wz * (r * 2.0) + Vector3(0, 0.05, 0)   # the crossbar, in front
+		var bx := Vector3.UP
+		cross.global_basis = Basis(bx, u, bx.cross(u))
+
+
+func _knot_rope() -> void:
+	var spot := _knot_spot()
+	var centre: Vector3 = spot[0]
+	var r: float = spot[1]
+	var two: bool = spot[2]
+	knot_target = centre
+	rope_rig.cam = cam
+	rope_rig.gravity = true
+	rope_rig.visible = true
+	var need_rods: bool = course.knot_goal == "practice" or course.knot_goal == "lash"
+	knot_rods.visible = need_rods
+	if need_rods and knot_rods.get_child_count() == 0:
+		_rods(centre, r, two)
+	if rope_knot_step == course.knot.step and rope_for == -2:
+		return
+	rope_knot_step = course.knot.step
+	rope_for = -2
+	# the knot so far, in 3D: the standing part from the left, each turn a wrap down the rod, each over or
+	# under a crossing of the standing part (lifted toward the camera, or behind it), a bight a fold; then
+	# the free running end hanging off
+	var u := cam.global_basis.x
+	u.y = 0.0
+	u = u.normalized()
+	var w := cam.global_basis.z
+	w.y = 0.0
+	w = w.normalized()
+	var up := Vector3.UP
+	var rr := r + 0.03
+	var h := 0.15
+	var anchor := centre - u * 0.75 + up * h
+	var path: Array = [centre - u * (rr + 0.02) + up * h]
+	var done: Array = course.knot.steps().slice(0, course.knot.step)
+	for st in done:
+		var mv: String = st[0]
+		if mv.begins_with("turn"):
+			var dir := 1.0 if mv == "turn_cw" else -1.0
+			for t in range(1, 13):
+				var a := TAU * t / 12.0
+				path.append(centre + (-u * cos(a) + w * sin(a) * dir) * rr + up * (h - 0.06 * t / 12.0))
+			h -= 0.06
+		elif mv == "over":
+			path.append(centre + w * (rr + 0.05) + up * (h + 0.04))
+			path.append(centre - u * (rr + 0.14) + w * 0.05 + up * (0.15 + 0.01))
+		elif mv == "under":
+			path.append(centre - u * (rr + 0.16) - w * 0.04 + up * (0.15 - 0.01))
+			path.append(centre - u * (rr + 0.02) + up * (h - 0.03))
+			h -= 0.03
+		elif mv == "bight":
+			var last: Vector3 = path[path.size() - 1]
+			path += [last + u * 0.1 + up * 0.02, last + u * 0.16 - up * 0.04, last + u * 0.08 - up * 0.08]
+	var last2: Vector3 = path[path.size() - 1]
+	path.append(last2 + u * 0.18 - up * 0.1)
+	path.append(last2 + u * 0.24 - up * 0.32)
+	rope_rig.limb_a = centre - up * 0.6
+	rope_rig.limb_b = centre + up * 0.6
+	rope_rig.limb_r = r
+	var nm := course.knot.next_move()
+	rope_rig.wedges = nm == "over" or nm == "under"
+	rope_rig.cross_at = centre - u * (rr + 0.12) + up * 0.15     # the standing part, by the rod
+	rope_rig.colour = Color("ffd23a")
+	rope_rig.lay(path, anchor)
+
+
+func _coat_for(i: int) -> int:
+	# the tutorial team's coats; a bought dog keeps the coat it had in Ken's yard
+	var nm: String = course.names[i] if i < course.names.size() else ""
+	for d in Kennel.dogs:
+		if d["name"] == nm:
+			return int(d["coat"])
+	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
+	var k: int = lit.get("tutorial_team", []).find(nm)
+	return TEAM_COATS[k] if k >= 0 else TEAM_COATS[i]
+
+
+# ---- controller and touch (owner, 16 Dec 2026: controls throughout) ----
+var touch_brake := false
+var touch_hold := false
+var drive_buttons: Array = []
+var tangle_buttons: Array = []
+
+
+func _touch_bar() -> void:
+	var tangled := not course.crossings.is_empty()
+	for b in drive_buttons:
+		(b as Button).visible = not tangled
+	for b in tangle_buttons:
+		(b as Button).visible = tangled
+
+
+## A controller button: true when it was used. A hike/whoa (a tangle: hold the dog), B the Shift action,
+## X the snow hook, Y duck, LB / RB the runners, the D-pad haw / gee / easy / the mat off its hook (with a
+## rope in hand: over, under and the turns), Back on by, Start the bag; RT presses the mat (a rope: take
+## hold), LT the ice teeth; the left stick walks a dog, the line, the hand.
+func _pad(b: int) -> bool:
+	if b == JOY_BUTTON_START:
+		_toggle_bag()
+		return true
+	if bag.shown:
+		return false
+	var rope_on := course.knot_open or (not course.crossings.is_empty() and course.held >= 0)
+	if rope_on and b in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		var m: String = {JOY_BUTTON_DPAD_UP: "over", JOY_BUTTON_DPAD_DOWN: "under", JOY_BUTTON_DPAD_LEFT: "turn_ccw", JOY_BUTTON_DPAD_RIGHT: "turn_cw"}[b]
+		if course.knot_open:
+			if not course.knot_move(m):
+				knot_view.wrong()
+		else:
+			course.command(m)
+		return true
+	if course.cook != "":
+		match b:
+			JOY_BUTTON_B:
+				course.command("cook")
+				return true
+			JOY_BUTTON_A:
+				course.command("shovel")
+				return true
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN:
+				if course.cook == "meat":
+					course.choose_food({JOY_BUTTON_DPAD_LEFT: 1, JOY_BUTTON_DPAD_UP: 2, JOY_BUTTON_DPAD_RIGHT: 3, JOY_BUTTON_DPAD_DOWN: 4}[b])
+					return true
+	match b:
+		JOY_BUTTON_A:
+			if not course.crossings.is_empty():
+				return true          # held in _tangle_keys: tap holds a dog, hold walks it to a tree
+			course.command("toggle")
+		JOY_BUTTON_B:
+			if _enter_context():
+				_do_enter()
+			else:
+				course.command("clear")
+		JOY_BUTTON_X:
+			course.command("snow_hook")
+		JOY_BUTTON_Y:
+			course.command("duck")
+		JOY_BUTTON_LEFT_SHOULDER:
+			course.command("runner_left")
+		JOY_BUTTON_RIGHT_SHOULDER:
+			course.command("runner_right")
+		JOY_BUTTON_DPAD_LEFT:
+			course.command("haw")
+		JOY_BUTTON_DPAD_RIGHT:
+			course.command("gee")
+		JOY_BUTTON_DPAD_UP:
+			course.command("easy")
+		JOY_BUTTON_DPAD_DOWN:
+			course.command("brake_hook")
+		JOY_BUTTON_BACK:
+			course.command("on by")
+		JOY_BUTTON_LEFT_STICK:
+			course.praise()
+		JOY_BUTTON_RIGHT_STICK:
+			course.scold()
+		_:
+			return false
+	return true
+
+
+func _dog_under(sp: Vector2) -> int:
+	# the dog drawn nearest a screen point, within a finger's width
+	var best := -1
+	var bd := 46.0
+	for i in dogs.size():
+		var p: Vector3 = (dogs[i]["node"] as Node3D).global_position + Vector3(0, 0.45, 0)
+		if cam.is_position_behind(p):
+			continue
+		var d := cam.unproject_position(p).distance_to(sp)
+		if d < bd:
+			bd = d
+			best = i
+	return best

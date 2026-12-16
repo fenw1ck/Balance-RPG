@@ -91,6 +91,16 @@ func _process(_d):
 	s.name_edit.text = (row.get_child(0) as Button).text
 	ok(s.confirm_name() == "" and Kennel.for_sale[2]["sold"], "bought and named %s" % Kennel.for_sale[2]["name"])
 	ok(s.sale[2]["label"].text.begins_with("Yours"), "its sign says so")
+	# your team for a run, at the shop counter (owner: positions chosen in Ken's yard)
+	s.pos = s.SHOP + Vector3(0, 0, 5.6)
+	_step(0.1)
+	ok(s.near.get("kind", "") == "counter" and s.prompt.text.contains("team"), "at the counter: choose your team")
+	s._act()
+	ok(s.panel.visible and s.team_pick.size() == 8, "the team panel: eight places")
+	ok(s.team_pick[6] == Kennel.for_sale[2]["name"], "your dog goes in at lead by default (%s)" % s.team_pick[6])
+	s.team_pick[0] = s.team_pick[6]
+	ok(s.run_team() == "twice", "a dog cannot be in two places")
+	s.close_panel()
 	# the gate, shut
 	s.pos = Vector3(0, 0, -10.0)
 	_step(1.0, Vector2(0, -1))

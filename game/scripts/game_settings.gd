@@ -18,7 +18,7 @@ const SLED_CONTROLS := [
 	["Tip the sled on its side / right it (low logs)", "T"],
 	["Call a stop (the cook stop), while moving", "hold Shift, or hold the right mouse button"],
 	["Clear an obstacle; the cook stop's steps", "Shift (or Enter)"],
-	["\"[name], no\" (counted from the wheel dogs forward)", "1 to 8"],
+	["Praise / scold (the dog that just did right, or is misbehaving; or a dog you clicked)", "1 / 2"],
 	["Hooking up: bring out the next dog; pull the slipped clove hitch off the post", "Shift (or Enter)"],
 	["Walking a dog to the line: lean against its pull", "mouse, arrows, finger or stick"],
 	["Clipping the snap to the harness loop", "aim, then click, tap, Space or trigger"],
@@ -27,7 +27,7 @@ const SLED_CONTROLS := [
 	["Knot: a turn round the post (counterclockwise / clockwise)", "Q / E"],
 	["Knot: pass over / pass under / fold a bight", "W / S / Space"],
 	["Tangle: walk up and down the line (no dog held)", "W / S (or up / down)"],
-	["Tangle: hold the dog beside you (again: its partner) / put it down", "Space, or 1 to 8 / Esc"],
+	["Tangle: hold the dog beside you (again: its partner) / put it down", "Space / Esc"],
 	["Tangle, dog held: pass the running end over / under", "W / S, or drag into the wedge"],
 	["Tangle, dog held: unwind a turn counterclockwise / clockwise", "Q / E, or carry the end round the leg"],
 	["Tangle: undo a twist", "Z"],
@@ -35,6 +35,30 @@ const SLED_CONTROLS := [
 	["Tangle: walk the held dog to a tree (short tree line) / let it go", "hold Space / L"],
 	["The bag (time stops)", "I or Tab, or the Bag button"],
 ]
+## Controller and touch (owner, 16 Dec 2026: controls throughout): [what, controller, touch]
+const PAD_CONTROLS := [
+	["Hike / whoa", "A", "Hike/Whoa"],
+	["The Shift action (bring out a dog, the hitch, ax, the cook stop's steps)", "B", "Do it"],
+	["Snow hook", "X", "Hook"],
+	["Duck", "Y", "Duck"],
+	["Ride the left / right runner", "LB / RB", "-"],
+	["Haw / gee / easy", "D-pad left / right / up", "Haw / Gee / Easy"],
+	["Knock the drag mat off its hook / press it", "D-pad down / hold RT", "hold Brake"],
+	["Ice teeth (the I said STOP brake)", "hold LT", "-"],
+	["On by", "Back", "On by"],
+	["Praise / scold", "L3 / R3 (press a stick)", "Good dog / No! (tap a dog first to aim)"],
+	["The bag (time stops)", "Start", "Bag"],
+	["Walking a dog to the line: lean against its pull", "left stick", "drag a finger"],
+	["Clipping the snap to the harness loop", "aim with the stick, RT", "tap"],
+	["Tangle: walk the line", "left stick up / down", "< Sled / Leaders >"],
+	["Tangle: hold the dog beside you / walk it to a tree", "A / hold A", "Hold dog / hold it"],
+	["Rope (tangles and knots): take hold, move the hand", "hold RT, left stick", "drag a finger"],
+	["Rope: over / under", "D-pad up / down, or the wedge", "into the wedge"],
+	["Rope: a turn counterclockwise / clockwise", "D-pad left / right, or circle", "round the rod"],
+	["Cook stop: next step / shovel or stir", "B / A", "Do it / -"],
+	["Cook stop: meat, fish, rancid meat, rancid fish", "D-pad left, up, right, down", "the buttons shown"],
+]
+static var controls_view := "keyboard"
 static var show_prompts := true
 static var sound := true
 static var written_sounds := true   # sounds lettered on screen, graphic-novel style (owner)

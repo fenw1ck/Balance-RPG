@@ -1,0 +1,45 @@
+class_name Practice
+extends RefCounted
+## The Practice tab in the bag (owner, 16 Dec 2026): every new chunk of the game can be opened straight
+## from the bag, so a single human tester can keep up. Each entry starts its scene in the right state:
+## a knot ready to tie, a dog's leg with a loop on it, the hook-up walk, the staged fight, Ken's yard.
+## Roadmap rule: a new chunk gets an entry here when it is built.
+
+static var mode := ""          # what the next scene should set up; it clears it once done
+
+const ENTRIES := [
+	["Rope rigging", [
+		["knot:slipped_clove_hitch", "Slipped clove hitch: the snub line to the post"],
+		["knot:round_turn_two_half_hitches", "Round turn and two half hitches: a tree line round a trunk"],
+		["knot:square_lashing", "Square lashing: a splint on the sled"],
+		["loop:overhand", "A tangle: an overhand loop on a foreleg"],
+		["loop:underhand", "A tangle: an underhand loop on a foreleg"],
+		["loop:turn", "A tangle: a turn round a foreleg"],
+	]],
+	["Dogsledding", [
+		["sled:hookup", "Hooking up: walk each dog to the line, clip it in"],
+		["sled:fight", "The staged fight, and the untangling lesson"],
+		["sled:run", "The tutorial run, from the yard"],
+		["sled:team", "A run with your own team (chosen in Ken's yard)"],
+		["ken", "Ken's home, shop and dog yard"],
+		["ken:friends", "Ken's yard as his friend: his team out back"],
+	]],
+]
+
+
+static func start(tree: SceneTree, m: String) -> void:
+	mode = m
+	if m.begins_with("ken"):
+		if m == "ken:friends":
+			Kennel.ensure_loaded()
+			Kennel.ken = maxi(Kennel.ken, Kennel.FRIENDS)
+		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
+	else:
+		tree.change_scene_to_file("res://scenes/sled_tutorial.tscn")
+
+
+## The scene takes the mode (and clears it, so a reload starts plainly).
+static func take() -> String:
+	var m := mode
+	mode = ""
+	return m
