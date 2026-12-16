@@ -193,6 +193,36 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 Runner hiss, panting, the team screaming at hook-up, the howl, and yelping, whimpering and angry
 growling barks.
 
+Made from scratch by `tools/sled_sounds.py` (no recordings; each dog's voice pitched a little
+differently) into `game/assets/sounds/sled/`. When each plays (16 Dec 2026; the howl's moments are a
+proposal for the owner to change):
+- **Runner hiss**: louder and higher with speed; silent when stopped.
+- **Panting**: builds while running, fades slowly at rest, stops when they sleep.
+- **Screaming**: the hooked-up team, while hooking up or stopped on the snow hook.
+- **Angry growling barks**: a dog that turns angry, then every few seconds while it stays angry; a nip.
+- **Yelp**: a dog hurt (5 HP or more at once), the dogs caught when a tangle starts, a wrong guess.
+- **Whimper**: the dog down in a tangle, a friendly dog flinching near a fight, sore feet (now and then).
+- **The howl**: the team at the finish, and at camp before they curl up to sleep.
+- A **Sounds** checkbox on the bag's Settings tab; time stopped in the bag pauses them.
+
+## Ears (owner, 16 Dec 2026)
+
+On top of whatever the body is doing (game/scripts/ear_mood.gd, the glb's ear actions blended in):
+- **Forward, focused**: on the approach to a distraction (the moose), waiting on the line to go, and the
+  leaders hearing a command they know.
+- **Back**: upset or hurt (below half HP, held in a tangle, the dog down, a friendly dog flinching), and
+  for a moment after "[name], no". The snarl lays its own ears back.
+- **One ear twitching, unsure**: green leaders (training under 50, not Quick Learners) hearing a command,
+  and a dog still caught in the lines.
+
+## The tutorial's staged fight (owner, 16 Dec 2026)
+
+Every tutorial run has one fight, so every player learns the tangle: halfway along the second straight
+(s1, after the branches), Shoe nips Snow and Snow snaps back. The lines tangle with Snow down. A text box
+walks through untangling, one step at a time: 1 stake the lead dog (K); 2 hold one dog (its number), the
+dog down first; 3 over or under (O / U) from the picture, and Z to undo a twist; 4 the next dog (or L to
+let it go, Shift to tie an angry one to a tree); 5 Hike!
+
 ## The world
 
 The small mountains in the current tutorial become spruce and birch.

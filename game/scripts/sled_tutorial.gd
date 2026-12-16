@@ -67,7 +67,8 @@ func _ready() -> void:
 	if lit is Dictionary and lit.has("tutorial_team"):
 		course.names = lit["tutorial_team"]    # littermates run as pairs: Snow and Shoe in wheel
 		course.load_dogs(lit.get("tutorial_dogs", {}))
-	course.puzzle_on = true      # tangles are untangled by hand: hold one dog at a time
+	course.puzzle_on = true
+	course.lesson_fight = true    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
 	course.start_hookup()        # the yard: bring the dogs out one at a time
@@ -92,6 +93,7 @@ func _ready() -> void:
 	cam.fov = 55
 	cam.far = 260                # the valley walls and fog hide the rest
 	_ui()
+	_build_sound()
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
@@ -705,8 +707,15 @@ func _team() -> void:
 			for g in ["walk", "trot", "run", "crab"]:
 				if player.has_animation(g):
 					player.get_animation(g).loop_mode = Animation.LOOP_LINEAR
+		var ears: EarMood = null
+		for sk in dog.find_children("*", "Skeleton3D", true, false):
+			ears = EarMood.new()
+			ears.name = "EarMood"
+			ears.player = player
+			sk.add_child(ears)
+			sk.move_child(ears, 0)              # before a bent ear's fold
 		dogs.append({"node": dog, "player": player, "pair": i / 2, "side": -0.38 if i % 2 == 0 else 0.38,
-			"offset": randf() * 0.4})
+			"offset": randf() * 0.4, "ears": ears})
 
 
 func _dress(dog: Node, v: Dictionary, colours: Dictionary, seed: float) -> void:
@@ -1028,6 +1037,8 @@ func _animate(dg: Dictionary) -> void:
 	var idx: int = dogs.find(dg)
 	var mood_anim := _mood_anim(idx)
 	_hackles(dg, course.mood[idx] == "angry" or idx == course.nipping)
+	if dg["ears"] != null:
+		(dg["ears"] as EarMood).want = _ear_want(idx, mood_anim)
 	if mood_anim != "" and pl.has_animation(mood_anim):
 		# compare with the assigned animation: a one-frame pose stops at once, and restarting it
 		# (with a blend) every frame for every dog was what made the yard slow before the first move
@@ -1401,6 +1412,10 @@ func _process(delta: float) -> void:
 		var model: Node3D = sled.get_child(0)
 		model.rotation.z = lerp_angle(model.rotation.z, deg_to_rad(80.0) if course.tipped else 0.0, clampf(delta * 6.0, 0.0, 1.0))
 	_dawn(course.dist / course.total_length())
+	clock += delta
+	_ear_notes()
+	_sound(delta)
+	_lesson()
 	for seg in props:   # a spruce dealt with lies off to the side
 		if course.cleared.has(seg) and SledCourse.OBSTACLES[seg]["kind"] == "tree":
 			var n: Node3D = props[seg]
@@ -1420,3 +1435,239 @@ func _process(delta: float) -> void:
 		round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"],
 		Engine.get_frames_per_second(), where, round(course.meter * 100), "down" if course.brake_down else "hooked up",
 		"   SNOW HOOK SET" if course.hook_set else "", ("   ducking" if course.ducking > 0.0 else "") + hill_txt]
+
+
+# ---- ears (owner, 16 Dec 2026): focused on a distraction, back when upset, a twitch when unsure ----
+var clock := 0.0               # seconds since the scene opened (the ears' and the voices' timers)
+var ear_note := {}             # dog -> [ear action, until]: a brief reaction to the musher
+var heard_seen := 0
+var scolded_seen := 0
+
+
+func _ear_notes() -> void:
+	if course.heard != heard_seen:
+		heard_seen = course.heard
+		if course.last_heard in ["hike", "whoa", "easy", "gee", "haw", "on by", "toggle"]:
+			for i in [6, 7]:     # the leaders listen: sure of it, ears forward; still green, an ear twitches
+				var green := course.training < 50 and not course.has_trait(i, "Quick Learner")
+				ear_note[i] = ["ear_twitch" if green else "ears_focused", clock + (1.0 if green else 0.8)]
+	if course.scolded_n != scolded_seen:
+		scolded_seen = course.scolded_n
+		ear_note[course.scolded] = ["ears_back", clock + 1.5]   # "[name], no"
+
+
+func _ear_want(i: int, mood_anim: String) -> String:
+	if mood_anim == "snarl":            # the snarl lays its own ears back
+		return ""
+	if mood_anim in ["flinch_paw", "pose_tangled_down"]:
+		return "ears_back"
+	if ear_note.has(i) and clock < float(ear_note[i][1]):
+		return ear_note[i][0]
+	if course.sleeping:
+		return ""
+	if not course.crossings.is_empty():
+		if i == course.held:
+			return "ears_back"
+		for c in course.crossings:
+			if int(c["dog"]) == i and not c.get("done", false):
+				return "ear_twitch"     # caught in the lines and unsure
+		return ""
+	if course.dog_hp[i] < course.dog_max[i] * 0.5:
+		return "ears_back"              # hurting
+	if course.drawn:                    # the approach to a distraction
+		return "ears_focused"
+	if course.stage != "":
+		if course.hooked[i] or course.walking == i:
+			return "ears_focused"       # on the line, waiting to go
+		return ""
+	return ""
+
+
+# ---- sounds (owner, 16 Dec 2026), made by tools/sled_sounds.py ----
+const SFX_DIR := "res://assets/sounds/sled/"
+var sfx := {}
+var loops := {}                # runner_hiss, panting, screaming: always playing, faded in and out
+var voices: Array = []         # one-shot players, used in turn
+var voice_i := 0
+var sfx_log: Array = []        # what has played (tests read it)
+var sfx_next := {}             # earliest time each repeating cry may come again
+var pant := 0.0
+var was := {}                  # last frame's state, to hear what changed
+
+
+func _build_sound() -> void:
+	for n in ["runner_hiss", "panting", "screaming", "howl", "yelp", "whimper", "growl_bark"]:
+		var st = load(SFX_DIR + n + ".wav")
+		if st == null:
+			continue
+		if n in ["runner_hiss", "panting", "screaming"] and st is AudioStreamWAV and st.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			st.loop_mode = AudioStreamWAV.LOOP_FORWARD    # in case the file's loop was not read
+			st.loop_end = int(st.get_length() * st.mix_rate)
+		sfx[n] = st
+	for n in ["runner_hiss", "panting", "screaming"]:
+		var pl := AudioStreamPlayer3D.new()
+		pl.name = n
+		pl.stream = sfx.get(n)
+		pl.unit_size = 8.0
+		pl.volume_db = -80.0
+		add_child(pl)
+		loops[n] = pl
+	for k in 6:
+		var v := AudioStreamPlayer3D.new()
+		v.unit_size = 10.0
+		add_child(v)
+		voices.append(v)
+
+
+func _dog_pitch(i: int) -> float:
+	return 0.9 + 0.035 * float((i * 5) % 8)    # each dog its own voice
+
+
+func _dog_at(i: int) -> Vector3:
+	return (dogs[i]["node"] as Node3D).global_position + Vector3(0, 0.5, 0)
+
+
+func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0) -> void:
+	sfx_log.append(n)
+	if not GameSettings.sound or not sfx.has(n) or voices.is_empty():
+		return
+	var v: AudioStreamPlayer3D = voices[voice_i]
+	voice_i = (voice_i + 1) % voices.size()
+	v.stream = sfx[n]
+	v.global_position = at
+	v.pitch_scale = pitch * randf_range(0.96, 1.04)
+	v.volume_db = db
+	v.play()
+
+
+func _cry(key: String, n: String, i: int, every: float, db := 0.0) -> void:
+	# a cry that repeats while its cause lasts, no more often than every few seconds
+	if clock < float(sfx_next.get(key, 0.0)):
+		return
+	sfx_next[key] = clock + every * randf_range(0.8, 1.25)
+	_sfx(n, _dog_at(i), _dog_pitch(i), db)
+
+
+func _loop(n: String, at: Vector3, level: float, pitch := 1.0) -> void:
+	var pl: AudioStreamPlayer3D = loops.get(n)
+	if pl == null or pl.stream == null:
+		return
+	pl.global_position = at
+	pl.pitch_scale = pitch
+	pl.volume_db = linear_to_db(maxf(level, 0.0001)) if GameSettings.sound else -80.0
+	if level > 0.001 and not pl.playing:
+		pl.play()
+	elif level <= 0.001 and pl.playing:
+		pl.stop()
+
+
+func _sound(delta: float) -> void:
+	if dogs.size() < 8 or sled == null:
+		return
+	for pl in loops.values() + voices:    # time stops in the bag, and so do the sounds
+		(pl as AudioStreamPlayer3D).stream_paused = bag.shown
+	if bag.shown:
+		return
+	var v := course.speed
+	var mid := Vector3.ZERO
+	var on_line := 0
+	for i in 8:
+		mid += _dog_at(i)
+		if course.hooked[i]:
+			on_line += 1
+	mid /= 8.0
+	# the runners hiss with speed; panting builds while running and fades slowly at rest
+	var hiss := clampf((v - 0.3) / 8.0, 0.0, 1.0)
+	_loop("runner_hiss", sled.global_position, 0.15 + 0.6 * hiss if v > 0.3 else 0.0, 0.8 + 0.35 * hiss)
+	pant = move_toward(pant, 1.0 if v > 1.5 else 0.0, delta * (0.3 if v > 1.5 else 0.05))
+	_loop("panting", mid, 0.5 * pant * (0.0 if course.sleeping else 1.0))
+	# the hooked-up team screams to go: while hooking up, or stopped on the snow hook
+	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
+		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
+	_loop("screaming", mid, 0.7 * float(on_line) / 8.0 if waiting else 0.0)
+	# the cries, from what changed
+	for i in 8:
+		var angry: bool = course.mood[i] == "angry"
+		if angry and not was.get("angry%d" % i, false):
+			sfx_next["growl%d" % i] = 0.0
+		if angry:
+			_cry("growl%d" % i, "growl_bark", i, 3.0)
+		was["angry%d" % i] = angry
+		var hp: int = course.dog_hp[i]
+		if hp <= int(was.get("hp%d" % i, hp)) - 5:
+			_cry("yelp%d" % i, "yelp", i, 1.0)       # hurt: a nip, a fight, a rock
+		was["hp%d" % i] = hp
+		var ma := _mood_anim(i)
+		if ma == "flinch_paw":
+			_cry("whine%d" % i, "whimper", i, 3.5, -4.0)
+		elif ma == "pose_tangled_down":
+			_cry("whine%d" % i, "whimper", i, 2.2)
+		elif hp < 100 and not course.booties_on and v > 0.15 and v < 4.2:
+			_cry("whine%d" % i, "whimper", i, 9.0, -8.0)   # sore feet
+	if course.nipping >= 0 and course.nipping != int(was.get("nip", -1)):
+		_cry("growl%d" % course.nipping, "growl_bark", course.nipping, 1.0)
+		_cry("yelp%d" % (course.nipping ^ 1), "yelp", course.nipping ^ 1, 1.0)
+	was["nip"] = course.nipping
+	var tangled := not course.crossings.is_empty()
+	var twists := 0
+	for c in course.crossings:
+		twists += int(c.get("twisted", 0))
+	if tangled and not was.get("tangled", false):
+		var told := 0
+		for c in course.crossings:
+			if told < 2 and int(c["dog"]) >= 0:
+				_cry("yelp%d" % int(c["dog"]), "yelp", int(c["dog"]), 1.0)
+				told += 1
+	if twists > int(was.get("twists", 0)) and course.held >= 0:
+		_cry("yelp%d" % course.held, "yelp", course.held, 0.5, -3.0)   # a wrong guess pulls the bind tighter
+	was["tangled"] = tangled
+	was["twists"] = twists
+	# the howl: the team at the finish, and at camp before they curl up to sleep
+	if course.finished and not was.get("finished", false):
+		_sfx("howl", mid, 1.0)
+	if course.sleeping and not was.get("sleeping", false):
+		_sfx("howl", mid, 0.95, -3.0)
+	was["finished"] = course.finished
+	was["sleeping"] = course.sleeping
+
+
+# ---- the tutorial's text box (owner, 16 Dec 2026): the steps to untangle, one at a time ----
+var lesson_box := PanelContainer.new()
+var lesson_title := Label.new()
+var lesson_body := Label.new()
+
+
+func _lesson() -> void:
+	if lesson_box.get_parent() == null:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.09, 0.2, 0.88)
+		sb.border_color = Color("f3d27a")
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(8)
+		sb.set_content_margin_all(14)
+		lesson_box.add_theme_stylebox_override("panel", sb)
+		lesson_box.anchor_left = 1.0
+		lesson_box.anchor_right = 1.0
+		lesson_box.offset_left = -440
+		lesson_box.offset_right = -16
+		lesson_box.anchor_top = 1.0
+		lesson_box.anchor_bottom = 1.0
+		lesson_box.offset_top = -86
+		lesson_box.offset_bottom = -86
+		lesson_box.grow_vertical = Control.GROW_DIRECTION_BEGIN   # above the bag button, clear of the prompt
+		var col := VBoxContainer.new()
+		lesson_box.add_child(col)
+		lesson_title.add_theme_color_override("font_color", Color("f3d27a"))
+		lesson_title.add_theme_font_size_override("font_size", 18)
+		lesson_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lesson_body.custom_minimum_size = Vector2(396, 0)
+		lesson_body.add_theme_font_size_override("font_size", 15)
+		col.add_child(lesson_title)
+		col.add_child(lesson_body)
+		var layer := prompt_label.get_parent()
+		layer.add_child(lesson_box)
+	var l := course.untangle_lesson()
+	lesson_box.visible = training and not l.is_empty() and not bag.shown
+	if lesson_box.visible:
+		lesson_title.text = l[0]
+		lesson_body.text = l[1]
