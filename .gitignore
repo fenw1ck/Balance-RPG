@@ -3,3 +3,4 @@ game/.godot/
 # web build (made by GitHub)
 play/
 _site/
+game/data/build.json

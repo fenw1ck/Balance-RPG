@@ -23,7 +23,7 @@ const ACCEL := 2.5
 const BRAKE := 6.0
 
 # Segment polylines (x, y, z). Forks list their two branches; every branch rejoins the trail.
-const SEGMENTS := {
+static var SEGMENTS := {
 	"s0": [Vector3(0, 0, 0), Vector3(0, 0, -30), Vector3(0, 0, -60)],
 	"f1_haw": [Vector3(0, 0, -60), Vector3(-12, 0, -80), Vector3(-13, 0, -110), Vector3(0, 0, -130)],
 	"f1_gee": [Vector3(0, 0, -60), Vector3(12, 0, -80), Vector3(13, 0, -110), Vector3(0, 0, -130)],
@@ -35,14 +35,14 @@ const SEGMENTS := {
 	"f3_haw": [Vector3(0, 0, -285), Vector3(-12, 0, -300), Vector3(-13, 0, -335), Vector3(0, 0, -355)],
 	"s3": [Vector3(0, 0, -355), Vector3(0, 0, -400)],
 }
-const ROUTE := ["s0", "fork1", "s1", "fork2", "s2", "fork3", "s3"]
-const FORKS := {
+static var ROUTE := ["s0", "fork1", "s1", "fork2", "s2", "fork3", "s3"]
+static var FORKS := {
 	"fork1": {"gee": "f1_gee", "haw": "f1_haw", "skip": "haw", "learn": "gee"},
 	"fork2": {"gee": "f2_gee", "haw": "f2_haw", "skip": "haw", "learn": "gee"},
 	"fork3": {"gee": "f3_gee", "haw": "f3_haw", "skip": "gee", "learn": "haw"},
 }
 # Obstacles on the learning branches: where (metres along the branch) and what they teach.
-const OBSTACLES := {
+static var OBSTACLES := {
 	"f1_gee": {"kind": "tree", "at": 0.5},
 	"f2_gee": {"kind": "ice", "at": 0.5},
 	"f3_haw": {"kind": "moose", "at": 0.5},
@@ -81,7 +81,7 @@ var next_event := 60.0       # route distance of the next calm-running event
 var rng := RandomNumberGenerator.new()
 # the trail (docs/dogsledding.md, Driving): hazards, hills, the ideal path's upgrades, the expected time
 var hazards_on := false      # the tutorial turns these on; the fork lessons run without them in tests
-const HAZARDS := [
+static var HAZARDS := [
 	{"seg": "s0", "at": 0.6, "kind": "low_branch"},
 	{"seg": "s1", "at": 0.35, "kind": "branches"},
 	{"seg": "s1", "at": 0.8, "kind": "rocks"},
@@ -89,7 +89,7 @@ const HAZARDS := [
 	{"seg": "s2", "at": 0.45, "kind": "log"},
 	{"seg": "s3", "at": 0.3, "kind": "low_branch"},
 ]
-const HILLS := [           # (segment, from, to, +1 uphill or -1 downhill)
+static var HILLS := [           # (segment, from, to, +1 uphill or -1 downhill)
 	{"seg": "s1", "from": 0.05, "to": 0.3, "grade": 1},
 	{"seg": "s2", "from": 0.65, "to": 1.0, "grade": -1},
 	{"seg": "s3", "from": 0.15, "to": 0.4, "grade": 1},
@@ -97,12 +97,67 @@ const HILLS := [           # (segment, from, to, +1 uphill or -1 downhill)
 ]
 # The ground's height along the run (the course runs toward -z): the hills above, raised in the snow.
 # (z from, z to, height from, height to); level between.
-const RISES := [
+static var RISES := [
 	[-132.0, -142.0, 0.0, 3.0],     # s1 uphill
 	[-271.0, -285.0, 3.0, 0.0],     # s2 downhill, back to the valley
 	[-361.0, -373.0, 0.0, 2.2],     # s3 over a rise
 	[-379.75, -393.25, 2.2, 0.0],
 ]
+
+
+# ---- courses as data (16 Dec 2026): data/courses/<id>.json; the values above are the tutorial's ----
+static var COURSE := "crystal_tutorial"
+static var TITLE := "Crystal: the tutorial run"
+static var VALLEY_HALF := 42.0          # the valley floor's half width, then the walls rise
+static var WALL_HEIGHT := 26.0
+static var TOWN_START := true
+static var TOWN_END := true
+static var FINISH := "Back in Crystal."
+static var _TUTORIAL := {}
+
+
+static func _v3(a) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+## Load a course from data/courses/<id>.json into the values every part of the game reads.
+static func load_course(id: String) -> bool:
+	if _TUTORIAL.is_empty():           # the built-in tutorial, to come back to
+		_TUTORIAL = {"SEGMENTS": SEGMENTS, "ROUTE": ROUTE, "FORKS": FORKS, "OBSTACLES": OBSTACLES, "HAZARDS": HAZARDS,
+			"HILLS": HILLS, "RISES": RISES, "PICKUPS": PICKUPS, "EXPECTED_TIME": EXPECTED_TIME}
+	var txt := FileAccess.get_file_as_string("res://data/courses/%s.json" % id)
+	var d = JSON.parse_string(txt) if txt != "" else null
+	if not d is Dictionary:
+		return false
+	var segs := {}
+	for k in d["segments"]:
+		segs[k] = (d["segments"][k] as Array).map(func(a): return _v3(a))
+	SEGMENTS = segs
+	ROUTE = d["route"]
+	FORKS = d.get("forks", {})
+	OBSTACLES = d.get("obstacles", {})
+	HAZARDS = d.get("hazards", [])
+	HILLS = d.get("hills", [])
+	RISES = d.get("rises", [])
+	PICKUPS = d.get("pickups", [])
+	EXPECTED_TIME = float(d.get("expected_time", 150.0))
+	COURSE = id
+	TITLE = d.get("title", id)
+	VALLEY_HALF = float(d.get("valley_half", 42.0))
+	WALL_HEIGHT = float(d.get("wall_height", 26.0))
+	TOWN_START = bool(d.get("town_start", true))
+	TOWN_END = bool(d.get("town_end", true))
+	FINISH = d.get("finish", "Back in Crystal.")
+	return true
+
+
+## The course's lowest z (it runs toward -z) and its height range.
+static func z_end() -> float:
+	var m := 0.0
+	for k in SEGMENTS:
+		for p in SEGMENTS[k]:
+			m = minf(m, (p as Vector3).z)
+	return m
 
 
 static func ground(z: float) -> float:
@@ -114,15 +169,16 @@ static func ground(z: float) -> float:
 		if z < r[1]:
 			h = r[3]
 	return h
-const PICKUPS := [         # the ideal path (the lesson branches) is strewn with upgrades
+static var PICKUPS := [         # the ideal path (the lesson branches) is strewn with upgrades
 	{"seg": "f1_gee", "at": 0.8, "item": "booties"},
 	{"seg": "f2_gee", "at": 0.8, "item": "meat"},
 	{"seg": "f3_haw", "at": 0.8, "item": "sprint"},
 	{"seg": "s3", "at": 0.6, "item": "pause"},
 ]
-const EXPECTED_TIME := 150.0  # seconds: about what an average player takes
+static var EXPECTED_TIME := 150.0  # seconds: about what an average player takes
 var passed := {}             # hazards and pickups dealt with (by index key)
 var tipped := false          # the sled on its side (to slide under a log)
+var overrun := 0.0           # a steep drop: time until the sled can run up on the dogs again
 var elapsed := 0.0
 var pause_left := 0.0        # a 3-second time pause (an upgrade from the bag)
 var meter_max := 1.0
@@ -899,15 +955,27 @@ func step(dt: float) -> void:
 		target = 0.0
 	var want := 0.0 if hook_set else target
 	hill = hill_at(dist) if hazards_on else 0
+	var steep := absi(hill) >= 2          # an expert pitch (the Steps, a climb out of the valley)
 	if hill > 0:                        # uphill: slow, unless the musher takes weight off: running behind
 		if not on_runners and run_left > 0.0:   # (most), or riding one runner (owner: less drag)
-			want *= 0.85
+			want *= 0.7 if steep else 0.85
 		elif runner != "both":
-			want *= 0.65
+			want *= 0.45 if steep else 0.65
 		else:
-			want *= 0.5
+			want *= 0.28 if steep else 0.5
 	elif hill < 0 and want > 0.0:       # downhill: the sled runs up on the dogs
-		want *= 1.35
+		want *= 1.8 if steep else 1.35
+	if hill < 0 and steep:              # a steep drop: the sled wants to run; it must be held back
+		speed = minf(speed + 2.2 * dt, 14.0)
+		overrun -= dt
+		if speed > 9.0 and not (braking and brake_down) and not teeth and overrun <= 0.0:
+			overrun = 1.2
+			health["sled"] -= 6
+			for w in [0, 1]:
+				dog_hp[w] = maxi(1, dog_hp[w] - 6)
+			say("The sled runs up on the wheel dogs! Drag mat (hold S) or ice teeth (X) on a steep drop (sled -6, wheel dogs -6).")
+			if speed > 12.0 and not tipped:
+				_tip()
 	if tipped:
 		want = minf(want, 2.0)
 	var rate := ACCEL * (1.0 + 0.2 * position_bonus("wheel")) if want > speed else BRAKE
@@ -932,7 +1000,7 @@ func step(dt: float) -> void:
 			for i in dog_max.size():
 				dog_max[i] += 10
 			say("Under the expected time (%d s): every dog +10 HP." % int(EXPECTED_TIME))
-		say("Back in Crystal. Every lesson: %s. Team %d, sled %d, musher %d." % [
+		say("%s Every lesson: %s. Team %d, sled %d, musher %d." % [FINISH,
 			", ".join(learned), health["team"], health["sled"], health["musher"]])
 		say("Ken's place is by the gate booth to the pass: he has dogs for sale (Shift to go).")
 
@@ -1542,12 +1610,12 @@ func _events(dt: float) -> void:
 		if avg_affinity() >= 85 and mood[nipping] != "angry":   # high affinity: they nip only when Angry
 			return
 		nip_time = 4.0
-		say("%s nips %s! Correct it fast: %s, no! (key %d)." % [names[nipping], names[nipping ^ 1], names[nipping], nipping + 1])
+		say("%s nips %s! Correct it fast: %s, no! (2)." % [names[nipping], names[nipping ^ 1], names[nipping]])
 		return
 	crabbing = rng.randi() % names.size()
 	crab_time = 6.0
 	next_event = dist + rng.randf_range(70.0, 120.0)
-	say("%s is crabbing, running off the line. Call %s, no! (key %d)." % [names[crabbing], names[crabbing], crabbing + 1])
+	say("%s is crabbing, running off the line. Call %s, no! (2)." % [names[crabbing], names[crabbing]])
 
 
 func _hints(before: float) -> void:
@@ -1556,8 +1624,11 @@ func _hints(before: float) -> void:
 		var fd := fork_distance(f)
 		if before < fd - 40.0 and dist >= fd - 40.0:
 			var info: Dictionary = FORKS[f]
+			if info.has("hint"):          # a course file's own words for its fork
+				say("A fork ahead. " + String(info["hint"]))
+				return
 			var learn: String = info["learn"]
-			var what: String = {"fork1": "a fallen spruce", "fork2": "an icy creek", "fork3": "a moose by the trail"}[f]
+			var what: String = {"fork1": "a fallen spruce", "fork2": "an icy creek", "fork3": "a moose by the trail"}.get(f, "the other way")
 			say("A fork ahead. %s! leads to %s (a lesson); %s! goes round it." % [learn.capitalize(), what, str(info["skip"]).capitalize()])
 
 

@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 16 Dec 2026 (afternoon): praise and scolding on 1 and 2 (owner), to the dog that just did right or is misbehaving, or one you tap; L3/R3 and Good dog / No! buttons. Courses are data (data/courses), and the expert course, the Steps and the Gorge (about 1,870 ft of climb and drop; steep pitches need running behind going up and the drag mat or ice teeth coming down), is in Practice. The browser build now goes to the network first, so a reload gets the newest build; Settings and Practice show which build is loaded.
 - 16 Dec 2026 (noon): the bag's Practice tab (owner's rule on the roadmap: every new chunk reachable from the bag) opens each knot, each tangle loop, the hook-up, the staged fight, the tutorial, a run with your own team and Ken's yard. Knots tied by hand in 3D at the post, trunk and rods (the rope grips the rod). Ken on the Characters sheet (row 72, "Ken Nell", proposed); his shop counter chooses your team of eight for a run. Controller and touch throughout the sled game (a pad map, Do it and Brake buttons, walk and hold buttons in a tangle; Settings shows both). Final approval of the dog sounds on the roadmap.
 - 16 Dec 2026 (11 am): sounds sorted (owner): the panting follows the sled (hard running; steady on the brakes; a stop rises then falls away to nothing); the screaming assembled from the Mixkit barks, howl and panting and the CC0 whimper, free for commercial use; the made panting kept as carpentry, the first screaming as an enemy swarm spawning, the made whimper as an enemy collapsing; the made growl-bark and yelp gone. Knot tying, step three: a round turn and two half hitches for the tree line, a square lashing to splint a cracked stanchion, knots known after two ties (no hints).
 - 16 Dec 2026 (10:50): the recorded whimper (three phrases, Freesound CC0) and yelp (Freesound CC BY 4.0) in play; credited.
@@ -99,8 +100,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The expert course, with the summer passage main quest, before the ice climbing: about 2000 ft of climb and drop after the Happy River Steps and Dalzell Gorge; the course made data (segments, hills, hazards) so new courses are files, with a Practice entry.
-2. The owner's test of the Practice tab: the knots by hand (post, trunk, rods), the loops on a leg, the hook-up, the fight, a run with your own team, the controller and touch buttons.
-3. Ken's gifts and friendship talk (what he loves), and your dogs' own training and affinity growing run by run with their names.
-4. Knot tying, round four: more named knots as recipes (a bowline, a trucker's hitch for the sled bag), each with a Practice entry.
-5. The bag on a controller (focus moves through the tabs and buttons), and the hook-up's "[name], no" by touch (tap a dog).
+1. (The owner) The test of the Practice tab once #42 is merged: every entry, the expert course, praise and scolding, controller and touch; and whether a plain reload now brings each new build.
+2. Ken's gifts and friendship talk (what he loves), and your dogs' own training and affinity growing run by run with their names.
+3. Knot tying, round four: a bowline and a trucker's hitch for the sled bag, each with a Practice entry.
+4. The bag on a controller (focus moves through the tabs and buttons).
+5. The expert course into the main quest (the summer passage, before the ice climbing): a quest step that sends you to it, and what finishing it opens.

@@ -60,6 +60,8 @@ var cam_pos := Vector3.ZERO
 
 
 func _ready() -> void:
+	practice = Practice.take()     # opened from the bag's Practice tab (owner): set up that part
+	SledCourse.load_course("steps_and_gorge" if practice == "sled:expert" else "crystal_tutorial")
 	course.events = true         # calm-running events (a dog crabbing) in play
 	course.hazards_on = true     # branches, rocks, water, the low log, hills, the ideal path's upgrades
 	course.rng.seed = 7
@@ -77,9 +79,9 @@ func _ready() -> void:
 	course.tie_knot = true        # tie the snub line to the post yourself (owner: knot tying)    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
-	practice = Practice.take()     # opened from the bag's Practice tab (owner): set up that part
 	if practice != "" and practice != "sled:run":
 		course.tie_knot = practice.begins_with("knot:") or practice.begins_with("loop:")
+		course.by_hand = practice != "sled:expert"
 		course.lesson_fight = practice == "sled:fight"
 	if practice == "sled:team":
 		_own_team()
@@ -198,13 +200,14 @@ func _snow() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols := 24
-	var rows := 280
+	var span := 80.0 - (SledCourse.z_end() - 80.0)       # the whole course and a margin (courses are data)
+	var rows := int(ceil(span / 2.0))
 	for r in rows:
 		for c in cols:
 			var quad := []
 			for q in [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]]:
 				var x: float = -120.0 + 240.0 * q[0] / cols
-				var z: float = 80.0 - 560.0 * q[1] / rows
+				var z: float = 80.0 - span * q[1] / rows
 				quad.append(Vector3(x, SledCourse.ground(z) + _wall(x), z))
 			for k in [0, 2, 1, 1, 2, 3]:
 				var hgt: float = _wall(quad[k].x)   # high on the walls the snow gives way to blue ice
@@ -227,8 +230,8 @@ func _snow() -> void:
 func _wall(x: float) -> float:
 	# the valley's sides (owner, 16 Dec 2026: hills and ice cliffs the team can't get past, which also
 	# hide everything beyond them): level out to 42 m from the trail, then a steep rise to 26 m
-	var t := clampf((absf(x) - 42.0) / 26.0, 0.0, 1.0)
-	return 26.0 * t * t * (3.0 - 2.0 * t)
+	var t := clampf((absf(x) - SledCourse.VALLEY_HALF) / 26.0, 0.0, 1.0)   # a narrow gorge on the expert course
+	return SledCourse.WALL_HEIGHT * t * t * (3.0 - 2.0 * t)
 
 
 func _trails() -> void:
@@ -352,11 +355,15 @@ func _forest() -> void:
 	var far_birch := _far_birch()
 	var strips := {}              # strip index -> {kind index -> [transforms]}
 	var placed := 0
-	while placed < 620:
-		var p := Vector3(r.randf_range(-58, 58), 0, r.randf_range(25, -430))   # the valley floor and lower walls
-		if _near_trail(p, 4.5) or p.distance_to(Vector3(0, 0, 8)) < 16 or p.distance_to(Vector3(0, 0, -408)) < 16:
+	var zend := SledCourse.z_end()
+	var count := int(620.0 * (25.0 - zend + 30.0) / 455.0)   # as dense on any course
+	while placed < count:
+		var p := Vector3(r.randf_range(-58, 58), 0, r.randf_range(25, zend - 30.0))   # the valley floor and lower walls
+		if _near_trail(p, 4.5) or p.distance_to(Vector3(0, 0, 8)) < 16:
 			continue
-		if absf(p.x) < 21.0 and (p.z > -30.0 or p.z < -388.0):   # the town streets, between the houses
+		if SledCourse.TOWN_END and p.distance_to(Vector3(0, 0, zend - 8.0)) < 16:
+			continue
+		if absf(p.x) < 21.0 and (p.z > -30.0 or (SledCourse.TOWN_END and p.z < zend + 12.0)):   # the town streets
 			continue
 		# birch in stands (patches), spruce elsewhere: about a third birch
 		var birchy := sin(p.x * 0.05) * cos(p.z * 0.04) > 0.35
@@ -473,9 +480,10 @@ func _crystal() -> void:
 	for z in [22.0, 13.0, 4.0, -5.0, -14.0, -23.0]:
 		spots.append(Vector3(-13.0 - fmod(absf(z), 3.0), 0, z))
 		spots.append(Vector3(13.0 + fmod(absf(z) + 1.0, 3.0), 0, z))
-	for z in [-396.0, -405.0, -414.0, -423.0]:
-		spots.append(Vector3(-13.0, 0, z))
-		spots.append(Vector3(13.0, 0, z))
+	if SledCourse.TOWN_END:            # the expert course ends at the gorge's mouth, not in town
+		for dz in [4.0, -5.0, -14.0, -23.0]:
+			spots.append(Vector3(-13.0, 0, SledCourse.z_end() + dz))
+			spots.append(Vector3(13.0, 0, SledCourse.z_end() + dz))
 	for i in spots.size():
 		var house := Node3D.new()
 		var walls := MeshInstance3D.new()
@@ -886,6 +894,8 @@ func _place_all(delta: float, snap := false) -> void:
 			want = look - d * 1.0 - side_v * 1.6 + Vector3(0, 1.0, 0)
 			if rope_rig.visible:          # the rope in hand: right in on the leg
 				want = look - d * 0.55 - side_v * 0.95 + Vector3(0, 0.6, 0)
+	if not course.knot_open and course.crossings.is_empty():   # steep ground: keep the camera clear of the slope
+		want.y = maxf(want.y, SledCourse.ground(want.z) + _wall(want.x) + 2.2)
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	cam.position = cam_pos
 	cam_look = look if snap else cam_look.lerp(look, clampf(delta * 4.0, 0.0, 1.0))
@@ -1639,7 +1649,7 @@ func _process(delta: float) -> void:
 			n.visible = not course.passed.has(k)
 			n.rotate_y(delta * 1.5)
 	(post.get_node("rope") as Node3D).visible = course.post_tied
-	var in_town := course.dist < 40.0 or course.dist > course.total_length() - 40.0
+	var in_town := course.dist < 40.0 or (SledCourse.TOWN_END and course.dist > course.total_length() - 40.0)
 	for n in far_nodes:          # in town the street's houses hide the far forest: skip drawing it
 		(n as Node3D).visible = not in_town or absf((n as Node3D).position.z - sled.position.z) < 110.0
 	camp.visible = course.cook in ["snow", "meat", "stir", "serve", "sleep", "done"]
@@ -1683,7 +1693,7 @@ func _process(delta: float) -> void:
 	if course.messages.size() != shown:
 		shown = course.messages.size()
 		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 2)))
-	var hill_txt: String = {1: "   uphill", -1: "   downhill", 0: ""}[course.hill]
+	var hill_txt: String = {2: "   STEEP CLIMB", 1: "   uphill", -1: "   downhill", -2: "   STEEP DROP: drag mat or ice teeth", 0: ""}.get(course.hill, "")
 	if show_debug:
 		hill_txt += "\n%d triangles   %d draw calls   %.1f ms a frame" % [
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
@@ -1951,7 +1961,7 @@ func _sound(delta: float) -> void:
 	if course.sleeping and not was.get("sleeping", false):
 		_sfx("howl", mid, 0.95, -3.0)
 	if course.finished and not was.get("finished", false):
-		Kennel.remember_run(course.training, course.names, course.affinity, "crystal_tutorial")
+		Kennel.remember_run(course.training, course.names, course.affinity, SledCourse.COURSE)
 	was["finished"] = course.finished
 	was["sleeping"] = course.sleeping
 
@@ -2306,6 +2316,10 @@ func _practice_setup() -> void:
 					course.command("snow_hook")
 					course.command("hike")
 					course.say("Practice: the staged fight is just ahead.")
+				"sled:expert":
+					_quick_hookup()
+					course.lesson_fight = false
+					course.say("%s: about 2000 ft of climb and drop. Hold the drag mat (S) or the ice teeth (X) on the steps. [R] pull the hook, [F] Hike!" % SledCourse.TITLE)
 				"sled:team":
 					if Kennel.team.size() != 8:
 						course.say("Choose your team in Ken's yard first (Team, by the shop); this run uses Crystal's team.")

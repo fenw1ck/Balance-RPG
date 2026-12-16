@@ -21,6 +21,7 @@ const ENTRIES := [
 		["sled:fight", "The staged fight, and the untangling lesson"],
 		["sled:run", "The tutorial run, from the yard"],
 		["sled:team", "A run with your own team (chosen in Ken's yard)"],
+		["sled:expert", "Expert: the Steps and the Gorge (about 2000 ft of climb and drop)"],
 		["ken", "Ken's home, shop and dog yard"],
 		["ken:friends", "Ken's yard as his friend: his team out back"],
 	]],
