@@ -40,19 +40,20 @@ var minutes := 6.0 * 60.0 + 10.0  # Year 1, Spring 1, 6:10 am: the morning after
 var day := 0
 var fps_t := 0.0
 var fps_label := Label.new()
-var skills := Skills.new()  # techniques and skills (10 Dec 2026)
+var skills: Skills = Game.skills  # techniques and skills (10 Dec 2026); Balance's one state (scripts/game.gd)
 var friends := {}            # animals befriended (by where they live), kept when chunks unload
 var walked := {}             # chunks the player has walked (Navigation experience; Survey draws them)
 var heading := Vector2(0, 1)
 var last_pos := Vector2.ZERO
 var rain := CPUParticles2D.new()  # rain and snow, over the screen
-var uses := PlantUse.new()  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
+var uses: PlantUse = Game.uses  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
 var use_btn := Button.new()
 var sample_btn := Button.new()
 var seed_btn := Button.new()  # which seed to plant (tap to change)
 var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
+var health_bar: ProgressBar
 var bar := preload("res://scripts/timing_bar.gd").new()  # the chop timing bar
 var bar_mode := "chop"     # what the timing bar is for: chop, cast, reel or cook
 var cook_recipe: Array = []
@@ -60,10 +61,14 @@ var forge_work: Array = []
 var fish := {}             # the fishing in progress: {"state": wait/bite, "spot", "t", "good"}
 var bobber := Node2D.new()
 var fish_rng := RandomNumberGenerator.new()
-var money := 0
+var money: int:            # Balance's money, the same in Crystal (Game.money)
+	get:
+		return Game.money
+	set(v):
+		Game.money = v
 var mine_reached := 0      # the deepest mine level reached (the lift stops at 5, 10, 15 ...)
-var quests := Quests.new()
-var people := People.new()
+var quests: Quests = Game.quests
+var people: People = Game.people
 var title := preload("res://scripts/title.gd").new()
 var family_name := "Assan"
 var story_form := false  # link option newgame=1 shows the new-game form (for screenshots)
@@ -270,6 +275,7 @@ func _ready() -> void:
 		title.continue_game.connect(func(): _load_slot(newest))
 		title.load_game.connect(_open_saves)
 		title.new_game.connect(func(f, fam, cp):
+			_fresh_state()
 			quests.PLAYER = f
 			family_name = fam
 			player.cape = cp
@@ -1259,7 +1265,7 @@ func _hud() -> void:
 	root.add_child(info)
 	for i in 2:  # health and energy (agreed: the player has health and gets tired)
 		var bar := ProgressBar.new()
-		bar.value = 100 if i == 0 else 80
+		bar.value = Game.health if i == 0 else Game.energy     # the same in Crystal
 		bar.show_percentage = false
 		bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		bar.position = Vector2(-212, 16 + i * 22)
@@ -1268,6 +1274,8 @@ func _hud() -> void:
 		root.add_child(bar)
 		if i == 1:
 			energy_bar = bar
+		else:
+			health_bar = bar
 	clock_label = Label.new()
 	clock_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	clock_label.position = Vector2(-250, 60)
@@ -1449,6 +1457,25 @@ func _give_kit(rod: bool) -> void:
 
 ## A new game: the night of the explosion (docs/story.md, Main Story). You wake in your home on the
 ## waterfront at half past midnight; white light, glass, darkness; Bud Early comes to help.
+## A new game in a session that already played one (back from Crystal, say): Balance's state starts fresh.
+func _fresh_state() -> void:
+	Game.reset()
+	uses = Game.uses
+	skills = Game.skills
+	quests = Game.quests
+	people = Game.people
+	bag.uses = uses
+	bag.skills = skills
+	bag.quests = quests
+	bag.people = people
+
+
+func _exit_tree() -> void:
+	if energy_bar:              # carried to Crystal and back
+		Game.energy = energy_bar.value
+		Game.health = health_bar.value
+
+
 func _new_game() -> void:
 	day = 0
 	minutes = 24.5 * 60.0

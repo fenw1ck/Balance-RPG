@@ -54,6 +54,7 @@ var sky := ProceduralSkyMaterial.new()
 var env := Environment.new()
 var props := {}               # obstacle nodes by branch
 var shown := 0
+var chud := CrystalHud.new(false)   # the Bag button is this scene's own (below), in the same place
 var log_label := Label.new()
 var status := Label.new()
 var cam_pos := Vector3.ZERO
@@ -1333,6 +1334,8 @@ func _animate(dg: Dictionary) -> void:
 func _ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
+	ui.add_child(chud)               # Balance's layout (owner): minimap, health and energy
+	chud.attach_bag(bag)
 	for l in [log_label, status]:
 		l.add_theme_color_override("font_color", Color("fff6e8"))
 		l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.85))
@@ -1370,15 +1373,17 @@ func _ui() -> void:
 	bag_btn.anchor_right = 1.0
 	bag_btn.anchor_top = 1.0
 	bag_btn.anchor_bottom = 1.0
-	bag_btn.offset_left = -96
-	bag_btn.offset_top = -70
+	bag_btn.offset_left = CrystalHud.BAG_AT.position.x     # where the main world's Bag button is
+	bag_btn.offset_top = CrystalHud.BAG_AT.position.y
+	bag_btn.offset_right = CrystalHud.BAG_AT.end.x
+	bag_btn.offset_bottom = CrystalHud.BAG_AT.end.y
 	bag_btn.pressed.connect(_toggle_bag)
 	ui.add_child(bag_btn)
-	log_label.position = Vector2(16, 12)
-	log_label.size = Vector2(760, 120)
+	log_label.position = Vector2(160, 12)       # beside the minimap
+	log_label.size = Vector2(700, 120)
 	log_label.add_theme_font_size_override("font_size", 14)
 	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.position = Vector2(16, 150)
+	status.position = Vector2(16, 150)          # under the minimap and the messages
 	status.add_theme_font_size_override("font_size", 14)
 	var bar := HBoxContainer.new()
 	bar.anchor_top = 1.0
@@ -1772,7 +1777,29 @@ func _held(delta: float) -> void:
 
 
 
+## The minimap (Balance's layout): the course from above, start on the left, the sled the gold dot.
+func _course_map() -> void:
+	var ze := SledCourse.z_end()
+	var m := func(p: Vector3) -> Vector2: return Vector2(clampf(p.z / ze, 0.0, 1.0) * 2.0 - 1.0, clampf(p.x / (SledCourse.VALLEY_HALF * 1.6), -1.0, 1.0))
+	if chud.lines.is_empty():
+		for k in SledCourse.SEGMENTS:
+			var pts := PackedVector2Array()
+			for p in SledCourse.SEGMENTS[k]:
+				pts.append(m.call(p as Vector3))
+			chud.lines.append([pts, Color("6f7fa8")])
+	chud.marks = [{"p": m.call(sled.global_position), "c": Color("ffd27a"), "r": 3.5}]
+	var g := GameState.g()        # the musher's health is Balance's health (owner: the same HP everywhere)
+	if not hp_taken:
+		hp_taken = true
+		course.health["musher"] = int(g.health)
+	g.health = float(course.health["musher"])
+
+
+var hp_taken := false
+
+
 func _process(delta: float) -> void:
+	_course_map()
 	_held(delta)
 	if not bag.shown:              # time stops while the bag is open
 		course.step(delta)
@@ -2490,6 +2517,9 @@ func _to_vista() -> void:
 	Expedition.ensure_loaded()
 	Expedition.crossed = true
 	Expedition.save()
+	var q: Quests = GameState.g().quests
+	if int(q.step.get("Summer Passage", -1)) >= 0:
+		q.event("crossed")
 	get_tree().change_scene_to_file("res://scenes/vista.tscn")
 
 

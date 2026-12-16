@@ -53,6 +53,8 @@ var naming := -1               # the dog being named, or -1
 var name_edit := LineEdit.new()
 var dice_page := -1
 var stick: Control = null
+var chud := CrystalHud.new()
+var bag: Bag = preload("res://scripts/bag.gd").new()
 const BIRCHES := [Vector3(14, 0, 9), Vector3(17, 0, 9.2), Vector3(11, 0, 7.6), Vector3(19.8, 0, 7.8)]   # behind the road, clear of the camera
 const BENCH := Vector3(13.6, 0, 3.0)
 const BOOTH := Vector3(19, 0, 15)
@@ -148,6 +150,15 @@ func _passage_props() -> void:
 	brush.rotation.x = -0.6
 	old_crack = _box(Vector3(0.07, 0.52, 0.07), Vector3(0.28, 0.3, 0.6), Color("5a3a20"), os)  # the cracked one
 	old_crack.rotation.z = 0.0 if Kennel.sled_repaired else 0.35
+	os.scale = Vector3.ONE * 1.4
+	var sign := Label3D.new()
+	sign.text = "Ken's old sled"
+	sign.font_size = 44
+	sign.outline_size = 10
+	sign.pixel_size = 0.009
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.position = OLD_SLED + Vector3(0, 1.8, 0)
+	add_child(sign)
 	var b := Node3D.new()
 	b.position = BENCH
 	add_child(b)
@@ -158,6 +169,22 @@ func _passage_props() -> void:
 	bench_sled = _box(Vector3(0.5, 0.1, 2.0), Vector3(0, 1.05, 0), Color("d8c49a"), b)
 	bench_sled.rotation.y = PI / 2
 	bench_sled.visible = Expedition.sled_built
+
+
+## The minimap (Balance's layout): the yard from above, you the gold dot.
+func _yard_map() -> void:
+	var m := func(p: Vector3) -> Vector2: return Vector2(p.x / 40.0, (p.z + 6.0) / 26.0)
+	var marks: Array = []
+	for b in [HOME, SHOP]:
+		marks.append({"p": m.call(b), "c": Color("c0603a"), "r": 5.0})
+	marks.append({"p": m.call(BOOTH), "c": Color("e8b437"), "r": 4.0})
+	marks.append({"p": m.call(OLD_SLED), "c": Color("8a5a32"), "r": 3.0})
+	for d in sale + team:
+		marks.append({"p": m.call(d["centre"]), "c": Color(0.4, 0.4, 0.45), "r": 2.0})
+	marks.append({"p": m.call(ken_pos), "c": Color("3c8c4a"), "r": 3.0})
+	marks.append({"p": m.call(pos), "c": Color("ffd27a"), "r": 3.5})
+	chud.marks = marks
+	chud.lines = [[PackedVector2Array([m.call(Vector3(-18, 0, FENCE_Z)), m.call(Vector3(18, 0, FENCE_Z))]), Color("7a5236")]]
 
 
 func _passage_near() -> Dictionary:
@@ -261,6 +288,12 @@ func at_booth() -> void:
 	_clear_panel()
 	naming = -1
 	_text("The Summer Passage", 22, Color("f3d27a"))
+	var q: Quests = GameState.g().quests
+	if not q.step.has("Summer Passage"):      # the quests map: Chance Encounter gives the quest
+		q.start("Summer Passage")
+		q.event("talk:Chance Encounter")
+		_text("Chance Encounter, at the booth's window", 18, Color("f3d27a"))
+		_text("(his words to come) The passage opens for the summer. A sled you built, a trained team, food or medicine, winter gear for you and the dogs: then come back.", 16)
 	if not Expedition.ready():
 		_text("The barrier stays down. Not ready for the passage:", 16)
 		_check_rows()
@@ -269,6 +302,8 @@ func at_booth() -> void:
 		return
 	ken_booth = true
 	ken_pos = BOOTH + Vector3(-1.2, 0, -2.0)
+	if int(q.step.get("Summer Passage", -1)) == 1:
+		q.event("outfitted")
 	var k: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json"))
 	_text("Ken", 20, Color("f3d27a"))
 	_text("\"%s\"" % k["passage"][0], 18)
@@ -409,7 +444,7 @@ func _booth() -> void:
 	arm.name = "Barrier"
 	_box(Vector3(0.25, 1.1, 0.25), Vector3(0, 0.55, -2.6), Color("4a4a52"), b)
 	var l := Label3D.new()
-	l.text = "Summer Passage"
+	l.text = "Summer Passage\nChance Encounter"
 	l.font_size = 48
 	l.outline_size = 10
 	l.pixel_size = 0.009
@@ -598,6 +633,9 @@ func _anim(n: Node) -> AnimationPlayer:
 func _ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	layer.add_child(chud)            # Balance's layout (owner): minimap, health and energy, the Bag
+	add_child(bag)
+	chud.attach_bag(bag)
 	for l in [prompt, hud, say_label]:
 		l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.9))
 		l.add_theme_constant_override("outline_size", 6)
@@ -612,9 +650,9 @@ func _ui() -> void:
 	prompt.offset_left = -400
 	prompt.offset_right = 400
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hud.position = Vector2(16, 12)
+	hud.position = Vector2(16, CrystalHud.below_map())
 	hud.add_theme_font_size_override("font_size", 18)
-	say_label.position = Vector2(16, 46)
+	say_label.position = Vector2(16, CrystalHud.below_map() + 52)
 	say_label.size = Vector2(760, 80)
 	say_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	say_label.add_theme_font_size_override("font_size", 17)
@@ -652,8 +690,10 @@ func _ui() -> void:
 	act.anchor_right = 1.0
 	act.anchor_top = 1.0
 	act.anchor_bottom = 1.0
-	act.offset_left = -150
+	act.offset_left = -240           # beside the Bag button, not on it (owner)
+	act.offset_right = -120
 	act.offset_top = -100
+	act.offset_bottom = -30
 	act.pressed.connect(_act)
 	layer.add_child(act)
 
@@ -1048,7 +1088,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	gate_open = move_toward(gate_open, 1.0 if Kennel.friends() else 0.0, delta)
 	gate.rotation.y = -gate_open * 1.7
-	var v := _input_vector() if not panel.visible else Vector2.ZERO
+	var v := _input_vector() if not panel.visible and not bag.shown else Vector2.ZERO
 	var step := Vector3(v.x, 0, v.y) * WALK * delta
 	if step.length() > 0.0:
 		for s in [step, Vector3(step.x, 0, 0), Vector3(0, 0, step.z)]:   # slide along walls
@@ -1061,6 +1101,9 @@ func _process(delta: float) -> void:
 	_play(me_anim, "run" if v.length() > 0.05 else "work", 0.55 * v.length() if v.length() > 0.05 else 0.0)
 	_ken(delta)
 	_dogs(delta)
+	_yard_map()
+	var g := GameState.g()     # resting in Ken's yard: health comes back slowly (placeholder until food heals)
+	g.health = minf(100.0, g.health + delta * 2.0)
 	near = _find_near()
 	prompt.text = _prompt_text() if not panel.visible else ""
 	hud.text = "Money %d   Your dogs %d   Ken %s\nThe summer passage: %s" % [Kennel.money, Kennel.dogs.size(), "♥".repeat(Kennel.hearts()) if Kennel.hearts() > 0 else "(not met)", Expedition.next_step()]
@@ -1181,7 +1224,15 @@ func _place_cam(snap: bool) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+		bag.toggle()
+		return
 	if not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if naming < 0 and (e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown)):
+		bag.toggle()                  # the bag, as in the main world: I or Tab, Esc closes
+		return
+	if bag.shown:
 		return
 	match e.keycode:
 		KEY_SHIFT, KEY_ENTER, KEY_KP_ENTER:

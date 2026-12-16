@@ -5,11 +5,10 @@ extends RefCounted
 ## dogs (every dog of your team of eight at the level asked), gather enough HP-restoring food or medicine,
 ## winter gear for yourself and for the team, then go to the booth at the start of the passage. There
 ## Ken checks it all and comes along: "It's too dangerous to go alone." Saved to user://expedition.cfg.
-## Crystal is not yet joined to the world's bag, so these are kept here; when it is, they come from the bag.
+## The supplies are in Balance's bag (Game.uses), the same bag as the main world's (owner, 16 Dec 2026).
 
 static var path := "user://expedition.cfg"
 static var loaded := false
-static var have := {}          # item -> how many
 static var cut := {}           # birch index -> poles cut from it
 static var sled_built := false
 static var crossed := false    # the passage crossed: the Research Station's side
@@ -32,7 +31,6 @@ static func ensure_loaded() -> void:
 	if c.load(path) != OK:
 		reset()
 		return
-	have = c.get_value("passage", "have", {})
 	cut = c.get_value("passage", "cut", {})
 	sled_built = bool(c.get_value("passage", "sled_built", false))
 	crossed = bool(c.get_value("passage", "crossed", false))
@@ -40,7 +38,6 @@ static func ensure_loaded() -> void:
 
 static func save() -> void:
 	var c := ConfigFile.new()
-	c.set_value("passage", "have", have)
 	c.set_value("passage", "cut", cut)
 	c.set_value("passage", "sled_built", sled_built)
 	c.set_value("passage", "crossed", crossed)
@@ -49,18 +46,34 @@ static func save() -> void:
 
 static func reset() -> void:
 	loaded = true
-	have = {}
+	for it in all_items():            # the passage's supplies out of the bag
+		GameState.uses().give(it, "", -count(it))
 	cut = {}
 	sled_built = false
 	crossed = false
 
 
 static func count(item: String) -> int:
-	return int(have.get(item, 0))
+	return GameState.uses().count(item)
+
+
+## The bag's tab for a supply.
+static func kind(item: String) -> String:
+	var d := data()
+	if d["food"].has(item):
+		return "Food"
+	if d["sled"].has(item):
+		return "Materials"
+	return "Key items"
 
 
 static func add(item: String, n := 1) -> void:
-	have[item] = count(item) + n
+	GameState.uses().give(item, kind(item), n)
+
+
+static func all_items() -> Array:
+	var d := data()
+	return d["sled"].keys() + d["food"].keys() + d["gear_self"].keys() + d["gear_team"].keys()
 
 
 ## The freight run's pay for a course (proposed): how money comes in once the dogs are bought.
@@ -118,7 +131,7 @@ static func build_sled() -> String:
 	if not short.is_empty():
 		return "Not yet: " + ", ".join(short) + "."
 	for it in need:
-		have[it] = count(it) - int(need[it])
+		add(it, -int(need[it]))
 	sled_built = true
 	save()
 	return ""
@@ -189,11 +202,11 @@ static func next_step() -> String:
 static func outfit_all() -> void:
 	var d := data()
 	sled_built = true
-	have["Dried salmon"] = int(ceil(float(d["hp_needed"]) / float(d["food"]["Dried salmon"]["hp"])))
+	add("Dried salmon", maxi(0, int(ceil(float(d["hp_needed"]) / float(d["food"]["Dried salmon"]["hp"]))) - count("Dried salmon")))
 	for it in d["gear_self"]:
-		have[it] = 1
+		add(it, maxi(0, 1 - count(it)))
 	for it in d["gear_team"]:
-		have[it] = int(d["team_size"])
+		add(it, maxi(0, int(d["team_size"]) - count(it)))
 	save()
 
 

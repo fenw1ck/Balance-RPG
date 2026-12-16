@@ -1,10 +1,11 @@
+class_name Bag
 extends CanvasLayer
 ## The bag screen, from the Art-Assets wireframe (wireframes-rpg.html, section 10): top tabs down the
 ## left edge, the bag's own tabs along the top, a 24-slot grid (the rucksack) and the ledger, which
 ## answers "where could this go?" for the selected item. Opened with the Bag button, I or Tab;
 ## closed the same way or with Esc. The three items are the wireframe's samples until items exist.
 
-const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map", "Practice", "Settings", "Credits"]
+const TOP := ["Bag", "Wear", "Skills", "Characters", "Quests", "Codex", "Towns", "Map", "Practice", "Settings", "Credits"]
 const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Materials", "Treasures", "Key items"]
 const SLOTS := 24
 const GOLD := Color("ffd27a")
@@ -12,7 +13,7 @@ const INK := Color("fff3d6")
 const OTHER := {
 	"Wear": "cape (with patches) · walking stick (speed) · hat · coat · boots · rings",
 	"Skills": "abilities, shared techniques and professions (Art-Assets wireframe, section 11)",
-	"People": "allies: bond level, likes and dislikes, what they are working on, where they are now",
+	"Characters": "everyone in Balance: sorted and filtered by city (owner, 16 Dec 2026)",
 	"Quests": "tracked quest · main story · side quests · festival asks · done",
 	"Codex": "species (with archive status) · recipes · knots and techniques · lore and portals",
 	"Towns": "each town: homes repaired, people, happiness, health, Grime, quiet or lively",
@@ -171,23 +172,8 @@ func _build() -> void:
 	for k in tab_buttons.size():
 		(tab_buttons[k] as Button).modulate = GOLD if TOP[k] == tab else Color.WHITE
 	_focus_first.call_deferred()
-	if tab == "People" and people:
-		_label("People", Vector2(0, 0), GOLD, 22)
-		var y := 44.0
-		for p in people.names():
-			var h := people.hearts(p)
-			_label(p, Vector2(0, y), GOLD, 16)
-			var pb := ProgressBar.new()  # friendship, ten hearts
-			pb.max_value = 10
-			pb.value = h
-			pb.show_percentage = false
-			pb.position = Vector2(170, y + 6)
-			pb.size = Vector2(120, 12)
-			pb.modulate = Color("d9534f")
-			body.add_child(pb)
-			_label("%d of 10 hearts" % h, Vector2(300, y + 2), INK, 12)
-			_label("   " + people.data.people[p].personality + " · likes fish and fish dishes · loves " + people.data.people[p].loves.to_lower() + " (from far away)", Vector2(0, y + 22), INK, 13, 900)
-			y += 52
+	if tab == "Characters":
+		_characters_tab()
 		return
 	if tab == "Quests" and quests:
 		_label("Quests", Vector2(0, 0), GOLD, 22)
@@ -337,6 +323,110 @@ static func build_text() -> String:
 	if d is Dictionary:
 		return "Build %s, %s" % [d.get("commit", "?"), d.get("built", "?")]
 	return "Local build"
+
+
+## Characters (owner, 16 Dec 2026): everyone in Balance (data/characters.json, from the sheet), filtered by
+## city (where they live now, or where they would thrive) and sorted by name, city or hearts.
+var char_city := "All"
+var char_by := "Name"
+var char_where := "home"       # "home": where they live now; "best": where they would thrive
+static var _chars: Array = []
+
+
+static func characters() -> Array:
+	if _chars.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
+		if d is Dictionary:
+			_chars = d["characters"]
+	return _chars
+
+
+func hearts_of(n: String) -> int:
+	if n == "Ken Nell":
+		return Kennel.hearts()
+	if people and people.data.people.has(n):
+		return people.hearts(n)
+	return 0
+
+
+## The characters shown: the city filter, then the sort.
+func character_rows() -> Array:
+	var rows: Array = characters().filter(func(c): return char_city == "All" or String(c[char_where]) == char_city)
+	match char_by:
+		"City":
+			rows.sort_custom(func(a, b): return [String(a[char_where]), String(a["name"])] < [String(b[char_where]), String(b["name"])])
+		"Hearts":
+			rows.sort_custom(func(a, b): return hearts_of(a["name"]) > hearts_of(b["name"]) or (hearts_of(a["name"]) == hearts_of(b["name"]) and String(a["name"]) < String(b["name"])))
+		_:
+			rows.sort_custom(func(a, b): return String(a["name"]) < String(b["name"]))
+	return rows
+
+
+func _characters_tab() -> void:
+	_label("Characters", Vector2(0, 0), GOLD, 22)
+	var cities := ["All"]
+	for c in characters():
+		var w := String(c[char_where])
+		if w != "" and not cities.has(w):
+			cities.append(w)
+	cities.sort_custom(func(a, b): return a == "All" or (b != "All" and a < b))
+	var row := HFlowContainer.new()       # the city filter
+	row.position = Vector2(0, 36)
+	row.size = Vector2(1000, 30)
+	body.add_child(row)
+	for c in cities:
+		var b := Button.new()
+		b.text = c
+		b.name = "City " + c
+		b.toggle_mode = true
+		b.button_pressed = c == char_city
+		b.add_theme_font_size_override("font_size", 12)
+		b.pressed.connect(func(): char_city = c; _build())
+		row.add_child(b)
+	var opts := HBoxContainer.new()
+	opts.position = Vector2(0, 108)
+	body.add_child(opts)
+	for w in [["home", "Lives in"], ["best", "Would thrive in"]]:
+		var b := Button.new()
+		b.text = w[1]
+		b.toggle_mode = true
+		b.button_pressed = w[0] == char_where
+		b.add_theme_font_size_override("font_size", 12)
+		b.pressed.connect(func(): char_where = w[0]; char_city = "All"; _build())
+		opts.add_child(b)
+	var sl := Label.new()
+	sl.text = "    Sort:"
+	opts.add_child(sl)
+	for by in ["Name", "City", "Hearts"]:
+		var b := Button.new()
+		b.text = by
+		b.name = "Sort " + by
+		b.toggle_mode = true
+		b.button_pressed = by == char_by
+		b.add_theme_font_size_override("font_size", 12)
+		b.pressed.connect(func(): char_by = by; _build())
+		opts.add_child(b)
+	var rows := character_rows()
+	var count := Label.new()
+	count.text = "    %d" % rows.size()
+	opts.add_child(count)
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(0, 146)
+	sc.size = Vector2(maxf(600.0, root.size.x - 150.0), maxf(200.0, root.size.y - 180.0))
+	body.add_child(sc)
+	var list := VBoxContainer.new()
+	list.name = "List"
+	sc.add_child(list)
+	for c in rows:
+		var h := hearts_of(c["name"])
+		var l := Label.new()
+		var where := "lives in %s" % c["home"] if String(c["home"]) != "" else "not yet placed"
+		if String(c["best"]) != "" and c["best"] != c["home"]:
+			where += " · would thrive in %s" % c["best"]
+		l.text = "%s   %s   %s%s" % [c["name"], c["skills"], where, ("   " + "♥".repeat(h)) if h > 0 else ""]
+		l.add_theme_font_size_override("font_size", 14)
+		l.add_theme_color_override("font_color", GOLD if h > 0 else INK)
+		list.add_child(l)
 
 
 func _practice_tab() -> void:

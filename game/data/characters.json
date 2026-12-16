@@ -1,0 +1,695 @@
+{
+ "note": "Balance's characters, from the Characters sheet (17j5an0GFx2M19wtz3LC0B7AKXegSyGkSVfk6aL9VoNg), 16 Dec 2026: name, primary skills, starting city (home) and optimal city (best). The bag's Characters tab sorts and filters these by city (owner). Unplaced names have no city yet.",
+ "characters": [
+  {
+   "name": "Amber Aubergine",
+   "skills": "Farmer",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Ash Phoenix",
+   "skills": "Lumberjack, arborist",
+   "home": "Capital",
+   "best": "Acorn"
+  },
+  {
+   "name": "Cora Memory",
+   "skills": "Researcher, Bard, Tinker",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Hinta DeWilde",
+   "skills": "Ranch, beekeeper",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Hope Springs",
+   "skills": "Healer, Chef",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Laura DeWilde",
+   "skills": "Animal Handling, Pilot",
+   "home": "Bird",
+   "best": "Acorn"
+  },
+  {
+   "name": "Molly Tauve",
+   "skills": "Mine, Blacksmith",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Sue Shi",
+   "skills": "Chef, Fish",
+   "home": "Capital",
+   "best": "Acorn"
+  },
+  {
+   "name": "Terry Awhile",
+   "skills": "Grocer, Jeweller, Healer",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Tuck Enroll",
+   "skills": "Lumberjack, Healer",
+   "home": "Capital",
+   "best": "Acorn"
+  },
+  {
+   "name": "Walter Log",
+   "skills": "Captain, seafarer, carpenter, cutter",
+   "home": "Acorn",
+   "best": "Acorn"
+  },
+  {
+   "name": "Buck Tradition",
+   "skills": "Ranch, Pilot, Animal Handling",
+   "home": "Bird",
+   "best": "Basket"
+  },
+  {
+   "name": "Dustin Mai-i",
+   "skills": "Mine, Forester, Ranch, Healer, Bard",
+   "home": "Basket",
+   "best": "Basket"
+  },
+  {
+   "name": "Flora Fauna",
+   "skills": "Farmer, Beekeeping, Animal Handling",
+   "home": "Ruby",
+   "best": "Basket"
+  },
+  {
+   "name": "Mark King",
+   "skills": "Carpenter, Blacksmith, Ranch, tinker",
+   "home": "Basket",
+   "best": "Basket"
+  },
+  {
+   "name": "Martha Merrier",
+   "skills": "Chef, Grocer, Arborist",
+   "home": "Basket",
+   "best": "Basket"
+  },
+  {
+   "name": "Rusty Razor",
+   "skills": "Captain, Fish, seafarer, arborist, researcher",
+   "home": "Basket",
+   "best": "Basket"
+  },
+  {
+   "name": "Angus Prime",
+   "skills": "Chef, Rancher",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Arya Peckish",
+   "skills": "Chef, Farmer",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Buzz Over",
+   "skills": "Beekeeper, arborist, carpenter",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Cliff Hanger",
+   "skills": "Pilot, Animal Handling",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Doris Open",
+   "skills": "Jeweler, Healer, Researcher, Lumberjack",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Meghan Memories",
+   "skills": "Pilot, Healer, Chef",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Peter Out",
+   "skills": "Mine, Tinker, blacksmith",
+   "home": "Research Station",
+   "best": "Bird"
+  },
+  {
+   "name": "Sharp Tern",
+   "skills": "Captain, seafarer, carpenter, cutter",
+   "home": "Bird",
+   "best": "Bird"
+  },
+  {
+   "name": "Wren Fair",
+   "skills": "Bard, Healer, Grocer",
+   "home": "Capital",
+   "best": "Bird"
+  },
+  {
+   "name": "Alice Well",
+   "skills": "Beekeeper",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Arthur Unknown",
+   "skills": "Researcher",
+   "home": "",
+   "best": "Capital"
+  },
+  {
+   "name": "Austin Tachin",
+   "skills": "Pilot, Animal Handling, Captain, Seafarer",
+   "home": "Bird",
+   "best": "Capital"
+  },
+  {
+   "name": "Bambi Lion",
+   "skills": "Animal Handling",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Carrie Drop",
+   "skills": "Grocer, Captain, Mine, Healer",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Chey Bold",
+   "skills": "Chef, Bard",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Dusty Days",
+   "skills": "Tinker, researcher",
+   "home": "Crystal",
+   "best": "Capital"
+  },
+  {
+   "name": "Earnest Frank",
+   "skills": "Researcher, Ranch",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Erin Taut",
+   "skills": "Researcher, Cutter, Fish",
+   "home": "",
+   "best": "Capital"
+  },
+  {
+   "name": "Kobe Usnote",
+   "skills": "Researcher, tinker",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Malcolm Tent",
+   "skills": "Carpenter, Jeweler, Blacksmith",
+   "home": "Good Road",
+   "best": "Capital"
+  },
+  {
+   "name": "Phil Harmonic",
+   "skills": "Tinker, Musician",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Rose Infell",
+   "skills": "Lumberjack, Arborist, Farmer",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Buster Mauve",
+   "skills": "Bard, Lumberjack",
+   "home": "Coldspot",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Clay Potter",
+   "skills": "Farmer, arborist",
+   "home": "Acorn",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Cole Berndt",
+   "skills": "Pilot, Animal Handler, Researcher",
+   "home": "Bird",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Constance Flux",
+   "skills": "Blacksmithing, Mine",
+   "home": "Research Station",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Ember Frosts",
+   "skills": "Cutter, carpenter",
+   "home": "Coldspot",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Harry Fish",
+   "skills": "Fish, Ranch",
+   "home": "Basket",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Lucky Charm",
+   "skills": "Jeweler, Lumberjack",
+   "home": "Coldspot",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Paris Stalsis",
+   "skills": "Healer",
+   "home": "Coldspot",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Piping Hawkins",
+   "skills": "Chef, Grocer",
+   "home": "Crystal",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Reese Surger",
+   "skills": "Captain, seafarer, researcher",
+   "home": "Research Station",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Tina Sardines",
+   "skills": "Fish, tinker, cutter",
+   "home": "Good Road",
+   "best": "Coldspot"
+  },
+  {
+   "name": "Al Ein",
+   "skills": "Blacksmith, captain, mine",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Boyd Howdy",
+   "skills": "Ranch",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Carla DeWilde",
+   "skills": "Researcher, Cutter, Lumberjack",
+   "home": "Acorn",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Gus Tow",
+   "skills": "Seafarer, Fish",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Joyce Everywhere",
+   "skills": "Cutter, Farm, fish",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Justin Time",
+   "skills": "Healer, Grocer, researcher, tinker",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Katie Did",
+   "skills": "Beekeeper, Carpenter",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Pear Swell",
+   "skills": "Chef, Farmer, Arborist",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Peter Patter",
+   "skills": "Bard, Pilot, Animal Handling",
+   "home": "Bird",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Bay Mountain",
+   "skills": "Mine, Blacksmith",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Chance Encounter",
+   "skills": "Tinker, Captain, Seafarer, Healer, Bard",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Cori Olus",
+   "skills": "Farmer, Fish",
+   "home": "Basket",
+   "best": "Crystal"
+  },
+  {
+   "name": "Douglas Fir",
+   "skills": "Carpenter, Arborist, Researcher, Lumberjack",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Greg Arious",
+   "skills": "Chef, Grocer",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Heather Sweater",
+   "skills": "Ranch, Cutter, Jeweller",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Hugh Mane",
+   "skills": "Healer, Animal Handling (vet)",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Ken Nell",
+   "skills": "Musher, Animal Handling (dog breeder)",
+   "home": "Crystal",
+   "best": "Crystal"
+  },
+  {
+   "name": "Sunny Skies",
+   "skills": "Pilot, Animal Handling",
+   "home": "Bird",
+   "best": "Crystal"
+  },
+  {
+   "name": "Bon Chance",
+   "skills": "Bard, Cutter, Fish",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Bud Early",
+   "skills": "Farmer, arborist, beekeeper, healer",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Dale Ease",
+   "skills": "Grocer, Mine, Lumber, Tinker",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Hank O'Hare",
+   "skills": "Ranch, Animal Handling",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Ida Knot",
+   "skills": "Blacksmithing, Mine, Chef",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Lee Starbeard",
+   "skills": "Captain, fish, pilot",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Quinn Tuple",
+   "skills": "Cutter, Researcher, Bard",
+   "home": "Good Road",
+   "best": "Good Road"
+  },
+  {
+   "name": "Axelle Number",
+   "skills": "Tinker, Pilot, Jeweller, Carpenter, Bard",
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Beau Stern",
+   "skills": "Chef, Captain, Fish, Seafarer",
+   "home": "Tidal",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Ben Patient",
+   "skills": "Healer, Animal Handling, Research, Seafarer",
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Brinna Spare",
+   "skills": "Tinker, chef, mine, cutter, grocer, seafarer",
+   "home": "Capital",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Delia Dirty",
+   "skills": "Beekeeper, tinker, lumberjack, blacksmith, seafarer",
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Poppy Cox",
+   "skills": "Farm, Ranch, seafarer",
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Sally Mander",
+   "skills": "Arborist, Animal Handling, Healer, Seafarer",
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
+  },
+  {
+   "name": "Ben Lookin",
+   "skills": "Pilot, Animal Handling, Research, seafarer",
+   "home": "Bird",
+   "best": "Research Station"
+  },
+  {
+   "name": "Bess Friend",
+   "skills": "Healer, Animal Handling (vet)",
+   "home": "Research Station",
+   "best": "Research Station"
+  },
+  {
+   "name": "Jen Errator",
+   "skills": "Tinker, Mine, Researcher, seafarer",
+   "home": "Bird",
+   "best": "Research Station"
+  },
+  {
+   "name": "Jess Talkinn",
+   "skills": "Captain, Bard, Heal, Fish, Seafarer",
+   "home": "Research Station",
+   "best": "Research Station"
+  },
+  {
+   "name": "Juan Daysoon",
+   "skills": "Researcher, Chef, Grocer, seafarer",
+   "home": "Research Station",
+   "best": "Research Station"
+  },
+  {
+   "name": "Leif Green",
+   "skills": "Farmer, Cutter, Seafarer, researcher",
+   "home": "Research Station",
+   "best": "Research Station"
+  },
+  {
+   "name": "Billy Best",
+   "skills": "Ranch, Mine",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Cat Mondeui",
+   "skills": "Pilot, Animal Handling",
+   "home": "Bird",
+   "best": "Ruby"
+  },
+  {
+   "name": "Gilda Lily",
+   "skills": "Fish, Bard, Jeweler",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Philip Tank",
+   "skills": "Mine, Heal, tinker",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Quinn Tessential",
+   "skills": "Researcher, Jeweler, Mine",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Remy Dyate",
+   "skills": "Farmer, Beekeeper, Arborist",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Ruby Slip",
+   "skills": "Lumberjack, Carpenter, Mine",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Sam Witch",
+   "skills": "Chef, Grocer",
+   "home": "Capital",
+   "best": "Ruby"
+  },
+  {
+   "name": "Albert Ross",
+   "skills": "Pilot, Animal Handling, Captain, Seafarer",
+   "home": "Bird",
+   "best": "Tidal"
+  },
+  {
+   "name": "Honey Saltwater",
+   "skills": "Beekeeper, Carpenter, grocer",
+   "home": "Tidal",
+   "best": "Tidal"
+  },
+  {
+   "name": "Joy Walking",
+   "skills": "Tinker, bard, healer",
+   "home": "Tidal",
+   "best": "Tidal"
+  },
+  {
+   "name": "Justin Side",
+   "skills": "Chef, Fish, Farm",
+   "home": "Tidal",
+   "best": "Tidal"
+  },
+  {
+   "name": "Luna Haulan",
+   "skills": "Farmer, Rancher",
+   "home": "Cotyledon",
+   "best": "Tidal"
+  },
+  {
+   "name": "Reed Carefully",
+   "skills": "Fish, Research",
+   "home": "Research Station",
+   "best": "Tidal"
+  },
+  {
+   "name": "Vin Number",
+   "skills": "Tinker, Blacksmith, Jeweler",
+   "home": "Tidal",
+   "best": "Tidal"
+  },
+  {
+   "name": "Bernd Dinner",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Claire Lee-Wright",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Dawn Knight",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Ella Gant",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Graham Crust",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Holden Hands",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Lyna Sight",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Misty Glimmer",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Ollie Oxen",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Paige Turner",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Walker Sprint",
+   "skills": "",
+   "home": "",
+   "best": ""
+  },
+  {
+   "name": "Woody Quarry",
+   "skills": "",
+   "home": "",
+   "best": ""
+  }
+ ]
+}
