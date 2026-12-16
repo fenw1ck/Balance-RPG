@@ -39,7 +39,8 @@ func _process(_d):
 	if n < 10:
 		return false
 	var c = s.course
-	ok(s.sfx.size() == 8, "eight sounds loaded (%d)" % s.sfx.size())
+	ok(s.sfx.size() == 9, "nine sounds loaded (%d)" % s.sfx.size())
+	ok(s.sfx["screaming"].resource_path.contains("team_screaming"), "the screaming is the assembled one (commercial-safe)")
 	ok(s.sfx["runner_hiss"].resource_path.contains("mixkit/runners") and s.sfx["panting"].resource_path.contains("team_panting_run"), "the runners and the panting are the owner's Mixkit picks")
 	ok(s.sfx["howl"].resource_path.contains("team_howl") and s.sfx["howl"].loop_mode == AudioStreamWAV.LOOP_DISABLED, "the howl is the six-voice chorus, played once")
 	for k in ["runner_hiss", "panting", "panting_rest", "screaming"]:
@@ -62,7 +63,20 @@ func _process(_d):
 	ok(s.comic.log.has("shhhhhh") or s.comic.log.has("sssshhh"), "the runners' hiss written out")
 	ok(s.comic.log.any(func(w): return w.begins_with("YIP") or w.begins_with("YAP") or w.begins_with("AROO") or w.begins_with("WOO")), "the screaming written out at hook-up")
 	ok(not s.loops["screaming"].playing, "no screaming once running")
-	ok(not s.loops["panting_rest"].playing, "running: the hard panting, not the rest")
+	ok(not s.loops["panting_rest"].playing, "running: the hard panting, not the slowing")
+	c.braking = true
+	_run(0.5)
+	ok(s.loops["panting_rest"].playing and not s.loops["panting"].playing, "on the brakes: the slowing panting")
+	c.braking = false
+	var log0: int = s.sfx_log.size()
+	c.speed = 0.0
+	c.target = 0.0
+	c.command("whoa")
+	c.command("snow_hook")
+	_run(1.0)
+	ok(s.sfx_log.slice(log0).has("stop"), "coming to a stop: the stop panting, once")
+	c.command("snow_hook")
+	c.command("hike")
 	c.correct(3)
 	_run(0.2)
 	ok(s.dogs[3]["ears"].want == "ears_back", "\"Mac, no\": ears back")

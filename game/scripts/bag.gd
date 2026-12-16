@@ -331,28 +331,23 @@ func _settings_tab() -> void:
 
 ## Every sound, each with its own play button (owner, 16 Dec 2026), to hear them one at a time.
 const SOUNDS := [
-	["mixkit/runners", "Mixkit: the runners (in the game; louder and higher with speed)"],
-	["mixkit/team_panting_run", "Mixkit: the team panting hard, running (in the game)"],
-	["mixkit/team_panting_rest", "Mixkit: the team catching its breath at a stop (in the game)"],
-	["runner_hiss", "Made: runner hiss"],
-	["panting", "Made: panting"],
-	["rec/rec_screaming", "Recorded: the team screaming to go (in the game)"],
-	["mixkit/mixkit_growl", "Mixkit: aggressive growl (in the game: an angry dog)"],
-	["mixkit/mixkit_bark", "Mixkit: annoyed big dog barking (in the game: an angry dog)"],
-	["screaming", "Made: the team screaming (the first one)"],
-	["growl_bark", "Angry growling barks"],
-	["freesound/yelp", "Freesound: yelp (in the game: hurt, caught)"],
-	["yelp", "Made: yelp"],
-	["freesound/whimper_1", "Freesound: whimper (in the game, one of three)"],
-	["freesound/whimper_3", "Freesound: another whimper"],
-	["whimper", "Made: whimper"],
-	["mixkit/team_howl", "Mixkit: the team's howl, six voices (in the game: the finish, camp)"],
-	["howl", "Made: the howl"],
-	["rec/rec_howl", "Recorded: a long moan, near a howl"],
-	["rec/rec_howl_2", "Recorded: another moan"],
-	["rec/rec_bark", "Recorded: a bark"],
-	["rec/rec_bark_2", "Recorded: another bark"],
-	["rec/rec_yip", "Recorded: yips"],
+	["mixkit/runners", "The runners (Mixkit sliding door; louder and higher with speed)"],
+	["mixkit/team_panting_run", "The team panting, running hard"],
+	["mixkit/team_panting_rest", "The team panting, slowing on the brakes"],
+	["mixkit/team_stop", "The team coming to a stop: up, then away to nothing"],
+	["mixkit/team_screaming", "The team screaming to go (assembled; in the game)"],
+	["rec/rec_screaming", "be-steele's recording (non-commercial; for comparison)"],
+	["mixkit/mixkit_growl", "An angry dog: growl"],
+	["mixkit/mixkit_bark", "An angry dog: bark"],
+	["freesound/yelp", "A yelp (hurt, caught)"],
+	["freesound/whimper_1", "A whimper (one of three)"],
+	["freesound/whimper_3", "Another whimper"],
+	["mixkit/team_howl", "The team's howl (the finish, camp)"],
+	["rec/rec_howl", "be-steele: a moan near a howl"],
+	["rec/rec_yip", "be-steele: yips"],
+	["res://assets/sounds/building/carpentry.wav", "Kept for later: building (carpentry)"],
+	["res://assets/sounds/enemies/swarm_spawn.wav", "Kept for later: a swarm of small enemies spawning"],
+	["res://assets/sounds/enemies/collapse.wav", "Kept for later: an enemy collapsing"],
 ]
 var _listen: AudioStreamPlayer = null
 
@@ -369,7 +364,7 @@ func _sound_list(at: Vector2) -> void:
 		b.position = Vector2(at.x, y - 3)
 		b.custom_minimum_size = Vector2(58, 26)
 		b.add_theme_font_size_override("font_size", 12)
-		var file: String = "res://assets/sounds/sled/%s.wav" % row[0]
+		var file: String = row[0] if String(row[0]).begins_with("res://") else "res://assets/sounds/sled/%s.wav" % row[0]
 		b.pressed.connect(func():
 			if _listen.playing and _listen.stream == load(file):
 				_listen.stop()      # a second press stops a long one (the loops play for a few seconds)

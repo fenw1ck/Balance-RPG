@@ -1576,7 +1576,7 @@ func _process(delta: float) -> void:
 		prompt_label.text = ""
 	if knot_view.visible:
 		knot_view.knot = course.knot
-		knot_view.show_hint = training or GameSettings.show_prompts
+		knot_view.show_hint = not Knot.known(course.knot.recipe) and (training or GameSettings.show_prompts)
 	_paws()
 	for seg in props:   # a spruce dealt with lies off to the side
 		if course.cleared.has(seg) and SledCourse.OBSTACLES[seg]["kind"] == "tree":
@@ -1656,11 +1656,13 @@ var voice_i := 0
 var sfx_log: Array = []        # what has played (tests read it)
 var sfx_next := {}             # earliest time each repeating cry may come again
 var pant := 0.0
+var last_v := 0.0
+var was_running := false
 var was := {}                  # last frame's state, to hear what changed
 
 
 func _build_sound() -> void:
-	for n in ["runner_hiss", "panting", "screaming", "howl", "yelp", "whimper", "growl_bark"]:
+	for n in ["runner_hiss", "howl"]:   # made fallbacks; the dogs' own sounds are all recordings (below)
 		var st = load(SFX_DIR + n + ".wav")
 		if st == null:
 			continue
@@ -1668,16 +1670,11 @@ func _build_sound() -> void:
 			st.loop_mode = AudioStreamWAV.LOOP_FORWARD    # in case the file's loop was not read
 			st.loop_end = int(st.get_length() * st.mix_rate)
 		sfx[n] = st
-	var rec = load(SFX_DIR + "rec/rec_screaming.wav")   # owner's recording (be-steele, CC BY-NC 4.0)
-	if rec is AudioStreamWAV:
-		if rec.loop_mode == AudioStreamWAV.LOOP_DISABLED:
-			rec.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			rec.loop_end = int(rec.get_length() * rec.mix_rate)
-		sfx["screaming"] = rec
-	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"], ["howl", "mixkit/team_howl"], ["yelp", "freesound/yelp"]]:
+	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"], ["howl", "mixkit/team_howl"], ["yelp", "freesound/yelp"],
+			["screaming", "mixkit/team_screaming"], ["stop", "mixkit/team_stop"]]:
 		var mk = load(SFX_DIR + pair[1] + ".wav")    # owner's Mixkit picks, made into loops (tools/sled_recordings.py)
 		if mk is AudioStreamWAV:
-			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED and not pair[0] in ["howl", "yelp"]:
+			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED and not pair[0] in ["howl", "yelp", "stop"]:
 				mk.loop_mode = AudioStreamWAV.LOOP_FORWARD
 				mk.loop_end = int(mk.get_length() * mk.mix_rate)
 			sfx[pair[0]] = mk
@@ -1691,6 +1688,10 @@ func _build_sound() -> void:
 		var st = load(SFX_DIR + f + ".wav")
 		if st:
 			angry_voices.append(st)
+	if not angry_voices.is_empty():
+		sfx["growl_bark"] = angry_voices[0]
+	if not whimper_voices.is_empty():
+		sfx["whimper"] = whimper_voices[0]
 	for n in ["runner_hiss", "panting", "panting_rest", "screaming"]:
 		var pl := AudioStreamPlayer3D.new()
 		pl.name = n
@@ -1774,10 +1775,18 @@ func _sound(delta: float) -> void:
 	# the runners hiss with speed; panting builds while running and fades slowly at rest
 	var hiss := clampf((v - 0.3) / 8.0, 0.0, 1.0)
 	_loop("runner_hiss", sled.global_position, 0.15 + 0.6 * hiss if v > 0.3 else 0.0, 0.8 + 0.35 * hiss)
-	pant = move_toward(pant, 1.0 if v > 1.5 else 0.0, delta * (0.3 if v > 1.5 else 0.05))
-	var awake := 0.0 if course.sleeping else 1.0   # owner: hard and fast while running; slower at a stop
-	_loop("panting", mid, 0.55 * pant * awake if v > 1.5 else 0.0)
-	_loop("panting_rest", mid, 0.45 * pant * awake if v <= 1.5 else 0.0)
+	# owner (16 Dec 2026): hard and fast while running; steady and slower while the brakes slow the team;
+	# and coming to a stop is not steady: it rises, then falls away to nothing (a one-shot)
+	var slowing: bool = v > 0.3 and (course.braking or course.teeth or v < last_v - delta * 0.35)
+	last_v = v
+	pant = move_toward(pant, 1.0 if v > 1.5 else 0.0, delta * (0.3 if v > 1.5 else 0.08))
+	var awake := 0.0 if course.sleeping else 1.0
+	if v < 0.3 and was_running and pant > 0.35 and not course.sleeping:
+		_sfx("stop", mid, 1.0, -2.0)
+		pant = 0.0
+	was_running = v > 1.0 or (was_running and v >= 0.3)
+	_loop("panting", mid, 0.55 * pant * awake if v > 1.5 and not slowing else 0.0)
+	_loop("panting_rest", mid, 0.45 * maxf(pant, 0.5) * awake if slowing else 0.0)
 	# the hooked-up team screams to go: while hooking up, or stopped on the snow hook
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
@@ -2059,7 +2068,7 @@ func _limb(dog: int, part: int) -> Array:
 
 func _rope() -> void:
 	var k := course.next_crossing(course.held) if course.held >= 0 else -1
-	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0
+	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
 	if not show:
 		rope_rig.visible = false
 		rope_for = -1

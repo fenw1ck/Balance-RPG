@@ -45,8 +45,14 @@ things being bound:
   terms: hold the standing part (H), take the running end (E), a turn clockwise (Shift+D), over (O), a
   second turn (Shift+D), a bight (B), tucked under (U). A wrong move lets the rope slip back; the next move
   is shown in the tutorial.
-- **Next:** the tree line's hitch; knots round two or more rods (lashings for the sled's frame); named
-  knots as recipes the player learns, and a run without the hints once a knot is known.
+- **Built third (16 Dec 2026):** the tree line's hitch, a round turn and two half hitches round the trunk
+  (eight moves), tied when a dog is walked to a tree in a tangle; and a square lashing round two crossed
+  rods (twelve moves: a clove hitch, three wraps, two frapping turns, a clove hitch to finish), a splint
+  over a cracked stanchion when the sled is below 80 and stopped (sled +20, once a run). A knot tied twice
+  is known (saved), and its close-up stops showing the next move. The close-up draws any knot: its rods
+  and the rope move by move.
+- **Next:** the rope rig (by hand, in 3D) at the post and the trunk, not only on a dog's leg; more named
+  knots as recipes (a bowline for a loop that will not slip, a trucker's hitch to cinch the sled bag).
 
 ## Dogsledding game (Crystal; started 15 Dec 2026)
 

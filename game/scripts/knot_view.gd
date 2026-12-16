@@ -54,6 +54,10 @@ func _draw() -> void:
 	var col := ROPE if flash <= 0.0 else Color("e2534b")
 	_label(knot.title(), Vector2(16, 28), GOLD, 18)
 	_label("It " + String(Knot.RECIPES[knot.recipe]["use"]) + ".", Vector2(16, 50), INK, 13)
+	if knot.recipe != "slipped_clove_hitch":
+		_generic(p, s, n, col)
+		_footer(sz, n)
+		return
 	# parts behind the post first (dim), then the post, then the front
 	if n >= 3:
 		_seg(p.call(16, -40), p.call(-16, -28), BACK, 8.0)          # the first turn, round the back
@@ -93,10 +97,77 @@ func _draw() -> void:
 	if n >= 7:   # tucked under the X: the bight's tip under the crossing
 		_under(p.call(46, 42), p.call(-4, -58), 0.62, col)
 		_label("pull the bight to undo", p.call(30, 70), GOLD, 14)
+	_footer(sz, n)
+
+
+func _generic(p: Callable, s: float, n: int, col: Color) -> void:
+	# any knot: its rods (a trunk, or an upright and a crossbar), and the rope built move by move: each
+	# turn a wrap across the front (its back half dim), each over or under a crossing of the standing
+	# part (the strand beneath broken), a bight a fold
+	var rods: int = int(Knot.RECIPES[knot.recipe].get("rods", 1))
+	var steps_done: Array = knot.steps().slice(0, n)
+	var turns := 0
+	for st in steps_done:
+		if String(st[0]).begins_with("turn"):
+			var y0 := -70.0 + turns * 22.0
+			_seg(p.call(16, y0 + 14), p.call(-16, y0 + 24), BACK, 8.0)
+			turns += 1
+	if rods == 2:
+		draw_rect(Rect2(p.call(-130, -40), Vector2(260, 30) * s), POST.darkened(0.15))
+	var w := 44.0 if knot.recipe.begins_with("round_turn") else 32.0
+	draw_rect(Rect2(p.call(-w / 2.0, -120), Vector2(w, 230) * s), POST)
+	draw_rect(Rect2(p.call(-w / 2.0, -120), Vector2(w * 0.28, 230) * s), POST.lightened(0.18))
+	_seg(p.call(-150, -80), p.call(-w / 2.0, -80), GOLD if n == 0 else col)
+	if n == 0:
+		_label("standing part", p.call(-150, -96), GOLD)
+	var end: Vector2 = p.call(-w / 2.0, -80)
+	turns = 0
+	var hitches := 0
+	for k in steps_done.size():
+		var mv: String = steps_done[k][0]
+		if mv.begins_with("turn"):
+			var y0 := -70.0 + turns * 22.0
+			var dir := 1.0 if mv == "turn_cw" else -1.0
+			var a: Vector2 = p.call(-w / 2.0 * dir, y0)
+			var b: Vector2 = p.call(w / 2.0 * dir, y0 + 14)
+			_seg(a, b, col)
+			end = b
+			turns += 1
+		elif mv == "over" or mv == "under":
+			var x0 := 40.0 + hitches * 26.0
+			var cr: Vector2 = p.call(-90 + hitches * 30, -80)
+			var from_e := end
+			var tip: Vector2 = cr + Vector2(0, 26) * s
+			if mv == "over":
+				_seg(from_e, cr, col)
+				_seg(cr + Vector2(-10, -4) * s, cr + Vector2(10, 4) * s, col.lightened(0.15))
+			else:
+				_under(cr + Vector2(-14, 0) * s, cr + Vector2(14, 0) * s, 0.5, GOLD.darkened(0.3))
+				_seg(cr, tip, col)
+				hitches += 1
+			end = tip if mv == "under" else cr
+			x0 = x0
+		elif mv == "bight":
+			var c0 := end
+			var pts := PackedVector2Array()
+			for q in 13:
+				var a2 := -PI / 2.0 + PI * q / 12.0
+				pts.append(c0 + Vector2(30 + cos(a2) * 12.0, sin(a2) * 12.0) * s)
+			for q in 12:
+				_seg(pts[q], pts[q + 1], col)
+			_label("bight", pts[6] + Vector2(10, 4), GOLD)
+	if n >= 1 and not knot.done:
+		draw_circle(end, 7.0, GOLD)
+		_label("running end", end + Vector2(10, -8), GOLD)
+
+
+func _footer(sz: Vector2, n: int) -> void:
 	# steps and keys
 	var y := 352.0
 	if show_hint and not knot.done:
 		_label("Step %d of %d: %s" % [n + 1, knot.steps().size(), knot.hint()], Vector2(16, y), INK, 15)
+	elif not knot.done:
+		_label("Step %d of %d: you know this one (tied %d times)." % [n + 1, knot.steps().size(), Knot.times_tied(knot.recipe)], Vector2(16, y), INK, 15)
 	elif knot.done:
 		_label("Tied.", Vector2(16, y), Color("bff5c4"), 17)
 	if knot.last_wrong != "":

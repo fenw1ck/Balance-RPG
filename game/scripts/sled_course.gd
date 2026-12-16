@@ -192,6 +192,10 @@ var tree_angry := {}         # dog -> it was angry when clipped on (it may chew 
 var tie_knot := false        # the tutorial: tie the snub line to the post first (a slipped clove hitch)
 var knot: Knot = null
 var knot_open := false       # the knot close-up is showing
+var knot_goal := ""          # what the knot is for: "post" (hook-up), "tree" (a tree line), "lash" (the sled)
+var knot_dog := -1           # the dog being tied to a tree
+const LASH_BELOW := 80       # sled health below which a cracked stanchion can be lashed with a splint
+var lashed := false          # one splint a run
 const LOOP_KINDS := ["overhand", "underhand", "turn"]
 var staked := false
 var down := -1               # the tangled-down dog (line round its neck): free it first
@@ -480,6 +484,9 @@ func command(c: String) -> void:
 				return
 			var o := obstacle_ahead()
 			if o.is_empty() or o["kind"] != "tree" or speed > 0.1 or o["d"] - dist > 15.0:
+				if can_lash():
+					start_lash()
+					return
 				say("Nothing to clear here. Stop near an obstacle first (Whoa!), then walk up to it.")
 				return
 			if bag["ax"] <= 0:           # owner: a downed tree takes the ax, six strikes
@@ -536,6 +543,7 @@ func start_hookup() -> void:
 		stage = "tie"
 		post_tied = false
 		knot = Knot.new("slipped_clove_hitch")
+		knot_goal = "post"
 		say("The yard. First tie the sled's snub line to the post with a slipped clove hitch (Shift).")
 		return
 	say("The yard. Bring the dogs out one at a time (Shift), leaders first. They scream and lunge to go.")
@@ -551,12 +559,42 @@ func _tied_to_post() -> void:
 
 ## A move in the knot close-up: true when it was the right one.
 func knot_move(m: String) -> bool:
-	if stage != "tie" or knot == null:
+	if knot == null or (knot_goal == "post" and stage != "tie"):
 		return false
 	var ok := knot.move(m)
 	if knot.done:
-		_tied_to_post()
+		match knot_goal:
+			"post":
+				_tied_to_post()
+			"tree":
+				knot_open = false
+				knot = null
+				_tether(knot_dog)
+			"lash":
+				knot_open = false
+				knot = null
+				lashed = true
+				health["sled"] = mini(100, health["sled"] + 20)
+				_learn("lash")
+				say("Square lashing: the splint is bound over the cracked stanchion (sled +20). Hike! when ready.")
 	return ok
+
+
+func can_lash() -> bool:
+	return health["sled"] < LASH_BELOW and not lashed and speed < 0.1 and crossings.is_empty() and stage == "" \
+		and cook == "" and not finished
+
+
+## Lash a splint over a cracked stanchion (owner: knot tying, a lashing round two rods).
+func start_lash() -> void:
+	if not can_lash():
+		return
+	knot = Knot.new("square_lashing")
+	knot_goal = "lash"
+	knot_open = true
+	if not tie_knot:              # the quick path: lashed at once
+		for st in knot.steps():
+			knot_move(st[0])
 
 
 func _hookup_next() -> void:
@@ -656,19 +694,17 @@ func walk_step(counter: Vector2, dt: float) -> void:
 			walk_progress = maxf(0.0, walk_progress - 0.25)
 			health["musher"] -= 2
 			say("%s drags you sideways through the snow (musher -2). Lean against the pull." % names[walking])
-	if walk_progress >= 1.0 and to_tree >= 0:      # at the tree: clipped on with a short tree line
+	if walk_progress >= 1.0 and to_tree >= 0:      # at the tree: the tree line round the trunk, then clipped on
 		var i := walking
 		walking = -1
-		tree_of[i] = to_tree
-		tree_angry[i] = mood[i] == "angry"
-		to_tree = -1
-		bag["tree lines"] = int(bag["tree lines"]) - 1
-		tied_off[i] = true
-		mood[i] = ""
-		crossings = crossings.filter(func(x): return x["dog"] != i)
-		held = -1
-		say("You clip %s to the tree with a short tree line, out of the lines and out of the fight." % names[i])
-		_check_untangled()
+		if tie_knot:              # owner: tie it yourself, a round turn and two half hitches round the trunk
+			knot = Knot.new("round_turn_two_half_hitches")
+			knot_goal = "tree"
+			knot_dog = i
+			knot_open = true
+			say("At the tree: tie the tree line round the trunk, a round turn and two half hitches.")
+			return
+		_tether(i)
 		return
 	if walk_progress >= 1.0:
 		clipping = walking
@@ -1075,6 +1111,10 @@ func prompt() -> String:
 	var t := turn_ahead()
 	if absf(t) > 0.35 and speed > 4.0:
 		return "[A] left runner" if t > 0.0 else "[D] right runner"
+	if knot_open and knot != null:
+		return "Tying: %s" % knot.title()
+	if can_lash():
+		return "[Shift] lash a splint on the cracked stanchion (square lashing)   [F] Hike!"
 	if speed < 0.1 and target == 0.0:
 		return "[F] Hike!"
 	return ""
@@ -1219,6 +1259,19 @@ func hold(i: int) -> void:
 		say("%s is still angry and bites your arm as you take hold (musher -5). Tie it off (Shift)?" % names[i])
 	else:
 		say("You hold %s between your knees." % names[i])
+
+
+func _tether(i: int) -> void:
+	tree_of[i] = to_tree
+	tree_angry[i] = mood[i] == "angry"
+	to_tree = -1
+	bag["tree lines"] = int(bag["tree lines"]) - 1
+	tied_off[i] = true
+	mood[i] = ""
+	crossings = crossings.filter(func(x): return x["dog"] != i)
+	held = -1
+	say("You clip %s to the tree with a short tree line, out of the lines and out of the fight." % names[i])
+	_check_untangled()
 
 
 func _work(action: String) -> void:

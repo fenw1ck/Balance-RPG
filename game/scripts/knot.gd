@@ -22,6 +22,7 @@ const MOVES := {               # owner: a fixed-screen minigame, so the keys sit
 const RECIPES := {
 	"slipped_clove_hitch": {
 		"title": "Slipped clove hitch",
+		"rods": 1,
 		"use": "ties the sled's snub line to the post; a pull on the bight undoes it at once",
 		"steps": [
 			["standing", "Hold the standing part, the line from the sled, still against your leg."],
@@ -33,7 +34,73 @@ const RECIPES := {
 			["under", "Tuck the bight under the X and snug it: pull the bight and the hitch falls away."],
 		],
 	},
+	"round_turn_two_half_hitches": {
+		"title": "Round turn and two half hitches",
+		"rods": 1,
+		"use": "ties a tree line round a trunk: the round turn takes the dog's pull, and it still undoes after",
+		"steps": [
+			["standing", "Hold the standing part, the line to the dog's collar."],
+			["running", "Take the running end."],
+			["turn_cw", "Take a turn round the trunk."],
+			["turn_cw", "And a second, the same way: a round turn. It takes the dog's pull."],
+			["over", "Bring the running end over the standing part."],
+			["under", "Round it and tuck under itself: one half hitch."],
+			["over", "Over the standing part again, further along."],
+			["under", "And under: the second half hitch. Snug both up to the turn."],
+		],
+	},
+	"square_lashing": {
+		"title": "Square lashing",
+		"rods": 2,
+		"use": "binds two crossed rods: a splint lashed over the sled's cracked stanchion",
+		"steps": [
+			["standing", "Hold the standing part against the upright, under the crossbar."],
+			["running", "Take the running end."],
+			["turn_cw", "A turn round the upright: the start of a clove hitch."],
+			["over", "Over the standing part..."],
+			["turn_cw", "...and round again: the clove hitch holds the start."],
+			["turn_cw", "Wrap: over the crossbar, behind the upright, under the crossbar."],
+			["turn_cw", "Wrap again, outside the first."],
+			["turn_cw", "And a third wrap: the rods are bound square."],
+			["turn_ccw", "A frapping turn: between the rods, round the wraps, the other way. It tightens them."],
+			["turn_ccw", "A second frapping turn, pulled hard."],
+			["over", "Finish with a clove hitch on the crossbar: over..."],
+			["under", "...and tuck under. Lashed."],
+		],
+	},
 }
+
+static var SAVE := "user://knots.cfg"   # tests point it elsewhere
+const KNOWN_AFTER := 2         # tied twice without help: the knot is known, and the hints go (owner)
+static var tied := {}
+static var _loaded := false
+
+
+static func _load() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var c := ConfigFile.new()
+	if c.load(SAVE) == OK:
+		tied = c.get_value("knots", "tied", {})
+
+
+## How many times this knot has been tied.
+static func times_tied(r: String) -> int:
+	_load()
+	return int(tied.get(r, 0))
+
+
+static func known(r: String) -> bool:
+	return times_tied(r) >= KNOWN_AFTER
+
+
+static func learned(r: String) -> void:
+	_load()
+	tied[r] = times_tied(r) + 1
+	var c := ConfigFile.new()
+	c.set_value("knots", "tied", tied)
+	c.save(SAVE)
 
 var recipe := ""
 var step := 0
@@ -71,6 +138,8 @@ func move(m: String) -> bool:
 		step += 1
 		last_wrong = ""
 		done = step >= steps().size()
+		if done:
+			Knot.learned(recipe)
 		return true
 	mistakes += 1
 	last_wrong = m
