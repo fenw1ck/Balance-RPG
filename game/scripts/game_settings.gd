@@ -5,7 +5,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const SLED_CONTROLS := [
-	["Ride the left / right runner (weight on the inside runner through a turn)", "A / D"],
+	["Ride the left / right runner (inside runner through a turn; one runner uphill cuts drag)", "A / D"],
 	["Knock the drag mat off its hook", "W"],
 	["Press the drag mat (when it is down)", "hold S"],
 	["Step off and run behind the sled (drag mat hooked up)", "S, then tap Space"],
@@ -19,6 +19,12 @@ const SLED_CONTROLS := [
 	["Call a stop (the cook stop)", "hold Shift, or hold the right mouse button"],
 	["Clear an obstacle; the cook stop's steps", "Enter"],
 	["\"[name], no\" (counted from the wheel dogs forward)", "1 to 8"],
+	["Hooking up: bring out the next dog; pull the slipped clove hitch off the post", "Enter"],
+	["Tangle: hold a dog (one at a time)", "1 to 8"],
+	["Tangle: the line goes over / under here", "O / U"],
+	["Tangle: undo a twist", "Z"],
+	["Tangle: stake the lead dog", "K"],
+	["Tangle: tie the held dog to a tree / let it go", "Enter / L"],
 	["The bag (time stops)", "I or Tab, or the Bag button"],
 ]
 static var show_prompts := true

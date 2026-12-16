@@ -164,13 +164,12 @@ func _initialize() -> void:
 	c3.rng.seed = 3
 	c3.command("hike")
 	run_until(c3, 70.0)
-	var crab := c3.crabbing
-	check(crab >= 0, "calm running: a dog starts crabbing")
-	var before_partner: int = c3.dog_hp[crab ^ 1]
+	var crab := c3.crabbing if c3.crabbing >= 0 else c3.nipping
+	check(crab >= 0, "calm running: a dog starts crabbing or nipping")
 	c3.dog_hp[crab] = 80
 	c3.dog_hp[crab ^ 1] = 80
 	c3.correct(crab)
-	check(c3.crabbing == -1 and c3.dog_hp[crab] == 90 and c3.dog_hp[crab ^ 1] == 82, "[name], no: the dog swings back (+10 HP), its neighbours +2")
+	check(c3.crabbing == -1 and c3.nipping == -1 and c3.dog_hp[crab] == 90 and c3.dog_hp[crab ^ 1] == 82, "[name], no: the dog straightens up (+10 HP), its neighbours +2")
 
 	# 5. the trail's hazards, hills and upgrades (hazards on, as in the tutorial)
 	var h := SledCourse.new()
@@ -190,6 +189,12 @@ func _initialize() -> void:
 	var up_d := h2.segment_start("s1") + h2.seg_length("s1") * 0.15
 	run_until(h2, up_d)
 	check(h2.hill == 1 and h2.speed < SledCourse.HIKE_SPEED * 0.75, "uphill the team slows")
+	var both_v := h2.speed
+	h2.command("runner_left")
+	for i in 30:
+		h2.step(0.1)
+	check(h2.speed > both_v + 0.4, "uphill, riding one runner cuts the drag: faster than on both")
+	h2.command("runner_left")
 	h2.command("step_off")
 	for i in 15:
 		h2.command("run")
@@ -253,5 +258,99 @@ func _initialize() -> void:
 	k.command("snow_hook")
 	k.command("hike")
 	check(k.cook == "" and k.target > 0.0, "pull the hook and Hike!: on the trail again")
+
+	# 7. hooking up (owner): dogs out one at a time, untie the post, pull the hook before they notice
+	var u := SledCourse.new()
+	u.start_hookup()
+	u.command("hike")
+	check(u.target == 0.0, "no Hike! until the team is hooked up")
+	for i in 8:
+		u.command("hookup_next")
+	check(u.hooked.count(true) == 8 and u.stage == "untie", "eight dogs hooked, leaders first")
+	u.command("snow_hook")
+	check(u.hook_set, "the hook will not pull while the post still holds the sled")
+	u.command("hookup_next")
+	check(u.stage == "pull" and not u.post_tied, "Enter unties the post: only the hook holds them")
+	u.command("snow_hook")
+	check(u.stage == "" and u.target > 0.0 and u.health["sled"] == 100, "pull the hook in time: a clean start")
+	var u2 := SledCourse.new()
+	u2.start_hookup()
+	for i in 9:
+		u2.command("hookup_next")
+	for i in 80:
+		u2.step(0.1)
+	check(u2.health["sled"] == 90 and u2.health["musher"] == 90 and u2.target > 0.0, "too slow: they rip the hook out and bolt (sled -10, musher -10)")
+	var u3 := SledCourse.new()
+	u3.affinity = [100, 100, 100, 100, 100, 100, 100, 100]
+	u3.start_hookup()
+	for i in 9:
+		u3.command("hookup_next")
+	check(u3.notice > 5.5, "high-affinity dogs notice later: more time to pull the hook")
+	# 8. the team's feelings: positions, On by against training, an angry dog ignores On by
+	var f := SledCourse.new()
+	f.names = ["Snow", "Shoe", "Pot", "Pie", "Mac", "Cheese", "Spark", "Plug"]
+	f.load_dogs({"Spark": {"traits": ["Loyal", "Adventurous"], "affinity": 90}, "Pot": {"traits": ["Friendly"], "affinity": 85}})
+	check(f.position_bonus("lead") == 2 and f.position_bonus("team") == 1 and f.position_bonus("wheel") == 0, "position bonuses from the preferred traits (both: doubled)")
+	var g := SledCourse.new()
+	g.training = 10
+	g.command("hike")
+	run_until(g, g.fork_distance("fork3") - 30.0)
+	g.command("haw")
+	var gm := g.obstacle_ahead()
+	run_until(g, float(gm["d"]) - 20.0)
+	g.command("on by")
+	run_until(g, float(gm["d"]) + 1.0)
+	check(g.tangled, "a green team (training 10) cannot hold On by past a moose")
+	var a := SledCourse.new()
+	a.mood[3] = "angry"
+	a.command("hike")
+	run_until(a, a.fork_distance("fork3") - 30.0)
+	a.command("haw")
+	var am := a.obstacle_ahead()
+	run_until(a, float(am["d"]) - 20.0)
+	a.command("on by")
+	run_until(a, float(am["d"]) + 1.0)
+	check(a.tangled, "an angry dog ignores On by")
+	# 9. the tangle puzzle: stake the leader, hold one dog at a time, over or under, undo a wrong twist
+	var t := SledCourse.new()
+	t.puzzle_on = true
+	t.rng.seed = 11
+	t._start_tangle([2, 3], 3)
+	check(t.tangled and t.down == 3 and t.prompt().begins_with("[K]"), "a fight: lines tangled, Pie down with the line round its neck; stake first")
+	var wraps := t.crossings.filter(func(x): return x["dog"] < 0).size()
+	t.command("stake")
+	check(wraps == 2 and t.crossings.filter(func(x): return x["dog"] < 0).is_empty(), "staking the lead dog takes the main line's own wraps away")
+	t.hold(3)
+	var k0 := t.next_crossing(3)
+	var right: bool = t.crossings[k0]["over"]
+	t.command("under" if right else "over")
+	check(t.crossings[k0]["twisted"], "a wrong guess tightens the bind")
+	t.command(("under" if right else "over"))
+	check(not t.crossings[k0]["done"], "while twisted, nothing else works")
+	t.command("undo")
+	t.command("over" if right else "under")
+	check(t.crossings[k0]["done"], "undo the twist, then the right way frees it")
+	var guard := 0
+	while not t.crossings.is_empty() and guard < 60:
+		guard += 1
+		var nxt := -1
+		for cr in t.crossings:
+			if not cr["done"]:
+				nxt = cr["dog"]
+				break
+		t.hold(nxt)
+		var kk := t.next_crossing(nxt)
+		t.command("over" if t.crossings[kk]["over"] else "under")
+	check(not t.tangled and t.crossings.is_empty() and t.down == -1, "every crossing worked: the lines are straight")
+	var r := SledCourse.new()
+	r.puzzle_on = true
+	r.load_dogs({"Pot": {"traits": ["Friendly", "Loyal"]}})
+	r._start_tangle([2, 3], -1)
+	r.hold(2)
+	r.command("release")
+	check(not r.loose[2], "a Friendly and Loyal dog let go waits by the sled")
+	r.hold(3)
+	r.command("tie_off")
+	check(r.tied_off[3] and r.mood[3] == "", "an angry dog tied to a tree is out of the fight")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)

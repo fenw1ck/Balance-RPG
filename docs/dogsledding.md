@@ -16,6 +16,8 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   to its small tug line, the tug line to the main line (gangline). The main line runs out from the
   centre of the sled between the pairs.
 - **The waiting team:** hooked-up dogs scream and lunge, wanting to go.
+- **The knot:** the sled is tied to the post with a slipped clove hitch, so one pull on its tail
+  frees it (owner, 15 Dec 2026).
 - **Pulling the hook:** the sled is tied to a post and held by an ice hook. The musher unties from
   the post, then unhooks the ice hook, before the dogs notice they are loose. Too slow, or in the
   wrong order, and the team bolts: sled damage, an HP cost and an unbalanced start.
@@ -43,6 +45,8 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **Stopping is hard:** only a very well trained team stops at all, and the first 1000 ft are the
   hardest place to stop a dog.
 - **Uphill:** the musher steps off and runs between the runners to take weight off the sled.
+  Riding one runner also cuts the drag, so the team climbs faster than with the musher on both
+  (owner, 15 Dec 2026); running behind helps most.
 - **Running and the sprint meter:** running behind the sled draws on a sprint meter. When it runs
   out the musher must jump back on the runners to keep up and not lose their breath.
 - **Team sprint:** the whole team can sprint for a short time while the musher rides the runners.
@@ -319,6 +323,12 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 | On by | Space when the prompt shows |
 | Call a stop (cook stop) | hold Shift, or hold the right mouse button |
 | "[name], no" | the dog's number, 1 to 8, counted from the wheel dogs forward (1 and 2 are the wheel pair) |
+| Hooking up: bring out the next dog; pull the slipped clove hitch off the post | Enter |
+| Tangle: hold a dog (one at a time) | 1 to 8 |
+| Tangle: the line goes over / under here | O / U |
+| Tangle: undo a twist | Z |
+| Tangle: stake the lead dog | K |
+| Tangle: tie the held dog to a tree / let it go | Enter / L |
 
 **Uphill:** S steps off the runners and tapping Space runs behind the sled, pushing on the
 handlebar, which takes the musher's weight off and helps the team up the hill. It uses the sprint

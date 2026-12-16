@@ -136,6 +136,34 @@ var cook := ""               # "" or the stage: hook, tie, fire, snow, meat, sti
 var shovels := 0
 var food := ""
 var sleeping := false
+# hooking up (owner): the dogs come out one at a time, screaming and lunging; untie from the post, then
+# pull the snow hook before they notice they are loose, or they rip it out: sled and musher hurt, unbalanced
+var stage := ""              # "", "hookup" (bringing dogs out), "untie", "pull"
+var hooked := [false, false, false, false, false, false, false, false]
+var post_tied := false
+var notice := 0.0            # seconds left before the dogs notice they are loose
+# the dogs (data/litters.json tutorial_dogs): traits, affinity (0..100), mood
+var traits := [[], [], [], [], [], [], [], []]
+var affinity := [60, 60, 60, 60, 60, 60, 60, 60]
+var mood := ["", "", "", "", "", "", "", ""]    # "" or "angry"
+var training := 40           # the team's training level (rises with runs)
+const POSITIONS := ["wheel", "wheel", "team", "team", "swing", "swing", "lead", "lead"]
+const PREFER := {"lead": ["Loyal", "Adventurous"], "swing": ["Steady", "Quick Learner"],
+	"team": ["Friendly", "Peacemaker"], "wheel": ["Freight", "High Energy"]}
+var nipping := -1            # the dog that just nipped its partner, or -1
+var nip_time := 0.0
+var drawn := false           # the team pulled toward a distraction (crabbing toward it)
+var on_by_ok := false
+# the tangle puzzle (logic first; the 3D jump-rope maze to come): hold one dog at a time, guess each
+# crossing over or under (a wrong guess tightens the bind until undone), stake the lead dog first
+var puzzle_on := false       # the tutorial plays the puzzle; tests can keep the old one-key fix
+var crossings: Array = []    # {dog, over (the answer), done, twisted}
+var held := -1
+var staked := false
+var down := -1               # the tangled-down dog (line round its neck): free it first
+var down_time := 0.0
+var tied_off := [false, false, false, false, false, false, false, false]
+var loose := [false, false, false, false, false, false, false, false]
 
 
 func _init() -> void:
@@ -245,6 +273,12 @@ func obstacle_ahead() -> Dictionary:
 func command(c: String) -> void:
 	match c:
 		"hike":
+			if stage != "":
+				say("Hook the team up first (Enter), untie, then pull the snow hook (R).")
+				return
+			if puzzle_on and not crossings.is_empty():
+				say("Untangle the lines first (hold a dog: its number; then O over or U under).")
+				return
 			if hook_set:
 				say("The team lunges, but the snow hook holds. Pull it (R) to go.")
 				return
@@ -296,8 +330,17 @@ func command(c: String) -> void:
 				run_left = minf(run_left + 0.35, 1.2)
 				meter = maxf(0.0, meter - 0.02)
 		"snow_hook":
+			if hook_set and post_tied:
+				say("The post still holds the sled: untie it first (Enter).")
+				return
 			if hook_set:
 				hook_set = false
+				if stage == "pull":
+					stage = ""
+					target = HIKE_SPEED
+					_learn("clean start")
+					say("You pull the hook and step onto the runners as the team surges away: a clean start.")
+					return
 				say("You pull the snow hook. The team feels the sled come free.")
 			elif speed < 0.3:
 				hook_set = true
@@ -324,6 +367,25 @@ func command(c: String) -> void:
 			_tip()
 		"cook":
 			_cook_next()
+		"hookup_next":
+			_hookup_next()
+		"stake":
+			if crossings.is_empty():
+				say("Nothing to stake: the lines are straight.")
+			elif not staked:
+				staked = true
+				var before := crossings.size()
+				crossings = crossings.filter(func(x): return x["dog"] >= 0)
+				say("You stake the lead dog. Now the dogs can only twist round the main line (%d wraps of the main line gone)." % (before - crossings.size()))
+				_learn("stake the leader")
+		"over", "under":
+			_guess(c == "over")
+		"undo":
+			_undo()
+		"tie_off":
+			_tie_off()
+		"release":
+			_release()
 		"shovel":
 			if cook == "snow":
 				shovels += 1
@@ -363,9 +425,78 @@ func command(c: String) -> void:
 			_learn("clear")
 
 
+func load_dogs(data: Dictionary) -> void:
+	for i in names.size():
+		var d: Dictionary = data.get(names[i], {})
+		traits[i] = d.get("traits", [])
+		affinity[i] = int(d.get("affinity", 60))
+
+
+func has_trait(i: int, t: String) -> bool:
+	return t in traits[i]
+
+
+func position_bonus(pos: String) -> int:
+	# owner-approved rule: a dog matching one of its position's two preferred traits gives the bonus,
+	# both gives it doubled; the pair's best dog counts
+	var best := 0
+	for i in POSITIONS.size():
+		if POSITIONS[i] == pos:
+			var m := 0
+			for t in PREFER[pos]:
+				if has_trait(i, t):
+					m += 1
+			best = maxi(best, m)
+	return best
+
+
+func avg_affinity() -> float:
+	var t := 0.0
+	for a in affinity:
+		t += a
+	return t / affinity.size()
+
+
+func start_hookup() -> void:
+	stage = "hookup"
+	hooked = [false, false, false, false, false, false, false, false]
+	post_tied = true
+	hook_set = true
+	say("The yard. Bring the dogs out one at a time (Enter), leaders first. They scream and lunge to go.")
+
+
+func _hookup_next() -> void:
+	match stage:
+		"hookup":
+			var order := [6, 7, 4, 5, 2, 3, 0, 1]     # leaders first, wheel dogs last
+			for i in order:
+				if not hooked[i]:
+					hooked[i] = true
+					var calm: bool = affinity[i] >= 70
+					say("%s clips into the line%s." % [names[i], " and stands, steady, watching you" if calm else ", screaming and lunging to go"])
+					if hooked.count(true) == hooked.size():
+						stage = "untie"
+						say("All eight in. Untie the slipped clove hitch from the post (Enter), then pull the snow hook (R) before they notice.")
+					return
+		"untie":
+			post_tied = false
+			stage = "pull"
+			notice = 2.0 + 4.0 * avg_affinity() / 100.0    # calmer, closer dogs notice later
+			say("You pull the tail of the slipped clove hitch and it falls free of the post. Only the snow hook holds them now: pull it (R) and get on the runners!")
+
+
 func correct(i: int) -> void:
 	# "[name], no": a correction works on the dog that is misbehaving (+10 HP, its neighbours +2)
 	if i < 0 or i >= names.size():
+		return
+	if i == nipping:
+		dog_hp[i] = mini(100, dog_hp[i] + 10)
+		for j in [i ^ 1, i - 2, i + 2]:
+			if j >= 0 and j < dog_hp.size():
+				dog_hp[j] = mini(100, dog_hp[j] + 2)
+		say("%s, no! %s drops its head and pulls straight again." % [names[i], names[i]])
+		nipping = -1
+		_learn("name, no")
 		return
 	if i == crabbing:
 		dog_hp[i] = mini(100, dog_hp[i] + 10)
@@ -390,19 +521,43 @@ func step(dt: float) -> void:
 	if pause_left > 0.0:
 		pause_left -= dt
 		return
+	if stage == "pull":
+		notice -= dt
+		if notice <= 0.0:          # they noticed: the hook rips out
+			stage = ""
+			hook_set = false
+			target = HIKE_SPEED
+			health["sled"] -= 10
+			health["musher"] -= 10
+			runner = "left"
+			say("Too slow! The team notices, rips the hook out and bolts; you grab the handlebar off balance (sled -10, musher -10).")
+	if stage != "":
+		return
+	if down >= 0:
+		down_time -= dt
+		if down_time <= 0.0:
+			dog_hp[down] -= 30
+			health["team"] -= 10
+			say("%s is choking on the line! (-30 HP). Free %s first: hold %s (%d)." % [names[down], names[down], names[down], down + 1])
+			down_time = 6.0
 	elapsed += dt
 	# speed toward the target
 	if tangled:
 		target = 0.0
 	var want := 0.0 if hook_set else target
 	hill = hill_at(dist) if hazards_on else 0
-	if hill > 0:                        # uphill: slow, unless the musher runs and takes weight off
-		want *= 0.85 if (not on_runners and run_left > 0.0) else 0.5
+	if hill > 0:                        # uphill: slow, unless the musher takes weight off: running behind
+		if not on_runners and run_left > 0.0:   # (most), or riding one runner (owner: less drag)
+			want *= 0.85
+		elif runner != "both":
+			want *= 0.65
+		else:
+			want *= 0.5
 	elif hill < 0 and want > 0.0:       # downhill: the sled runs up on the dogs
 		want *= 1.35
 	if tipped:
 		want = minf(want, 2.0)
-	var rate := ACCEL if want > speed else BRAKE
+	var rate := ACCEL * (1.0 + 0.2 * position_bonus("wheel")) if want > speed else BRAKE
 	speed = move_toward(speed, want, rate * dt)
 	if braking and brake_down:          # the drag mat: steady braking
 		speed = move_toward(speed, 0.0, 5.0 * dt)
@@ -615,6 +770,24 @@ func prompt() -> String:
 		"done": return "[R] pull the hook, then [F] Hike!"
 	if finished:
 		return ""
+	match stage:
+		"hookup": return "[Enter] bring out the next dog (%d of 8 hooked)" % hooked.count(true)
+		"untie": return "[Enter] pull the slipped clove hitch off the post"
+		"pull": return "[R] pull the snow hook NOW (%.1f s)" % maxf(0.0, notice)
+	if puzzle_on and not crossings.is_empty():
+		if not staked:
+			return "[K] stake the lead dog"
+		if down >= 0 and held != down:
+			return "[%d] hold %s: free its neck! (%.0f s)" % [down + 1, names[down], maxf(0.0, down_time)]
+		if crossings.any(func(x): return x["twisted"]):
+			return "[Z] undo the twist"
+		if held >= 0 and next_crossing(held) >= 0:
+			return "%s   [O] over  [U] under   (Enter tie off, L let go)" % crossing_text(crossings[next_crossing(held)])
+		for cr in crossings:
+			if not cr["done"]:
+				return "[%d] hold %s" % [int(cr["dog"]) + 1, names[cr["dog"]]]
+	if nipping >= 0:
+		return "[%d] %s, no!" % [nipping + 1, names[nipping]]
 	if hook_set:
 		return "[R] pull the snow hook"
 	if tipped:
@@ -650,6 +823,145 @@ func prompt() -> String:
 	if speed < 0.1 and target == 0.0:
 		return "[F] Hike!"
 	return ""
+
+
+func _start_tangle(dogs: Array, choking: int) -> void:
+	# lines round the dogs involved and their neighbours; unstaked, the main line wraps itself too
+	tangled = true
+	speed = 0.0
+	target = 0.0
+	if not puzzle_on:
+		return
+	crossings = []
+	var who := {}
+	for d in dogs:
+		who[d] = true
+		for n in [d ^ 1, d - 2, d + 2]:
+			if n >= 0 and n < names.size():
+				who[n] = true
+	for d in who:
+		for k in (2 if dogs.has(d) else 1):
+			var part: int = 2 if d == choking and k == 0 else rng.randi() % 4   # the choking dog: its neck first
+			if part == 2 and d != choking:
+				part = 0
+			crossings.append({"dog": d, "over": rng.randf() < 0.5, "done": false, "twisted": false, "part": part})
+	if not staked:
+		for k in 2:
+			crossings.append({"dog": -1, "over": rng.randf() < 0.5, "done": false, "twisted": false, "part": 3})
+	held = -1
+	down = choking
+	down_time = 8.0
+	if down >= 0:
+		say("%s is down with the line round its neck: free %s first (%d)!" % [names[down], names[down], down + 1])
+	say("Tangle! Stake the lead dog (K), then hold one dog at a time (its number) and work each crossing: O over, U under.")
+
+
+func crossing_text(c: Dictionary) -> String:
+	# what the musher sees at this crossing (the 3D maze will show it; this says it)
+	var part: String = ["foreleg", "hind leg", "neck", "back"][int(c.get("part", 0))] if c.has("part") else "leg"
+	var who: String = "the main line" if c["dog"] < 0 else names[c["dog"]]
+	return "%s: the line crosses %s %s" % [who, "over" if c["over"] else "under", part]
+
+
+func next_crossing(dog: int) -> int:
+	for k in crossings.size():
+		if crossings[k]["dog"] == dog and not crossings[k]["done"]:
+			return k
+	return -1
+
+
+func hold(i: int) -> void:
+	if crossings.is_empty():
+		return
+	if tied_off[i] or loose[i]:
+		say("%s is %s." % [names[i], "tied to a tree" if tied_off[i] else "loose"])
+		return
+	held = i
+	if mood[i] == "angry" and rng.randf() < 0.3:
+		health["musher"] -= 5
+		say("%s is still angry and bites your arm as you take hold (musher -5). Tie it off (Enter)?" % names[i])
+	else:
+		say("You hold %s between your knees." % names[i])
+
+
+func _guess(over: bool) -> void:
+	var dog := held
+	var k := next_crossing(dog) if dog >= 0 else -1
+	if k < 0 and not staked:
+		k = next_crossing(-1)       # the main line itself
+	if k < 0:
+		say("Hold a dog first (its number) with a crossing left on it.")
+		return
+	var c: Dictionary = crossings[k]
+	if c["twisted"]:
+		say("That twist is tightened: undo it first (Z).")
+		return
+	if c["over"] == over:
+		c["done"] = true
+		say("Free: %s." % crossing_text(c))
+		if dog == down and next_crossing(dog) < 0:
+			down = -1
+			say("%s gasps and gets up, the line off its neck." % names[dog])
+		_check_untangled()
+	else:
+		c["twisted"] = true
+		dog_hp[maxi(dog, 0)] -= 2
+		say("Wrong way: the bind tightens. Undo it (Z) to get back to where you were.")
+		if not staked:
+			crossings.append({"dog": -1, "over": rng.randf() < 0.5, "done": false, "twisted": false, "part": 3})
+
+
+func _undo() -> void:
+	for cr in crossings:
+		if cr["twisted"]:
+			cr["twisted"] = false
+			say("You undo the twist: back to where you were.")
+			return
+
+
+func _tie_off() -> void:
+	if held < 0:
+		return
+	tied_off[held] = true
+	mood[held] = ""
+	crossings = crossings.filter(func(x): return x["dog"] != held)
+	say("You tie %s to a tree with a short line, out of the fight." % names[held])
+	held = -1
+	_check_untangled()
+
+
+func _release() -> void:
+	if held < 0:
+		return
+	var i := held
+	held = -1
+	crossings = crossings.filter(func(x): return x["dog"] != i)
+	if has_trait(i, "Friendly") and has_trait(i, "Loyal"):
+		say("You let %s go; Friendly and Loyal, it sits by the sled and waits." % names[i])
+	elif mood[i] == "angry" and rng.randf() < 0.8:
+		health["team"] -= 10
+		say("You let %s go, still angry: free of the lines, it attacks the team with the advantage (team -10)." % names[i])
+		loose[i] = true
+	else:
+		loose[i] = true
+		say("You let %s go and it wanders off%s." % [names[i], " at a run: it will take treats to catch" if has_trait(i, "Adventurous") or has_trait(i, "High Energy") else ""])
+	_check_untangled()
+
+
+func _check_untangled() -> void:
+	if crossings.any(func(x): return not x["done"]):
+		return
+	crossings = []
+	tangled = false
+	held = -1
+	down = -1
+	for i in mood.size():
+		mood[i] = ""
+	tied_off = [false, false, false, false, false, false, false, false]
+	loose = [false, false, false, false, false, false, false, false]
+	staked = false
+	say("The lines are straight. Every dog back in its place. Hike! when ready.")
+	_learn("untangle")
 
 
 func _musher(dt: float) -> void:
@@ -704,6 +1016,18 @@ func _bends() -> void:
 
 func _events(dt: float) -> void:
 	# calm running: now and then a dog crabs off the line; "[name], no" puts it back
+	if nipping >= 0:
+		nip_time -= dt
+		if nip_time <= 0.0:           # not corrected: the nip becomes a fight
+			var a := nipping
+			var b := a ^ 1
+			nipping = -1
+			mood[a] = "angry"
+			mood[b] = "angry"
+			health["team"] -= 5
+			say("%s and %s are fighting! The lines tangle round them (team -5)." % [names[a], names[b]])
+			_start_tangle([a, b], b)
+		return
 	if crabbing >= 0:
 		crab_time -= dt
 		if crab_time <= 0.0:
@@ -713,6 +1037,15 @@ func _events(dt: float) -> void:
 			crab_time = 6.0
 		return
 	if not events or speed < 4.0 or dist < next_event or not obstacle_ahead().is_empty() and float(obstacle_ahead()["d"]) - dist < 50.0:
+		return
+	next_event = dist + rng.randf_range(70.0, 120.0)
+	var nip_chance := 0.5 * (1.0 - 0.25 * position_bonus("team"))
+	if rng.randf() < nip_chance:
+		nipping = rng.randi() % names.size()
+		if avg_affinity() >= 85 and mood[nipping] != "angry":   # high affinity: they nip only when Angry
+			return
+		nip_time = 4.0
+		say("%s nips %s! Correct it fast: %s, no! (key %d)." % [names[nipping], names[nipping ^ 1], names[nipping], nipping + 1])
 		return
 	crabbing = rng.randi() % names.size()
 	crab_time = 6.0
@@ -765,11 +1098,27 @@ func _obstacles(before: float) -> void:
 		"moose":
 			if before < d - 35.0 and dist >= d - 35.0:
 				say("A moose by the trail! Call On by! so the team keeps going.")
+			drawn = dist >= d - 35.0 and dist < d   # the dogs crab toward the encounter
 			if before < d and dist >= d:
 				cleared[o["branch"]] = true
-				if on_by_until >= d:
+				drawn = false
+				var angry_dog := mood.find("angry")
+				var lead_bonus := 10 * position_bonus("lead")
+				if on_by_until >= d and angry_dog >= 0:
+					tangled = true
+					health["team"] -= 10
+					say("On by! But %s is angry and ignores it, lunging for the moose; the team tangles (team -10)." % names[angry_dog])
+					if puzzle_on:
+						_start_tangle([angry_dog, angry_dog ^ 1], -1)
+				elif on_by_until >= d and training + lead_bonus >= 30:
 					say("On by: the team trots past the moose. Good dogs.")
+				elif on_by_until >= d:
+					tangled = true
+					health["team"] -= 10
+					say("On by! The team is too green to hold it (training %d, the moose needs 30); they veer and tangle." % (training + lead_bonus))
 				else:
 					tangled = true
 					health["team"] -= 10
 					say("The leaders veer toward the moose and the team tangles (team -10). Hike! to straighten out.")
+					if puzzle_on:
+						_start_tangle([6, 7, 4], -1)

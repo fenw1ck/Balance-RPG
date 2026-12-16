@@ -46,6 +46,7 @@ var prompt_label := Label.new()
 var training := true           # the tutorial is training: key prompts always show
 var hazard_nodes := {}         # visual hazards and pickups by key ("h0", "p1")
 var camp := Node3D.new()       # the cook stop: fire and pot beside the sled
+var post := Node3D.new()       # the post the sled is tied to with a slipped clove hitch
 var gang_mesh := ImmediateMesh.new()
 var sun := DirectionalLight3D.new()
 var sky := ProceduralSkyMaterial.new()
@@ -63,7 +64,10 @@ func _ready() -> void:
 	course.rng.seed = 7
 	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
 	if lit is Dictionary and lit.has("tutorial_team"):
-		course.names = lit["tutorial_team"]    # littermates run as pairs: Hurry and Hard in wheel
+		course.names = lit["tutorial_team"]    # littermates run as pairs: Snow and Shoe in wheel
+		course.load_dogs(lit.get("tutorial_dogs", {}))
+	course.puzzle_on = true      # tangles are untangled by hand: hold one dog at a time
+	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
 	_environment()
 	_snow()
@@ -88,6 +92,7 @@ func _ready() -> void:
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
+	_build_post()
 	_place_all(0.0, true)
 
 
@@ -643,8 +648,15 @@ func _place_all(delta: float, snap := false) -> void:
 		var side := ad.cross(Vector3.UP).normalized()
 		var mid: Vector3 = at["pos"] + Vector3(0, 0.38, 0)
 		var pos: Vector3 = at["pos"] + side * dg["side"]
+		var i_: int = dogs.find(dg)
 		if course.tangled:   # a tangle: the pairs swing off line
-			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6
+			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6 + ad * cos(float(i_) * 2.3) * 0.4
+		if course.stage == "hookup" and not course.hooked[i_]:   # still staked out in the yard
+			pos = Vector3(-6.0, 0.0, 1.0 - i_ * 1.6)
+		elif course.tied_off[i_]:                                # tied to a tree beside the trail
+			pos = at["pos"] + side * -3.2
+		elif course.loose[i_]:
+			pos = at["pos"] + side * (8.0 + i_) + ad * 4.0
 		var node: Node3D = dg["node"]
 		var at2 := course.locate(course.dist + 4.0 + dg["pair"] * 2.3)
 		var up_d: Vector3 = ad
@@ -652,7 +664,9 @@ func _place_all(delta: float, snap := false) -> void:
 			up_d = Vector3(ad.x, (float(at2["pos"].y) - float(at["pos"].y)), ad.z).normalized()
 		node.look_at_from_position(pos, pos + up_d, Vector3.UP)
 		var hitch: Vector3 = pos - ad * 0.42 + Vector3(0, 0.44, 0)     # the back of the X-back harness
-		_line(hitch, mid - ad * 0.75, 0.018)
+		if course.hooked[i_] or course.stage == "":
+			if not course.tied_off[i_] and not course.loose[i_]:
+				_line(hitch, mid - ad * 0.75, 0.018)
 		if dg["side"] > 0:
 			_line(prev, mid, 0.028)
 			prev = mid
@@ -695,6 +709,23 @@ func _line(a: Vector3, b: Vector3, w: float) -> void:
 		gang_mesh.surface_add_vertex(v)
 
 
+func _build_post() -> void:
+	# a stout post behind the sled; the slipped clove hitch's rope runs from it to the sled
+	var wood := _flat(Color("6b4a30"))
+	_box(post, Vector3(0.22, 1.2, 0.22), Vector3(0, 0.6, 0), wood)
+	var rope := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(0.03, 0.03, 1.4)
+	rope.mesh = rm
+	rope.position = Vector3(0, 0.35, -0.7)
+	rope.rotation_degrees = Vector3(10, 0, 0)
+	rope.material_override = _flat(Color("d8c27a"))
+	rope.name = "rope"
+	post.add_child(rope)
+	post.position = Vector3(0, 0, 3.2)
+	add_child(post)
+
+
 func _build_camp() -> void:
 	# the cook stop: a small fire of split wood with the pot on it
 	for k in 4:
@@ -729,18 +760,53 @@ func _build_camp() -> void:
 	camp.add_child(pot)
 
 
+func _mood_anim(i: int) -> String:
+	# what this dog shows (owner): angry snarls; friendly dogs near a fight flinch with a paw circling;
+	# the dog down with the line round its neck; waiting on the line, a low-affinity dog screams and lunges
+	if course.down == i:
+		return "pose_tangled_down"
+	if course.mood[i] == "angry" or i == course.nipping:
+		return "snarl"
+	if not course.crossings.is_empty() and course.mood.has("angry"):
+		for j in course.mood.size():
+			if course.mood[j] == "angry" and absi(j - i) <= 2 and course.has_trait(i, "Friendly"):
+				return "flinch_paw"
+	if course.stage == "hookup" and not course.hooked[i]:
+		return "pose_sit_straight"
+	if course.stage != "" and course.hooked[i]:
+		return "run" if course.affinity[i] < 70 else ""    # lunging in place, screaming to go
+	return ""
+
+
+func _hackles(dg: Dictionary, up: bool) -> void:
+	for c in (dg["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var k := mi.find_blend_shape_by_name("hackles")
+		if k >= 0:
+			mi.set_blend_shape_value(k, lerpf(mi.get_blend_shape_value(k), 1.0 if up else 0.0, 0.2))
+
+
 func _animate(dg: Dictionary) -> void:
 	var pl: AnimationPlayer = dg["player"]
 	if pl == null:
 		return
 	var v := course.speed
 	var idx: int = dogs.find(dg)
+	var mood_anim := _mood_anim(idx)
+	_hackles(dg, course.mood[idx] == "angry" or idx == course.nipping)
+	if mood_anim != "" and pl.has_animation(mood_anim):
+		if pl.current_animation != mood_anim:
+			pl.play(mood_anim, 0.2)
+			if mood_anim in ["snarl", "flinch_paw", "run"]:
+				pl.get_animation(mood_anim).loop_mode = Animation.LOOP_LINEAR
+		pl.speed_scale = 1.6 if mood_anim == "run" else 1.0
+		return
 	if course.sleeping and pl.has_animation("pose_curl"):   # curled up in their circles after the meal
 		if pl.current_animation != "pose_curl":
 			pl.play("pose_curl")
 		pl.speed_scale = 1.0
 		return
-	if idx == course.crabbing and v > 1.0 and pl.has_animation("crab"):   # off the line until "[name], no"
+	if (idx == course.crabbing or (course.drawn and dg["side"] > 0)) and v > 1.0 and pl.has_animation("crab"):   # off the line, or drawn toward a moose
 		if pl.current_animation != "crab":
 			pl.play("crab")
 		pl.speed_scale = v / 3.5
@@ -756,6 +822,8 @@ func _animate(dg: Dictionary) -> void:
 	elif v > 0.15:
 		want = "walk"
 		rate = v / 1.4
+	if course.dog_hp[idx] < 100 and not course.booties_on and want in ["walk", "trot"] and pl.has_animation(want + "_limp"):
+		want += "_limp"      # sore feet without booties
 	if not pl.has_animation(want):
 		return
 	if pl.current_animation != want:
@@ -801,8 +869,10 @@ func _ui() -> void:
 	ui.add_child(bag_btn)
 	log_label.position = Vector2(16, 12)
 	log_label.size = Vector2(760, 120)
+	log_label.add_theme_font_size_override("font_size", 14)
 	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.position = Vector2(16, 140)
+	status.position = Vector2(16, 150)
+	status.add_theme_font_size_override("font_size", 14)
 	var bar := HBoxContainer.new()
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
@@ -878,6 +948,32 @@ func _unhandled_input(e: InputEvent) -> void:
 		_back()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if course.stage != "" and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER):
+			course.command("hookup_next")
+			return
+		if not course.crossings.is_empty():   # the tangle: hold a dog, work its crossings
+			match e.keycode:
+				KEY_K:
+					course.command("stake")
+					return
+				KEY_O:
+					course.command("over")
+					return
+				KEY_U:
+					course.command("under")
+					return
+				KEY_Z:
+					course.command("undo")
+					return
+				KEY_ENTER, KEY_KP_ENTER:
+					course.command("tie_off")
+					return
+				KEY_L:
+					course.command("release")
+					return
+			if e.keycode >= KEY_1 and e.keycode <= KEY_8:
+				course.hold(e.keycode - KEY_1)
+				return
 		if course.cook != "":
 			match e.keycode:
 				KEY_ENTER, KEY_KP_ENTER:
@@ -947,6 +1043,7 @@ func _process(delta: float) -> void:
 		if k.begins_with("p"):
 			n.visible = not course.passed.has(k)
 			n.rotate_y(delta * 1.5)
+	(post.get_node("rope") as Node3D).visible = course.post_tied
 	camp.visible = course.cook in ["snow", "meat", "stir", "serve", "sleep", "done"]
 	if camp.visible and camp.get_child_count() == 0:
 		_build_camp()
@@ -964,7 +1061,7 @@ func _process(delta: float) -> void:
 	_place_all(delta)
 	if course.messages.size() != shown:
 		shown = course.messages.size()
-		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 3)))
+		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 2)))
 	var hill_txt: String = {1: "   uphill", -1: "   downhill", 0: ""}[course.hill]
 	var where: String = "running" if not course.on_runners else {"both": "both runners", "left": "left runner", "right": "right runner"}[course.runner]
 	status.text = "%d km/h   team %d   sled %d   musher %d\n%s   sprint %d%%   drag mat %s%s%s" % [
