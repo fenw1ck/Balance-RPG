@@ -85,8 +85,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The tangle in 3D: the lines drawn round the dogs as a jump-rope maze, so over or under is read from the picture (the logic and prompts are built); the held dog between the musher's knees.
-2. Ears in play (focused on the approach to a distraction, back when upset, a twitch when unsure) layered over the gaits with an AnimationTree; sound: runner hiss, panting, screaming at hook-up, the howl.
-3. Puppies and names: the litters in the yard, typing your own name for a puppy, renaming an adult (-60 max HP until the name is trained in); affinity and training saved between runs.
-4. An expert course (docs/dogsledding.md, Course difficulty): about 2000 ft of climb and drop in about 2000 ft of trail, steep up and down, sharp turns, turns on hills with obstacles or a fork, modelled on the Happy River Steps and the Dalzell Gorge; sidehill turns on the uphill runner, runner chains, a repair kit.
-5. Controller and touch controls on the Settings tab.
+1. Crystal's frame rate: in a software-rendered browser test the run gives 2 fps where the main game gives 8 to 15, so it is several times heavier; read the fps on a real machine (now on the status line), then cut shadow distance, tree count by distance and dog skinning cost as needed.
+2. Hooking up by hand (owner, 16 Dec 2026): walk each dog from its circle to the line by moving against its pull, clip the snap to the harness loop (aim and click, drag and tap, stick and trigger); the knot and hook in 1 to 2 s; the snow hook first cinches the knot tight; an angry dog goes for the encounter and ignores you; ax and pickaxe, six strikes, to clear a tree or a stone.
+3. The tangle in 3D: the lines drawn round the dogs as a jump-rope maze, so over or under is read from the picture; the held dog between the musher's knees.
+4. Buying dogs: start with money for five; name each from the litter table, by typing, or with the dice button (seven names at a time); affinity and training saved between runs.
+5. Ears and sound (runner hiss, panting, screaming at hook-up, the howl, yelping, whimpering, angry growling barks); controller and touch controls. The expert course is summer-passage main quest material, before the ice climbing.
