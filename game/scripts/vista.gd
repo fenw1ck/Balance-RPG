@@ -141,28 +141,39 @@ func _box(size: Vector3, at: Vector3, c: Color, parent: Node3D, glow := false) -
 
 
 func _station() -> void:
-	# the Research Station: modules on stilts, joined by walkways (docs/world.md), a mast, lit windows
-	var s := Node3D.new()
-	s.position = STATION + Vector3(0, h(STATION.x, STATION.z), 0)
-	add_child(s)
-	var mods := [Vector3(0, 0, 0), Vector3(22, 0, -6), Vector3(-18, 0, 10), Vector3(6, 0, 24), Vector3(30, 0, 18), Vector3(-6, 0, -22)]
-	var cols := [Color("d2552f"), Color("e8b437"), Color("d2552f"), Color("dfe3e8"), Color("d2552f"), Color("e8b437")]
-	for k in mods.size():
-		var p: Vector3 = mods[k]
-		_box(Vector3(14, 5, 8), p + Vector3(0, 6.5, 0), cols[k], s)
-		for w in 4:
-			_box(Vector3(1.6, 1.0, 0.2), p + Vector3(-4.5 + w * 3.0, 7.2, 4.05), Color("ffd98a"), s, true)
-		for lx in [-6, 6]:
-			for lz in [-3, 3]:
-				_box(Vector3(0.5, 4, 0.5), p + Vector3(lx, 2.0, lz), Color("3b3d44"), s)
-		if k > 0:          # a walkway back to the module before
-			var a: Vector3 = mods[k - 1] + Vector3(0, 5.2, 0)
-			var b: Vector3 = p + Vector3(0, 5.2, 0)
-			var wk := _box(Vector3(2.0, 0.5, a.distance_to(b)), (a + b) / 2.0, Color("8a8d95"), s)
-			wk.look_at_from_position((a + b) / 2.0 + s.position, b + s.position, Vector3.UP)
-			wk.position = (a + b) / 2.0
-	_box(Vector3(0.6, 30, 0.6), Vector3(12, 15, 6), Color("c8cbd2"), s)      # the mast
-	_box(Vector3(1.2, 1.2, 1.2), Vector3(12, 30.5, 6), Color("ff5040"), s, true)
+	# the Research Station (docs/world.md): about ten domes joined by corridors on the ground, a mast,
+	# lit windows. Dead Space-quiet from up here.
+	var st := Node3D.new()
+	st.position = STATION + Vector3(0, h(STATION.x, STATION.z), 0)
+	add_child(st)
+	var domes := [Vector3(0, 0, 0), Vector3(26, 0, -8), Vector3(-22, 0, 12), Vector3(8, 0, 28), Vector3(34, 0, 20),
+		Vector3(-8, 0, -26), Vector3(-30, 0, -10), Vector3(18, 0, -32), Vector3(48, 0, -2), Vector3(-14, 0, 38)]
+	var size := [11.0, 8.0, 8.0, 7.0, 7.0, 6.0, 6.5, 6.0, 5.5, 6.0]
+	var links := [[0, 1], [0, 2], [0, 3], [3, 4], [0, 5], [2, 6], [5, 7], [1, 8], [3, 9], [1, 4]]
+	for k in domes.size():
+		var dm := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = size[k]
+		sm.height = size[k] * 1.4
+		sm.is_hemisphere = true
+		sm.radial_segments = 24
+		sm.rings = 8
+		dm.mesh = sm
+		dm.position = domes[k]
+		dm.material_override = _mat(Color("e9ecf1") if k % 3 else Color("d9dde4"))
+		st.add_child(dm)
+		for w in 3:        # a band of lit windows round each dome
+			var a := TAU * (w / 3.0 + k * 0.17)
+			_box(Vector3(1.6, 0.9, 0.2), domes[k] + Vector3(cos(a), 0, sin(a)) * (size[k] * 0.97) + Vector3(0, 2.0, 0), Color("ffd98a"), st, true)
+	for l in links:        # corridors on the ground between them
+		var a: Vector3 = domes[l[0]]
+		var b: Vector3 = domes[l[1]]
+		var mid := (a + b) / 2.0 + Vector3(0, 1.4, 0)
+		var c := _box(Vector3(3.0, 2.8, a.distance_to(b)), mid, Color("b9bec8"), st)
+		c.look_at_from_position(mid + st.position, b + Vector3(0, 1.4, 0) + st.position, Vector3.UP)
+		c.position = mid
+	_box(Vector3(0.6, 30, 0.6), Vector3(4, 15, 4), Color("c8cbd2"), st)      # the mast
+	_box(Vector3(1.2, 1.2, 1.2), Vector3(4, 30.5, 4), Color("ff5040"), st, true)
 
 
 func _ellipsoid(r: Vector3, at: Vector3, c: Color, parent: Node3D) -> MeshInstance3D:

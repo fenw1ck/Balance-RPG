@@ -80,6 +80,9 @@ func _process(_d):
 		Expedition.outfit_all()
 		y.at_booth()
 		txt = _texts(y.panel_body)
+		var q: Quests = GameState.g().quests
+		ok(q.step.has("Summer Passage"), "the booth: Chance Encounter gives the Summer Passage quest (the quests map)")
+		ok(int(q.step["Summer Passage"]) == 2, "outfitted and Ken along: the next step is to cross")
 		ok(y.ken_booth and txt.contains("It's too dangerous to go alone. You've barely started training. I'm coming with you."), "ready: Ken comes over, and comes along")
 		var go: Button = y.panel_body.get_node("GoOn")
 		go.pressed.emit()

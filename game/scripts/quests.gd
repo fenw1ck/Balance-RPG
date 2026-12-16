@@ -39,10 +39,16 @@ const QUESTS := {
 		["Break up the rockfall below the overlook (a pickaxe)", "fixed:2"],
 		["Fill the mud hole by the camp (4 birch logs)", "fixed:3"],
 		["Replank the broken bridge (6 birch logs and Joinery › Pegs and joints)", "fixed:4"]]},
+	# Summer Passage (the quests map: Chance Encounter in Crystal gives it; owner, 16 Dec 2026: outfit, then
+	# the booth, where Ken comes along; the passage is the expert sled run)
+	"Summer Passage": {"title": "Summer Passage", "main": true, "steps": [
+		["Talk to Chance Encounter at the booth to the summer passage", "talk:Chance Encounter"],
+		["Outfit for the passage: a sled you built, trained dogs, food or medicine, winter gear", "outfitted"],
+		["Cross the summer passage", "crossed"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
-	"Cross the summer passage", "Retake the Research Station", "Research the Grime", "Find the source",
+	"Retake the Research Station", "Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
 var step := {}      # quest -> index of the current step; absent: not started; -1: done

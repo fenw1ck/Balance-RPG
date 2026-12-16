@@ -113,6 +113,15 @@ func _process(_d):
 			said += (ch as Label).text
 	ok(said.contains("Of course I know all their names."), "\"Do you know all their names?\" \"Of course I know all their names.\"")
 	s.close_panel()
+	# Balance's layout (owner): the bag opens with I, the Bag button bottom right, Do it beside it
+	var ik := InputEventKey.new()
+	ik.keycode = KEY_I
+	ik.pressed = true
+	s._unhandled_input(ik)
+	ok(s.bag.shown and s.bag.uses == GameState.g().uses, "I opens Balance's bag in Ken's yard")
+	s._unhandled_input(ik)
+	ok(not s.bag.shown, "and closes it")
+	ok(s.chud.bag_btn.text == "Bag" and s.chud.bag_btn.offset_left == CrystalHud.BAG_AT.position.x, "the Bag button where the main world has it")
 	# the gate, shut
 	s.pos = Vector3(0, 0, -10.0)
 	_step(1.0, Vector2(0, -1))

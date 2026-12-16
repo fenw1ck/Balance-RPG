@@ -255,6 +255,21 @@ top shows the step and the keys; "Rope as a diagram" in Settings brings back the
 - **The ghost:** a transparent rope goes through the next step ahead of you, again and again, until you
   know the knot.
 
+## Crystal is part of Balance (owner, 16 Dec 2026)
+
+Crystal and the summer passage are the arctic north of Balance, and the dogsledding is the north's
+minigame. So Crystal's scenes use Balance's one state (scripts/game.gd, the Game autoload): the same bag
+(items, skills, quests, people), money, health and energy as the main world, and Balance's screen
+layout (scripts/crystal_hud.gd): the minimap upper left, health and energy upper right, the Bag button
+bottom right (I or Tab, Start on a controller). The passage's supplies are in that bag (birch poles and
+lashing under Materials, food under Food, gear under Key items). The quests map's Summer Passage quest is
+given by Chance Encounter at the booth; the far side ends on the Research Station as docs/world.md has it
+(about ten domes joined by corridors on the ground), and Retake the Research Station is React and fight,
+Dead Space horror while the Grime holds it.
+
+Still separate: Ken's dog money (Kennel.money) from Balance's money, and Crystal's own saves (kennel.cfg,
+expedition.cfg) from Balance's save slots.
+
 ## Untangling: rings round circles (owner, 16 Dec 2026; scripts/donut.gd, donut_view.gd)
 
 Holding a dog in a tangle opens the puzzle for that pair, in first person: your mittens, the dogs in your
@@ -319,7 +334,7 @@ comes in once the dogs are bought: a freight run pays 60 on the tutorial course 
 northern region. The range stands to the north, and the near tundra turns into prairie toward the south-east.
 An alpaca grazes on a green knoll (from the owner's photos: a fluffy topknot, a long neck, a shorn body,
 fluffy legs), lifts its head and scampers up the slope away. The cut scene ends on the snowy slopes and
-the Research Station: modules on stilts joined by walkways, a mast with a red light. Esc skips; Shift goes on.
+the Research Station: about ten domes joined by corridors on the ground (docs/world.md), a mast with a red light. Esc skips; Shift goes on.
 
 ## Learning a knot (owner, 16 Dec 2026)
 

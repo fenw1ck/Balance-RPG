@@ -38,6 +38,19 @@ func _process(_d):
 		ok(f is Button and (f as Button).text.length() > 0, "Practice: the first entry focused (%s)" % ((f as Button).text if f is Button else "none"))
 		ok(b.pad(JOY_BUTTON_B) and not b.shown, "B closes")
 		ok(not b.pad(JOY_BUTTON_B), "closed: the buttons go back to the game")
+		# Characters (owner): everyone, filtered and sorted by city
+		var all: Array = b.character_rows()
+		ok(all.size() > 100, "Characters: everyone in Balance (%d)" % all.size())
+		b.char_city = "Crystal"
+		var cr: Array = b.character_rows()
+		ok(cr.size() >= 8 and cr.all(func(c): return c["home"] == "Crystal") and cr.any(func(c): return c["name"] == "Ken Nell"), "filtered by city: Crystal's %d, Ken among them" % cr.size())
+		b.char_city = "All"
+		b.char_by = "City"
+		var bc: Array = b.character_rows()
+		ok(String(bc[0]["home"]) <= String(bc[bc.size() - 1]["home"]), "sorted by city")
+		b.char_where = "best"
+		b.char_city = "Research Station"
+		ok(b.character_rows().any(func(c): return c["name"] == "Jen Errator"), "by where they would thrive: Jen at the Research Station")
 		print("bag pad: %d failed" % fails.size())
 		quit(1 if fails.size() > 0 else 0)
 	return false
