@@ -455,6 +455,8 @@ func _dress(dog: Node, v: Dictionary, colours: Dictionary, seed: float) -> void:
 				mi.set_surface_override_material(s, _flat(Color(colours[v["nose"]])))
 			elif nm.begins_with("pads"):
 				mi.set_surface_override_material(s, _flat(Color(colours[v["pads"]])))
+			elif nm.begins_with("collar"):      # the collar is for the yard and the chain, not the trail
+				mi.visible = false
 			elif nm.begins_with("harness"):     # the X-back harness: the team colour
 				mi.set_surface_override_material(s, _flat(HARNESS_COLOUR))
 
