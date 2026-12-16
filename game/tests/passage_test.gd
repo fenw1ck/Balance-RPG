@@ -52,6 +52,13 @@ func _initialize():
 	Expedition.outfit_all()
 	ok(Expedition.ready() and Expedition.hp() >= 300, "outfitted and trained: ready (%d HP packed)" % Expedition.hp())
 	ok(Expedition.minutes() == 4, "the passage takes at least %d minutes (real time)" % Expedition.minutes())
+	# Ken's beaver mitts (owner): one in a dog house in each yard; both back to Ken, +30, and they're yours
+	var k0 := Kennel.ken
+	var m0 := Expedition.count("Beaver mitts")
+	ok(Kennel.find_mitt("sales") and not Kennel.find_mitt("sales"), "a mitt in the sales yard's dog house (once)")
+	ok(not Kennel.return_mitts(), "one mitt isn't the pair")
+	ok(Kennel.find_mitt("yard") and Kennel.return_mitts() and Kennel.ken == k0 + 30, "both back to Ken: +30 friendship")
+	ok(Expedition.count("Beaver mitts") == m0 + 1, "and his mitts count as your winter gear")
 	# the booth
 	Expedition.reset()
 	y = load("res://scenes/ken_yard.tscn").instantiate()
@@ -79,6 +86,15 @@ func _process(_d):
 		txt = _texts(y.panel_body)
 		ok(txt.contains("Are you sure you are ready to leave? The summer passage is extremely dangerous and takes at least 4 minutes to complete."), "the last word: at least 4 minutes")
 		ok(_find(y.panel_body, "Leave") != null, "Leave, or Not yet")
+		# Ken's old brushbow sled (owner): repaired before the first run
+		Kennel.sled_repaired = false
+		y.repair_step = 0
+		y.show_team()
+		ok(y.run_team() == "no sled", "no run before the old sled is repaired")
+		y.close_panel()
+		for i in 3:
+			y.old_sled()
+		ok(Kennel.sled_repaired and y.old_crack.rotation.z == 0.0, "three steps: a new stanchion, lashed, tightened; the sled repaired")
 		y.queue_free()
 	if frames == 6:
 		v = load("res://scenes/vista.tscn").instantiate()

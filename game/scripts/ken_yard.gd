@@ -56,8 +56,12 @@ var stick: Control = null
 const BIRCHES := [Vector3(14, 0, 9), Vector3(17, 0, 9.2), Vector3(11, 0, 7.6), Vector3(19.8, 0, 7.8)]   # behind the road, clear of the camera
 const BENCH := Vector3(13.6, 0, 3.0)
 const BOOTH := Vector3(19, 0, 15)
+const MITT_HOUSES := {"sales": Vector3(4, 0, 4.1 + 0.9), "yard": Vector3(0, 0, -24.9 + 0.9)}   # at their doors
+const OLD_SLED := Vector3(-4.6, 0, 2.6)        # Ken's old brushbow sled, by his house
+var repair_step := 0
 var birches: Array = []        # the birch trunks by the road, poles to cut (the passage's sled)
 var bench_sled: MeshInstance3D
+var old_crack: MeshInstance3D
 var ken_booth := false         # Ken has come to the booth: he is coming with you (owner)
 var sfx := AudioStreamPlayer.new()
 
@@ -130,6 +134,20 @@ func _passage_props() -> void:
 		crown.material_override = _flat(Color("c9a64a"))     # autumn-gold leaves
 		t.add_child(crown)
 		birches.append(t)
+	var os := Node3D.new()          # Ken's old brushbow sled: a cracked stanchion until repaired
+	os.position = OLD_SLED
+	os.rotation.y = 0.4
+	add_child(os)
+	for x in [-0.28, 0.28]:
+		_box(Vector3(0.05, 0.05, 2.4), Vector3(x, 0.05, 0), Color("3a2a1c"), os)             # runners
+		_box(Vector3(0.05, 0.5, 0.05), Vector3(x, 0.3, -0.9), Color("b98a55"), os)           # stanchions
+		_box(Vector3(0.05, 0.5, 0.05), Vector3(x, 0.3, 0.6), Color("b98a55"), os)
+	_box(Vector3(0.62, 0.04, 1.6), Vector3(0, 0.42, -0.15), Color("c9a26a"), os)               # the basket slats
+	_box(Vector3(0.62, 0.05, 0.05), Vector3(0, 0.95, 0.95), Color("8a5a32"), os)               # the handlebar
+	var brush := _box(Vector3(0.6, 0.06, 0.06), Vector3(0, 0.35, -1.3), Color("8a5a32"), os)   # the brushbow
+	brush.rotation.x = -0.6
+	old_crack = _box(Vector3(0.07, 0.52, 0.07), Vector3(0.28, 0.3, 0.6), Color("5a3a20"), os)  # the cracked one
+	old_crack.rotation.z = 0.0 if Kennel.sled_repaired else 0.35
 	var b := Node3D.new()
 	b.position = BENCH
 	add_child(b)
@@ -143,6 +161,11 @@ func _passage_props() -> void:
 
 
 func _passage_near() -> Dictionary:
+	for w in MITT_HOUSES:
+		if pos.distance_to(MITT_HOUSES[w]) < 0.9 and not Kennel.mitts.get(w, false) and not Kennel.mitts_back:
+			return {"kind": "mitt", "w": w}
+	if pos.distance_to(OLD_SLED) < 1.8:
+		return {"kind": "old_sled"}
 	if pos.distance_to(BOOTH) < 3.2:
 		return {"kind": "booth"}
 	if pos.distance_to(BENCH) < 1.8:
@@ -156,6 +179,26 @@ func _passage_near() -> Dictionary:
 func _check_rows() -> void:
 	for row in Expedition.checklist():
 		_text(("✔ " if row[1] else "• ") + "%s: %s" % [row[0], row[2]], 15, Color("b8e0a0") if row[1] else Color("f4efe4"))
+
+
+## Ken's old brushbow sled (owner): repaired before your first run. A new stanchion, lashed and tightened.
+func old_sled() -> void:
+	if Kennel.sled_repaired:
+		get_tree().change_scene_to_file("res://scenes/sled_tutorial.tscn")
+		return
+	repair_step += 1
+	sfx.stream = load("res://assets/sounds/building/carpentry.wav")
+	sfx.play()
+	match repair_step:
+		1:
+			say("You knock out the cracked stanchion and fit a new one of birch.")
+		2:
+			say("You lash it to the runner with rawhide, a square lashing.")
+		_:
+			old_crack.rotation.z = 0.0
+			Kennel.sled_repaired = true
+			Kennel.save()
+			say("You tighten the brushbow's lashings. Ken: \"She'll run.\" [Shift] at the sled to take it out.")
 
 
 func cut_birch(k: int) -> void:
@@ -803,6 +846,10 @@ func _prompt_text() -> String:
 			return "[Shift] pat %s" % ridge["name"]
 		"booth":
 			return "[Shift] the booth: the summer passage"
+		"mitt":
+			return "[Shift] look in the dog house"
+		"old_sled":
+			return "[Shift] take the sled out for the first run" if Kennel.sled_repaired else "[Shift] repair Ken's old brushbow sled (%d of 3)" % repair_step
 		"bench":
 			return "[Shift] build the sled at the workbench" if not Expedition.sled_built else "The sled you built. It's ready."
 		"birch":
@@ -829,6 +876,12 @@ func _act() -> void:
 			show_team()
 		"booth":
 			at_booth()
+		"mitt":
+			if Kennel.find_mitt(near["w"]):
+				var both: bool = Kennel.mitts.get("sales", false) and Kennel.mitts.get("yard", false)
+				say("Under the straw: a beaver-fur mitt, chewed at the cuff. %s" % ("That's the pair. Ken will want them." if both else "Only the one."))
+		"old_sled":
+			old_sled()
 		"bench":
 			build_sled()
 		"birch":
@@ -916,6 +969,11 @@ func run_team() -> String:
 		seen[n] = true
 	Kennel.team = team_pick.duplicate()
 	Kennel.save()
+	if not Kennel.sled_repaired:
+		var p2 := panel_body.get_node_or_null("Problem") as Label
+		if p2:
+			p2.text = "No sled yet: repair Ken's old brushbow sled by his house."
+		return "no sled"
 	Practice.start(get_tree(), "sled:team")
 	return ""
 
@@ -933,7 +991,11 @@ func talk_ken() -> void:
 	_clear_panel()
 	naming = -1
 	var line: String
-	if first and Kennel.ken < 10:
+	if Kennel.return_mitts():
+		line = k["mitts"][0]
+	elif not Kennel.sled_repaired and not first:
+		line = k["old_sled"][0]
+	elif first and Kennel.ken < 10:
 		line = k["greeting"][0]
 	elif Kennel.friends():
 		line = k["back_yard"][0]

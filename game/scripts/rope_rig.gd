@@ -52,8 +52,7 @@ func _ready() -> void:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.roughness = 0.75
-	m.no_depth_test = true          # the rope shows through the dog: the knot can always be read
-	m.render_priority = 6
+	# owner (16 Dec 2026): depth-tested, so the pole and the leg hide the rope that goes behind them
 	view.material_override = m
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)

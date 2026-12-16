@@ -83,10 +83,30 @@ func _process(_d):
 			ok(not c.knot_open, cur + ": tied")
 			s._do_enter()
 			ok(c.knot_open and c.knot.step == 0, cur + ": Shift ties it again")
-		"loop":
-			var k: int = c.next_crossing(c.held)
-			ok(c.held == 2 and k >= 0 and c.crossings[k]["kind"] == cur.get_slice(":", 1), cur + ": Pot held with that loop on its foreleg")
-			ok(s.rope_rig.visible, cur + ": the rope rig on the leg")
+		"tangle":
+			ok(c.held == 2 and c.donut != null and not c.donut.rings.is_empty(), cur + ": Pot held, the tangle as rings round circles")
+			ok(s.donut_view.visible and not s.rope_rig.visible and not s.musher.visible, cur + ": first person, the puzzle on screen")
+			var nr: int = c.donut.rings.size()
+			var safety := 0
+			while c.donut != null and safety < 40:     # solve it: the outermost free ring, the right way
+				safety += 1
+				var dd: Donut = c.donut
+				var fr: Array = dd.free_rings()
+				var k: int = fr[fr.size() - 1]
+				var cc: Vector2 = dd.centre(k)
+				var r: float = dd.radius(k)
+				var a: float = float(dd.rings[k]["a0"])
+				dd.grab(cc + Vector2.from_angle(a) * r)
+				var way := float(dd.unwind_dir(k))
+				for i in 40:
+					a += way * TAU / 32.0
+					var res := dd.drag(dd.centre(k) + Vector2.from_angle(a) * r)
+					if res != "":
+						c.donut_event(res)
+						break
+				if c.donut != null:
+					dd.release()
+			ok(c.donut == null and c.next_crossing(2) < 0, cur + ": untangled (%d rings), Pot free of the lines" % nr)
 		"sled":
 			match cur:
 				"sled:hookup":
