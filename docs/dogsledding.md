@@ -164,6 +164,23 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - A downed tree needs an ax; a stone needs a pickaxe. Six strikes each.
 - Cleared obstacles stay cleared for future runs.
 
+## Ken's yard (owner, 16 Dec 2026)
+
+- Ken's home and shop have a dog yard where the player can walk among the circles of the five dogs
+  for sale.
+- Ken's own team is behind his home, reached only once the player is friends with Ken. He has ten
+  dogs, named on a challenging-terrain theme (proposed below, for the owner to cull). The tenth is
+  very old and always follows him round the yard.
+
+| Ken's team (proposed) | Pairs |
+|---|---|
+| Switch, Back | Switchback |
+| White, Out | Whiteout |
+| Over, Flow | Overflow (water over the ice, a real trail hazard) |
+| Rock, Slide | Rockslide |
+| Crag | |
+| Ridge | the old dog who follows Ken |
+
 ## Buying dogs (owner, 16 Dec 2026)
 
 - Not every named dog is rendered: when the player buys a dog they pick its name from the litter
@@ -345,20 +362,20 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 | Hop back onto a runner | A or D (that runner) |
 | Duck | C |
 | Snow hook (set when stopped / pull) | R |
-| Clear an obstacle (stopped beside it): six ax strikes for a tree, six pickaxe strikes for stones | Enter |
+| Clear an obstacle (stopped beside it): six ax strikes for a tree, six pickaxe strikes for stones | Shift (owner: nearer than Enter; Enter also works) |
 | Walking a dog to the line | lean against its pull: mouse, arrows, finger or stick |
 | Clipping in | aim at the harness loop; click, tap, Space or trigger |
 | Haw / gee (left / right) | Q / E, or left / right click |
 | Hike / whoa (one toggle; the label shows the next command) | F or middle click |
 | On by | Space when the prompt shows |
-| Call a stop (cook stop) | hold Shift, or hold the right mouse button |
+| Call a stop (cook stop), while moving | hold Shift, or hold the right mouse button |
 | "[name], no" | the dog's number, 1 to 8, counted from the wheel dogs forward (1 and 2 are the wheel pair) |
-| Hooking up: bring out the next dog; pull the slipped clove hitch off the post | Enter |
+| Hooking up: bring out the next dog; pull the slipped clove hitch off the post | Shift |
 | Tangle: hold a dog (one at a time) | 1 to 8 |
 | Tangle: the line goes over / under here | O / U |
 | Tangle: undo a twist | Z |
 | Tangle: stake the lead dog | K |
-| Tangle: tie the held dog to a tree / let it go | Enter / L |
+| Tangle: tie the held dog to a tree / let it go | Shift / L |
 
 **Uphill:** S steps off the runners and tapping Space runs behind the sled, pushing on the
 handlebar, which takes the musher's weight off and helps the team up the hill. It uses the sprint

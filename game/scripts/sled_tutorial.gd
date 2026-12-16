@@ -69,6 +69,7 @@ func _ready() -> void:
 		course.load_dogs(lit.get("tutorial_dogs", {}))
 	course.puzzle_on = true      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
+	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
 	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
 	_environment()
@@ -94,6 +95,13 @@ func _ready() -> void:
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
+	tangle.mesh = tangle_mesh
+	var tm := StandardMaterial3D.new()
+	tm.vertex_color_use_as_albedo = true
+	tm.roughness = 0.7
+	tangle.material_override = tm
+	tangle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tangle)
 	_build_post()
 	_place_all(0.0, true)
 
@@ -776,6 +784,8 @@ func _place_all(delta: float, snap := false) -> void:
 			pos = at["pos"] + side * -3.2
 		elif course.loose[i_]:
 			pos = at["pos"] + side * (8.0 + i_) + ad * 4.0
+		elif i_ == course.held and not course.crossings.is_empty():   # held between the musher's knees
+			pos = p + d * 2.1
 		var node: Node3D = dg["node"]
 		var at2 := course.locate(course.dist + 4.0 + dg["pair"] * 2.3)
 		var up_d: Vector3 = ad
@@ -801,6 +811,8 @@ func _place_all(delta: float, snap := false) -> void:
 			var want_a := "ride"
 			if course.cook in ["fire", "snow", "meat", "stir", "serve"]:
 				want_a = "work"
+			elif course.held >= 0 and not course.crossings.is_empty():   # crouched, holding a dog
+				want_a = "duck"
 			elif course.ducking > 0.0 or course.tipped:   # ducking, or crouched by the sled on its side
 				want_a = "duck"
 			elif not course.on_runners:
@@ -815,9 +827,103 @@ func _place_all(delta: float, snap := false) -> void:
 		teeth.rotation.x = deg_to_rad(0.0 if braking and course.target == 0.0 and course.speed > 4.0 else -40.0)
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
+	var look := p + d * 10.0
+	if not course.crossings.is_empty():   # the tangle: look down over it; close in on the held dog
+		var side_v := d.cross(Vector3.UP).normalized()
+		if course.held >= 0:
+			var hp := (dogs[course.held]["node"] as Node3D).global_position
+			want = hp - d * 1.6 + Vector3(0, 2.1, 0) + side_v * 0.5
+			look = hp + Vector3(0, 0.3, 0)
+		else:
+			var mid := Vector3.ZERO
+			for dg in dogs:
+				mid += (dg["node"] as Node3D).global_position
+			mid /= maxf(1.0, dogs.size())
+			want = mid - d * 3.5 + Vector3(0, 6.5, 0)
+			look = mid
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	cam.position = cam_pos
-	cam.look_at(p + d * 10.0, Vector3.UP)
+	cam.look_at(look, Vector3.UP)
+	_draw_tangle()
+
+
+func _bone_pos(dg: Dictionary, bone: String) -> Vector3:
+	if not dg.has("skel"):
+		dg["skel"] = null
+		for c in (dg["node"] as Node).find_children("*", "Skeleton3D", true, false):
+			dg["skel"] = c
+	var sk: Skeleton3D = dg["skel"]
+	if sk == null:
+		return (dg["node"] as Node3D).global_position + Vector3(0, 0.4, 0)
+	var b := sk.find_bone(bone)
+	if b < 0:
+		return (dg["node"] as Node3D).global_position + Vector3(0, 0.4, 0)
+	return sk.global_transform * sk.get_bone_global_pose(b).origin
+
+
+func _draw_tangle() -> void:
+	# owner: the tangle as a jump-rope maze in 3D. Each crossing is a line looped round a dog's foreleg,
+	# hind leg, neck or back, passing over it or under it (where the dog's body hides it); the one being
+	# worked is yellow, a tightened twist red, the main line's own wraps blue-grey
+	tangle_mesh.clear_surfaces()
+	if course.crossings.is_empty():
+		return
+	tangle_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cur := course.next_crossing(course.held) if course.held >= 0 else -1
+	for k in course.crossings.size():
+		var c: Dictionary = course.crossings[k]
+		if c["done"]:
+			continue
+		var col := Color("f3e4b8")
+		if k == cur:
+			col = Color("ffd23a")
+		if c["twisted"]:
+			col = Color("d8322a")
+		var dog: int = c["dog"]
+		if dog < 0:                 # a wrap of the main line round itself, ahead of the wheel dogs
+			var a0: Vector3 = (dogs[0]["node"] as Node3D).global_position
+			var a1: Vector3 = (dogs[2]["node"] as Node3D).global_position
+			var pts := []
+			for t in 13:
+				var f := t / 12.0
+				var m := a0.lerp(a1, 0.3 + 0.4 * f)
+				var side := (a1 - a0).normalized().cross(Vector3.UP).normalized()
+				pts.append(m + side * cos(f * TAU * 1.5) * 0.12 + Vector3(0, 0.4 + sin(f * TAU * 1.5) * 0.12, 0))
+			_tube(pts, 0.035, Color("9fb4dc") if k != cur else col)
+			continue
+		var dg: Dictionary = dogs[dog]
+		var node: Node3D = dg["node"]
+		var part: int = int(c.get("part", 0))
+		var bone: String = ["forearm.L", "shin.L", "neck1", "spine2"][part]
+		var at := _bone_pos(dg, bone)
+		var fwd := -node.global_basis.z
+		var lat := node.global_basis.x
+		var mline := node.global_position - lat * signf(lat.dot(node.global_position - sled.global_position) + 0.001) * 0.0 + Vector3(0, 0.4, 0)
+		var updown := Vector3(0, 0.1, 0) if c["over"] else Vector3(0, -0.09, 0)
+		if not c["over"] and part <= 1:
+			updown = Vector3(0, -minf(0.09, at.y - 0.03), 0)
+		var pts := [mline - fwd * 0.5, (mline + at) / 2.0 + Vector3(0, 0.15, 0), at - lat * 0.12 + updown * 0.5,
+			at + updown, at + lat * 0.12 + updown * 0.5, (mline + at) / 2.0 + Vector3(0, 0.1, 0) + fwd * 0.2, mline + fwd * 0.4]
+		_tube(pts, 0.035 if k != cur else 0.045, col)
+	tangle_mesh.surface_end()
+
+
+func _tube(pts: Array, r: float, col: Color) -> void:
+	# a rope through the points: a square tube, smooth enough at this size
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := (b - a).normalized()
+		var u := d.cross(Vector3.UP).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
+		var v := d.cross(u).normalized()
+		var ring := [u, v, -u, -v]
+		for q in 4:
+			var o0: Vector3 = ring[q] * r
+			var o1: Vector3 = ring[(q + 1) % 4] * r
+			for pnt in [a + o0, b + o0, b + o1, a + o0, b + o1, a + o1]:
+				tangle_mesh.surface_set_color(col)
+				tangle_mesh.surface_set_normal((pnt - (a + b) / 2.0).normalized())
+				tangle_mesh.surface_add_vertex(pnt)
 
 
 func _line(a: Vector3, b: Vector3, w: float) -> void:
@@ -1072,11 +1178,14 @@ func _back() -> void:
 
 
 var show_debug := false      # F3: what a frame costs (to compare machines)
-var far_nodes: Array = []     # the far stand-in strips (skipped while the houses hide them in town)
+var far_nodes: Array = []
+var tangle := MeshInstance3D.new()   # the tangle's lines in 3D (owner: a jump-rope maze)
+var tangle_mesh := ImmediateMesh.new()     # the far stand-in strips (skipped while the houses hide them in town)
 var hand := Control.new()      # the hook-up panel: walking a dog to the line, then clipping it in
 var touch_vec := Vector2.ZERO  # a finger's drag from the panel centre (touch)
 const HAND_SIZE := Vector2(320, 240)
 var hold_stop := 0.0          # seconds Shift or the right mouse button has been held
+var shift_used := false        # this Shift press did an Enter action (owner: Shift, nearer than Enter)
 var right_down := false
 
 
@@ -1112,8 +1221,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		_back()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		if course.stage != "" and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER):
-			course.command("hookup_next")
+		if e.keycode in [KEY_ENTER, KEY_KP_ENTER] or (e.keycode == KEY_SHIFT and _enter_context()):
+			if e.keycode == KEY_SHIFT:
+				shift_used = true
+			_do_enter()
 			return
 		if not course.crossings.is_empty():   # the tangle: hold a dog, work its crossings
 			match e.keycode:
@@ -1230,6 +1341,22 @@ func _draw_hand() -> void:
 		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Clip %s in: aim at the red loop, click" % course.names[course.clipping], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 
 
+func _enter_context() -> bool:
+	# Shift does the Enter actions whenever there is one at hand; held while moving it calls a stop
+	return course.stage != "" or course.cook != "" or not course.crossings.is_empty() or course.speed < 0.1
+
+
+func _do_enter() -> void:
+	if course.stage != "":
+		course.command("hookup_next")
+	elif not course.crossings.is_empty():
+		course.command("tie_off")
+	elif course.cook != "":
+		course.command("cook")
+	else:
+		course.command("clear")
+
+
 func _held(delta: float) -> void:
 	if bag.shown:
 		return
@@ -1239,7 +1366,9 @@ func _held(delta: float) -> void:
 	hand.queue_redraw()
 	course.braking = Input.is_key_pressed(KEY_S) and course.brake_down
 	course.teeth = Input.is_key_pressed(KEY_X)
-	if Input.is_key_pressed(KEY_SHIFT) or right_down:
+	if not Input.is_key_pressed(KEY_SHIFT):
+		shift_used = false
+	if (Input.is_key_pressed(KEY_SHIFT) and not shift_used) or right_down:
 		hold_stop += delta
 		if hold_stop >= 0.5 and not course.stop_called:
 			course.command("stop")
