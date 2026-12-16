@@ -88,28 +88,129 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
     takes a lot of snow to make a little water.
   - Dogs do not drink water on its own: it goes into their food.
 
-## Dog traits mentioned so far
-
-Friendly, Loyal, Adventurous, High Energy, plus a training level (team and dog) and HP. More to
-come (see the questions below).
-
 ## The world
 
 The small mountains in the current tutorial become spruce and birch.
 
-## Open questions for the owner
+## Dog traits (owner, 15 Dec 2026)
 
-Listed in the conversation of 15 Dec 2026, with the answers to be filled in here:
+Affinity is a dog's bond with the musher. Every dog that runs gains affinity for it; a dog left
+behind loses 10 affinity for each run it misses.
 
-1. Dog traits: the full list, and which ones affect which systems (lead ability, fighting,
-   wandering, appetite).
-2. Who leads: are there set positions (lead, swing, team, wheel) with dogs suited to each, and can
-   the player rearrange the team?
-3. Food: what the dogs eat on a run (kibble, meat, fat), how much per stop, and whether cooking
-   takes fuel (wood gathered on the trail?).
-4. Musher stats: HP, a sprint or breath meter, warmth; is there a hunger or cold meter?
-5. Losing: what ends a run (a dog dead? the musher at 0 HP?) and what happens to an injured dog
-   afterwards (rest days, a vet)?
-6. Training between runs: how the team's training level rises (runs completed, commands obeyed,
-   time in the yard).
-7. Controls: keyboard or controller buttons for the quick-time events (on by, duck, outside runner).
+| Trait | Effect |
+|---|---|
+| Friendly | Can be patted by anyone and gains affinity toward the player. Levelling with Ken is already faster for a Friendly dog. |
+| Loyal | Does not run off; does not lose affinity for missed meals or injury. |
+| Adventurous | Loses HP at half the usual rate on new courses; gains affinity for being taken on a run at 2x. |
+| Housepet | Does not lose the 10 affinity for not being taken on a run. |
+| High Energy | Loses HP at half the usual rate, but every day it does not run raises the odds it becomes Angry or escapes. |
+| Quick Learner | Gains HP from training at 1.5x the usual rate. |
+| Freight (owner's suggestion) | Hauls 1.5x the weight of an ordinary dog per HP point. |
+
+Releasing a dog that is not both Friendly and Loyal: it wanders off; an Adventurous or High Energy
+dog runs off and is hard to catch without treats. Angry is a state (from High Energy without runs,
+or from a fight), not a trait.
+
+### Six more traits (Claude's suggestions, for the owner to keep or drop)
+
+| Trait | Effect | Why |
+|---|---|---|
+| Clever | Learns the lead position at 1.5x, but at each fork has a 15% chance of choosing its own way unless it is also Loyal. | The owner's "too clever makes a bad lead": a real trade-off. |
+| Steady | Ignores the first distraction or nip on each run; the dogs beside it are less likely to nip. | The dog you want in swing and wheel. |
+| Peacemaker | Never starts a nip; halves the chance that a nip next to it grows into a fight. | Gives the "friendly dogs in the middle" rule a mechanic. |
+| Tough Feet | Without booties, loses HP at half the rate on ice and crust and limps later. | Makes booties a choice, not a chore. |
+| Cold Hardy | Loses HP from cold at half the rate. | Ties into cold as an HP effect (below). |
+| Picky Eater | Gets nothing from rancid food, but 1.25x HP from fresh. | Makes the rancid-or-fresh choice matter per dog. |
+
+## Team positions (owner's notes; Claude's proposed rules)
+
+The owner's view: positions matter, but less than people say. Any dog can lead. Lead needs a smart
+but obedient dog that does not mind having no butt to zone out on. Wheel needs a steady weight
+puller that can dodge the sled. The friendlier dogs do best in the middle, to avoid fights.
+
+Proposed rules:
+- **Each position has two preferred traits.** A dog matching one gets the position's bonus; a dog
+  matching both gets it doubled. No penalty for a dog with no match: any dog can run anywhere.
+- **Position experience:** each run in a position adds to the dog's skill there (Quick Learner
+  1.5x; Clever 1.5x for lead only). The bonus grows with that skill, so a plain dog can become a
+  good leader over time.
+
+| Position | Preferred traits | Bonus (one match / both) |
+|---|---|---|
+| Lead (front pair or single) | Loyal, Adventurous (also: Clever, see above) | "On by" check +10 / +20; wrong-turn chance at forks down from 10% to 6% / 2% |
+| Swing (behind the lead) | Steady, Quick Learner | Gee and haw take the team round sharp turns: turn tangle chance -25% / -50% |
+| Team (middle pairs) | Friendly, Peacemaker | Nip chance with neighbours -25% / -50% |
+| Wheel (by the sled) | Freight, High Energy | The sled's slow first steps 20% / 40% shorter; on downhills less chance of the sled hitting the wheel dogs |
+
+Neighbours matter too: two High Energy or two Angry dogs side by side raise the nip chance.
+
+## Food and the cook stop (owner)
+
+- Tie the dogs up to rest. Start a fire and put the cookpot on it.
+- Shovel snow into the pot (a lot of snow makes a little water).
+- Put in the meat: frozen meat, frozen fish, rancid meat or rancid fish. Stir with the shovel.
+- Serve it to the dogs in bowls at their circles (sleeping spots).
+- **Rancid** food gives 50 HP less than fresh, but it is a good use of the supplies.
+- **The musher eats packed food**, or heats a separate meal. Eating the rancid meat gives the musher
+  a 70% chance of being sick.
+
+## Cold and hunger (owner: effects on HP, not their own bars)
+
+Agreed: no extra bars. Claude's addition: show each effect as a **status icon with tiers**
+(snowflake for cold, bowl for hunger), so HP loss always has a visible cause.
+- Cold: rises in the wind, after dark and on long stops; reduced by winter clothes, the fire and
+  (for dogs) Cold Hardy.
+- Hunger: rises with time since the last meal.
+- Each tier drains HP a little faster.
+
+## Losing and recovery (owner)
+
+- **The run fails** when any dog drops to 30 HP or the musher to 10 HP.
+- The choice is then "Try again" or "Back to safety" (go and train more). Escape always opens a menu
+  with the same choice.
+- **Recovery outside a run:** a visit to Ken costs $500; medicine costs $200; each day of rest
+  recovers 60 HP.
+
+## Training and rewards (owner)
+
+| Achievement | Reward |
+|---|---|
+| Every 1000 ft run | 1 HP per dog |
+| Each successful "On by" | 10 HP per dog |
+| A run completed without stopping | 10 HP per dog |
+| Each obstacle cleared | 10 HP for the musher, 0 for the dogs |
+| Finishing under the expected time (the time the average player takes) | 10 HP per dog |
+
+**The ideal path** is strewn with sled and dog upgrades: extra booties, a longer sprint meter, a
+3-second time pause, and meat.
+
+## Controls
+
+The owner's keyboard plan, with Claude's suggestions alongside (controller and mobile wanted too).
+
+| Action | Owner's key | Claude's suggestion |
+|---|---|---|
+| Ride the left / right runner (turns) | A / D | keep |
+| Knock the brake off its hook | W | keep |
+| Brake (brake down) / step off the runners | S | keep: hold S to brake |
+| Sprint (running beside the sled) | tap Space repeatedly | keep |
+| Duck | Enter | C or Ctrl (the usual crouch keys); Enter is far from WASD |
+| Ice hook | R | keep |
+| Haw / gee (left / right) | left / right click | keep, and also Q / E, so the left hand alone can steer |
+| Hike / whoa (one toggle, label shows the next command) | middle click | keep, and also F |
+| On by | (not set) | the quick-time key shown on screen (Space, which is already under the thumb) |
+| "[name], no" | (not set) | press the dog's number (1 to 8) or click the dog |
+
+Controller: left stick left/right for the runners; triggers for the brake (a real brake is
+pressure); bumpers for haw and gee; A to duck; X to sprint (tap repeatedly); Y for hike/whoa;
+B for On by; the D-pad picks a dog for "[name], no".
+
+Mobile: swipe left or right for the runners; hold a brake button; buttons for duck, sprint (tap
+repeatedly), haw, gee and hike/whoa; tap a dog to correct it.
+
+## Open questions for the owner (second round)
+
+1. Ken: is Ken the vet and trainer? Does a $500 visit heal fully?
+2. Fresh food: how much HP does a meal of fresh meat or fish give (rancid is that minus 50)?
+3. HP as training: do training gains raise a dog's maximum HP (its conditioning), its current HP, or both?
+4. Affinity: what does high affinity unlock (obeys "[name], no" more often, comes back when released)?
