@@ -250,23 +250,25 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 **The ideal path** is strewn with sled and dog upgrades: extra booties, a longer sprint meter, a
 3-second time pause, and meat.
 
-## Controls (keyboard agreed 15 Dec 2026; controller and mobile to come)
+## Controls (keyboard agreed 15 Dec 2026, built in the Crystal tutorial; controller and mobile to come)
 
 | Action | Keyboard |
 |---|---|
 | Ride the left / right runner (weight on the inside runner of a turn) | A / D |
 | Knock the brake off its hook | W |
-| Brake (when the brake is down) | hold S |
+| Press the drag mat (when it is down) | hold S |
+| Ice teeth ("I said STOP") | hold X (Claude's choice; to confirm) |
 | Step off the runners (brake up) | S |
 | Run beside or behind the sled (sprint meter) | tap Space repeatedly |
 | Hop back onto a runner | A or D (that runner) |
 | Duck | C |
-| Ice hook | R |
+| Snow hook (set when stopped / pull) | R |
+| Clear an obstacle (stopped beside it) | Enter |
 | Haw / gee (left / right) | Q / E, or left / right click |
 | Hike / whoa (one toggle; the label shows the next command) | F or middle click |
 | On by | Space when the prompt shows |
 | Call a stop (cook stop) | hold Shift, or hold the right mouse button |
-| "[name], no" | the dog's number (1 to 8), or click the dog |
+| "[name], no" | the dog's number, 1 to 8, counted from the wheel dogs forward (1 and 2 are the wheel pair) |
 
 **Uphill:** S steps off the runners and tapping Space runs behind the sled, pushing on the
 handlebar, which takes the musher's weight off and helps the team up the hill. It uses the sprint

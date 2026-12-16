@@ -13,8 +13,12 @@ extends Node3D
 ## The sled has three brakes: the rubber drag mat for ordinary slowing, the ice teeth (a steel arch with two claws)
 ## for "I said STOP", and the snow hook on the handlebar as the parking brake.
 ##
-## Keys: W or Up Hike, E or Shift Easy, S or Down Whoa, A or Left Haw, D or Right Gee, Space On by,
-## C Clear, Esc Back. Every command also has a button.
+## Keys (docs/dogsledding.md, Controls): A / D ride the left / right runner (weight on the inside runner
+## through a turn; also hops back on), W knocks the drag mat off its hook, hold S to press it (with the
+## mat up, S steps off to run), hold X for the ice teeth, Space taps to run behind the sled (and is On by
+## when a distraction is ahead), C duck, R snow hook, Q / E haw / gee (or left / right click), F or middle
+## click hike / whoa, hold Shift or the right mouse button to call a stop, 1 to 8 "[name], no", Enter
+## clears an obstacle when stopped beside it, Esc back. Every command also has a button.
 
 const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
 const STROKES := preload("res://assets/animals/alaskan_husky-strokes.png")
@@ -34,6 +38,7 @@ var dogs: Array = []          # {node, player, pair, side}
 var gang := MeshInstance3D.new()
 var brake: Node3D = null      # the drag mat (pressed onto the snow when braking)
 var teeth: Node3D = null      # the ice teeth, the emergency claw brake
+var musher: MeshInstance3D = null
 var gang_mesh := ImmediateMesh.new()
 var sun := DirectionalLight3D.new()
 var sky := ProceduralSkyMaterial.new()
@@ -46,6 +51,8 @@ var cam_pos := Vector3.ZERO
 
 
 func _ready() -> void:
+	course.events = true         # calm-running events (a dog crabbing) in play
+	course.rng.seed = 7
 	_environment()
 	_snow()
 	_trails()
@@ -411,7 +418,7 @@ func _build_sled() -> void:
 			teeth = found as Node3D
 	else:
 		push_warning("missing " + SLED)
-	var musher := MeshInstance3D.new()                                                        # on the runners
+	musher = MeshInstance3D.new()                                                        # on the runners
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.24
 	cap.height = 1.65
@@ -444,7 +451,7 @@ func _team() -> void:
 		for c in dog.find_children("*", "AnimationPlayer", true, false):
 			player = c
 		if player:
-			for g in ["walk", "trot", "run"]:
+			for g in ["walk", "trot", "run", "crab"]:
 				if player.has_animation(g):
 					player.get_animation(g).loop_mode = Animation.LOOP_LINEAR
 		dogs.append({"node": dog, "player": player, "pair": i / 2, "side": -0.38 if i % 2 == 0 else 0.38,
@@ -518,7 +525,13 @@ func _place_all(delta: float, snap := false) -> void:
 			prev = mid
 		_animate(dg)
 	gang_mesh.surface_end()
-	var braking := course.speed > 0.2 and course.target < course.speed - 0.5
+	if musher:    # on a runner (weight to that side), ducking low, or running behind the sled
+		var side := {"both": 0.0, "left": -0.2, "right": 0.2}[course.runner] as float
+		var back := 0.0 if course.on_runners else 0.55
+		var low := 0.45 if course.ducking > 0.0 else 0.0
+		musher.position = musher.position.lerp(Vector3(side, 0.9 - low, 1.35 + back), clampf(delta * 8.0, 0.0, 1.0))
+		musher.scale = Vector3(1, 1.0 - low * 0.6, 1)
+	var braking := course.speed > 0.2 and (course.target < course.speed - 0.5 or course.braking)
 	if brake:     # the drag mat: pressed flat when braking, its tail lifted off the snow otherwise
 		brake.rotation.x = deg_to_rad(4.0 if braking else -12.0)
 	if teeth:     # the ice teeth stamped in for a hard stop from speed (the emergency brake)
@@ -543,6 +556,12 @@ func _animate(dg: Dictionary) -> void:
 	if pl == null:
 		return
 	var v := course.speed
+	var idx: int = dogs.find(dg)
+	if idx == course.crabbing and v > 1.0 and pl.has_animation("crab"):   # off the line until "[name], no"
+		if pl.current_animation != "crab":
+			pl.play("crab")
+		pl.speed_scale = v / 3.5
+		return
 	var want := "walk"
 	var rate := 0.0
 	if v > 4.2:
@@ -585,10 +604,11 @@ func _ui() -> void:
 	bar.offset_left = 12
 	bar.add_theme_constant_override("separation", 8)
 	ui.add_child(bar)
-	for c in [["Haw", "haw"], ["Hike", "hike"], ["Easy", "easy"], ["Whoa", "whoa"], ["Gee", "gee"], ["On by", "on by"], ["Clear", "clear"]]:
+	for c in [["Haw", "haw"], ["Hike/Whoa", "toggle"], ["Easy", "easy"], ["Gee", "gee"], ["On by", "on by"], ["Clear", "clear"],
+			["Duck", "duck"], ["Hook", "snow_hook"], ["Stop", "stop"]]:
 		var b := Button.new()
 		b.text = c[0]
-		b.custom_minimum_size = Vector2(84, 54)
+		b.custom_minimum_size = Vector2(76, 54)
 		b.focus_mode = Control.FOCUS_NONE
 		var cmd: String = c[1]
 		b.pressed.connect(func(): course.command(cmd))
@@ -605,18 +625,66 @@ func _back() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+var hold_stop := 0.0          # seconds Shift or the right mouse button has been held
+var right_down := false
+
+
+func _distraction_ahead() -> bool:
+	var o := course.obstacle_ahead()
+	return not o.is_empty() and o["kind"] == "moose" and float(o["d"]) - course.dist < 40.0
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		_back()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		var keys := {KEY_W: "hike", KEY_UP: "hike", KEY_E: "easy", KEY_SHIFT: "easy", KEY_S: "whoa", KEY_DOWN: "whoa",
-			KEY_A: "haw", KEY_LEFT: "haw", KEY_D: "gee", KEY_RIGHT: "gee", KEY_SPACE: "on by", KEY_C: "clear"}
-		if keys.has(e.keycode):
-			course.command(keys[e.keycode])
+		match e.keycode:
+			KEY_A: course.command("runner_left")
+			KEY_D: course.command("runner_right")
+			KEY_W: course.command("brake_hook")
+			KEY_S:
+				if not course.brake_down:
+					course.command("step_off")
+			KEY_SPACE: course.command("on by" if _distraction_ahead() and course.on_runners else "run")
+			KEY_C: course.command("duck")
+			KEY_R: course.command("snow_hook")
+			KEY_Q: course.command("haw")
+			KEY_E: course.command("gee")
+			KEY_F: course.command("toggle")
+			KEY_ENTER, KEY_KP_ENTER: course.command("clear")
+			_:
+				if e.keycode >= KEY_1 and e.keycode <= KEY_8:
+					course.correct(e.keycode - KEY_1)
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			course.command("haw")
+		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed:
+			course.command("toggle")
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			if e.pressed:
+				right_down = true
+				hold_stop = 0.0
+			else:
+				if right_down and hold_stop < 0.5:    # a click is gee; a hold calls a stop
+					course.command("gee")
+				right_down = false
+
+
+func _held(delta: float) -> void:
+	course.braking = Input.is_key_pressed(KEY_S) and course.brake_down
+	course.teeth = Input.is_key_pressed(KEY_X)
+	if Input.is_key_pressed(KEY_SHIFT) or right_down:
+		hold_stop += delta
+		if hold_stop >= 0.5 and not course.stop_called:
+			course.command("stop")
+	else:
+		hold_stop = 0.0
+
 
 
 func _process(delta: float) -> void:
+	_held(delta)
 	course.step(delta)
 	_dawn(course.dist / course.total_length())
 	for seg in props:   # a spruce dealt with lies off to the side
@@ -627,4 +695,8 @@ func _process(delta: float) -> void:
 	if course.messages.size() != shown:
 		shown = course.messages.size()
 		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 3)))
-	status.text = "%d km/h   team %d   sled %d   musher %d" % [round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"]]
+	var where: String = "running" if not course.on_runners else {"both": "both runners", "left": "left runner", "right": "right runner"}[course.runner]
+	status.text = "%d km/h   team %d   sled %d   musher %d\n%s   sprint %d%%   drag mat %s%s%s" % [
+		round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"],
+		where, round(course.meter * 100), "down" if course.brake_down else "hooked up",
+		"   SNOW HOOK SET" if course.hook_set else "", "   ducking" if course.ducking > 0.0 else ""]

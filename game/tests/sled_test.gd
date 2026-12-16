@@ -92,5 +92,84 @@ func _initialize() -> void:
 	c.command("hike")
 	run_until(c, 1e9)
 	check(c.finished and c.health["sled"] == 100 and c.cleared.is_empty(), "the skipping route has no obstacles")
+
+	# 4. the musher's controls (docs/dogsledding.md, Controls)
+	c = SledCourse.new()
+	c.command("snow_hook")
+	check(c.hook_set, "R sets the snow hook while stopped (the parking brake)")
+	c.command("hike")
+	run_until(c, 5.0, 30)
+	check(c.dist == 0.0, "the team cannot pull the sled off a set snow hook")
+	c.command("snow_hook")
+	c.command("hike")
+	run_until(c, 40.0)
+	check(not c.hook_set and c.dist >= 40.0, "pulling the hook (R) lets the team go")
+	var bend_d := 0.0
+	var d := 40.0
+	while d < c.fork_distance("fork1") + 30.0:     # find the first bend (into the haw branch at fork 1)
+		var a0 := c.locate(d)
+		var a1 := c.locate(d + 8.0)
+		if absf(a0["dir"].angle_to(a1["dir"])) > 0.35:
+			bend_d = d
+			break
+		d += 1.0
+	var left_turn: bool = c.locate(bend_d)["dir"].cross(c.locate(bend_d + 8.0)["dir"]).y > 0.0
+	run_until(c, bend_d - 4.0)
+	c.command("runner_left" if left_turn else "runner_right")
+	run_until(c, bend_d + 6.0)
+	check(c.health["sled"] == 100 and c.learned.has("inside runner"), "on the inside runner the sled carves the turn clean")
+	var c2 := SledCourse.new()
+	c2.command("hike")
+	run_until(c2, bend_d - 4.0)
+	c2.command("runner_right" if left_turn else "runner_left")
+	run_until(c2, bend_d + 6.0)
+	check(c2.health["sled"] == 95, "on the outside runner the sled skids wide (sled -5)")
+	c2.command("brake_hook")
+	check(c2.brake_down, "W knocks the drag mat off its hook")
+	var v0 := c2.speed
+	c2.braking = true
+	for i in 10:
+		c2.step(0.1)
+	check(c2.speed < v0 - 2.0, "pressing the drag mat slows the team")
+	c2.braking = false
+	c2.command("hike")
+	for i in 40:
+		c2.step(0.1)
+	c2.teeth = true
+	var v1 := c2.speed
+	for i in 5:
+		c2.step(0.1)
+	check(c2.speed < v1 - 3.5, "the ice teeth stop harder than the mat")
+	c2.teeth = false
+	c2.command("brake_hook")
+	c2.command("hike")
+	for i in 30:
+		c2.step(0.1)
+	c2.command("step_off")
+	check(not c2.on_runners, "S with the mat hooked up steps off to run")
+	var m0 := c2.meter
+	for i in 20:
+		c2.command("run")
+		c2.step(0.1)
+	check(c2.meter < m0 and not c2.on_runners and c2.health["musher"] == 100, "tapping Space runs behind the sled on the sprint meter")
+	c2.meter = 0.0
+	c2.step(0.1)
+	check(c2.on_runners and c2.health["musher"] == 95, "out of breath: the musher stumbles back onto the runners (musher -5)")
+	c2.command("toggle")
+	check(c2.target == 0.0, "F toggles Hike to Whoa")
+	c2.command("stop")
+	check(c2.stop_called and c2.target == 0.0, "holding Shift calls a stop")
+	var c3 := SledCourse.new()
+	c3.events = true
+	c3.rng.seed = 3
+	c3.command("hike")
+	run_until(c3, 70.0)
+	var crab := c3.crabbing
+	check(crab >= 0, "calm running: a dog starts crabbing")
+	var before_partner: int = c3.dog_hp[crab ^ 1]
+	c3.dog_hp[crab] = 80
+	c3.dog_hp[crab ^ 1] = 80
+	c3.correct(crab)
+	check(c3.crabbing == -1 and c3.dog_hp[crab] == 90 and c3.dog_hp[crab ^ 1] == 82, "[name], no: the dog swings back (+10 HP), its neighbours +2")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)
