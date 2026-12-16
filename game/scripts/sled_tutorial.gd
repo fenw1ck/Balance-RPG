@@ -780,7 +780,7 @@ func _place_all(delta: float, snap := false) -> void:
 			var want_a := "ride"
 			if course.cook in ["fire", "snow", "meat", "stir", "serve"]:
 				want_a = "work"
-			elif course.ducking > 0.0:
+			elif course.ducking > 0.0 or course.tipped:   # ducking, or crouched by the sled on its side
 				want_a = "duck"
 			elif not course.on_runners:
 				want_a = "run"
@@ -877,11 +877,20 @@ func _mood_anim(i: int) -> String:
 
 
 func _hackles(dg: Dictionary, up: bool) -> void:
-	for c in (dg["node"] as Node).find_children("*", "MeshInstance3D", true, false):
-		var mi := c as MeshInstance3D
-		var k := mi.find_blend_shape_by_name("hackles")
-		if k >= 0:
-			mi.set_blend_shape_value(k, lerpf(mi.get_blend_shape_value(k), 1.0 if up else 0.0, 0.2))
+	# the body mesh with the hackles blend shape, found once; set only while it is changing
+	if not dg.has("hk"):
+		dg["hk"] = null
+		for c in (dg["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+			var k := (c as MeshInstance3D).find_blend_shape_by_name("hackles")
+			if k >= 0:
+				dg["hk"] = [c, k]
+	if dg["hk"] == null:
+		return
+	var mi: MeshInstance3D = dg["hk"][0]
+	var cur := mi.get_blend_shape_value(dg["hk"][1])
+	var want := 1.0 if up else 0.0
+	if absf(cur - want) > 0.01:
+		mi.set_blend_shape_value(dg["hk"][1], lerpf(cur, want, 0.2))
 
 
 func _animate(dg: Dictionary) -> void:
@@ -893,14 +902,16 @@ func _animate(dg: Dictionary) -> void:
 	var mood_anim := _mood_anim(idx)
 	_hackles(dg, course.mood[idx] == "angry" or idx == course.nipping)
 	if mood_anim != "" and pl.has_animation(mood_anim):
-		if pl.current_animation != mood_anim:
+		# compare with the assigned animation: a one-frame pose stops at once, and restarting it
+		# (with a blend) every frame for every dog was what made the yard slow before the first move
+		if pl.assigned_animation != mood_anim:
 			pl.play(mood_anim, 0.2)
 			if mood_anim in ["snarl", "flinch_paw", "run"]:
 				pl.get_animation(mood_anim).loop_mode = Animation.LOOP_LINEAR
 		pl.speed_scale = 1.6 if mood_anim == "run" else 1.0
 		return
 	if course.sleeping and pl.has_animation("pose_curl"):   # curled up in their circles after the meal
-		if pl.current_animation != "pose_curl":
+		if pl.assigned_animation != "pose_curl":
 			pl.play("pose_curl")
 		pl.speed_scale = 1.0
 		return
@@ -927,9 +938,14 @@ func _animate(dg: Dictionary) -> void:
 	if pl.current_animation != want:
 		pl.play(want)
 		pl.seek(dg["offset"], true)
+	if rate == 0.0:              # standing: hold the first frame (seek once, then pause)
+		if pl.is_playing():
+			pl.seek(0.0, true)
+			pl.pause()
+		return
+	if not pl.is_playing():
+		pl.play(want)
 	pl.speed_scale = rate
-	if rate == 0.0:
-		pl.seek(0.0, true)           # standing
 
 
 # ---------- the screen ----------
@@ -1025,6 +1041,7 @@ func _back() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+var show_debug := false      # F3: what a frame costs (to compare machines)
 var hold_stop := 0.0          # seconds Shift or the right mouse button has been held
 var right_down := false
 
@@ -1035,6 +1052,9 @@ func _distraction_ahead() -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3:
+		show_debug = not show_debug
+		return
 	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_I or e.keycode == KEY_TAB):
 		_toggle_bag()
 		return
@@ -1161,6 +1181,11 @@ func _process(delta: float) -> void:
 		shown = course.messages.size()
 		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 2)))
 	var hill_txt: String = {1: "   uphill", -1: "   downhill", 0: ""}[course.hill]
+	if show_debug:
+		hill_txt += "\n%d triangles   %d draw calls   %.1f ms a frame" % [
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			1000.0 / maxf(1.0, Engine.get_frames_per_second())]
 	var where: String = "running" if not course.on_runners else {"both": "both runners", "left": "left runner", "right": "right runner"}[course.runner]
 	status.text = "%d km/h   team %d   sled %d   musher %d   %d fps\n%s   sprint %d%%   drag mat %s%s%s" % [
 		round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"],
