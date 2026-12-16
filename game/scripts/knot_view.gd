@@ -1,0 +1,114 @@
+class_name KnotView
+extends Control
+## The knot close-up (owner, 16 Dec 2026): a post and the rope, drawn step by step as the knot is
+## tied. The strand on top is whole; the strand beneath is broken where it passes under, and the part
+## behind the post is dim, as knot diagrams do. The standing part, the running end and the bight are
+## labelled when they matter. The moves and their keys are listed underneath.
+
+var knot: Knot
+var show_hint := true
+var flash := 0.0               # a wrong move: the rope slips (red flash)
+
+const ROPE := Color("e9d7a6")
+const BACK := Color(0.62, 0.55, 0.42)
+const POST := Color("7a5236")
+const INK := Color("f4efe4")
+const GOLD := Color("f3d27a")
+
+
+func _process(delta: float) -> void:
+	flash = maxf(0.0, flash - delta)
+	queue_redraw()
+
+
+func wrong() -> void:
+	flash = 0.5
+
+
+func _seg(a: Vector2, b: Vector2, col: Color, w := 9.0) -> void:
+	draw_line(a, b, col.darkened(0.45), w + 4.0, true)
+	draw_line(a, b, col, w, true)
+
+
+func _under(a: Vector2, b: Vector2, at: float, col: Color) -> void:
+	# a strand broken where another passes over it (at: 0..1 along a->b)
+	var g := 0.09
+	_seg(a, a.lerp(b, maxf(0.0, at - g)), col)
+	_seg(a.lerp(b, minf(1.0, at + g)), b, col)
+
+
+func _label(t: String, at: Vector2, col := INK, sz := 15) -> void:
+	draw_string(get_theme_default_font(), at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+
+
+func _draw() -> void:
+	if knot == null:
+		return
+	var sz := size
+	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.08, 0.07, 0.16, 1.0))
+	draw_rect(Rect2(Vector2.ZERO, sz), GOLD, false, 2.0)
+	var c := Vector2(sz.x * 0.5, 190.0)
+	var s := 1.15
+	var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * s
+	var n := knot.step
+	var col := ROPE if flash <= 0.0 else Color("e2534b")
+	_label(knot.title(), Vector2(16, 28), GOLD, 18)
+	_label("It " + String(Knot.RECIPES[knot.recipe]["use"]) + ".", Vector2(16, 50), INK, 13)
+	# parts behind the post first (dim), then the post, then the front
+	if n >= 3:
+		_seg(p.call(16, -40), p.call(-16, -28), BACK, 8.0)          # the first turn, round the back
+	if n >= 5:
+		_seg(p.call(16, -74), p.call(-16, 4), BACK, 8.0)            # the second turn, round the back
+	draw_rect(Rect2(p.call(-16, -120), Vector2(32, 230) * s), POST)
+	draw_rect(Rect2(p.call(-16, -120), Vector2(9, 230) * s), POST.lightened(0.18))
+	# the standing part, from the sled on the left
+	_seg(p.call(-150, -80), p.call(-16, -80), GOLD if n == 0 else col)
+	if n <= 2:
+		_seg(p.call(-16, -80), p.call(-2, -80), GOLD if n == 1 else col)   # the running end, free
+	if n >= 1 and n <= 2:
+		_label("running end", p.call(-20, -96), GOLD)
+	if n == 0:
+		_label("standing part (to the sled)", p.call(-150, -96), GOLD)
+	if n >= 3:   # turn one: across the front, down to the right
+		if n >= 4:
+			_under(p.call(-16, -80), p.call(16, -40), 0.5, col)          # the X: crossed over by the next pass
+		else:
+			_seg(p.call(-16, -80), p.call(16, -40), col)
+	if n >= 4:   # over: across the front, up, over the first turn
+		_seg(p.call(-16, -28), p.call(16, -74), col)
+	if n >= 5:   # turn two, below: across the front
+		_seg(p.call(-16, 4), p.call(16, 24), col)
+	if n >= 6:   # the bight: the running end folded back on itself
+		var b0: Vector2 = p.call(16, 24)
+		var pts := PackedVector2Array()
+		for k in 13:
+			var a := -PI / 2.0 + PI * k / 12.0
+			pts.append(p.call(46 + cos(a) * 12.0, 30 + sin(a) * 12.0))
+		_seg(b0, pts[0], col)
+		for k in 12:
+			_seg(pts[k], pts[k + 1], col)
+		_label("bight", p.call(64, 34), GOLD)
+		if n == 6:
+			_seg(pts[12], pts[12] + Vector2(-18, -10) * s, col)
+	if n >= 7:   # tucked under the X: the bight's tip under the crossing
+		_under(p.call(46, 42), p.call(-4, -58), 0.62, col)
+		_label("pull the bight to undo", p.call(30, 70), GOLD, 14)
+	# steps and keys
+	var y := 352.0
+	if show_hint and not knot.done:
+		_label("Step %d of %d: %s" % [n + 1, knot.steps().size(), knot.hint()], Vector2(16, y), INK, 15)
+	elif knot.done:
+		_label("Tied.", Vector2(16, y), Color("bff5c4"), 17)
+	if knot.last_wrong != "":
+		_label("Not that (%s): the rope slips back." % Knot.MOVES[knot.last_wrong][1], Vector2(16, y + 22), Color("ff9b8a"), 14)
+	var x := 16.0
+	var row := y + 56.0
+	for m in ["standing", "running", "turn_cw", "turn_ccw", "over", "under", "bight"]:
+		var t := "[%s] %s" % [Knot.MOVES[m][0], m.replace("_ccw", " ccw").replace("_cw", " cw")]
+		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		if x + w > sz.x - 16.0:
+			x = 16.0
+			row += 22.0
+		_label(t, Vector2(x, row), GOLD if (show_hint and m == knot.next_move()) else INK, 14)
+		x += w + 18.0
+	_label("Esc: put the rope down", Vector2(16, sz.y - 14.0), Color(1, 1, 1, 0.5), 12)

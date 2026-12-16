@@ -348,14 +348,14 @@ func _people() -> void:
 	ken = mp.instantiate() if mp else Node3D.new()
 	add_child(ken)
 	ken_anim = _anim(ken)
-	for c in ken.find_children("*", "MeshInstance3D", true, false):   # Ken: a green parka, tan trim
+	for c in ken.find_children("*", "MeshInstance3D", true, false):   # Ken: a green kuspuk, tan trim
 		var mi := c as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(s)
 			var nm := m.resource_name if m else ""
-			if nm == "parka":
+			if nm == "kuspuk":
 				mi.set_surface_override_material(s, _flat(Color("3e6b3a")))
-			elif nm == "parka_trim":
+			elif nm == "kuspuk_trim":
 				mi.set_surface_override_material(s, _flat(Color("c9a26b")))
 	var kl := Label3D.new()
 	kl.text = "Ken"

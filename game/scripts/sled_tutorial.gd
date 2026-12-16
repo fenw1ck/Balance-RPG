@@ -73,7 +73,8 @@ func _ready() -> void:
 		if Kennel.affinity.has(course.names[i]):
 			course.affinity[i] = int(Kennel.affinity[course.names[i]])
 	course.puzzle_on = true
-	course.lesson_fight = true    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
+	course.lesson_fight = true
+	course.tie_knot = true        # tie the snub line to the post yourself (owner: knot tying)    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
 	course.start_hookup()        # the yard: bring the dogs out one at a time
@@ -102,6 +103,20 @@ func _ready() -> void:
 	comic = Comic.new()
 	comic.name = "Comic"
 	add_child(comic)
+	rope_rig.name = "RopeRig"
+	rope_rig.visible = false
+	add_child(rope_rig)
+	rope_rig.moved.connect(_on_rope_move)
+	knot_view.anchor_left = 0.5
+	knot_view.anchor_right = 0.5
+	knot_view.anchor_top = 0.5
+	knot_view.anchor_bottom = 0.5
+	knot_view.offset_left = -400
+	knot_view.offset_right = 400
+	knot_view.offset_top = -260
+	knot_view.offset_bottom = 230
+	knot_view.visible = false
+	prompt_label.get_parent().add_child(knot_view)
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
@@ -725,6 +740,9 @@ func _team() -> void:
 			ears.player = player
 			sk.add_child(ears)
 			sk.move_child(ears, 0)              # before a bent ear's fold
+			var paw := PawLift.new()
+			paw.name = "PawLift"
+			sk.add_child(paw)
 		dogs.append({"node": dog, "player": player, "pair": i / 2, "side": -0.38 if i % 2 == 0 else 0.38,
 			"offset": randf() * 0.4, "ears": ears})
 
@@ -782,8 +800,7 @@ func _place_all(delta: float, snap := false) -> void:
 		if course.hooked[i_] or course.stage == "":
 			if not course.tied_off[i_] and not course.loose[i_] and not (i_ == course.walking and course.to_tree >= 0):
 				_line(hitch, mid - ad * 0.75, 0.018)
-			elif course.tree_of.has(i_):          # the short tree line from the trunk to the collar
-				_line(_tree_spot(int(course.tree_of[i_])) + Vector3(0, 0.45, 0), pos - ad * -0.45 + Vector3(0, 0.45, 0), 0.02)
+			pass
 		if dg["side"] > 0:
 			_line(prev, mid, 0.028)
 			prev = mid
@@ -797,6 +814,10 @@ func _place_all(delta: float, snap := false) -> void:
 			var mp: Vector3 = la["pos"] + lside * 1.0
 			if course.walking >= 0 and course.to_tree >= 0:      # beside the dog being walked to a tree
 				mp = (dogs[course.walking]["node"] as Node3D).global_position + lside * 0.5
+			for ti in tie_anim:                                    # clipping a dog on at its tree
+				if clock - float(tie_anim[ti]) < 1.4 and course.tree_of.has(ti):
+					var tsp := _tree_spot(int(course.tree_of[ti]))
+					mp = tsp.lerp((dogs[ti]["node"] as Node3D).global_position, 0.5) + lside * 0.3
 			var was_at := musher.global_position
 			musher.global_position = mp if snap else was_at.lerp(mp, clampf(delta * 5.0, 0.0, 1.0))
 			var face: Vector3 = la["pos"] if course.walking < 0 else (dogs[course.walking]["node"] as Node3D).global_position
@@ -805,7 +826,8 @@ func _place_all(delta: float, snap := false) -> void:
 				musher.look_at(face, Vector3.UP)
 			if musher_anim:
 				var moving := was_at.distance_to(musher.global_position) > delta * 0.4
-				var wa := "run" if moving else ("duck" if course.held >= 0 else "work")
+				var clipping_on := tie_anim.values().any(func(t0): return clock - float(t0) < 1.4)
+				var wa := "run" if moving else ("duck" if course.held >= 0 and not clipping_on else "work")
 				if musher_anim.current_animation != wa and musher_anim.has_animation(wa):
 					musher_anim.play(wa, 0.15)
 				musher_anim.speed_scale = 0.6 if wa == "run" else 1.0
@@ -850,6 +872,8 @@ func _place_all(delta: float, snap := false) -> void:
 				bone = ["forearm.L", "shin.L", "neck1", "spine2"][int(course.crossings[k].get("part", 0))]
 			look = _bone_pos(dogs[course.held], bone)
 			want = look - d * 1.0 - side_v * 1.6 + Vector3(0, 1.0, 0)
+			if rope_rig.visible:          # the rope in hand: right in on the leg
+				want = look - d * 0.55 - side_v * 0.95 + Vector3(0, 0.6, 0)
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	cam.position = cam_pos
 	cam_look = look if snap else cam_look.lerp(look, clampf(delta * 4.0, 0.0, 1.0))
@@ -879,9 +903,24 @@ func _draw_tangle() -> void:
 	# The standing part comes from the gangline; the running end goes on to the dog. The one at hand is
 	# yellow, a tightened twist red, the main line's own wraps blue-grey.
 	tangle_mesh.clear_surfaces()
-	if course.crossings.is_empty():
+	if course.crossings.is_empty() and course.tree_of.is_empty():
 		return
 	tangle_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	# the short tree lines: run out from the trunk to the collar as the musher clips them on, then the clip
+	for i in course.tree_of:
+		if not tie_anim.has(i):
+			tie_anim[i] = clock
+		var f := clampf((clock - float(tie_anim[i])) / 1.2, 0.0, 1.0)
+		var trunk := _tree_spot(int(course.tree_of[i])) + Vector3(0, 0.5, 0)
+		var dn: Node3D = dogs[i]["node"]
+		var collar := _bone_pos(dogs[i], "neck1")
+		var end := trunk.lerp(collar, f)
+		_tube([trunk, trunk.lerp(end, 0.5) + Vector3(0, -0.08 * f, 0), end], 0.018, Color("c84a2a"))
+		if f >= 1.0:
+			_tube([collar - dn.global_basis.z * 0.03, collar + dn.global_basis.z * 0.05], 0.028, Color("c9ccd6"))   # the clip
+	for k in tie_anim.keys():
+		if not course.tree_of.has(k):
+			tie_anim.erase(k)
 	var cur := course.next_crossing(course.held) if course.held >= 0 else -1
 	var to_cam := cam.global_basis.z          # toward the viewer
 	for k in course.crossings.size():
@@ -912,6 +951,8 @@ func _draw_tangle() -> void:
 			at = _bone_pos(dg, ["forearm.L", "shin.L", "neck1", "spine2"][part])
 			axis = Vector3.UP if part <= 1 else -node.global_basis.z    # a leg stands; a neck or back runs along
 			from = node.global_position + node.global_basis.x * -0.35 * signf(float(dg["side"]) + 0.001) + Vector3(0, 0.42, 0)
+		if k == cur and rope_rig.visible:
+			continue               # the rope rig draws the one at hand
 		var r := 0.045 if k == cur else 0.032
 		match c["kind"]:
 			"turn":
@@ -1272,6 +1313,8 @@ func _distraction_ahead() -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if rope_rig.visible and (e is InputEventMouseButton or e is InputEventMouseMotion or e is InputEventScreenTouch or e is InputEventScreenDrag):
+		return                 # the rope rig takes the mouse, the finger and the stick
 	if course.clipping >= 0:      # clip the snap: click, tap, Space or a trigger
 		var go: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
 			or (e is InputEventScreenTouch and e.pressed) \
@@ -1303,12 +1346,42 @@ func _unhandled_input(e: InputEvent) -> void:
 				shift_used = true
 			_do_enter()
 			return
-		if not course.crossings.is_empty():   # the tangle: walk the line, hold a dog, undo each loop
+		if course.knot_open:                  # the knot close-up: each key a term of knot tying
+			var km := ""
 			match e.keycode:
-				KEY_A, KEY_D:
-					if Input.is_key_pressed(KEY_SHIFT):   # lift the paw and turn the rope round it
-						course.command("turn_ccw" if e.keycode == KEY_A else "turn_cw")
+				KEY_A: km = "standing"
+				KEY_D: km = "running"
+				KEY_W: km = "over"
+				KEY_S: km = "under"
+				KEY_SPACE: km = "bight"
+				KEY_Q: km = "turn_ccw"
+				KEY_E: km = "turn_cw"
+				KEY_ESCAPE:
+					course.knot_open = false
+					return
+			if km != "":
+				if not course.knot_move(km):
+					knot_view.wrong()
+			return
+		if not course.crossings.is_empty():   # the tangle: walk the line, hold a dog, undo each loop
+			if course.held >= 0:                # a dog held: the WASD hand works the rope
+				match e.keycode:
+					KEY_W:
+						course.command("over")
 						return
+					KEY_S:
+						course.command("under")
+						return
+					KEY_Q:
+						course.command("turn_ccw")
+						return
+					KEY_E:
+						course.command("turn_cw")
+						return
+					KEY_ESCAPE:
+						course.held = -1             # put the dog down: walk the line again
+						return
+			match e.keycode:
 				KEY_SPACE, KEY_W, KEY_S, KEY_UP, KEY_DOWN:
 					return            # handled while held (_tangle_keys)
 				KEY_K:
@@ -1497,6 +1570,14 @@ func _process(delta: float) -> void:
 	_ear_notes()
 	_sound(delta)
 	_lesson()
+	_rope()
+	knot_view.visible = course.knot_open and not bag.shown
+	if knot_view.visible:
+		prompt_label.text = ""
+	if knot_view.visible:
+		knot_view.knot = course.knot
+		knot_view.show_hint = training or GameSettings.show_prompts
+	_paws()
 	for seg in props:   # a spruce dealt with lies off to the side
 		if course.cleared.has(seg) and SledCourse.OBSTACLES[seg]["kind"] == "tree":
 			var n: Node3D = props[seg]
@@ -1567,6 +1648,7 @@ func _ear_want(i: int, mood_anim: String) -> String:
 # ---- sounds (owner, 16 Dec 2026), made by tools/sled_sounds.py ----
 const SFX_DIR := "res://assets/sounds/sled/"
 var sfx := {}
+var angry_voices: Array = []   # the recorded growl and bark (Mixkit), for an angry dog
 var loops := {}                # runner_hiss, panting, screaming: always playing, faded in and out
 var voices: Array = []         # one-shot players, used in turn
 var voice_i := 0
@@ -1585,7 +1667,25 @@ func _build_sound() -> void:
 			st.loop_mode = AudioStreamWAV.LOOP_FORWARD    # in case the file's loop was not read
 			st.loop_end = int(st.get_length() * st.mix_rate)
 		sfx[n] = st
-	for n in ["runner_hiss", "panting", "screaming"]:
+	var rec = load(SFX_DIR + "rec/rec_screaming.wav")   # owner's recording (be-steele, CC BY-NC 4.0)
+	if rec is AudioStreamWAV:
+		if rec.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			rec.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			rec.loop_end = int(rec.get_length() * rec.mix_rate)
+		sfx["screaming"] = rec
+	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"], ["howl", "mixkit/team_howl"]]:
+		var mk = load(SFX_DIR + pair[1] + ".wav")    # owner's Mixkit picks, made into loops (tools/sled_recordings.py)
+		if mk is AudioStreamWAV:
+			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED and pair[0] != "howl":
+				mk.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				mk.loop_end = int(mk.get_length() * mk.mix_rate)
+			sfx[pair[0]] = mk
+	angry_voices = []                 # owner's Mixkit picks: an angry dog growls or barks
+	for f in ["mixkit/mixkit_growl", "mixkit/mixkit_bark"]:
+		var st = load(SFX_DIR + f + ".wav")
+		if st:
+			angry_voices.append(st)
+	for n in ["runner_hiss", "panting", "panting_rest", "screaming"]:
 		var pl := AudioStreamPlayer3D.new()
 		pl.name = n
 		pl.stream = sfx.get(n)
@@ -1619,6 +1719,8 @@ func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0, who: Node3D = null) -
 	var v: AudioStreamPlayer3D = voices[voice_i]
 	voice_i = (voice_i + 1) % voices.size()
 	v.stream = sfx[n]
+	if n == "growl_bark" and not angry_voices.is_empty():
+		v.stream = angry_voices[randi() % angry_voices.size()]
 	v.global_position = at
 	v.pitch_scale = pitch * randf_range(0.96, 1.04)
 	v.volume_db = db
@@ -1665,7 +1767,9 @@ func _sound(delta: float) -> void:
 	var hiss := clampf((v - 0.3) / 8.0, 0.0, 1.0)
 	_loop("runner_hiss", sled.global_position, 0.15 + 0.6 * hiss if v > 0.3 else 0.0, 0.8 + 0.35 * hiss)
 	pant = move_toward(pant, 1.0 if v > 1.5 else 0.0, delta * (0.3 if v > 1.5 else 0.05))
-	_loop("panting", mid, 0.5 * pant * (0.0 if course.sleeping else 1.0))
+	var awake := 0.0 if course.sleeping else 1.0   # owner: hard and fast while running; slower at a stop
+	_loop("panting", mid, 0.55 * pant * awake if v > 1.5 else 0.0)
+	_loop("panting_rest", mid, 0.45 * pant * awake if v <= 1.5 else 0.0)
 	# the hooked-up team screams to go: while hooking up, or stopped on the snow hook
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
@@ -1854,7 +1958,7 @@ func _tangle_view(on: bool) -> void:
 		if on:
 			tr.global_position = _tree_spot(t)
 	if on:
-		var keep := [sled, gang, tangle, cam, sun, comic, camp] + tangle_trees
+		var keep := [sled, gang, tangle, cam, sun, comic, camp, rope_rig] + tangle_trees
 		for dg in dogs:
 			keep.append(dg["node"])
 		for ch in get_children():
@@ -1878,7 +1982,12 @@ func _tangle_keys(delta: float) -> void:
 	if course.crossings.is_empty():
 		space_down = 0.0
 		return
-	if course.walking < 0:
+	if rope_rig.visible:          # a controller works the rope: left stick the hand, right trigger (or A) holds
+		var jv := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		var hold := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+		if jv.length() > 0.2 or hold or rope_rig.grab >= 0:
+			rope_rig.stick(jv if jv.length() > 0.2 else Vector2.ZERO, hold, delta)
+	if course.walking < 0 and course.held < 0:
 		var dx := float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
 		var joy := -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
 		if absf(joy) > 0.3:
@@ -1897,3 +2006,115 @@ func _tangle_keys(delta: float) -> void:
 			course.command("select")
 		space_down = 0.0
 		space_led = false
+
+
+# ---- the tree line's clip-on, and a paw lifted for the rope (owner, 16 Dec 2026) ----
+var tie_anim := {}             # dog -> when its tree line started being clipped on
+var knot_view := KnotView.new()
+var paw_heard := 0
+
+
+func _paws() -> void:
+	var turned := false
+	if course.heard != paw_heard:
+		paw_heard = course.heard
+		turned = course.last_heard in ["turn_cw", "turn_ccw"]
+	for i in dogs.size():
+		var pl: PawLift = null
+		for sk in (dogs[i]["node"] as Node).find_children("*", "Skeleton3D", true, false):
+			pl = sk.get_node_or_null("PawLift")
+		if pl == null:
+			continue
+		pl.want = 0.0
+		if i == course.held:
+			var k := course.next_crossing(i)
+			if k >= 0 and course.crossings[k]["kind"] == "turn" and int(course.crossings[k].get("part", 0)) <= 1:
+				pl.leg = "fore" if int(course.crossings[k]["part"]) == 0 else "hind"
+				pl.want = 1.0
+			if turned:
+				pl.wiggle = 1.0
+
+
+# ---- the rope you take hold of (owner, 16 Dec 2026): a finger, a stick or the mouse on the dog's leg ----
+var rope_rig := RopeRig.new()
+var rope_for := -1             # the crossing the rig is laid for
+
+
+func _limb(dog: int, part: int) -> Array:
+	# [centre, axis, radius] of what the rope is caught on: a leg stands, a neck or back runs along
+	var dg: Dictionary = dogs[dog]
+	var node: Node3D = dg["node"]
+	var at := _bone_pos(dg, ["forearm.L", "shin.L", "neck1", "spine2"][part])
+	var axis: Vector3 = Vector3.UP if part <= 1 else -node.global_basis.z
+	return [at, axis, 0.045 if part <= 1 else 0.075]
+
+
+func _rope() -> void:
+	var k := course.next_crossing(course.held) if course.held >= 0 else -1
+	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0
+	if not show:
+		rope_rig.visible = false
+		rope_for = -1
+		return
+	rope_rig.cam = cam
+	rope_rig.gravity = not GameSettings.rope_diagram
+	rope_rig.visible = true
+	var c: Dictionary = course.crossings[k]
+	var dog: int = c["dog"]
+	var lim := _limb(dog, int(c.get("part", 0)))
+	var at: Vector3 = lim[0]
+	var axis: Vector3 = lim[1]
+	var r: float = lim[2]
+	var node: Node3D = dogs[dog]["node"]
+	var from: Vector3 = node.global_position + node.global_basis.x * -0.35 * signf(float(dogs[dog]["side"]) + 0.001) + Vector3(0, 0.42, 0)
+	if rope_for == k:
+		var moved := (at - axis * 0.14).distance_to(rope_rig.limb_a)
+		if moved < 0.3:            # follow the leg as the dog shifts; the rope settles round it
+			var shift := (at - axis * 0.14) - rope_rig.limb_a
+			rope_rig.limb_a += shift
+			rope_rig.limb_b = at + axis * 0.14
+			rope_rig.anchor = from
+			return
+	rope_for = k
+	rope_rig.limb_a = at - axis * 0.14
+	rope_rig.limb_b = at + axis * 0.14
+	rope_rig.limb_r = r
+	var to_cam := cam.global_basis.z
+	var u := axis.cross(to_cam).normalized()
+	if u.length() < 0.1:
+		u = Vector3.RIGHT
+	var w := axis.cross(u).normalized()
+	if w.dot(to_cam) < 0.0:
+		w = -w
+	var path: Array = []
+	if c["kind"] == "turn":       # once round the leg, the way it went; the free end out to the side
+		var dir := float(c["dir"])
+		for t in 17:
+			var a := float(t) / 16.0 * TAU * dir
+			path.append(at + (u * cos(a) + w * sin(a)) * (r + 0.03) + axis * (float(t) / 16.0 - 0.5) * 0.1)
+		path.append(at + u * 0.22 + axis * 0.06)
+		path.append(at + u * 0.36 + axis * 0.02)
+		rope_rig.wedges = false
+	else:                         # a loop in front of the leg; the running end crosses the standing part
+		var lift := 0.03 if c["kind"] == "overhand" else -0.03
+		var cc := at + to_cam * 0.14
+		var v := to_cam.cross(u).normalized()
+		var cross := cc - v * 0.1
+		path.append(cross - u * 0.12)
+		for t in 17:
+			var a := -PI / 2.0 + float(t) / 16.0 * TAU
+			path.append(cc + (u * cos(a) + v * sin(a)) * 0.1)
+		path.append(cross + to_cam * lift)
+		path.append(cross + u * 0.14)
+		path.append(at + u * 0.3)
+		rope_rig.cross_at = cross
+		rope_rig.wedges = true
+	rope_rig.colour = Color("ffd23a")
+	rope_rig.lay(path, from)
+
+
+func _on_rope_move(m: String) -> void:
+	if not m in ["over", "under", "turn_cw", "turn_ccw"]:
+		return                     # the standing part, the running end and a bight: for knots
+	course.command(m)
+	rope_for = -1                  # lay it again for the next loop (or show the twist)

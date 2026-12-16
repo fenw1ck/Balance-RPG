@@ -182,6 +182,67 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   the lean game from hook-up, filling the green bar. There it is clipped on with a short tree line (an
   item: short lengths of rope with a clip, six in the bag), out of the lines and out of the fight.
 
+- **Tree lines** (16 Dec 2026): the musher clips the dog on at the tree (the line runs out from the trunk
+  to the collar, then the clip); when the lines are straight the tree lines come back to the bag, unless an
+  angry dog chewed through its own (about one in three), so they can run out.
+- **A paw lifted:** a dog with a turn round its foreleg or hind leg lifts that leg while held, and it
+  twitches each time the rope is turned.
+
+## The rope in hand (owner, 16 Dec 2026)
+
+- **Keys under a WASD hand** (owner: the rope game is a fixed-screen minigame): in the knot close-up A
+  standing part, D running end, Q / E a turn counterclockwise / clockwise, W over, S under, Space a
+  bight. In a tangle, with no dog held W/S walk the line; with a dog held W/S pass over / under, Q/E
+  unwind, Esc puts the dog down.
+- **The rope rig** (scripts/rope_rig.gd), for a finger, a stick or the mouse: the rope is a chain of
+  points that keep their spacing, hangs under gravity with a little stiffness (a loop stays a loop), and
+  wraps round the dog's leg instead of passing through it, shown through the dog's body. Take the running
+  end and work it: at an over/under crossing two wedges open to the left, up-left "over" and down-left
+  "under" (owner), and dragging into one makes the rope go that way; carrying the end round the leg is a
+  turn, unwound by going round the opposite way. Taking the standing part and holding it, or pulling a
+  bight out of the middle, are moves too (for knots). A controller: left stick the hand, right trigger
+  or A to hold. The camera comes right in on the leg.
+- **Rope as a diagram:** a Settings checkbox lays the rope flat, without gravity.
+
+## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
+
+Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,
+and the knot's seven moves from the terms of knot tying (docs/roadmap.md, Knot tying). At the end of
+hook-up, the pull on the bight undoes it.
+
+## Sounds, round two (owner, 16 Dec 2026)
+
+- **Runners:** static, softer, swelling with the dogs' stride, with a little of the team's panting in it.
+- **Panting:** a "huh" out, loud at once and falling away as the air leaves; then a rounder "auh" in,
+  soft to medium to soft (owner: the first sounded like sand on a roof).
+- **Angry bark:** a shout, not a horn: lower, loudest at once and gone fast, rough, with an echo after.
+- **Yelp:** a throaty "ki-yi" of two or three falling cries (owner: the first was a squeaky ball).
+- The screaming stays (owner: cute, its pops not accurate but fun); the whimper and howl stay for now.
+- **Recorded** (16 Dec 2026): the owner's download, be-steele's "Sled Dog Team Ready for Take Off"
+  (Freesound 369576, CC BY-NC 4.0: credit, no commercial use), cut by tools/sled_recordings.py into
+  rec_screaming (now the hook-up screaming in the game), two moans near a howl, two barks and yips; all
+  listed in Settings to compare with the made ones. Credits: game/assets/sounds/sled/rec/CREDITS.md. The
+  NonCommercial term means these are replaced before the game is ever sold.
+- **Mixkit** (owner's picks, 16 Dec 2026): "Giant dog aggressive growl" and "Annoyed big dog barking"
+  (Mixkit Sound Effects Free License: commercial use allowed, credit appreciated) are an angry dog's
+  voice in the game, one or the other each time. Credits: game/assets/sounds/sled/mixkit/CREDITS.md.
+- **Runners and panting from Mixkit** (owner's picks, 16 Dec 2026): "Cupboard sliding door" is the runner
+  noise (its steady slide made into a 6 s loop of overlapping grains, pitch and loudness rising with
+  speed). "Big tired dog panting" (one dog, a walking pace) is made into a team: its puffs cut, shortened
+  and pushed harder for a run (six dogs, 3.9-5.1 breaths a second each, own pitch and loudness,
+  overlapping), and a slower, softer team catching its breath at a stop (owner: under strain the panting
+  is more forceful and rapid, and a team does not breathe together). tools/sled_recordings.py --runners,
+  --panting.
+- **The howl from Mixkit** (owner, 16 Dec 2026): "Lone wolf howling" made into the team's howl. Dogs sing
+  in different keys to sound like a bigger pack, the voices do not line up, and some trail off longer:
+  six voices at pitches deliberately apart (not a chord), entering 0.5-0.8 s after one another, three
+  with the tail after the held note slowed so it falls and lasts. tools/sled_recordings.py --howl.
+- **Credits tab** (owner): the bag has a Credits tab under Settings, read from game/data/credits.json;
+  every sound or asset from outside the project goes there with its licence.
+- Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are
+  field recordings of sled dogs being hitched up), Mixkit (dog barks, growls, whimpers, panting), Pixabay,
+  OpenGameArt and the Sonniss GDC bundles. Each file's licence goes in a credits list in the game.
+
 ## Hook-up walk, round two (owner, 16 Dec 2026)
 
 - The dog's pull swings round smoothly, never jumping; a low-affinity dog pulls harder and swings faster.
@@ -215,7 +276,7 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   the price (120; the player starts with 600, enough for five). Buy and name it: its litter's free names,
   a typed name, or the dice (seven free names a roll). Taken names (the tutorial team, Ken's team, your
   dogs) are refused. A bought dog's sign says "Yours: [name]"; it stays in Ken's yard for now.
-- Ken (green parka) walks the front yard, and the back once you are friends; he turns to talk. Friendship
+- Ken (green kuspuk) walks the front yard, and the back once you are friends; he turns to talk. Friendship
   grows +10 for each new course run and +5 for a rerun (owner); four hearts (40) opens the gate to his team.
 - Ken lives by the gate booth to the Summer Passage (owner); the tutorial ends at his house (Shift at the
   finish).

@@ -23,11 +23,13 @@ const SLED_CONTROLS := [
 	["Walking a dog to the line: lean against its pull", "mouse, arrows, finger or stick"],
 	["Clipping the snap to the harness loop", "aim, then click, tap, Space or trigger"],
 	["Clear a downed tree (ax) or stones (pickaxe), stopped beside them: six strikes", "Shift (or Enter)"],
-	["Tangle: walk up and down the line", "W / S (or up / down)"],
-	["Tangle: hold the dog beside you (again: its partner)", "Space, or 1 to 8"],
-	["Tangle: undo an overhand loop (pass the running end back under)", "U"],
-	["Tangle: undo an underhand loop (pass it back over)", "O"],
-	["Tangle: unwind a turn the other way (counterclockwise / clockwise)", "Shift+A / Shift+D"],
+	["Knot: hold the standing part / take the running end", "A / D"],
+	["Knot: a turn round the post (counterclockwise / clockwise)", "Q / E"],
+	["Knot: pass over / pass under / fold a bight", "W / S / Space"],
+	["Tangle: walk up and down the line (no dog held)", "W / S (or up / down)"],
+	["Tangle: hold the dog beside you (again: its partner) / put it down", "Space, or 1 to 8 / Esc"],
+	["Tangle, dog held: pass the running end over / under", "W / S, or drag into the wedge"],
+	["Tangle, dog held: unwind a turn counterclockwise / clockwise", "Q / E, or carry the end round the leg"],
 	["Tangle: undo a twist", "Z"],
 	["Tangle: stake the lead dog", "K"],
 	["Tangle: walk the held dog to a tree (short tree line) / let it go", "hold Space / L"],
@@ -37,6 +39,7 @@ static var show_prompts := true
 static var sound := true
 static var written_sounds := true   # sounds lettered on screen, graphic-novel style (owner)
 static var vibration := true        # a phone or controller buzz for a growl or a yelp
+static var rope_diagram := false    # the rope lies flat like a diagram, no gravity (owner: a Settings choice)
 static var loaded := false
 
 
@@ -50,6 +53,7 @@ static func ensure_loaded() -> void:
 		sound = bool(c.get_value("sound", "on", true))
 		written_sounds = bool(c.get_value("sound", "written", true))
 		vibration = bool(c.get_value("sound", "vibration", true))
+		rope_diagram = bool(c.get_value("controls", "rope_diagram", false))
 
 
 static func save() -> void:
@@ -58,4 +62,5 @@ static func save() -> void:
 	c.set_value("sound", "on", sound)
 	c.set_value("sound", "written", written_sounds)
 	c.set_value("sound", "vibration", vibration)
+	c.set_value("controls", "rope_diagram", rope_diagram)
 	c.save(PATH)

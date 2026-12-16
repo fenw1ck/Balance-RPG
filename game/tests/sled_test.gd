@@ -438,5 +438,44 @@ func _initialize() -> void:
 	an.crabbing = 4
 	an.correct(4)
 	check(an.crabbing == 4, "an angry dog ignores [name], no")
+	# knot tying (owner, 16 Dec 2026): the slipped clove hitch from its terms, at the start of hook-up
+	var kn := Knot.new("slipped_clove_hitch")
+	check(kn.steps().size() == 7 and kn.next_move() == "standing", "the slipped clove hitch: seven moves, the standing part first")
+	check(not kn.move("bight") and kn.step == 0 and kn.mistakes == 1, "a wrong move: the rope slips, nothing gained")
+	for m in ["standing", "running", "turn_cw", "over", "turn_cw", "bight", "under"]:
+		kn.move(m)
+	check(kn.done, "standing part, running end, turn, over, turn, bight, under: tied")
+	var ty := SledCourse.new()
+	ty.by_hand = true
+	ty.tie_knot = true
+	ty.start_hookup()
+	check(ty.stage == "tie" and not ty.post_tied, "hook-up starts with the snub line to tie")
+	ty.command("hookup_next")
+	check(ty.knot_open, "Shift opens the knot close-up")
+	for m in ["standing", "running", "turn_cw", "over", "turn_cw", "bight", "under"]:
+		ty.knot_move(m)
+	check(ty.post_tied and ty.stage == "hookup" and not ty.knot_open, "tied to the post: on to the dogs")
+	var qk := SledCourse.new()
+	qk.tie_knot = true
+	qk.start_hookup()
+	qk.command("hookup_next")
+	check(qk.stage != "tie" and qk.post_tied, "the quick path ties it at once")
+	# tree lines: an angry dog may chew through its line; the rest come back to the bag
+	var tl := SledCourse.new()
+	tl.puzzle_on = true
+	tl.speed = 5.0
+	tl.mood[3] = "angry"
+	tl._start_tangle([2, 3], -1)
+	tl.command("stake")
+	tl.hold(3)
+	tl.command("lead")
+	for i in 80:
+		tl.walk_step(Vector2.from_angle(tl.pull_angle + tl.pull_spin * 0.1 + PI), 0.1)
+	check(tl.bag["tree lines"] == 5 and tl.tree_angry.get(3, false), "one tree line out, on an angry dog")
+	tl.rng.seed = 3
+	for x in tl.crossings:
+		x["done"] = true
+	tl._check_untangled()
+	check(tl.bag["tree lines"] == 5 or tl.bag["tree lines"] == 6, "untangled: the tree line back, or chewed through (%d)" % tl.bag["tree lines"])
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)

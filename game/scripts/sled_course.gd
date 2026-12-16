@@ -188,6 +188,10 @@ var held := -1
 var line_at := 0.0           # the musher's place along the gangline in a tangle: 0 the wheel pair .. 3 the leaders
 var tree_of := {}            # dog -> the tree it is clipped to (short tree lines with clips, from the bag)
 var to_tree := -1            # the tree the held dog is being walked to, or -1
+var tree_angry := {}         # dog -> it was angry when clipped on (it may chew through its tree line)
+var tie_knot := false        # the tutorial: tie the snub line to the post first (a slipped clove hitch)
+var knot: Knot = null
+var knot_open := false       # the knot close-up is showing
 const LOOP_KINDS := ["overhand", "underhand", "turn"]
 var staked := false
 var down := -1               # the tangled-down dog (line round its neck): free it first
@@ -528,11 +532,41 @@ func start_hookup() -> void:
 	hooked = [false, false, false, false, false, false, false, false]
 	post_tied = true
 	hook_set = true
+	if tie_knot:              # owner (16 Dec 2026): tie the knot yourself, from its terms
+		stage = "tie"
+		post_tied = false
+		knot = Knot.new("slipped_clove_hitch")
+		say("The yard. First tie the sled's snub line to the post with a slipped clove hitch (Shift).")
+		return
 	say("The yard. Bring the dogs out one at a time (Shift), leaders first. They scream and lunge to go.")
+
+
+func _tied_to_post() -> void:
+	knot_open = false
+	post_tied = true
+	stage = "hookup"
+	_learn("knot")
+	say("Slipped clove hitch: the sled is tied to the post. Now bring the dogs out (Shift), leaders first.")
+
+
+## A move in the knot close-up: true when it was the right one.
+func knot_move(m: String) -> bool:
+	if stage != "tie" or knot == null:
+		return false
+	var ok := knot.move(m)
+	if knot.done:
+		_tied_to_post()
+	return ok
 
 
 func _hookup_next() -> void:
 	match stage:
+		"tie":
+			if not by_hand:           # tests and the quick path: tied at once
+				_tied_to_post()
+				_hookup_next()
+				return
+			knot_open = true
 		"hookup":
 			var order := [6, 7, 4, 5, 2, 3, 0, 1]     # leaders first, wheel dogs last
 			if by_hand and (walking >= 0 or clipping >= 0):
@@ -626,6 +660,7 @@ func walk_step(counter: Vector2, dt: float) -> void:
 		var i := walking
 		walking = -1
 		tree_of[i] = to_tree
+		tree_angry[i] = mood[i] == "angry"
 		to_tree = -1
 		bag["tree lines"] = int(bag["tree lines"]) - 1
 		tied_off[i] = true
@@ -969,6 +1004,8 @@ func prompt() -> String:
 		"done": return "[R] pull the hook, then [F] Hike!"
 	if finished:
 		return "[Shift] go to Ken's, by the gate to the pass"
+	if stage == "tie":
+		return "Tying the slipped clove hitch" if knot_open else "[Shift] tie the snub line to the post: a slipped clove hitch"
 	match stage:
 		"hookup":
 			if walking >= 0:
@@ -995,7 +1032,7 @@ func prompt() -> String:
 		if held >= 0 and next_crossing(held) >= 0:
 			var cx: Dictionary = crossings[next_crossing(held)]
 			var what: String = crossing_text(cx) if describe else "%s: the yellow line at its %s" % [names[held], ["foreleg", "hind leg", "neck", "back"][int(cx.get("part", 0))]]
-			return "%s   [O] pass over  [U] pass under  [Shift+A / Shift+D] unwind   (hold Space: to a tree)" % what
+			return "%s   drag the running end, or [W] over  [S] under  [Q / E] unwind   (Esc put down, hold Space: to a tree)" % what
 		for cr in crossings:
 			if not cr["done"] and int(cr["dog"]) >= 0:
 				var d: int = cr["dog"]
@@ -1256,8 +1293,13 @@ func _check_untangled() -> void:
 	tangled = false
 	held = -1
 	down = -1
+	for i in tree_of:          # unclip the dogs from the trees: the tree lines back in the bag, unless chewed
+		if tree_angry.get(i, false) and rng.randf() < 0.35:
+			say("%s chewed through its tree line: one fewer in the bag." % names[i])
+		else:
+			bag["tree lines"] = int(bag["tree lines"]) + 1
 	tree_of = {}
-	bag["tree lines"] = names.size() - 2
+	tree_angry = {}
 	for i in mood.size():
 		mood[i] = ""
 	tied_off = [false, false, false, false, false, false, false, false]
@@ -1472,8 +1514,9 @@ func untangle_lesson() -> Array:
 		var part: String = ["foreleg", "hind leg", "neck", "back"][int(crossings[k].get("part", 0))]
 		return ["Untangling 3 of 5: read the loop, make the reverse move",
 			("Look at the yellow line at %s's %s. The standing part comes from the gangline; the running end goes to the dog. "
-			+ "Overhand loop (running end on top): pass it back under, U. Underhand loop (running end beneath): pass it back over, O. "
-			+ "A turn round the %s: unwind it the opposite way, Shift+A counterclockwise or Shift+D clockwise. "
+			+ "Take the running end (a finger, the stick and trigger, or the mouse) and work it. Overhand loop (running end on top): "
+			+ "drag it back under, down-left into the under wedge, or S. Underhand loop: back over, up-left, or W. "
+			+ "A turn round the %s: carry the end round the opposite way, or Q counterclockwise, E clockwise. "
 			+ "Too angry to work on? Hold Space to walk it to a tree.") % [names[held], part, part]]
 	return ["Untangling 4 of 5: the next dog",
 		"%s is free of the lines. Walk to the next dog still caught and hold it (Space), or press L to let %s go." % [names[held], names[held]]]
