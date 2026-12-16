@@ -48,7 +48,8 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **Team sprint:** the whole team can sprint for a short time while the musher rides the runners.
   A musher who tries to run along during a team sprint stumbles.
 - **Downhill:** brake so the sled does not run into the wheel dogs (the pair nearest the sled).
-- **Turns:** stand on the outside runner through the turn.
+- **Turns:** put your weight on the inside runner: turning left, ride the left runner (owner's
+  correction, 15 Dec 2026).
 - **Low branches:** duck, or lose HP.
 - **Obstacles on the trail:**
   - fallen branches;
@@ -63,12 +64,15 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - A moose or another possible distraction or threat calls for "On by" (do not engage).
 - This is a **quick-time event**. The team's training level is measured against the encounter's
   threshold. On a failure the dogs attack, stop or go to investigate.
+- A dog that is already Angry ignores "On by".
+- Dogs naturally crab toward the encounter.
 
 ## Discipline: nips, crabbing, fights
 
 - **Nips:** dogs nip at each other, and a nip can grow into a fight unless it is corrected with
   "[name of the dog that nipped], no".
-- **Crabbing** gets the same "[name], no".
+- **Crabbing** gets the same "[name], no". It is a general correction while running in calm
+  conditions, not part of "On by".
 - **A successful correction** gives the corrected dog 10 HP and the dogs around it 2 HP each.
 - **Fights:** fighting dogs tangle each other and bite to pierce or rip. Worse, a line wrapped
   round a dog can cut off its circulation and kill or maim it within minutes.
@@ -188,6 +192,21 @@ High affinity:
 
 ## Food and the cook stop (owner)
 
+The cook stop is its own part of the game, separate from the tangle puzzle.
+
+- **Calling a stop:** hold Shift (keyboard), or hold the right mouse button (a right click is
+  still gee; holding it calls the stop). Then:
+  1. tie the dogs off;
+  2. light the fire;
+  3. shovel snow into the pot;
+  4. make the food;
+  5. hand it out;
+  6. sleep if needed.
+- **Sleep:**
+  - Dogs that are not eating sleep until the first dog is harnessed.
+  - High-affinity dogs sleep until they themselves are harnessed.
+  - Sleep restores 10 HP per game hour.
+
 - Tie the dogs up to rest. Start a fire and put the cookpot on it.
 - Shovel snow into the pot (a lot of snow makes a little water).
 - Put in the meat: frozen meat, frozen fish, rancid meat or rancid fish. Stir with the shovel.
@@ -235,7 +254,7 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 
 | Action | Keyboard |
 |---|---|
-| Ride the left / right runner (turns) | A / D |
+| Ride the left / right runner (weight on the inside runner of a turn) | A / D |
 | Knock the brake off its hook | W |
 | Brake (when the brake is down) | hold S |
 | Step off the runners (brake up) | S |
@@ -246,6 +265,7 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 | Haw / gee (left / right) | Q / E, or left / right click |
 | Hike / whoa (one toggle; the label shows the next command) | F or middle click |
 | On by | Space when the prompt shows |
+| Call a stop (cook stop) | hold Shift, or hold the right mouse button |
 | "[name], no" | the dog's number (1 to 8), or click the dog |
 
 **Uphill:** S steps off the runners and tapping Space runs behind the sled, pushing on the
