@@ -25,7 +25,7 @@ Skills and professions (8 Dec 2026; details in docs/skills.md):
 
 The focus of the week of 15 Dec 2026. Owner's design:
 
-- **New game menu:** a link that starts straight in Crystal (to do).
+- **New game menu:** "Crystal: dog sledding" on the title page starts the first map, a tutorial run with three forks (done 15 Dec 2026; scripts/sled_tutorial.gd, scripts/sled_course.gd).
 - **Camera:** fixed, above and behind the sled, looking diagonally down the course and the team; mostly the dogs' backs, with enough of their sides and heads to tell them apart; up to 8 dogs on screen, farther dogs smaller (true perspective).
 - **On a run:** a set course with branches to choose between and obstacles to avoid or clear; keep the musher, the sled and the team healthy. Dogs can sprint, run, slow, stop, sleep, tangle, need a stop (curled up, hunched), crab (run off the gangline, a sign of a badly sized harness) and scoop snow (dip to the inside with a spray of snow, then back to the centre without correction). Limping without booties below 100 HP; limping and curling below 30 HP.
 - **In the yard:** pet, feed and heal the dogs; they jump up, sit and howl (a group howl after dinner, at rest, or when prompted).
