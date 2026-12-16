@@ -17,6 +17,7 @@ const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
 const STROKES := preload("res://assets/animals/alaskan_husky-strokes.png")
 const COAT := preload("res://shaders/dog_coat.gdshader")
 const EYES := preload("res://shaders/dog_eyes.gdshader")
+const HARNESS_COLOUR := Color(0.75, 0.1, 0.1)
 const TEAM_COATS := [3, 7, 4, 5, 9, 2, 8, 0]   # heart pair nearest the sled (data/alaskan_husky.json)
 const HARNESS := [Color("b8262b"), Color("1f4fa0")]
 
@@ -407,6 +408,12 @@ func _team() -> void:
 		add_child(dog)
 		var v: Dictionary = coats["variants"][TEAM_COATS[i]]
 		_dress(dog, v, coats["colours"], float(i) * 1.7)
+		if v.has("ear_bent"):                 # a bent ear tip, this dog's own look
+			for sk in dog.find_children("*", "Skeleton3D", true, false):
+				var fold := EarFold.new()
+				fold.name = "EarFold"
+				fold.bone_name = "ear_tip." + str(v["ear_bent"])
+				sk.add_child(fold)
 		var player: AnimationPlayer = null
 		for c in dog.find_children("*", "AnimationPlayer", true, false):
 			player = c
@@ -448,6 +455,8 @@ func _dress(dog: Node, v: Dictionary, colours: Dictionary, seed: float) -> void:
 				mi.set_surface_override_material(s, _flat(Color(colours[v["nose"]])))
 			elif nm.begins_with("pads"):
 				mi.set_surface_override_material(s, _flat(Color(colours[v["pads"]])))
+			elif nm.begins_with("harness"):     # the X-back harness: the team colour
+				mi.set_surface_override_material(s, _flat(HARNESS_COLOUR))
 
 
 func _place_all(delta: float, snap := false) -> void:
