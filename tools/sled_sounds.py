@@ -77,7 +77,8 @@ DOG = [(700, 260, 1.0), (1500, 400, 0.6), (2600, 500, 0.3)]     # a husky's mout
 NASAL = [(520, 160, 1.0), (1200, 300, 0.35)]
 
 
-def bark(f=330, d=0.16, angry=False):
+def bark_light(f=330, d=0.16, angry=False):
+    """the light, toot-like bark inside the screaming (owner: cute; keep it)"""
     t = t_of(d)
     f0 = f * (1 + 0.25 * np.exp(-t / 0.03)) * (1 - 0.15 * t / d)
     x = voice(f0, DOG if not angry else [(500, 220, 1), (1100, 350, 0.8), (2300, 500, 0.4)],
@@ -164,7 +165,7 @@ def screaming():
             if kind < 0.3:
                 x = yip(f * (0.9 + 0.25 * rng.random()), 0.12 + 0.08 * rng.random())
             elif kind < 0.7:
-                x = bark(f * 0.5 * (0.9 + 0.2 * rng.random()), 0.15)
+                x = bark_light(f * 0.5 * (0.9 + 0.2 * rng.random()), 0.15)
             else:
                 dd = 0.4 + 0.4 * rng.random()
                 t = t_of(dd)
@@ -228,8 +229,127 @@ def growl_bark():
     return out
 
 
+# ---- round two (owner, 16 Dec 2026): the runners, the panting, the bark and the yelp remade ----
+
+def reson(x, f, q):
+    """a resonance (a mouth or chest formant): a 2-pole peak at f Hz with quality q"""
+    from scipy.signal import lfilter
+    r = np.exp(-np.pi * f / q / SR)
+    th = 2 * np.pi * f / SR
+    return lfilter([1 - r], [1, -2 * r * np.cos(th), r * r], x)
+
+
+def breath(n, vowel, voiced=0.0, f0=170.0):
+    """air through a mouth shaped for a vowel: smooth noise (not grainy) through the vowel's
+    resonances, with a little voice in it when voiced > 0"""
+    nz = low(rng.standard_normal(n), 3500)
+    out = sum(g * reson(nz, f, q) for f, q, g in vowel)
+    if voiced:
+        t = np.arange(n) / SR
+        ph = 2 * np.pi * np.cumsum(f0 * (1 - 0.25 * t / max(t[-1], 1e-3)) * (1 + 0.02 * low(rng.standard_normal(n), 20))) / SR
+        v = sum(np.sin(h * ph) / h ** 1.5 for h in range(1, 12))
+        out = out + voiced * sum(g * reson(v, f, q) for f, q, g in vowel) * 0.6
+    return out
+
+
+HUH = [(650, 5, 1.0), (1150, 6, 0.55), (2500, 8, 0.2), (220, 3, 0.35)]   # "huh": an open, chesty vowel
+AUH = [(560, 4, 1.0), (900, 5, 0.6), (2300, 8, 0.12)]                    # "auh": rounder, darker
+
+
+def pant_cycle(rate=2.6, gain=1.0):
+    """one breath: a "huh" out, loud at once and falling away as the air leaves; then a rounder
+    "auh" in, soft to medium to soft"""
+    period = 1.0 / rate
+    n_out, n_in = int(period * 0.5 * SR), int(period * 0.42 * SR)
+    ex = breath(n_out, HUH, voiced=0.35, f0=190)
+    t = np.arange(n_out) / n_out
+    ex *= np.minimum(1, t / 0.04) * np.exp(-3.2 * t)
+    inh = breath(n_in, AUH)
+    u = np.arange(n_in) / n_in
+    inh *= 0.42 * np.sin(np.pi * u) ** 2
+    gap = np.zeros(int(period * SR) - n_out - n_in)
+    return gain * np.concatenate([ex, inh, gap])
+
+
+def panting():
+    # three dogs a little apart in rate and pitch, so it reads as a team, not one machine
+    d = 4.0
+    n = int(d * SR)
+    out = np.zeros(n + SR)
+    for rate, off, g in [(2.6, 0.0, 1.0), (2.35, 0.13, 0.6), (2.9, 0.27, 0.45)]:
+        at = off
+        while at < d:
+            place(out, pant_cycle(rate * (1 + 0.04 * rng.standard_normal()), g), at)
+            at += 1.0 / rate
+    out[:SR] += out[n:n + SR]
+    return loopable(room(low(out[:n], 3000), 0.08), 0.12)
+
+
+def runner_hiss():
+    # the runners: a softer static (less bright) swelling with the dogs' stride, the team's panting under it
+    d = 4.0
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    hiss = band(rng.standard_normal(n), 1200, 5500, 2) * (0.7 + 0.3 * np.sin(2 * np.pi * 2.5 * t) ** 2)
+    hiss *= 0.85 + 0.15 * low(rng.standard_normal(n), 4) * 5
+    rumble = low(rng.standard_normal(n), 160, 3) * 1.6
+    pant = np.resize(panting(), n)
+    mix = norm(hiss, 0.6) + norm(rumble, 0.25) + norm(pant, 0.3)
+    return loopable(mix, 0.15)
+
+
+def shout_bark(f=230, d=0.22):
+    """an angry bark: a shout, not a horn. Loudest at once and gone fast; a low, rough voice with a
+    crack in it (period doubling), much breath, and the yard's echo after"""
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    f0 = f * (1.25 - 0.45 * t / d)
+    ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.06 * low(rng.standard_normal(n), 60) * 3)) / SR
+    v = sum(np.sin(h * ph) / h ** 1.1 for h in range(1, 18))
+    v += 0.5 * np.sin(0.5 * ph)                       # the crack: a subharmonic, harsh
+    shaped = reson(v, 700, 3) + 0.7 * reson(v, 1250, 4) + 0.3 * reson(v, 2600, 6)
+    air = breath(n, [(750, 3, 1.0), (1300, 4, 0.6)])
+    x = shaped + 1.2 * air
+    x *= np.minimum(1, t / 0.006) * np.exp(-t / 0.055) * np.minimum(1, (d - t) / 0.012)    # a shout: all at the front
+    return x
+
+
+def growl_bark():
+    # a rattling growl, then two shouted barks, then the growl again
+    def growl(d):
+        t = t_of(d)
+        f0 = 95 + 15 * np.sin(2 * np.pi * 0.8 * t)
+        x = voice(f0, [(420, 200, 1), (1000, 300, 0.5)], rough=0.12, breath=0.6)
+        x *= 0.6 + 0.4 * (0.5 + 0.5 * np.tanh(3 * np.sin(2 * np.pi * 23 * t)))    # the rattle
+        return x * env(len(t), 0.08, 0.2)
+    out = np.zeros(int(2.2 * SR))
+    place(out, growl(0.6), 0.0, 0.7)
+    place(out, shout_bark(240), 0.62, 1.4)
+    place(out, shout_bark(220), 0.9, 1.3)
+    place(out, growl(0.75), 1.2, 0.7)
+    return room(out, 0.35, 0.7)
+
+
+def yelp():
+    # a hurt dog's "ki-yi": two or three sharp cries, each starting on a crack and falling, rough and
+    # throaty (not a squeaky toy), dropping in pitch and loudness
+    out = np.zeros(int(0.8 * SR))
+    for at, f, d, g in [(0.0, 1050, 0.17, 1.0), (0.2, 900, 0.15, 0.75), (0.38, 780, 0.14, 0.5)]:
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f0 = f * (1.0 + 0.35 * np.exp(-t / 0.015) - 0.3 * t / d)
+        x = voice(f0, [(1100, 300, 1.0), (2300, 450, 0.5), (500, 200, 0.4)], rough=0.06, breath=0.5)
+        x *= np.minimum(1, t / 0.004) * np.exp(-t / (d * 0.45)) * np.minimum(1, (d - t) / 0.012)
+        place(out, x, at, g)
+    return room(out, 0.2, 0.35)
+
+
 if __name__ == "__main__":
+    import sys
+    only = set(sys.argv[1:])           # e.g. panting yelp: remake only these (the rest stay as they are)
     os.makedirs(OUT, exist_ok=True)
+    _write = write
+    write = lambda name, x, loop=False: _write(name, x, loop) if not only or name in only else None
     write("runner_hiss", runner_hiss(), loop=True)
     write("panting", panting(), loop=True)
     write("screaming", screaming(), loop=True)

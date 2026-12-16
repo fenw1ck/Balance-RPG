@@ -182,6 +182,30 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   the lean game from hook-up, filling the green bar. There it is clipped on with a short tree line (an
   item: short lengths of rope with a clip, six in the bag), out of the lines and out of the fight.
 
+- **Tree lines** (16 Dec 2026): the musher clips the dog on at the tree (the line runs out from the trunk
+  to the collar, then the clip); when the lines are straight the tree lines come back to the bag, unless an
+  angry dog chewed through its own (about one in three), so they can run out.
+- **A paw lifted:** a dog with a turn round its foreleg or hind leg lifts that leg while held, and it
+  twitches each time the rope is turned.
+
+## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
+
+Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,
+and the knot's seven moves from the terms of knot tying (docs/roadmap.md, Knot tying). At the end of
+hook-up, the pull on the bight undoes it.
+
+## Sounds, round two (owner, 16 Dec 2026)
+
+- **Runners:** static, softer, swelling with the dogs' stride, with a little of the team's panting in it.
+- **Panting:** a "huh" out, loud at once and falling away as the air leaves; then a rounder "auh" in,
+  soft to medium to soft (owner: the first sounded like sand on a roof).
+- **Angry bark:** a shout, not a horn: lower, loudest at once and gone fast, rough, with an echo after.
+- **Yelp:** a throaty "ki-yi" of two or three falling cries (owner: the first was a squeaky ball).
+- The screaming stays (owner: cute, its pops not accurate but fun); the whimper and howl stay for now.
+- Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are
+  field recordings of sled dogs being hitched up), Mixkit (dog barks, growls, whimpers, panting), Pixabay,
+  OpenGameArt and the Sonniss GDC bundles. Each file's licence goes in a credits list in the game.
+
 ## Hook-up walk, round two (owner, 16 Dec 2026)
 
 - The dog's pull swings round smoothly, never jumping; a low-affinity dog pulls harder and swings faster.
@@ -215,7 +239,7 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   the price (120; the player starts with 600, enough for five). Buy and name it: its litter's free names,
   a typed name, or the dice (seven free names a roll). Taken names (the tutorial team, Ken's team, your
   dogs) are refused. A bought dog's sign says "Yours: [name]"; it stays in Ken's yard for now.
-- Ken (green parka) walks the front yard, and the back once you are friends; he turns to talk. Friendship
+- Ken (green kuspuk) walks the front yard, and the back once you are friends; he turns to talk. Friendship
   grows +10 for each new course run and +5 for a rerun (owner); four hearts (40) opens the gate to his team.
 - Ken lives by the gate booth to the Summer Passage (owner); the tutorial ends at his house (Shift at the
   finish).

@@ -40,9 +40,13 @@ things being bound:
   limb stays visible and the rope shows through the dog, so the loop can be read and undone by its reverse
   move: U for an overhand loop, O for an underhand loop, Shift+A or Shift+D to unwind a turn the opposite
   way it went round. A wrong move tightens the bind (red) until undone (Z).
-- **Next:** tying, not only untying, from the same terms (the slipped clove hitch at hook-up, the tree
-  line's hitch); then the bight and the running end as their own actions; then named knots built from the
-  terms, each a recipe of moves round one or more rods.
+- **Built second (16 Dec 2026): tying.** The tutorial's hook-up starts with the sled's snub line to tie
+  to the post: a slipped clove hitch in a close-up (scripts/knot.gd, knot_view.gd), seven moves from the
+  terms: hold the standing part (H), take the running end (E), a turn clockwise (Shift+D), over (O), a
+  second turn (Shift+D), a bight (B), tucked under (U). A wrong move lets the rope slip back; the next move
+  is shown in the tutorial.
+- **Next:** the tree line's hitch; knots round two or more rods (lashings for the sled's frame); named
+  knots as recipes the player learns, and a run without the hints once a knot is known.
 
 ## Dogsledding game (Crystal; started 15 Dec 2026)
 
