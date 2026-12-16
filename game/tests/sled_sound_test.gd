@@ -1,0 +1,113 @@
+extends SceneTree
+## Headless check: godot --headless --path game -s tests/sled_sound_test.gd
+## The ears, the sounds and the tutorial's staged fight (owner, 16 Dec 2026): every dog has its ears;
+## the leaders' ears go forward to a command; the loops play; the staged fight on s1 growls, yelps,
+## tangles the lines and opens the text box, which walks through untangling to Hike!
+var s
+var n := 0
+var fails: Array = []
+
+
+func ok(cond: bool, what: String) -> void:
+	print(("ok   " if cond else "FAIL ") + what)
+	if not cond:
+		fails.append(what)
+
+
+func _initialize():
+	s = load("res://scenes/sled_tutorial.tscn").instantiate()
+	root.add_child(s)
+
+
+func _run(sec: float) -> void:
+	for i in int(sec * 10):
+		s.course.step(0.1)
+		s.clock += 0.1
+		s._ear_notes()
+		s._sound(0.1)
+		s._lesson()
+		for dg in s.dogs:
+			s._animate(dg)
+
+
+func _process(_d):
+	n += 1
+	if n == 3:
+		s.course.by_hand = false
+		for i in 9:
+			s.course.command("hookup_next")
+	if n < 10:
+		return false
+	var c = s.course
+	ok(s.sfx.size() == 7, "seven sounds loaded (%d)" % s.sfx.size())
+	for k in ["runner_hiss", "panting", "screaming"]:
+		ok(s.sfx.has(k) and s.sfx[k].loop_mode != AudioStreamWAV.LOOP_DISABLED, k + " loops")
+	ok(s.dogs.all(func(d): return d["ears"] != null), "every dog has its ears")
+	_run(0.5)
+	ok(s.loops["screaming"].playing, "the hooked-up team screams to go")
+	ok(s.dogs[6]["ears"].want == "ears_focused", "a waiting leader's ears are forward (%s)" % s.dogs[6]["ears"].want)
+	c.command("snow_hook")
+	c.command("hike")
+	_run(0.3)
+	ok(s.dogs[6]["ears"].want in ["ear_twitch", "ears_focused"], "the leaders' ears go to Hike! (%s)" % s.dogs[6]["ears"].want)
+	_run(8.0)
+	ok(s.loops["runner_hiss"].playing, "the runners hiss")
+	ok(s.loops["panting"].playing, "the team pants")
+	ok(not s.loops["screaming"].playing, "no screaming once running")
+	c.correct(3)
+	_run(0.2)
+	ok(s.dogs[3]["ears"].want == "ears_back", "\"Mac, no\": ears back")
+	# run on to the staged fight (s1, 0.55), dealing with the course on the way
+	var fight_at: float = c.hazard_d({"seg": "s1", "at": 0.55})
+	c.hazards_on = false
+	c.events = true
+	c.nipping = -1
+	c.crabbing = -1
+	c.next_event = 1e9
+	var guard := 0
+	while c.crossings.is_empty() and guard < 900:
+		guard += 1
+		c.dist = maxf(c.dist, fight_at - 2.0) if guard > 30 else c.dist
+		c.speed = maxf(c.speed, 5.0)
+		c.target = maxf(c.target, 5.0)
+		_run(0.1)
+	ok(c.fought and not c.crossings.is_empty(), "the staged fight tangles the lines")
+	ok(s.sfx_log.has("growl_bark"), "angry growling barks")
+	ok(s.sfx_log.has("yelp"), "a yelp")
+	_run(3.0)
+	ok(s.sfx_log.has("whimper"), "the dog down whimpers")
+	var l: Array = c.untangle_lesson()
+	ok(s.lesson_box.visible and l[0].contains("1 of 5"), "box: stake the lead dog")
+	c.command("stake")
+	ok(c.untangle_lesson()[0].contains("2 of 5") and c.untangle_lesson()[1].contains("Snow"), "box: hold Snow first (it is down)")
+	var steps := 0
+	while not c.crossings.is_empty() and steps < 60:
+		steps += 1
+		var d := -1
+		if c.down >= 0:
+			d = c.down
+		else:
+			for x in c.crossings:
+				if not x["done"] and int(x["dog"]) >= 0:
+					d = int(x["dog"])
+					break
+		if d < 0:
+			break
+		c.hold(d)
+		var k: int = c.next_crossing(d)
+		if k < 0:
+			continue
+		ok(c.untangle_lesson()[0].contains("3 of 5"), "box: over or under") if steps == 1 else null
+		var right: bool = c.crossings[k]["over"]
+		if steps == 1:     # one wrong guess, to see the twist step
+			c.command("under" if right else "over")
+			ok(c.untangle_lesson()[0].contains("undo"), "box: undo the twist")
+			c.command("undo")
+		c.command("over" if right else "under")
+	ok(c.crossings.is_empty(), "untangled")
+	ok(c.untangle_lesson()[0].contains("Hike"), "box: Hike!")
+	c.command("hike")
+	ok(c.untangle_lesson().is_empty(), "box gone after Hike!")
+	print("sound: %d failed" % fails.size())
+	quit(0 if fails.is_empty() else 1)
+	return true

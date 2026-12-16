@@ -166,6 +166,13 @@ const PREFER := {"lead": ["Loyal", "Adventurous"], "swing": ["Steady", "Quick Le
 	"team": ["Friendly", "Peacemaker"], "wheel": ["Freight", "High Energy"]}
 var nipping := -1            # the dog that just nipped its partner, or -1
 var nip_time := 0.0
+var heard := 0                # commands called so far (the scene turns the leaders' ears to them)
+var last_heard := ""
+var scolded := -1             # the last dog told "[name], no", and how many times anyone has been
+var scolded_n := 0
+var lesson_fight := false    # the tutorial stages one fight on s1, so every run learns the tangle (owner)
+var fought := false
+var lesson_hike := false      # the lines just came straight in the lesson: the box says Hike!
 var drawn := false           # the team pulled toward a distraction (crabbing toward it)
 var on_by_ok := false
 # the tangle puzzle (logic first; the 3D jump-rope maze to come): hold one dog at a time, guess each
@@ -286,6 +293,10 @@ func obstacle_ahead() -> Dictionary:
 
 
 func command(c: String) -> void:
+	heard += 1
+	last_heard = c
+	if c in ["hike", "toggle"]:
+		lesson_hike = false
 	match c:
 		"hike":
 			if stage != "":
@@ -620,6 +631,8 @@ func correct(i: int) -> void:
 	# "[name], no": a correction works on the dog that is misbehaving (+10 HP, its neighbours +2)
 	if i < 0 or i >= names.size():
 		return
+	scolded = i
+	scolded_n += 1
 	if mood[i] == "angry":       # owner: an angry dog ignores the musher
 		say("%s, no! %s is angry and doesn't even look at you." % [names[i], names[i]])
 		return
@@ -1109,6 +1122,7 @@ func _check_untangled() -> void:
 	loose = [false, false, false, false, false, false, false, false]
 	staked = false
 	say("The lines are straight. Every dog back in its place. Hike! when ready.")
+	lesson_hike = lesson_fight
 	_learn("untangle")
 
 
@@ -1163,6 +1177,18 @@ func _bends() -> void:
 
 
 func _events(dt: float) -> void:
+	# the tutorial's staged fight (owner, 16 Dec 2026): Shoe nips Snow, Snow snaps back, the lines tangle
+	if lesson_fight and not fought and puzzle_on and crossings.is_empty() and speed > 2.0 \
+			and dist >= hazard_d({"seg": "s1", "at": 0.55}):
+		fought = true
+		nipping = -1
+		crabbing = -1
+		mood[0] = "angry"
+		mood[1] = "angry"
+		health["team"] -= 5
+		say("Shoe nips Snow and Snow snaps back: a fight! The team piles up and the lines tangle (team -5).")
+		_start_tangle([1, 0], 0)
+		return
 	# calm running: now and then a dog crabs off the line; "[name], no" puts it back
 	if nipping >= 0:
 		nip_time -= dt
@@ -1173,6 +1199,7 @@ func _events(dt: float) -> void:
 			mood[a] = "angry"
 			mood[b] = "angry"
 			health["team"] -= 5
+			fought = true
 			say("%s and %s are fighting! The lines tangle round them (team -5)." % [names[a], names[b]])
 			_start_tangle([a, b], b)
 		return
@@ -1270,3 +1297,38 @@ func _obstacles(before: float) -> void:
 					say("The leaders veer toward the moose and the team tangles (team -10). Hike! to straighten out.")
 					if puzzle_on:
 						_start_tangle([6, 7, 4], -1)
+
+
+func untangle_lesson() -> Array:
+	# the tutorial's text box for a tangle (owner, 16 Dec 2026): [title, what to do], or [] when none
+	if lesson_hike:
+		return ["Untangling 5 of 5: Hike!", "The lines are straight and every dog is back in its place. Call Hike! (F) to go on."]
+	if crossings.is_empty() or not lesson_fight:
+		return []
+	var keys := "the dogs are numbered 1 to 8 from the wheel dogs, nearest the sled, to the leaders"
+	if not staked:
+		return ["Untangling 1 of 5: stake the lead dog",
+			"A fight stops the team and wraps the lines round the dogs. First press K to stake the lead dog to the snow, "
+			+ "or the leaders keep walking the tangle tighter and the main line twists round itself (the blue-grey coils)."]
+	if held < 0:
+		var first := down if down >= 0 else -1
+		if first < 0:
+			for c in crossings:
+				if int(c["dog"]) >= 0 and not c["done"]:
+					first = int(c["dog"])
+					break
+		var why := " %s is down with the line round its neck: free it first." % names[first] if first == down else " %s is still caught." % names[first]
+		return ["Untangling 2 of 5: hold one dog",
+			"Press a dog's number to hold it between your knees, one dog at a time (%s). Try %s (%d).%s" % [keys, names[first], first + 1, why]]
+	var k := next_crossing(held)
+	if crossings.any(func(x): return x["twisted"]):
+		return ["Untangling 3 of 5: undo the twist",
+			"A wrong guess pulled the line tight: it shows red, and the dog is hurting. Press Z to undo it, then try the other way."]
+	if k >= 0:
+		var part: String = ["foreleg", "hind leg", "neck", "back"][int(crossings[k].get("part", 0))]
+		return ["Untangling 3 of 5: over or under?",
+			("Look at the yellow line at %s's %s. If you can see it lying across the %s, it goes over: press O. "
+			+ "If the body hides it, it goes under: press U. A wrong guess tightens it. "
+			+ "Too angry to work on? Shift ties it to a tree, out of the lines.") % [names[held], part, part]]
+	return ["Untangling 4 of 5: the next dog",
+		"%s is free of the lines. Hold the next dog that is still caught (its number), or press L to let %s go." % [names[held], names[held]]]

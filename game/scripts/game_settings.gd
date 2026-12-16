@@ -31,6 +31,7 @@ const SLED_CONTROLS := [
 	["The bag (time stops)", "I or Tab, or the Bag button"],
 ]
 static var show_prompts := true
+static var sound := true
 static var loaded := false
 
 
@@ -41,9 +42,11 @@ static func ensure_loaded() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) == OK:
 		show_prompts = bool(c.get_value("controls", "show_prompts", true))
+		sound = bool(c.get_value("sound", "on", true))
 
 
 static func save() -> void:
 	var c := ConfigFile.new()
 	c.set_value("controls", "show_prompts", show_prompts)
+	c.set_value("sound", "on", sound)
 	c.save(PATH)
