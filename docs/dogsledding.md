@@ -22,7 +22,12 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 
 ## The sled
 
-- **Parts:** runners (the rails), basket, handlebar, brake, ice teeth (claw or drag), brushbow.
+- **Parts:** runners (the rails, with plastic shoes and grooved rubber foot pads), basket,
+  handlebar, brushbow, and the brake: a rubber drag mat like a hunk of tyre, hinged between the
+  runners behind the basket, studded with rows of spiked bolts (the ice teeth); the musher steps
+  onto it to slow down (owner's photo, 15 Dec 2026). The snow hook (ice hook) hangs on the
+  handlebar.
+- **The musher** wears giant outer mittens that stay on the handlebar and inner gloves underneath.
 - **Weight and speed:** slow for the first few steps; once at speed the team is not straining to
   pull the weight. A heavier sled (load) makes the start and the hills harder.
 
@@ -40,6 +45,11 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **Downhill:** brake so the sled does not run into the wheel dogs (the pair nearest the sled).
 - **Turns:** stand on the outside runner through the turn.
 - **Low branches:** duck, or lose HP.
+- **Obstacles on the trail:**
+  - fallen branches;
+  - diagonal logs: knock the sled onto its side, slide under, then turn it back upright;
+  - rocks damage the sled;
+  - standing water gives the dogs cold damage at 2x the normal rate.
 - **The lead dog** sometimes takes the wrong direction or wants to go the wrong way; the gee or haw
   command corrects it.
 
@@ -54,6 +64,7 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **Nips:** dogs nip at each other, and a nip can grow into a fight unless it is corrected with
   "[name of the dog that nipped], no".
 - **Crabbing** gets the same "[name], no".
+- **A successful correction** gives the corrected dog 10 HP and the dogs around it 2 HP each.
 - **Fights:** fighting dogs tangle each other and bite to pierce or rip. Worse, a line wrapped
   round a dog can cut off its circulation and kill or maim it within minutes.
 - **Breaking up a fight:** take as many dogs as possible out of the fight to nearby trees with
@@ -67,10 +78,28 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   - The fastest safe way to stop a fight: release the Friendly and Loyal dogs (it must be both)
     first, then tie off the angry ones.
 
+## How the dogs show what they feel (owner, 15 Dec 2026)
+
+- **Angry:** snarling, hackles up, tail tucked under the body, ears tucked back against the head,
+  teeth showing.
+- **Friendly, caught in a fight:** flinching away from it, one front paw circling in the air,
+  asking the musher to untie it.
+- **Needs saving now (quick-time):** down on the ground, butt in the air or feet sticking out at
+  odd angles, with the line round its legs or neck. This is the most urgent kind of tangle.
+- **Ears:** front and centre, concerned or focused; tucked back, upset or uncomfortable; a twitch,
+  thinking or confused.
+- **Affinity** works on a sliding scale, not a switch: the higher it is, the less the dogs fight
+  and struggle.
+
 ## Tangles
 
-- A tangle is a **yarn-tangle puzzle**, except that the musher can hold only one dog at a time
-  (between the thighs). The dogs are still attached and may still be upset.
+- A tangle is a **yarn-tangle puzzle, like a tangled jump-rope maze but in 3D**, except that the
+  musher can hold only one dog at a time (between the thighs). The dogs are still attached and may
+  still be upset.
+- **Over or under:** each crossing of a line is over or under. Guess wrong and the bind tightens,
+  and the twist has to be undone to get back to where it was.
+- **Stake the lead dog** first: then the dogs can only twist round the main line, and the main
+  line cannot tie itself round itself.
 - Upset dogs can bite the musher or each other.
 - **An injured dog:** watch for it. If its HP reaches 0 it drops in its tracks and the whole team
   tangles behind it.
