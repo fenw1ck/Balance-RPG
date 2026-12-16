@@ -75,12 +75,13 @@ func _ready() -> void:
 		if Kennel.affinity.has(course.names[i]):
 			course.affinity[i] = int(Kennel.affinity[course.names[i]])
 	course.puzzle_on = true
+	course.donut_on = true       # owner (16 Dec 2026): untangling as rings round circles, first person
 	course.lesson_fight = true
 	course.tie_knot = true        # tie the snub line to the post yourself (owner: knot tying)    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
 	if practice != "" and practice != "sled:run":
-		course.tie_knot = practice.begins_with("knot:") or practice.begins_with("loop:")
+		course.tie_knot = practice.begins_with("knot:") or practice.begins_with("tangle:")
 		course.by_hand = not practice in ["sled:expert", "passage:run"]
 		course.lesson_fight = practice == "sled:fight"
 	if practice == "sled:team" or practice == "passage:run":
@@ -890,6 +891,10 @@ func _place_all(delta: float, snap := false) -> void:
 		var sv := d.cross(Vector3.UP).normalized()
 		look = knot_target + Vector3(0, 0.05, 0)
 		want = look - d * 0.35 - sv * 1.25 + Vector3(0, 0.35, 0)
+	elif donut_view.visible and musher and course.held >= 0:   # owner: first person, looking down at the dog in your hands
+		var side_f := d.cross(Vector3.UP).normalized()
+		look = _bone_pos(dogs[course.held], "spine1")
+		want = look - side_f * 0.75 - d * 0.25 + Vector3(0, 1.05, 0)
 	elif in_tangle and musher:   # the tangle: over the musher's shoulder, on the loop at hand
 		var side_v := d.cross(Vector3.UP).normalized()
 		var mp2 := musher.global_position
@@ -912,6 +917,7 @@ func _place_all(delta: float, snap := false) -> void:
 	cam.look_at(cam_look, Vector3.UP)
 	_tangle_view(in_tangle or not course.tree_of.is_empty())
 	_draw_tangle()
+	_donut_frame()
 
 
 func _bone_pos(dg: Dictionary, bone: String) -> Vector3:
@@ -926,6 +932,103 @@ func _bone_pos(dg: Dictionary, bone: String) -> Vector3:
 	if b < 0:
 		return (dg["node"] as Node3D).global_position + Vector3(0, 0.4, 0)
 	return sk.global_transform * sk.get_bone_global_pose(b).origin
+
+
+# ---- the donut untangling game (owner, 16 Dec 2026) ----
+var donut_view := DonutView.new()
+var see_through := {}          # dog -> true while drawn see-through
+
+
+func _donut_frame() -> void:
+	donut_view.donut = course.donut
+	donut_view.visible = course.donut != null and course.held >= 0 and course.walking < 0 and not bag.shown and not course.knot_open
+	prompt_label.visible = not donut_view.visible     # the puzzle says what to do at its top
+	if musher:
+		musher.visible = not donut_view.visible      # first person: no musher in front of the camera
+	var want := {}
+	if donut_view.visible:
+		for i in course.donut.dogs():
+			want[i] = true
+		_donut_place()
+	for i in dogs.size():          # owner: the dog see-through, like the rope, to see what you untie
+		var on := want.has(i)
+		if on == see_through.has(i):
+			continue
+		for m in (dogs[i]["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			if on:
+				var keep: Array = []
+				for k in mi.get_surface_override_material_count():
+					var was := mi.get_surface_override_material(k)
+					keep.append(was)
+					var mat := mi.get_active_material(k)
+					if mat is ShaderMaterial:
+						var g := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+						g.shader = _ghost_shader(g.shader)
+						mi.set_surface_override_material(k, g)
+					elif mat is BaseMaterial3D:
+						var b := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+						b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+						b.albedo_color.a = 0.38
+						mi.set_surface_override_material(k, b)
+				mi.set_meta("solid", keep)
+			elif mi.has_meta("solid"):
+				var keep: Array = mi.get_meta("solid")
+				for k in keep.size():
+					mi.set_surface_override_material(k, keep[k])
+				mi.remove_meta("solid")
+		if on:
+			see_through[i] = true
+		else:
+			see_through.erase(i)
+
+
+## Each circle over the part it stands for (owner: the art says what you're untying), kept apart.
+func _donut_place() -> void:
+	var dn: Donut = course.donut
+	var c := donut_view.centre()
+	var goal: Array = []
+	for k in dn.circles.size():
+		var p: Dictionary = dn.circles[k]
+		var at: Vector2 = p["pos"]
+		if int(p["dog"]) >= 0 and int(p["dog"]) < dogs.size():
+			var bone: String = ["forearm.L", "shin.L", "neck1", "spine2"][int(p["part"])]
+			var w := _bone_pos(dogs[int(p["dog"])], bone)
+			if not cam.is_position_behind(w):
+				at = cam.unproject_position(w) - c
+		goal.append(at)
+	for it in 8:                  # push overlapping circles apart
+		for a in goal.size():
+			for b in range(a + 1, goal.size()):
+				var need: float = float(dn.circles[a]["r"]) + float(dn.circles[b]["r"]) + 70.0
+				var d: Vector2 = goal[b] - goal[a]
+				if d.length() < need:
+					var push := (d.normalized() if d.length() > 0.1 else Vector2.RIGHT) * (need - d.length()) / 2.0
+					goal[a] -= push
+					goal[b] += push
+	var lo := Vector2(-donut_view.size.x / 2.0 + 120, -donut_view.size.y / 2.0 + 230)   # clear of the status lines
+	var hi := Vector2(donut_view.size.x / 2.0 - 120, donut_view.size.y / 2.0 - 150)     # and the buttons
+	for k in goal.size():
+		var gk: Vector2 = (goal[k] as Vector2).clamp(lo, hi)
+		dn.circles[k]["pos"] = (dn.circles[k]["pos"] as Vector2).lerp(gk, 0.15)
+
+
+var _ghosts := {}
+
+
+## The dog's own shader, see-through (the Compatibility renderer has no per-object transparency).
+func _ghost_shader(sh: Shader) -> Shader:
+	if not _ghosts.has(sh):
+		var g := Shader.new()
+		g.code = sh.code.replace("void fragment() {", "void fragment() {\n\tALPHA = 0.38;")
+		_ghosts[sh] = g
+	return _ghosts[sh]
+
+
+func _on_donut(res: String) -> void:
+	if res in ["wrong", "tight"] and course.held >= 0:
+		_cry("yelp%d" % course.held, "yelp", course.held, 0.6, -2.0)
+	course.donut_event(res)
 
 
 func _draw_tangle() -> void:
@@ -1247,6 +1350,9 @@ func _ui() -> void:
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # owner: never cut off at the screen's edge
 	ui.add_child(prompt_label)
+	ui.add_child(donut_view)       # under the prompt and the lesson, over the scene
+	ui.move_child(donut_view, 0)
+	donut_view.event.connect(_on_donut)
 	hand.custom_minimum_size = HAND_SIZE
 	hand.size = HAND_SIZE
 	hand.anchor_left = 1.0
@@ -1452,7 +1558,11 @@ func _unhandled_input(e: InputEvent) -> void:
 					knot_view.wrong()
 			return
 		if not course.crossings.is_empty():   # the tangle: walk the line, hold a dog, undo each loop
-			if course.held >= 0:                # a dog held: the WASD hand works the rope
+			if course.held >= 0 and course.donut != null:   # the donut: the mouse works the rope (owner)
+				if e.keycode == KEY_ESCAPE:
+					course.held = -1
+					return
+			elif course.held >= 0:                # a dog held: the WASD hand works the rope
 				match e.keycode:
 					KEY_W:
 						course.command("over")
@@ -2152,6 +2262,9 @@ func _tangle_keys(delta: float) -> void:
 	if course.crossings.is_empty():
 		space_down = 0.0
 		return
+	if donut_view.visible:        # the donut: the right stick swings the hand, the right trigger holds
+		var rs := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+		donut_view.pad(rs, Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5, delta)
 	if rope_rig.visible:          # a controller works the rope: left stick the hand, right trigger (or A) holds
 		var jv := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 		var hold := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
@@ -2227,7 +2340,7 @@ func _rope() -> void:
 	knot_rods.visible = false
 	ghost.visible = false
 	var k := course.next_crossing(course.held) if course.held >= 0 else -1
-	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
+	var show: bool = k >= 0 and course.donut == null and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
 	if not show:
 		rope_rig.visible = false
 		rope_for = -1
@@ -2339,17 +2452,15 @@ func _practice_setup() -> void:
 			course.knot_goal = "practice"
 			course.knot_open = true
 			course.say("Practice: %s. Take the rope: a finger, the stick and trigger, the mouse, or the keys." % course.knot.title())
-		"loop":
+		"tangle":       # owner: each kind of tangle, as rings round circles
 			_quick_hookup()
 			course.dist = 25.0
 			course.puzzle_on = true
 			course._start_tangle([2, 3], -1)
 			course.command("stake")
-			var k := course.next_crossing(2)
-			course.crossings[k]["kind"] = practice.get_slice(":", 1)
-			course.crossings[k]["part"] = 0
+			course.donut_practice = practice.get_slice(":", 1)
 			course.hold(2)
-			course.say("Practice: work the yellow line on Pot's foreleg.")
+			course.say("Practice: drag each running end round its circle.")
 		"passage":       # the summer passage (owner): your team, Ken along behind
 			_quick_hookup()
 			course.lesson_fight = false

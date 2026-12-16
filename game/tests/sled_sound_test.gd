@@ -39,6 +39,7 @@ func _process(_d):
 	if n < 10:
 		return false
 	var c = s.course
+	c.donut_on = false     # the W/S/Q/E path (the donut puzzle has its own tests)
 	ok(s.sfx.size() == 9, "nine sounds loaded (%d)" % s.sfx.size())
 	ok(s.sfx["screaming"].resource_path.contains("team_screaming"), "the screaming is the assembled one (commercial-safe)")
 	ok(s.sfx["runner_hiss"].resource_path.contains("mixkit/runners") and s.sfx["panting"].resource_path.contains("team_panting_run"), "the runners and the panting are the owner's Mixkit picks")

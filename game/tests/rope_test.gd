@@ -44,6 +44,7 @@ func _process(_d):
 		return false
 	var c = s.course
 	c.by_hand = false
+	c.donut_on = false     # the 3D rope on the leg (the donut puzzle has its own tests)
 	for i in 9:
 		c.command("hookup_next")
 	c.command("snow_hook")
