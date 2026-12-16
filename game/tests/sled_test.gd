@@ -477,5 +477,40 @@ func _initialize() -> void:
 		x["done"] = true
 	tl._check_untangled()
 	check(tl.bag["tree lines"] == 5 or tl.bag["tree lines"] == 6, "untangled: the tree line back, or chewed through (%d)" % tl.bag["tree lines"])
+	# knot tying, step three: the tree line's hitch, and a square lashing on the sled
+	Knot.SAVE = "user://knots_test.cfg"
+	Knot.tied = {}
+	Knot._loaded = true
+	var tk := SledCourse.new()
+	tk.puzzle_on = true
+	tk.tie_knot = true
+	tk.speed = 5.0
+	tk.mood[3] = "angry"
+	tk._start_tangle([2, 3], -1)
+	tk.command("stake")
+	tk.hold(3)
+	tk.command("lead")
+	for i in 80:
+		tk.walk_step(Vector2.from_angle(tk.pull_angle + tk.pull_spin * 0.1 + PI), 0.1)
+	check(tk.knot_open and tk.knot_goal == "tree" and not tk.tied_off[3], "at the tree: the tree line's hitch to tie first")
+	for st in tk.knot.steps():
+		tk.knot_move(st[0])
+	check(tk.tied_off[3] and tk.tree_of.has(3) and not tk.knot_open, "a round turn and two half hitches: the dog is clipped on")
+	var ls := SledCourse.new()
+	ls.tie_knot = true
+	ls.health["sled"] = 60
+	ls.speed = 0.0
+	check(ls.can_lash() and ls.prompt().contains("square lashing"), "a cracked stanchion when stopped: lash a splint")
+	ls.command("clear")
+	check(ls.knot_open and ls.knot_goal == "lash" and ls.knot.steps().size() == 12, "Shift: the square lashing, twelve moves")
+	for st in ls.knot.steps():
+		ls.knot_move(st[0])
+	check(ls.health["sled"] == 80 and ls.lashed and not ls.can_lash(), "lashed: sled +20, once a run")
+	check(Knot.times_tied("square_lashing") == 1 and not Knot.known("square_lashing"), "tied once: not known yet")
+	var l2 := Knot.new("square_lashing")
+	for st in l2.steps():
+		l2.move(st[0])
+	check(Knot.known("square_lashing"), "tied twice: known, and the hints go")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Knot.SAVE))
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)

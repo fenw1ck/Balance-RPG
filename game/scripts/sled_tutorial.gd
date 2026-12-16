@@ -1576,7 +1576,7 @@ func _process(delta: float) -> void:
 		prompt_label.text = ""
 	if knot_view.visible:
 		knot_view.knot = course.knot
-		knot_view.show_hint = training or GameSettings.show_prompts
+		knot_view.show_hint = not Knot.known(course.knot.recipe) and (training or GameSettings.show_prompts)
 	_paws()
 	for seg in props:   # a spruce dealt with lies off to the side
 		if course.cleared.has(seg) and SledCourse.OBSTACLES[seg]["kind"] == "tree":
@@ -2068,7 +2068,7 @@ func _limb(dog: int, part: int) -> Array:
 
 func _rope() -> void:
 	var k := course.next_crossing(course.held) if course.held >= 0 else -1
-	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0
+	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
 	if not show:
 		rope_rig.visible = false
 		rope_for = -1
