@@ -1064,7 +1064,7 @@ func _process(delta: float) -> void:
 		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 2)))
 	var hill_txt: String = {1: "   uphill", -1: "   downhill", 0: ""}[course.hill]
 	var where: String = "running" if not course.on_runners else {"both": "both runners", "left": "left runner", "right": "right runner"}[course.runner]
-	status.text = "%d km/h   team %d   sled %d   musher %d\n%s   sprint %d%%   drag mat %s%s%s" % [
+	status.text = "%d km/h   team %d   sled %d   musher %d   %d fps\n%s   sprint %d%%   drag mat %s%s%s" % [
 		round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"],
-		where, round(course.meter * 100), "down" if course.brake_down else "hooked up",
+		Engine.get_frames_per_second(), where, round(course.meter * 100), "down" if course.brake_down else "hooked up",
 		"   SNOW HOOK SET" if course.hook_set else "", ("   ducking" if course.ducking > 0.0 else "") + hill_txt]

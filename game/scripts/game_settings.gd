@@ -5,7 +5,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const SLED_CONTROLS := [
-	["Ride the left / right runner (inside runner through a turn; one runner uphill cuts drag)", "A / D"],
+	["Ride the left / right runner (the inside one on turns; one uphill)", "A / D"],
 	["Knock the drag mat off its hook", "W"],
 	["Press the drag mat (when it is down)", "hold S"],
 	["Step off and run behind the sled (drag mat hooked up)", "S, then tap Space"],
