@@ -209,7 +209,8 @@ var pull_strength := 0.8
 var leaning := false           # the lean is within the tolerance this moment
 var walk_progress := 0.0     # 0..1 to the line
 var off_balance := 0.0
-var clipping := -1           # the dog being clipped in, or -1
+var catching := -1           # a dog loose in the yard, to catch (owner: the bar not filled in time), or -1
+var walk_time := 0.0         # seconds into walking this dog to the line
 var loop_pos := Vector2.ZERO # the harness loop, -1..1 in the clip box
 var loop_vel := Vector2.ZERO
 var knot_tight := false      # the snow hook pulled first: the team cinched the slipped clove hitch
@@ -674,7 +675,7 @@ func _hookup_next() -> void:
 			knot_open = true
 		"hookup":
 			var order := [6, 7, 4, 5, 2, 3, 0, 1]     # leaders first, wheel dogs last
-			if by_hand and (walking >= 0 or clipping >= 0):
+			if by_hand and (walking >= 0 or catching >= 0):
 				return
 			for i in order:
 				if not hooked[i] and by_hand and affinity[i] >= 100:   # owner: full affinity, no minigame
@@ -688,6 +689,7 @@ func _hookup_next() -> void:
 					pull = Vector2.ZERO
 					walking = i
 					walk_progress = 0.0
+					walk_time = 0.0
 					off_balance = 0.0
 					_new_pull()
 					say("You take %s by the collar and walk it to the line. It pulls: move against it." % names[i])
@@ -773,19 +775,34 @@ func walk_step(counter: Vector2, dt: float) -> void:
 			return
 		_tether(i)
 		return
-	if walk_progress >= 1.0:
-		clipping = walking
+	if walk_progress >= 1.0:      # owner: at the line it is clipped in; the walk is the whole game
+		var i := walking
+		walking = -1
+		hooked[i] = true
+		say("Click: %s is clipped in%s." % [names[i], ", standing steady" if affinity[i] >= 70 else " and screaming to go"])
+		if hooked.count(true) == hooked.size():
+			stage = "untie"
+			say("All eight in. Pull the slipped clove hitch off the post (Shift), then the snow hook (R).")
+		return
+	walk_time += dt
+	if to_tree < 0 and walk_time > walk_limit(walking):     # owner: too slow, and the dog gets loose
+		catching = walking
 		walking = -1
 		loop_pos = Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
 		loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.6
-		say("At the line. You squeeze %s between your legs, facing its tail: clip the snap to the harness loop." % names[clipping])
+		say("%s twists out of your hands and runs loose round the yard! Catch it: click it (tap, trigger)." % names[catching])
 
 
-func clip_step(dt: float) -> void:
-	# the harness loop wobbles as the dog squirms (more for a low-affinity dog)
-	if clipping < 0:
+## Seconds to fill the bar before the dog gets loose: longer for a dog that likes you.
+func walk_limit(i: int) -> float:
+	return 6.0 + 6.0 * float(affinity[i]) / 100.0
+
+
+func catch_step(dt: float) -> void:
+	# the loose dog darts round the yard (faster for a low-affinity dog)
+	if catching < 0:
 		return
-	var wob: float = 0.4 + 0.8 * (1.0 - affinity[clipping] / 100.0)
+	var wob: float = 0.8 + 0.9 * (1.0 - affinity[catching] / 100.0)
 	loop_pos += loop_vel * wob * dt
 	if absf(loop_pos.x) > 0.8:
 		loop_vel.x = -loop_vel.x
@@ -796,21 +813,20 @@ func clip_step(dt: float) -> void:
 		loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.6
 
 
-func clip_try(aim: Vector2) -> bool:
-	# aim and click (mouse), drag and tap (touch), stick and trigger (controller): -1..1 in the clip box
-	if clipping < 0:
+func catch_try(aim: Vector2) -> bool:
+	# aim and click (mouse), drag and tap (touch), stick and trigger (controller): -1..1 in the yard box
+	if catching < 0:
 		return false
-	if aim.distance_to(loop_pos) <= 0.16:
-		var i := clipping
-		clipping = -1
-		hooked[i] = true
-		say("Click: %s is clipped in%s." % [names[i], ", standing steady" if affinity[i] >= 70 else " and screaming to go"])
-		if hooked.count(true) == hooked.size():
-			stage = "untie"
-			say("All eight in. Pull the slipped clove hitch off the post (Shift), then the snow hook (R).")
+	if aim.distance_to(loop_pos) <= 0.2:
+		var i := catching
+		catching = -1
+		walking = i              # back by the collar: on to the line, the bar where it was
+		walk_time = 0.0
+		_new_pull()
+		say("You catch %s by the collar. On to the line." % names[i])
 		return true
 	loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.9
-	say("The snap misses the loop and %s squirms. Again." % names[clipping])
+	say("%s dodges you. Again." % names[catching])
 	return false
 
 
@@ -964,7 +980,7 @@ func step(dt: float) -> void:
 			runner = "left"
 			say("Too slow! The team notices, rips the hook out and bolts; you grab the handlebar off balance (sled -10, musher -10).")
 	if stage == "hookup":
-		clip_step(dt)
+		catch_step(dt)
 	if stage != "":
 		return
 	if down >= 0:
@@ -1225,8 +1241,8 @@ func prompt() -> String:
 		"hookup":
 			if walking >= 0:
 				return "%s pulls: move the mouse (or arrows, finger, stick) the other way" % names[walking]
-			if clipping >= 0:
-				return "aim at the harness loop and click (tap, trigger) to clip %s in" % names[clipping]
+			if catching >= 0:
+				return "%s is loose: click it (tap, trigger) to catch it" % names[catching]
 			return "[Shift] bring out the next dog (%d of 8 hooked)" % hooked.count(true)
 		"untie":
 			if knot_tight:
@@ -1246,8 +1262,8 @@ func prompt() -> String:
 			return "Walking %s to the tree: lean against its pull" % names[walking]
 		if held >= 0 and next_crossing(held) >= 0:
 			var cx: Dictionary = crossings[next_crossing(held)]
-			var what: String = crossing_text(cx) if describe else "%s: the yellow line at its %s" % [names[held], ["foreleg", "hind leg", "neck", "back"][int(cx.get("part", 0))]]
-			return "%s   drag the running end, or [W] over  [S] under  [Q / E] unwind   (Esc put down, hold Space: to a tree)" % what
+			var what: String = crossing_text(cx) if describe else "%s's %s" % [names[held], ["foreleg", "hind leg", "neck", "back"][int(cx.get("part", 0))]]
+			return "%s: drag the end, or [W] [S] [Q] [E]" % what
 		for cr in crossings:
 			if not cr["done"] and int(cr["dog"]) >= 0:
 				var d: int = cr["dog"]
@@ -1729,11 +1745,10 @@ func untangle_lesson() -> Array:
 		return []
 	if not staked:
 		return ["Untangling 1 of 5: stake the lead dog",
-			"A fight stops the team and wraps the lines round the dogs. First press K to stake the lead dog to the snow, "
-			+ "or the leaders keep walking the tangle tighter and the main line twists round itself (the blue-grey coils)."]
+			"Press K to stake the lead dog to the snow, or the leaders walk the tangle tighter."]
 	if walking >= 0 and to_tree >= 0:
 		return ["Untangling 4 of 5: to a tree",
-			"Lean into the green zone, opposite %s's red pull, to walk it to the tree. There it is clipped on with a short tree line, out of the fight." % names[walking]]
+			"Lean into the green zone, opposite %s's red pull, to walk it to the tree." % names[walking]]
 	if held < 0:
 		var first := down if down >= 0 else -1
 		if first < 0:
@@ -1741,20 +1756,20 @@ func untangle_lesson() -> Array:
 				if int(c["dog"]) >= 0 and not c["done"]:
 					first = int(c["dog"])
 					break
-		var why := " %s is down with the line round its neck: free it first." % names[first] if first == down else ""
+		var why := " It's down, line round its neck: free it first." if first == down else ""
 		return ["Untangling 2 of 5: walk the line, hold a dog",
-			"Walk up and down the gangline with W and S (toward the leaders, toward the sled) to %s, then press Space to hold it between your knees. Space again holds its partner.%s" % [names[first], why]]
+			"W and S walk the line to %s; Space holds it.%s" % [names[first], why]]
 	var k := next_crossing(held)
 	if crossings.any(func(x): return x["twisted"]):
 		return ["Untangling 3 of 5: undo the twist",
-			"The wrong move pulled the line tight: it shows red, and the dog is hurting. Press Z to undo it, then make the reverse move."]
-	if k >= 0:
+			"The wrong move pulled it tight (red). Z undoes it."]
+	if k >= 0:     # owner: one short step at a time, so the box never runs off the screen
 		var part: String = ["foreleg", "hind leg", "neck", "back"][int(crossings[k].get("part", 0))]
-		return ["Untangling 3 of 5: read the loop, make the reverse move",
-			("Look at the yellow line at %s's %s. The standing part comes from the gangline; the running end goes to the dog. "
-			+ "Take the running end (a finger, the stick and trigger, or the mouse) and work it. Overhand loop (running end on top): "
-			+ "drag it back under, down-left into the under wedge, or S. Underhand loop: back over, up-left, or W. "
-			+ "A turn round the %s: carry the end round the opposite way, or Q counterclockwise, E clockwise. "
-			+ "Too angry to work on? Hold Space to walk it to a tree.") % [names[held], part, part]]
+		var how: String = {
+			"overhand": "An overhand loop (the end crosses on top). Reverse it: S, or drag the end down-left, under.",
+			"underhand": "An underhand loop (the end crosses underneath). Reverse it: W, or drag the end up-left, over.",
+			"turn": "A turn round the %s. Carry the end round the other way: Q or E." % part,
+		}.get(String(crossings[k].get("kind", "")), "Work the yellow line's running end the reverse way.")
+		return ["Untangling 3 of 5: %s's %s" % [names[held], part], how]
 	return ["Untangling 4 of 5: the next dog",
-		"%s is free of the lines. Walk to the next dog still caught and hold it (Space), or press L to let %s go." % [names[held], names[held]]]
+		"%s is free. Walk to the next dog caught (Space holds it), or L lets %s go." % [names[held], names[held]]]

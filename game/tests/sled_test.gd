@@ -371,9 +371,9 @@ func _initialize() -> void:
 	hb.start_hookup()
 	hb.command("hookup_next")
 	check(hb.walking == 6, "by hand: the first leader is walked out")
-	for i in 60:
+	for i in 40:
 		hb.walk_step(Vector2.ZERO, 0.1)
-	check(hb.clipping < 0 and hb.walk_progress < 1.0, "letting the dog pull: you don't get it to the line")
+	check(not hb.hooked[6] and hb.walk_progress < 1.0, "letting the dog pull: you don't get it to the line")
 	var p0 := hb.pull_angle
 	hb.walk_step(Vector2.ZERO, 0.1)
 	check(absf(angle_difference(hb.pull_angle, p0)) < 0.2, "the pull swings round smoothly, no jumps")
@@ -381,17 +381,25 @@ func _initialize() -> void:
 	hb.pull_time = 9.0
 	hb.walk_step(Vector2.from_angle(hb.pull_angle + hb.pull_spin * 0.1 + PI + deg_to_rad(hb.lean_tolerance(6) + 3.0)), 0.1)
 	check(not hb.leaning, "a lean outside the zone does not count")
+	hb.walk_time = 0.0
 	for i in 60:
 		hb.walk_step(Vector2.from_angle(hb.pull_angle + hb.pull_spin * 0.1 + PI + deg_to_rad(hb.lean_tolerance(6) - 2.0)), 0.1)
-	check(hb.clipping == 6, "a lean within the zone (not dead opposite) walks the dog to the line")
+	check(hb.hooked[6] and hb.walking < 0 and hb.catching < 0, "a lean within the zone walks the dog to the line, and it is clipped in: no clip-on step (owner)")
 	var fa := SledCourse.new()
 	fa.by_hand = true
 	fa.start_hookup()
 	fa.affinity[6] = 100
 	fa.command("hookup_next")
-	check(fa.hooked[6] and fa.walking < 0 and fa.clipping < 0, "full affinity: no minigame, straight onto the line")
-	check(not hb.clip_try(hb.loop_pos + Vector2(0.5, 0.5)), "missing the harness loop does not clip")
-	check(hb.clip_try(hb.loop_pos) and hb.hooked[6], "aiming at the loop clips the dog in")
+	check(fa.hooked[6] and fa.walking < 0 and fa.catching < 0, "full affinity: no minigame, straight onto the line")
+	hb.command("hookup_next")
+	check(hb.walking == 7, "the next leader")
+	for i in 130:
+		hb.walk_step(Vector2.ZERO, 0.1)
+	check(hb.catching == 7 and hb.walking < 0, "the bar not filled in time (%.1f s): the dog gets loose" % hb.walk_limit(7))
+	hb.command("hookup_next")
+	check(hb.walking < 0, "no next dog while one is loose")
+	check(not hb.catch_try(hb.loop_pos + Vector2(0.6, 0.6)), "missing the loose dog")
+	check(hb.catch_try(hb.loop_pos) and hb.walking == 7 and not hb.hooked[7], "caught by the collar: back to walking it to the line")
 	var kt := SledCourse.new()
 	kt.start_hookup()
 	for i in 8:

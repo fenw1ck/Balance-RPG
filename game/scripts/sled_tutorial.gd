@@ -133,8 +133,8 @@ func _ready() -> void:
 	ghm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ghm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ghm.albedo_color = Color(1.0, 0.95, 0.7, 0.38)
-	ghm.no_depth_test = true
-	ghm.render_priority = 7
+	ghm.render_priority = 7          # the ghost goes round the pole too: hidden behind it
+
 	ghost.material_override = ghm
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ghost)
@@ -145,8 +145,7 @@ func _ready() -> void:
 	var tm := StandardMaterial3D.new()
 	tm.vertex_color_use_as_albedo = true
 	tm.roughness = 0.7
-	tm.no_depth_test = true          # owner: the rope shows through the dog, so the knot can be read
-	tm.render_priority = 5
+	# owner (16 Dec 2026): depth-tested: the leg or neck hides the line that goes behind it
 	tangle.material_override = tm
 	tangle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tangle)
@@ -1246,6 +1245,7 @@ func _ui() -> void:
 	prompt_label.offset_right = 400
 	prompt_label.offset_top = 210
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # owner: never cut off at the screen's edge
 	ui.add_child(prompt_label)
 	hand.custom_minimum_size = HAND_SIZE
 	hand.size = HAND_SIZE
@@ -1384,7 +1384,7 @@ var show_debug := false      # F3: what a frame costs (to compare machines)
 var far_nodes: Array = []
 var tangle := MeshInstance3D.new()   # the tangle's lines in 3D (owner: a jump-rope maze)
 var tangle_mesh := ImmediateMesh.new()     # the far stand-in strips (skipped while the houses hide them in town)
-var hand := Control.new()      # the hook-up panel: walking a dog to the line, then clipping it in
+var hand := Control.new()      # the hook-up panel: walking a dog to the line, or catching it when loose
 var touch_vec := Vector2.ZERO  # a finger's drag from the panel centre (touch)
 const HAND_SIZE := Vector2(320, 240)
 var hold_stop := 0.0          # seconds Shift or the right mouse button has been held
@@ -1403,13 +1403,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 	if rope_rig.visible and (e is InputEventMouseButton or e is InputEventMouseMotion or e is InputEventScreenTouch or e is InputEventScreenDrag):
 		return                 # the rope rig takes the mouse, the finger and the stick
-	if course.clipping >= 0:      # clip the snap: click, tap, Space or a trigger
+	if course.catching >= 0:      # catch the loose dog: click, tap, Space or a trigger
 		var go: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
 			or (e is InputEventScreenTouch and e.pressed) \
 			or (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_SPACE) \
 			or (e is InputEventJoypadButton and e.pressed)
 		if go:
-			course.clip_try(_aim())
+			course.catch_try(_aim())
 			return
 	if e is InputEventScreenDrag or (e is InputEventScreenTouch and e.pressed):
 		touch_vec = (e.position - (hand.global_position + HAND_SIZE / 2.0)) / 110.0
@@ -1588,18 +1588,28 @@ func _draw_hand() -> void:
 			hand.draw_line(c, c + lean.normalized() * 90.0, Color("7fd36a") if course.leaning else Color("c9e8bd"), 6.0)   # your lean
 		hand.draw_circle(c, 9.0, Color("ffe27a") if course.leaning else Color("ff8a5c"))
 		hand.draw_rect(Rect2(Vector2(16, HAND_SIZE.y - 22), Vector2((HAND_SIZE.x - 32) * course.walk_progress, 10)), Color("7fd36a"))
+		if course.to_tree < 0:     # the time before the dog gets loose (owner), draining
+			var left := clampf(1.0 - course.walk_time / course.walk_limit(course.walking), 0.0, 1.0)
+			hand.draw_rect(Rect2(Vector2(16, HAND_SIZE.y - 9), Vector2((HAND_SIZE.x - 32) * left, 4)), Color("f0a04b"))
 		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Walking %s to the %s: lean into the green zone, opposite the red pull" % [course.names[course.walking], "tree" if course.to_tree >= 0 else "line"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-	elif course.clipping >= 0:
+	elif course.catching >= 0:
 		var c := HAND_SIZE / 2.0
 		var half := HAND_SIZE / 2.0 - Vector2(20, 20)
 		hand.draw_rect(Rect2(Vector2.ZERO, HAND_SIZE), Color(0.08, 0.07, 0.15, 0.75))
-		hand.draw_rect(Rect2(c - Vector2(60, 90), Vector2(120, 180)), Color(0.45, 0.45, 0.48, 0.5))   # the dog's back, from above
+		hand.draw_rect(Rect2(Vector2(8, 30), HAND_SIZE - Vector2(16, 38)), Color(0.85, 0.88, 0.95, 0.25))   # the yard's snow
 		var lp: Vector2 = c + course.loop_pos * half
-		hand.draw_arc(lp, 12.0, 0, TAU, 20, Color("c0392b"), 4.0)              # the harness loop
+		var hd := course.loop_vel.normalized() if course.loop_vel.length() > 0.01 else Vector2.RIGHT
+		var body := PackedVector2Array()
+		for k in 16:                                                              # the loose dog, running
+			var a := TAU * k / 16.0
+			body.append(lp + hd * cos(a) * 20.0 + hd.orthogonal() * sin(a) * 10.0)
+		hand.draw_colored_polygon(body, Color("8a6a4a"))
+		hand.draw_circle(lp + hd * 22.0, 7.0, Color("8a6a4a"))
+		hand.draw_arc(lp, 30.0, 0, TAU, 24, Color(1, 1, 1, 0.25), 2.0)            # within reach
 		var ap := c + _aim() * half
 		hand.draw_line(ap - Vector2(10, 0), ap + Vector2(10, 0), Color("ffe27a"), 2.0)   # the snap
 		hand.draw_line(ap - Vector2(0, 10), ap + Vector2(0, 10), Color("ffe27a"), 2.0)
-		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Clip %s in: aim at the red loop, click" % course.names[course.clipping], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "%s is loose: catch it, click it" % course.names[course.catching], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 
 
 func _enter_context() -> bool:
@@ -1636,7 +1646,7 @@ func _held(delta: float) -> void:
 	_tangle_keys(delta)
 	if course.walking >= 0:
 		course.walk_step(_counter(), delta)
-	hand.visible = course.walking >= 0 or course.clipping >= 0
+	hand.visible = course.walking >= 0 or course.catching >= 0
 	hand.queue_redraw()
 	var rt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 and not rope_rig.visible
 	course.braking = (Input.is_key_pressed(KEY_S) or touch_brake or rt) and course.brake_down
@@ -2024,7 +2034,8 @@ func _lesson() -> void:
 		lesson_title.add_theme_font_size_override("font_size", 18)
 		lesson_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lesson_body.custom_minimum_size = Vector2(396, 0)
-		lesson_body.add_theme_font_size_override("font_size", 15)
+		lesson_body.add_theme_font_size_override("font_size", 17)
+		lesson_body.max_lines_visible = 4      # never off the screen (owner)
 		col.add_child(lesson_title)
 		col.add_child(lesson_body)
 		var layer := prompt_label.get_parent()

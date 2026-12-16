@@ -17,9 +17,10 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   centre of the sled between the pairs.
 - **Walking a dog from its circle to the line (owner, 16 Dec 2026):** the dog pulls; the player
   moves the joystick, finger or mouse against it (it pulls up and left, you move right and down).
-- **Clipping in:** squeeze the dog between your legs, facing its tail, and clip the snap on the
-  line to the loop on the harness: aim and click (mouse), drag and tap (touch), or stick and
-  trigger (controller).
+- **At the line it is clipped in (owner, 16 Dec 2026):** the walk is the whole minigame; there is no
+  separate clip-on step. The bar must fill in time (6 s, up to 12 s for a dog that likes you; an orange
+  bar drains under the green). Too slow and the dog gets loose: it darts round the yard and you catch it
+  (aim and click, tap, or stick and trigger), then walk it on from where the bar was.
 - **The waiting team:** hooked-up dogs scream and lunge, wanting to go.
 - **The knot:** the sled is tied to the post with a slipped clove hitch, so one pull on its tail
   frees it (owner, 15 Dec 2026).
@@ -615,7 +616,7 @@ Agreed: no extra bars. Claude's addition: show each effect as a **status icon wi
 | Snow hook (set when stopped / pull) | R |
 | Clear an obstacle (stopped beside it): six ax strikes for a tree, six pickaxe strikes for stones | Shift (owner: nearer than Enter; Enter also works) |
 | Walking a dog to the line | lean against its pull: mouse, arrows, finger or stick |
-| Clipping in | aim at the harness loop; click, tap, Space or trigger |
+| Catching a loose dog | aim at it; click, tap, Space or trigger |
 | Haw / gee (left / right) | Q / E, or left / right click |
 | Hike / whoa (one toggle; the label shows the next command) | F or middle click |
 | On by | Space when the prompt shows |
