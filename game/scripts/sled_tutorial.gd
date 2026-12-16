@@ -10,6 +10,9 @@ extends Node3D
 ## is a long polar dawn on reflective snow: blues and purples early, pinks, yellows and whites as it
 ## brightens (owner).
 ##
+## The sled has three brakes: the rubber drag mat for ordinary slowing, the ice teeth (a steel arch with two claws)
+## for "I said STOP", and the snow hook on the handlebar as the parking brake.
+##
 ## Keys: W or Up Hike, E or Shift Easy, S or Down Whoa, A or Left Haw, D or Right Gee, Space On by,
 ## C Clear, Esc Back. Every command also has a button.
 
@@ -29,7 +32,8 @@ var cam := Camera3D.new()
 var sled := Node3D.new()
 var dogs: Array = []          # {node, player, pair, side}
 var gang := MeshInstance3D.new()
-var brake: Node3D = null      # the sled's brake bar (swings down when braking)
+var brake: Node3D = null      # the drag mat (pressed onto the snow when braking)
+var teeth: Node3D = null      # the ice teeth, the emergency claw brake
 var gang_mesh := ImmediateMesh.new()
 var sun := DirectionalLight3D.new()
 var sky := ProceduralSkyMaterial.new()
@@ -402,6 +406,9 @@ func _build_sled() -> void:
 		var found := model.find_child("sled_brake", true, false)
 		if found:
 			brake = found as Node3D
+		found = model.find_child("ice_teeth", true, false)
+		if found:
+			teeth = found as Node3D
 	else:
 		push_warning("missing " + SLED)
 	var musher := MeshInstance3D.new()                                                        # on the runners
@@ -511,8 +518,11 @@ func _place_all(delta: float, snap := false) -> void:
 			prev = mid
 		_animate(dg)
 	gang_mesh.surface_end()
-	if brake:
-		brake.rotation.x = deg_to_rad(-22.0 if course.speed > 0.2 and course.target < course.speed - 0.5 else -6.0)
+	var braking := course.speed > 0.2 and course.target < course.speed - 0.5
+	if brake:     # the drag mat: pressed flat when braking, its tail lifted off the snow otherwise
+		brake.rotation.x = deg_to_rad(4.0 if braking else -12.0)
+	if teeth:     # the ice teeth stamped in for a hard stop from speed (the emergency brake)
+		teeth.rotation.x = deg_to_rad(0.0 if braking and course.target == 0.0 and course.speed > 4.0 else -40.0)
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))

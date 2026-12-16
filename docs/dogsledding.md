@@ -23,10 +23,15 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 ## The sled
 
 - **Parts:** runners (the rails, with plastic shoes and grooved rubber foot pads), basket,
-  handlebar, brushbow, and the brake: a rubber drag mat like a hunk of tyre, hinged between the
-  runners behind the basket, studded with rows of spiked bolts (the ice teeth); the musher steps
-  onto it to slow down (owner's photo, 15 Dec 2026). The snow hook (ice hook) hangs on the
-  handlebar.
+  handlebar, brushbow, and three brakes (owner, 15 Dec 2026):
+  - **the drag mat**, for normal braking: a rubber mat like a hunk of tyre with thick grooves and
+    studs, hinged between the runners behind the basket; the musher steps onto it;
+  - **the ice teeth**, the "I said STOP" brake: a steel bar with two long sharp teeth like a
+    vampire's, one each side of the mat, that gouge two lines in the trail;
+  - **the snow hook (ice hook)**, not a true brake but a parking brake: driven 6 to 8 inches into
+    the snow, it stays put. It hangs on the handlebar.
+  Nothing stops dogs that are sprinting; when the dogs decide to stop, the mat and the ice teeth
+  are the best options.
 - **The musher** wears giant outer mittens that stay on the handlebar and inner gloves underneath.
 - **Weight and speed:** slow for the first few steps; once at speed the team is not straining to
   pull the weight. A heavier sled (load) makes the start and the hills harder.
