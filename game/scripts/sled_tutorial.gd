@@ -1277,6 +1277,19 @@ func _ui() -> void:
 	doit.focus_mode = Control.FOCUS_NONE
 	doit.pressed.connect(func(): if _enter_context(): _do_enter() else: course.command("clear"))
 	bar.add_child(doit)
+	for pc in [["Good dog", true], ["No!", false]]:   # praise and scolding (owner); tap a dog first to aim it
+		var pb := Button.new()
+		pb.text = pc[0]
+		pb.custom_minimum_size = Vector2(76, 54)
+		pb.focus_mode = Control.FOCUS_NONE
+		var good: bool = pc[1]
+		pb.pressed.connect(func():
+			if good:
+				course.praise()
+			else:
+				course.scold()
+			course.picked = -1)
+		bar.add_child(pb)
 	var brk := Button.new()
 	brk.text = "Brake"
 	brk.custom_minimum_size = Vector2(70, 54)
@@ -1453,8 +1466,13 @@ func _unhandled_input(e: InputEvent) -> void:
 				KEY_L:
 					course.command("release")
 					return
-			if e.keycode >= KEY_1 and e.keycode <= KEY_8:
-				course.hold(e.keycode - KEY_1)
+			if e.keycode == KEY_1 or e.keycode == KEY_2:     # praise or scold the dog in hand
+				course.picked = course.held
+				if e.keycode == KEY_1:
+					course.praise()
+				else:
+					course.scold()
+				course.picked = -1
 				return
 		if course.cook != "":
 			match e.keycode:
@@ -1484,10 +1502,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: course.command("toggle")
 			KEY_ENTER, KEY_KP_ENTER: course.command("clear")
 			_:
-				if e.keycode >= KEY_1 and e.keycode <= KEY_8:
-					course.correct(e.keycode - KEY_1)
+				if e.keycode == KEY_1:            # owner: 1 praise, 2 scold (not a key for each dog)
+					course.praise()
+				elif e.keycode == KEY_2:
+					course.scold()
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			var pk := _dog_under(e.position)
+			if pk >= 0:                  # a tap or click on a dog picks it: praise and scolding go to it
+				course.picked = pk
+				course.say("%s: picked. 1 (Good dog) to praise, 2 (No!) to scold." % course.names[pk])
+				return
 			course.command("haw")
 		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed:
 			course.command("toggle")
@@ -1676,6 +1701,7 @@ var clock := 0.0               # seconds since the scene opened (the ears' and t
 var ear_note := {}             # dog -> [ear action, until]: a brief reaction to the musher
 var heard_seen := 0
 var scolded_seen := 0
+var praised_seen := 0
 
 
 func _ear_notes() -> void:
@@ -1685,6 +1711,12 @@ func _ear_notes() -> void:
 			for i in [6, 7]:     # the leaders listen: sure of it, ears forward; still green, an ear twitches
 				var green := course.training < 50 and not course.has_trait(i, "Quick Learner")
 				ear_note[i] = ["ear_twitch" if green else "ears_focused", clock + (1.0 if green else 0.8)]
+	if course.praised_n != praised_seen:
+		praised_seen = course.praised_n
+		var who: Array = range(dogs.size()) if course.praised == -2 else [course.praised]
+		for i in who:
+			if i >= 0 and course.mood[i] != "angry":
+				ear_note[i] = ["ears_focused", clock + 1.2]
 	if course.scolded_n != scolded_seen:
 		scolded_seen = course.scolded_n
 		ear_note[course.scolded] = ["ears_back", clock + 1.5]   # "[name], no"
@@ -2491,6 +2523,25 @@ func _pad(b: int) -> bool:
 			course.command("brake_hook")
 		JOY_BUTTON_BACK:
 			course.command("on by")
+		JOY_BUTTON_LEFT_STICK:
+			course.praise()
+		JOY_BUTTON_RIGHT_STICK:
+			course.scold()
 		_:
 			return false
 	return true
+
+
+func _dog_under(sp: Vector2) -> int:
+	# the dog drawn nearest a screen point, within a finger's width
+	var best := -1
+	var bd := 46.0
+	for i in dogs.size():
+		var p: Vector3 = (dogs[i]["node"] as Node3D).global_position + Vector3(0, 0.45, 0)
+		if cam.is_position_behind(p):
+			continue
+		var d := cam.unproject_position(p).distance_to(sp)
+		if d < bd:
+			bd = d
+			best = i
+	return best

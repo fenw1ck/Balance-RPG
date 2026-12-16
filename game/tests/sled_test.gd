@@ -512,5 +512,20 @@ func _initialize() -> void:
 		l2.move(st[0])
 	check(Knot.known("square_lashing"), "tied twice: known, and the hints go")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Knot.SAVE))
+	# praise and scolding (owner, 16 Dec 2026): 1 praise, 2 scold
+	var ps := SledCourse.new()
+	ps.crabbing = 4
+	var a4: int = ps.affinity[4]
+	check(ps.scold() == 4 and ps.crabbing == -1, "2: scolds the dog misbehaving (the crabber), back on the line")
+	check(ps.praise() == 4 and ps.affinity[4] == mini(100, a4 + 5), "1 right after: praises it, affinity +5")
+	ps.clock += 20.0
+	var a0: int = ps.affinity[0]
+	check(ps.praise() == -2 and ps.affinity[0] == mini(100, a0 + 1), "1 with nothing just done: Good dogs!, +1 each")
+	var a1: int = ps.affinity[1]
+	check(ps.scold() == -2 and ps.affinity[1] == a1 - 1, "2 with nobody misbehaving: the whole team flinches, -1 each")
+	ps.picked = 2
+	ps.clock += 20.0
+	var a2: int = ps.affinity[2]
+	check(ps.praise() == 2 and ps.affinity[2] == mini(100, a2 + 2), "a picked dog: praise goes to it (+2)")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)
