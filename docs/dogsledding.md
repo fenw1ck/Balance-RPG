@@ -51,6 +51,24 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **Turns:** put your weight on the inside runner: turning left, ride the left runner (owner's
   correction, 15 Dec 2026).
 - **Low branches:** duck, or lose HP.
+- **Tipping the sled to slow it (owner):** on a descent too steep for the brakes, the musher flips
+  the sled onto its side so it drags (T, as for a low log).
+
+## Course difficulty (owner, 15 Dec 2026)
+
+- **Tutorial:** gentle hills (a few metres), one hazard at a time, prompts for every key.
+- **Expert:** elevation changes of about 2000 ft within about as many feet of trail. Not straight up,
+  but steep uphills and steep downhills (in videos, close to 60 degrees, with hazards all the way
+  down), sharp turns, turns on hills, and turns on hills with obstacles or a branching trail.
+- Real trails to model the hardest sections on (Iditarod, through the Alaska Range):
+  - **Happy River Steps:** the trail climbs, then drops in benches (switchbacks) to the river.
+  - **Dalzell Gorge:** narrow, twisty, steep downhills and very tight turns. A steep 200-ft hill
+    drops into it behind a "Watch Your Ass" sign. Sleds break there, so mushers carry repair kits;
+    some wear body armour.
+  - **Techniques:** leaning the sled up on one runner and hugging the uphill bank on a sidehill;
+    in the past, chains or rope wrapped round the runners to slow the sled.
+- **Gear and mechanics this suggests:** runner chains (an item that adds drag), a repair kit (fix
+  the sled on the trail), and sidehill turns (ride the uphill runner).
 - **Obstacles on the trail:**
   - fallen branches;
   - diagonal logs: knock the sled onto its side, slide under, then turn it back upright;
@@ -166,8 +184,7 @@ Dogs are named by litter, 4 to 7 puppies, each litter on a Crystal theme. The na
 puns within the litter, the way the townspeople's first and last names do (Paige Turner). Littermates
 running as a pair read as one phrase: "Spark" and "Plug" side by side. Data: `game/data/litters.json`.
 
-**Name rules:** no repeated names; no name longer than two syllables (read from the owner's cull:
-Kindling became Kindle).
+**Name rules (owner):** no repeated names; no more than two syllables, and one syllable preferred.
 
 | Theme | Puppies | Pairs |
 |---|---|---|

@@ -545,9 +545,14 @@ func _tip() -> void:
 		tipped = false
 		say("You heave the sled back onto its runners.")
 		return
+	if hill < 0 and hazards_on:      # owner: on a steep descent, flip the sled on its side so it drags
+		tipped = true
+		say("You flip the sled onto its side: it drags and the team slows on the descent.")
+		_learn("tip to slow")
+		return
 	var log := hazard_ahead("log", 12.0)
 	if log.is_empty() or speed > 0.3:
-		say("Tip the sled only when stopped at a low log.")
+		say("Tip the sled when stopped at a low log, or on a steep descent to slow it.")
 		return
 	tipped = true
 	say("You lay the sled on its side. Hike! and it slides under the log.")

@@ -1,5 +1,5 @@
 {
-  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no name longer than two syllables. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in.",
+  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no more than two syllables, one syllable preferred. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in.",
   "litters": [
     {"theme": "curling", "names": ["Hard", "Sweep", "Broom", "Stone", "Button", "House"],
      "pairs": ["Sweep Broom", "Hard Stone", "Button House"]},
