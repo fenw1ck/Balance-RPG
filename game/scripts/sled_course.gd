@@ -127,7 +127,7 @@ var elapsed := 0.0
 var pause_left := 0.0        # a 3-second time pause (an upgrade from the bag)
 var meter_max := 1.0
 var dog_max := [100, 100, 100, 100, 100, 100, 100, 100]
-var bag := {"ax": 1, "pickaxe": 1, "booties": 0, "meat": 1, "fish": 1, "rancid meat": 1, "rancid fish": 0, "pause": 0, "packed food": 2}
+var bag := {"tree lines": 6, "ax": 1, "pickaxe": 1, "booties": 0, "meat": 1, "fish": 1, "rancid meat": 1, "rancid fish": 0, "pause": 0, "packed food": 2}
 var booties_on := false
 var hill := 0                # +1 climbing, -1 descending, 0 level
 var hill_hit := {}
@@ -185,6 +185,10 @@ var puzzle_on := false       # the tutorial plays the puzzle; tests can keep the
 var describe := true         # say over or under in words (off where the 3D lines show it)
 var crossings: Array = []    # {dog, over (the answer), done, twisted}
 var held := -1
+var line_at := 0.0           # the musher's place along the gangline in a tangle: 0 the wheel pair .. 3 the leaders
+var tree_of := {}            # dog -> the tree it is clipped to (short tree lines with clips, from the bag)
+var to_tree := -1            # the tree the held dog is being walked to, or -1
+const LOOP_KINDS := ["overhand", "underhand", "turn"]
 var staked := false
 var down := -1               # the tangled-down dog (line round its neck): free it first
 var down_time := 0.0
@@ -414,8 +418,12 @@ func command(c: String) -> void:
 				crossings = crossings.filter(func(x): return x["dog"] >= 0)
 				say("You stake the lead dog. Now the dogs can only twist round the main line (%d wraps of the main line gone)." % (before - crossings.size()))
 				_learn("stake the leader")
-		"over", "under":
-			_guess(c == "over")
+		"over", "under", "turn_cw", "turn_ccw":
+			_work(c)
+		"select":
+			select()
+		"lead":
+			lead_to_tree()
 		"undo":
 			_undo()
 		"tie_off":
@@ -614,6 +622,19 @@ func walk_step(counter: Vector2, dt: float) -> void:
 			walk_progress = maxf(0.0, walk_progress - 0.25)
 			health["musher"] -= 2
 			say("%s drags you sideways through the snow (musher -2). Lean against the pull." % names[walking])
+	if walk_progress >= 1.0 and to_tree >= 0:      # at the tree: clipped on with a short tree line
+		var i := walking
+		walking = -1
+		tree_of[i] = to_tree
+		to_tree = -1
+		bag["tree lines"] = int(bag["tree lines"]) - 1
+		tied_off[i] = true
+		mood[i] = ""
+		crossings = crossings.filter(func(x): return x["dog"] != i)
+		held = -1
+		say("You clip %s to the tree with a short tree line, out of the lines and out of the fight." % names[i])
+		_check_untangled()
+		return
 	if walk_progress >= 1.0:
 		clipping = walking
 		walking = -1
@@ -964,16 +985,23 @@ func prompt() -> String:
 		if not staked:
 			return "[K] stake the lead dog"
 		if down >= 0 and held != down:
-			return "[%d] hold %s: free its neck! (%.0f s)" % [down + 1, names[down], maxf(0.0, down_time)]
+			if down / 2 == pair_here():
+				return "[Space] hold %s: free its neck! (%.0f s)" % [names[down], maxf(0.0, down_time)]
+			return "[%s] walk to %s: free its neck! (%.0f s)" % ["W" if down / 2 > pair_here() else "S", names[down], maxf(0.0, down_time)]
 		if crossings.any(func(x): return x["twisted"]):
 			return "[Z] undo the twist"
+		if walking >= 0 and to_tree >= 0:
+			return "Walking %s to the tree: lean against its pull" % names[walking]
 		if held >= 0 and next_crossing(held) >= 0:
 			var cx: Dictionary = crossings[next_crossing(held)]
 			var what: String = crossing_text(cx) if describe else "%s: the yellow line at its %s" % [names[held], ["foreleg", "hind leg", "neck", "back"][int(cx.get("part", 0))]]
-			return "%s   [O] over  [U] under   (Shift tie off, L let go)" % what
+			return "%s   [O] pass over  [U] pass under  [Shift+A / Shift+D] unwind   (hold Space: to a tree)" % what
 		for cr in crossings:
-			if not cr["done"]:
-				return "[%d] hold %s" % [int(cr["dog"]) + 1, names[cr["dog"]]]
+			if not cr["done"] and int(cr["dog"]) >= 0:
+				var d: int = cr["dog"]
+				if d / 2 == pair_here():
+					return "[Space] hold %s" % names[d]
+				return "[%s] walk to %s" % ["W" if d / 2 > pair_here() else "S", names[d]]
 	if nipping >= 0:
 		return "[%d] %s, no!" % [nipping + 1, names[nipping]]
 	if hook_set:
@@ -1034,23 +1062,104 @@ func _start_tangle(dogs: Array, choking: int) -> void:
 			var part: int = 2 if d == choking and k == 0 else rng.randi() % 4   # the choking dog: its neck first
 			if part == 2 and d != choking:
 				part = 0
-			crossings.append({"dog": d, "over": rng.randf() < 0.5, "done": false, "twisted": false, "part": part})
+			crossings.append(_wrap(d, part))
 	if not staked:
 		for k in 2:
-			crossings.append({"dog": -1, "over": rng.randf() < 0.5, "done": false, "twisted": false, "part": 3})
+			crossings.append(_wrap(-1, 3))
 	held = -1
+	line_at = 0.0
+	to_tree = -1
 	down = choking
 	down_time = 8.0
 	if down >= 0:
 		say("%s is down with the line round its neck: free %s first (%d)!" % [names[down], names[down], down + 1])
-	say("Tangle! Stake the lead dog (K), then hold one dog at a time (its number) and work each crossing: O over, U under.")
+	say("Tangle! Stake the lead dog (K), walk the line (W/S), hold the dog beside you (Space) and undo each loop by its reverse move.")
+
+
+func _wrap(dog: int, part: int) -> Dictionary:
+	# owner (16 Dec 2026): each place the line catches a dog is an overhand loop (the running end, the
+	# dog's own line, crossing over the standing part, the gangline side), an underhand loop (crossing
+	# under), or a turn round the limb (clockwise or not, as you look at it)
+	return {"dog": dog, "kind": LOOP_KINDS[rng.randi() % 3], "dir": 1 if rng.randf() < 0.5 else -1,
+		"done": false, "twisted": false, "part": part}
+
+
+## The reverse move that undoes a loop (owner): an overhand loop is undone by passing the running end
+## back under, an underhand loop by passing it back over, a turn by unwinding it the opposite way.
+static func fix_for(c: Dictionary) -> String:
+	match c["kind"]:
+		"overhand":
+			return "under"
+		"underhand":
+			return "over"
+	return "turn_ccw" if int(c["dir"]) > 0 else "turn_cw"
+
+
+## Walk along the gangline in a tangle (W/S): 0 beside the wheel dogs, 3 beside the leaders.
+func walk_line(dx: float) -> void:
+	if walking >= 0:
+		return
+	line_at = clampf(line_at + dx, 0.0, float(names.size() / 2 - 1))
+
+
+func pair_here() -> int:
+	return clampi(int(round(line_at)), 0, names.size() / 2 - 1)
+
+
+## Space: hold the dog beside you; again, its partner.
+func select() -> void:
+	if crossings.is_empty() or walking >= 0:
+		return
+	var p := pair_here()
+	var a := p * 2
+	var b := a + 1
+	var pick := a
+	if held == a:
+		pick = b
+	elif held == b:
+		pick = a
+	elif down == b or (next_crossing(a) < 0 and next_crossing(b) >= 0):
+		pick = b
+	if tied_off[pick] or loose[pick]:
+		pick = pick ^ 1
+	hold(pick)
+
+
+## Space held: unclip the held dog from the gangline and walk it to the nearest free tree (the lean
+## game, as at hook-up); there it is clipped on with a short tree line.
+func lead_to_tree() -> void:
+	if held < 0 or walking >= 0:
+		return
+	if int(bag.get("tree lines", 0)) <= 0:
+		say("No tree lines left in the bag.")
+		return
+	var free := -1
+	var best := 99.0
+	for t in names.size() - 2:
+		if tree_of.values().has(t):
+			continue
+		var dd := absf(float(t / 2) + 0.25 - float(held / 2))
+		if dd < best:
+			best = dd
+			free = t
+	if free < 0:
+		say("Every tree has a dog on it.")
+		return
+	to_tree = free
+	walking = held
+	walk_progress = 0.0
+	off_balance = 0.0
+	pull = Vector2.ZERO
+	_new_pull()
+	say("You unclip %s from the gangline and walk it to a tree: lean against its pull." % names[held])
 
 
 func crossing_text(c: Dictionary) -> String:
 	# what the musher sees at this crossing (the 3D maze will show it; this says it)
 	var part: String = ["foreleg", "hind leg", "neck", "back"][int(c.get("part", 0))] if c.has("part") else "leg"
 	var who: String = "the main line" if c["dog"] < 0 else names[c["dog"]]
-	return "%s: the line crosses %s %s" % [who, "over" if c["over"] else "under", part]
+	var what: String = "an overhand loop" if c["kind"] == "overhand" else ("an underhand loop" if c["kind"] == "underhand" else "a %s turn" % ("clockwise" if int(c["dir"]) > 0 else "counterclockwise"))
+	return "%s: %s at its %s" % [who, what, part]
 
 
 func next_crossing(dog: int) -> int:
@@ -1067,6 +1176,7 @@ func hold(i: int) -> void:
 		say("%s is %s." % [names[i], "tied to a tree" if tied_off[i] else "loose"])
 		return
 	held = i
+	line_at = float(i / 2)        # the musher is beside it
 	if mood[i] == "angry" and rng.randf() < 0.3:
 		health["musher"] -= 5
 		say("%s is still angry and bites your arm as you take hold (musher -5). Tie it off (Shift)?" % names[i])
@@ -1074,19 +1184,20 @@ func hold(i: int) -> void:
 		say("You hold %s between your knees." % names[i])
 
 
-func _guess(over: bool) -> void:
+func _work(action: String) -> void:
+	# the musher's move on the loop at hand: the reverse move frees it; any other pulls the bind tighter
 	var dog := held
 	var k := next_crossing(dog) if dog >= 0 else -1
 	if k < 0 and not staked:
 		k = next_crossing(-1)       # the main line itself
 	if k < 0:
-		say("Hold a dog first (its number) with a crossing left on it.")
+		say("Hold a dog first (Space beside it) with a loop left on it.")
 		return
 	var c: Dictionary = crossings[k]
 	if c["twisted"]:
 		say("That twist is tightened: undo it first (Z).")
 		return
-	if c["over"] == over:
+	if action == fix_for(c):
 		c["done"] = true
 		say("Free: %s." % crossing_text(c))
 		if dog == down and next_crossing(dog) < 0:
@@ -1098,7 +1209,7 @@ func _guess(over: bool) -> void:
 		dog_hp[maxi(dog, 0)] -= 2
 		say("Wrong way: the bind tightens. Undo it (Z) to get back to where you were.")
 		if not staked:
-			crossings.append({"dog": -1, "over": rng.randf() < 0.5, "done": false, "twisted": false, "part": 3})
+			crossings.append(_wrap(-1, 3))
 
 
 func _undo() -> void:
@@ -1145,6 +1256,8 @@ func _check_untangled() -> void:
 	tangled = false
 	held = -1
 	down = -1
+	tree_of = {}
+	bag["tree lines"] = names.size() - 2
 	for i in mood.size():
 		mood[i] = ""
 	tied_off = [false, false, false, false, false, false, false, false]
@@ -1334,11 +1447,13 @@ func untangle_lesson() -> Array:
 		return ["Untangling 5 of 5: Hike!", "The lines are straight and every dog is back in its place. Call Hike! (F) to go on."]
 	if crossings.is_empty() or not lesson_fight:
 		return []
-	var keys := "the dogs are numbered 1 to 8 from the wheel dogs, nearest the sled, to the leaders"
 	if not staked:
 		return ["Untangling 1 of 5: stake the lead dog",
 			"A fight stops the team and wraps the lines round the dogs. First press K to stake the lead dog to the snow, "
 			+ "or the leaders keep walking the tangle tighter and the main line twists round itself (the blue-grey coils)."]
+	if walking >= 0 and to_tree >= 0:
+		return ["Untangling 4 of 5: to a tree",
+			"Lean into the green zone, opposite %s's red pull, to walk it to the tree. There it is clipped on with a short tree line, out of the fight." % names[walking]]
 	if held < 0:
 		var first := down if down >= 0 else -1
 		if first < 0:
@@ -1346,18 +1461,19 @@ func untangle_lesson() -> Array:
 				if int(c["dog"]) >= 0 and not c["done"]:
 					first = int(c["dog"])
 					break
-		var why := " %s is down with the line round its neck: free it first." % names[first] if first == down else " %s is still caught." % names[first]
-		return ["Untangling 2 of 5: hold one dog",
-			"Press a dog's number to hold it between your knees, one dog at a time (%s). Try %s (%d).%s" % [keys, names[first], first + 1, why]]
+		var why := " %s is down with the line round its neck: free it first." % names[first] if first == down else ""
+		return ["Untangling 2 of 5: walk the line, hold a dog",
+			"Walk up and down the gangline with W and S (toward the leaders, toward the sled) to %s, then press Space to hold it between your knees. Space again holds its partner.%s" % [names[first], why]]
 	var k := next_crossing(held)
 	if crossings.any(func(x): return x["twisted"]):
 		return ["Untangling 3 of 5: undo the twist",
-			"A wrong guess pulled the line tight: it shows red, and the dog is hurting. Press Z to undo it, then try the other way."]
+			"The wrong move pulled the line tight: it shows red, and the dog is hurting. Press Z to undo it, then make the reverse move."]
 	if k >= 0:
 		var part: String = ["foreleg", "hind leg", "neck", "back"][int(crossings[k].get("part", 0))]
-		return ["Untangling 3 of 5: over or under?",
-			("Look at the yellow line at %s's %s. If you can see it lying across the %s, it goes over: press O. "
-			+ "If the body hides it, it goes under: press U. A wrong guess tightens it. "
-			+ "Too angry to work on? Shift ties it to a tree, out of the lines.") % [names[held], part, part]]
+		return ["Untangling 3 of 5: read the loop, make the reverse move",
+			("Look at the yellow line at %s's %s. The standing part comes from the gangline; the running end goes to the dog. "
+			+ "Overhand loop (running end on top): pass it back under, U. Underhand loop (running end beneath): pass it back over, O. "
+			+ "A turn round the %s: unwind it the opposite way, Shift+A counterclockwise or Shift+D clockwise. "
+			+ "Too angry to work on? Hold Space to walk it to a tree.") % [names[held], part, part]]
 	return ["Untangling 4 of 5: the next dog",
-		"%s is free of the lines. Hold the next dog that is still caught (its number), or press L to let %s go." % [names[held], names[held]]]
+		"%s is free of the lines. Walk to the next dog still caught and hold it (Space), or press L to let %s go." % [names[held], names[held]]]

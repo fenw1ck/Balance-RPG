@@ -119,7 +119,10 @@ func _process(delta: float) -> void:
 				p += Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh))
 			var l: Label3D = letters[k]
 			l.global_position = p
-			l.scale = Vector3.ONE * (0.5 + 0.5 * pop)
+			var near := 1.0
+			if cam:               # close up, the lettering shrinks so it never covers what you are working on
+				near = clampf(cam.global_position.distance_to(p) / 9.0, 0.22, 1.0)
+			l.scale = Vector3.ONE * (0.5 + 0.5 * pop) * near
 			l.modulate.a = fade
 			l.outline_modulate.a = fade
 	for target in marks.keys():

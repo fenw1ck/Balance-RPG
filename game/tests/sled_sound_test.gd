@@ -84,7 +84,7 @@ func _process(_d):
 	var l: Array = c.untangle_lesson()
 	ok(s.lesson_box.visible and l[0].contains("1 of 5"), "box: stake the lead dog")
 	c.command("stake")
-	ok(c.untangle_lesson()[0].contains("2 of 5") and c.untangle_lesson()[1].contains("Snow"), "box: hold Snow first (it is down)")
+	ok(c.untangle_lesson()[0].contains("2 of 5") and c.untangle_lesson()[1].contains("Snow"), "box: walk to Snow and hold it first (it is down)")
 	var steps := 0
 	while not c.crossings.is_empty() and steps < 60:
 		steps += 1
@@ -103,12 +103,12 @@ func _process(_d):
 		if k < 0:
 			continue
 		ok(c.untangle_lesson()[0].contains("3 of 5"), "box: over or under") if steps == 1 else null
-		var right: bool = c.crossings[k]["over"]
-		if steps == 1:     # one wrong guess, to see the twist step
-			c.command("under" if right else "over")
+		var right: String = SledCourse.fix_for(c.crossings[k])
+		if steps == 1:     # one wrong move, to see the twist step
+			c.command("over" if right != "over" else "under")
 			ok(c.untangle_lesson()[0].contains("undo"), "box: undo the twist")
 			c.command("undo")
-		c.command("over" if right else "under")
+		c.command(right)
 	ok(c.crossings.is_empty(), "untangled")
 	ok(c.untangle_lesson()[0].contains("Hike"), "box: Hike!")
 	c.command("hike")

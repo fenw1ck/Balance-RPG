@@ -322,14 +322,22 @@ func _initialize() -> void:
 	check(wraps == 2 and t.crossings.filter(func(x): return x["dog"] < 0).is_empty(), "staking the lead dog takes the main line's own wraps away")
 	t.hold(3)
 	var k0 := t.next_crossing(3)
-	var right: bool = t.crossings[k0]["over"]
-	t.command("under" if right else "over")
-	check(t.crossings[k0]["twisted"], "a wrong guess tightens the bind")
-	t.command(("under" if right else "over"))
+	var right: String = SledCourse.fix_for(t.crossings[k0])
+	var wrong := "over" if right != "over" else "under"
+	t.command(wrong)
+	check(t.crossings[k0]["twisted"], "a wrong move tightens the bind")
+	t.command(right)
 	check(not t.crossings[k0]["done"], "while twisted, nothing else works")
 	t.command("undo")
-	t.command("over" if right else "under")
-	check(t.crossings[k0]["done"], "undo the twist, then the right way frees it")
+	t.command(right)
+	check(t.crossings[k0]["done"], "undo the twist, then the reverse move frees it")
+	check(SledCourse.fix_for({"kind": "overhand", "dir": 1}) == "under" and SledCourse.fix_for({"kind": "underhand", "dir": 1}) == "over", "an overhand loop is undone under, an underhand over")
+	check(SledCourse.fix_for({"kind": "turn", "dir": 1}) == "turn_ccw" and SledCourse.fix_for({"kind": "turn", "dir": -1}) == "turn_cw", "a turn is unwound the opposite way")
+	t.line_at = 0.0
+	t.walk_line(1.2)
+	check(t.pair_here() == 1, "walking the line to the next pair")
+	t.command("select")
+	check(t.held == 2 or t.held == 3, "Space holds the dog beside you (%d)" % t.held)
 	var guard := 0
 	while not t.crossings.is_empty() and guard < 60:
 		guard += 1
@@ -340,7 +348,7 @@ func _initialize() -> void:
 				break
 		t.hold(nxt)
 		var kk := t.next_crossing(nxt)
-		t.command("over" if t.crossings[kk]["over"] else "under")
+		t.command(SledCourse.fix_for(t.crossings[kk]))
 	check(not t.tangled and t.crossings.is_empty() and t.down == -1, "every crossing worked: the lines are straight")
 	var r := SledCourse.new()
 	r.puzzle_on = true
@@ -350,8 +358,11 @@ func _initialize() -> void:
 	r.command("release")
 	check(not r.loose[2], "a Friendly and Loyal dog let go waits by the sled")
 	r.hold(3)
-	r.command("tie_off")
-	check(r.tied_off[3] and r.mood[3] == "", "an angry dog tied to a tree is out of the fight")
+	r.command("lead")
+	check(r.walking == 3 and r.to_tree >= 0, "Space held: the dog is unclipped and walked to a tree")
+	for i in 80:
+		r.walk_step(Vector2.from_angle(r.pull_angle + r.pull_spin * 0.1 + PI), 0.1)
+	check(r.tied_off[3] and r.mood[3] == "" and r.tree_of.has(3) and r.bag["tree lines"] == 5, "clipped to the tree with a short tree line: out of the fight")
 
 	# 10. hooking up by hand, the cinched knot, ax and pickaxe, an angry dog ignores you
 	var hb := SledCourse.new()
