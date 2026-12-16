@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 16 Dec 2026 (2 am): the owner's test notes. The tangle rebuilt: the musher walks the line (W/S), Space holds the dog beside you, and each catch is an overhand loop, underhand loop or turn, undone by its reverse move (U, O, Shift+A/D), the rope showing through the dog; hold Space to walk a dog to one of six trees (the lean game) and clip it on with a short tree line; the view cut to snow, team, sled and trees. Hook-up walk by angle (8 degrees plus affinity; full affinity skips it). Written sounds, vibration and manga marks. Ken's friendship from course runs (+10 new, +5 rerun); the tutorial ends at his house by the pass gate booth. Knot tying added to the roadmap.
 - 16 Dec 2026 (small hours): Ken's home, shop and dog yard (`?view=kens`): walk among the five dogs for sale, meet each, buy with the starting money (600, five dogs at 120) and name it from its litter, by typing, or with the dice (seven names a roll), no name used twice; Ken's team of nine behind a gate that opens at four hearts with Ken (a talk is +10, once a visit), and old Ridge following Ken. Training and affinity kept between runs (scripts/kennel.gd). Every sound listed in Settings with its own Play button. tests/ken_yard_test.gd.
 - 16 Dec 2026 (late night): the tutorial stages one fight (Shoe nips Snow on the second straight) so the tangle always happens, with a text box for each untangling step (owner: no way to trigger a tangle). Ears in play: forward on a distraction and waiting to go, back when upset or hurt or scolded, a twitch when unsure. Sounds made from scratch (tools/sled_sounds.py): runner hiss, panting, screaming at hook-up, the howl, yelps, whimpers, growling barks; a Sounds checkbox in Settings. tests/sled_sound_test.gd.
 - 16 Dec 2026 (night): Shift does every Enter action (owner: Enter is too far; Enter still works); held while moving it calls a stop. Frame rate checked by the owner: 31 fps throughout. The tangle in 3D: each crossing is a line looped round a dog's foreleg, hind leg, neck or back, passing over it or under it (hidden by the body), the one being worked yellow and a tightened twist red; the camera looks down over the tangle and closes in on the held dog, brought in front of the crouching musher; over or under is read from the picture, not told. Ken's yard and his team of ten (proposed names on a challenging-terrain theme) are in docs/dogsledding.md.
@@ -90,8 +91,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The owner's listen and look: which sounds miss, the staged fight and its text box, and Ken's yard (`?view=kens`, `&ken=40` to be friends): the prices, how fast friendship with Ken grows, the names of his team.
-2. Ken on the Characters sheet (with what he loves, for gifts), and the way into his yard from Crystal: the tutorial ends at his gate, and the town map leads there.
-3. Your bought dogs on the trail: a run with your own team (positions chosen in the yard), their affinity and training growing run by run.
-4. The tangle, round two: lines that wrap more than once, and a dog that turns round in the lines.
-5. Controller and touch controls throughout (the yard and the hook-up already take a stick or a finger); the expert course comes with the summer passage main quest, before the ice climbing.
+1. The owner's read of the new tangle (walk the line, the loops through the dog, the trees) and the hook-up walk; the remade sounds on the live link (reload once if Settings still looks old).
+2. The tree line's clip-on animation (the musher's hands, the clip on the collar) and the tree line as a bag item that can run out; the dog lifting its paw while a turn is unwound.
+3. Knot tying, step two: tying, not only untying (the slipped clove hitch at hook-up from standing part, bight and turn).
+4. Ken on the Characters sheet (with what he loves, for gifts), and your bought dogs on the trail: a run with your own team, positions chosen in the yard.
+5. Controller and touch controls throughout; the expert course comes with the summer passage main quest, before the ice climbing.

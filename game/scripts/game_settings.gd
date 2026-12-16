@@ -23,15 +23,20 @@ const SLED_CONTROLS := [
 	["Walking a dog to the line: lean against its pull", "mouse, arrows, finger or stick"],
 	["Clipping the snap to the harness loop", "aim, then click, tap, Space or trigger"],
 	["Clear a downed tree (ax) or stones (pickaxe), stopped beside them: six strikes", "Shift (or Enter)"],
-	["Tangle: hold a dog (one at a time)", "1 to 8"],
-	["Tangle: the line goes over / under here", "O / U"],
+	["Tangle: walk up and down the line", "W / S (or up / down)"],
+	["Tangle: hold the dog beside you (again: its partner)", "Space, or 1 to 8"],
+	["Tangle: undo an overhand loop (pass the running end back under)", "U"],
+	["Tangle: undo an underhand loop (pass it back over)", "O"],
+	["Tangle: unwind a turn the other way (counterclockwise / clockwise)", "Shift+A / Shift+D"],
 	["Tangle: undo a twist", "Z"],
 	["Tangle: stake the lead dog", "K"],
-	["Tangle: tie the held dog to a tree / let it go", "Shift / L"],
+	["Tangle: walk the held dog to a tree (short tree line) / let it go", "hold Space / L"],
 	["The bag (time stops)", "I or Tab, or the Bag button"],
 ]
 static var show_prompts := true
 static var sound := true
+static var written_sounds := true   # sounds lettered on screen, graphic-novel style (owner)
+static var vibration := true        # a phone or controller buzz for a growl or a yelp
 static var loaded := false
 
 
@@ -43,10 +48,14 @@ static func ensure_loaded() -> void:
 	if c.load(PATH) == OK:
 		show_prompts = bool(c.get_value("controls", "show_prompts", true))
 		sound = bool(c.get_value("sound", "on", true))
+		written_sounds = bool(c.get_value("sound", "written", true))
+		vibration = bool(c.get_value("sound", "vibration", true))
 
 
 static func save() -> void:
 	var c := ConfigFile.new()
 	c.set_value("controls", "show_prompts", show_prompts)
 	c.set_value("sound", "on", sound)
+	c.set_value("sound", "written", written_sounds)
+	c.set_value("sound", "vibration", vibration)
 	c.save(PATH)

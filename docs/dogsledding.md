@@ -164,6 +164,30 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - A downed tree needs an ax; a stone needs a pickaxe. Six strikes each.
 - Cleared obstacles stay cleared for future runs.
 
+## The tangle, round two (owner, 16 Dec 2026)
+
+- **Walking the line:** the musher walks up and down the gangline (W/S or up/down, or the stick) to the
+  dogs; the dogs stay where they are. Space holds the dog beside you (again: its partner); 1-8 still jump.
+- **The view:** white snow, the team, the sled, and trees to tie to, one fewer than every two dogs (the
+  team less two, six for eight dogs); the rest of the scenery hides while the tangle lasts. The camera
+  looks across the line at the musher and closes in on the loop at hand.
+- **The loops:** each catch is an overhand loop, an underhand loop or a turn, round a foreleg, hind leg,
+  neck or back. The standing part comes from the gangline; the running end goes on to the dog. The rope
+  shows through the dog's body (the limb is never hidden), the strand on top whole and the one beneath
+  broken where it passes under, and a turn's near half bright with an arrowhead. Undo each by its reverse
+  move: U (pass the running end back under) for an overhand loop, O for an underhand loop, Shift+A
+  (counterclockwise) or Shift+D (clockwise) to unwind a turn the opposite way. A wrong move tightens it
+  (red) until Z undoes it.
+- **To a tree:** hold Space to unclip the held dog from the gangline and walk it to the nearest free tree:
+  the lean game from hook-up, filling the green bar. There it is clipped on with a short tree line (an
+  item: short lengths of rope with a clip, six in the bag), out of the lines and out of the fight.
+
+## Hook-up walk, round two (owner, 16 Dec 2026)
+
+- The dog's pull swings round smoothly, never jumping; a low-affinity dog pulls harder and swings faster.
+- A lean counts within 8 degrees of directly opposite, plus 0.3 degrees for each point of affinity (a
+  green wedge shows the zone). A dog at 100 affinity has no minigame: Shift puts it on the line.
+
 ## Ken's yard (owner, 16 Dec 2026)
 
 - Ken's home and shop have a dog yard where the player can walk among the circles of the five dogs
@@ -191,8 +215,10 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   the price (120; the player starts with 600, enough for five). Buy and name it: its litter's free names,
   a typed name, or the dice (seven free names a roll). Taken names (the tutorial team, Ken's team, your
   dogs) are refused. A bought dog's sign says "Yours: [name]"; it stays in Ken's yard for now.
-- Ken (green parka) walks the front yard, and the back once you are friends; he turns to talk. A talk
-  is +10 friendship, once a visit (proposed); four hearts (40) opens the gate to his team.
+- Ken (green parka) walks the front yard, and the back once you are friends; he turns to talk. Friendship
+  grows +10 for each new course run and +5 for a rerun (owner); four hearts (40) opens the gate to his team.
+- Ken lives by the gate booth to the Summer Passage (owner); the tutorial ends at his house (Shift at the
+  finish).
 - Ken's team: nine circles behind the fence, each with its name and a line from Ken when patted. Ridge,
   white-muzzled, walks stiffly a pace behind Ken and lies down when Ken stops.
 - The team's training and each dog's affinity are saved after a run and loaded at the next.
@@ -220,7 +246,14 @@ proposal for the owner to change):
 - **Yelp**: a dog hurt (5 HP or more at once), the dogs caught when a tangle starts, a wrong guess.
 - **Whimper**: the dog down in a tangle, a friendly dog flinching near a fight, sore feet (now and then).
 - **The howl**: the team at the finish, and at camp before they curl up to sleep.
-- A **Sounds** checkbox on the bag's Settings tab; time stopped in the bag pauses them.
+- A **Sounds** checkbox on the bag's Settings tab, with every sound listed and playable; time stopped in
+  the bag pauses them.
+- **Written sounds** (owner): lettered like a graphic novel round the dog making them (GRRRR wraps round
+  an angry dog), for players who can't hear the game; **vibration** for a growl and a yelp. Both can be
+  turned off in Settings.
+- **Manga marks** (owner): an arced zigzag on or over a head for frustration, anger or an attack (angry or
+  nipping dogs; the musher hurt or fighting a cinched knot); a teardrop in the same place for
+  disappointment or confusion (a dog scolded, unsure or flinching; the musher after a wrong move).
 
 ## Ears (owner, 16 Dec 2026)
 

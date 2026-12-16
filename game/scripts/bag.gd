@@ -275,6 +275,18 @@ func _settings_tab() -> void:
 	snd.position = Vector2(470, 40)
 	snd.toggled.connect(func(on): GameSettings.sound = on; GameSettings.save())
 	body.add_child(snd)
+	var wr := CheckBox.new()
+	wr.text = "Written sounds"
+	wr.button_pressed = GameSettings.written_sounds
+	wr.position = Vector2(580, 40)
+	wr.toggled.connect(func(on): GameSettings.written_sounds = on; GameSettings.save())
+	body.add_child(wr)
+	var vb := CheckBox.new()
+	vb.text = "Vibration"
+	vb.button_pressed = GameSettings.vibration
+	vb.position = Vector2(760, 40)
+	vb.toggled.connect(func(on): GameSettings.vibration = on; GameSettings.save())
+	body.add_child(vb)
 	_label("Dogsledding controls (keyboard)", Vector2(0, 84), GOLD, 16)
 	var y := 112.0
 	for row in GameSettings.SLED_CONTROLS:

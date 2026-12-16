@@ -21,6 +21,29 @@ Skills and professions (8 Dec 2026; details in docs/skills.md):
 - Choose Bird's flying creature (dragonfly, dragon, griffin or giant tern).
 - Walking stick upgrades raise walking speed; cape embroidery patches show skills.
 
+## Knot tying (a skill set; owner, 16 Dec 2026)
+
+Knots are one of the shared techniques (docs/skills.md). The starting terms, each an action the player
+can take in a close-up of one or more lengths of rope and, often, one or more rods, posts, limbs or other
+things being bound:
+
+| Term | What it is | As an action |
+|---|---|---|
+| Standing part | the long, inactive part of the rope (in a dog tangle, the gangline side) | hold it still; work against it |
+| Running end | the free end being worked (in a dog tangle, the dog's own tug or neck line) | lead it over, under, round or through |
+| Bight | a U-shaped fold in the rope that does not cross itself | form one; pass it through |
+| Turn | the rope taken once round an object | wrap clockwise or counterclockwise; unwind the opposite way |
+| Overhand loop | a loop where the running end crosses on top of the standing part | form one; undone by passing the running end back under |
+| Underhand loop | a loop where the running end crosses beneath the standing part | form one; undone by passing it back over |
+
+- **Built first (16 Dec 2026), in the dogsledding tangle:** overhand loop, underhand loop and turn. The
+  limb stays visible and the rope shows through the dog, so the loop can be read and undone by its reverse
+  move: U for an overhand loop, O for an underhand loop, Shift+A or Shift+D to unwind a turn the opposite
+  way it went round. A wrong move tightens the bind (red) until undone (Z).
+- **Next:** tying, not only untying, from the same terms (the slipped clove hitch at hook-up, the tree
+  line's hitch); then the bight and the running end as their own actions; then named knots built from the
+  terms, each a recipe of moves round one or more rods.
+
 ## Dogsledding game (Crystal; started 15 Dec 2026)
 
 The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: hooking up, driving, distractions, fights, tangles, care; in `dogsledding.md`):

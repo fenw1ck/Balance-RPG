@@ -99,6 +99,9 @@ func _ready() -> void:
 	cam.far = 260                # the valley walls and fog hide the rest
 	_ui()
 	_build_sound()
+	comic = Comic.new()
+	comic.name = "Comic"
+	add_child(comic)
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
@@ -106,6 +109,8 @@ func _ready() -> void:
 	var tm := StandardMaterial3D.new()
 	tm.vertex_color_use_as_albedo = true
 	tm.roughness = 0.7
+	tm.no_depth_test = true          # owner: the rope shows through the dog, so the knot can be read
+	tm.render_priority = 5
 	tangle.material_override = tm
 	tangle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tangle)
@@ -184,6 +189,7 @@ func _snow() -> void:
 				st.add_vertex(quad[k])
 	st.generate_normals()
 	var m := MeshInstance3D.new()
+	m.name = "Snow"
 	m.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color.WHITE
@@ -754,12 +760,18 @@ func _place_all(delta: float, snap := false) -> void:
 			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6 + ad * cos(float(i_) * 2.3) * 0.4
 		if course.stage == "hookup" and not course.hooked[i_]:   # still staked out in the yard
 			pos = Vector3(-6.0, 0.0, 1.0 - i_ * 1.6)
+		elif course.tied_off[i_] and course.tree_of.has(i_):     # clipped to a tree with a short tree line
+			var ts := _tree_spot(int(course.tree_of[i_]))
+			pos = ts + (Vector3(p.x, ts.y, p.z) - ts).normalized() * 0.0 + (at["pos"] - ts).normalized() * 0.9
+			pos.y = at["pos"].y
 		elif course.tied_off[i_]:                                # tied to a tree beside the trail
 			pos = at["pos"] + side * -3.2
 		elif course.loose[i_]:
 			pos = at["pos"] + side * (8.0 + i_) + ad * 4.0
-		elif i_ == course.held and not course.crossings.is_empty():   # held between the musher's knees
-			pos = p + d * 2.1
+		elif i_ == course.walking and course.to_tree >= 0:       # walked to a tree, as far as the lean has got
+			var ts2 := _tree_spot(course.to_tree)
+			var by_tree: Vector3 = ts2 + (at["pos"] - ts2).normalized() * 0.9
+			pos = pos.lerp(Vector3(by_tree.x, pos.y, by_tree.z), course.walk_progress)
 		var node: Node3D = dg["node"]
 		var at2 := course.locate(course.dist + 4.0 + dg["pair"] * 2.3)
 		var up_d: Vector3 = ad
@@ -768,14 +780,38 @@ func _place_all(delta: float, snap := false) -> void:
 		node.look_at_from_position(pos, pos + up_d, Vector3.UP)
 		var hitch: Vector3 = pos - ad * 0.42 + Vector3(0, 0.44, 0)     # the back of the X-back harness
 		if course.hooked[i_] or course.stage == "":
-			if not course.tied_off[i_] and not course.loose[i_]:
+			if not course.tied_off[i_] and not course.loose[i_] and not (i_ == course.walking and course.to_tree >= 0):
 				_line(hitch, mid - ad * 0.75, 0.018)
+			elif course.tree_of.has(i_):          # the short tree line from the trunk to the collar
+				_line(_tree_spot(int(course.tree_of[i_])) + Vector3(0, 0.45, 0), pos - ad * -0.45 + Vector3(0, 0.45, 0), 0.02)
 		if dg["side"] > 0:
 			_line(prev, mid, 0.028)
 			prev = mid
 		_animate(dg)
 	gang_mesh.surface_end()
-	if musher:    # weight on a runner (that side), ducking, running behind the sled, or at the cook stop
+	var in_tangle := not course.crossings.is_empty()
+	if musher and in_tangle:      # owner: the musher walks up and down the line to the dogs
+		var la := course.locate(course.dist + 3.0 + course.line_at * 2.3)
+		if not la.is_empty():
+			var lside: Vector3 = (la["dir"] as Vector3).cross(Vector3.UP).normalized()
+			var mp: Vector3 = la["pos"] + lside * 1.0
+			if course.walking >= 0 and course.to_tree >= 0:      # beside the dog being walked to a tree
+				mp = (dogs[course.walking]["node"] as Node3D).global_position + lside * 0.5
+			var was_at := musher.global_position
+			musher.global_position = mp if snap else was_at.lerp(mp, clampf(delta * 5.0, 0.0, 1.0))
+			var face: Vector3 = la["pos"] if course.walking < 0 else (dogs[course.walking]["node"] as Node3D).global_position
+			face.y = musher.global_position.y
+			if face.distance_to(musher.global_position) > 0.1:
+				musher.look_at(face, Vector3.UP)
+			if musher_anim:
+				var moving := was_at.distance_to(musher.global_position) > delta * 0.4
+				var wa := "run" if moving else ("duck" if course.held >= 0 else "work")
+				if musher_anim.current_animation != wa and musher_anim.has_animation(wa):
+					musher_anim.play(wa, 0.15)
+				musher_anim.speed_scale = 0.6 if wa == "run" else 1.0
+	elif musher:    # weight on a runner (that side), ducking, running behind the sled, or at the cook stop
+		musher.rotation.x = 0.0
+		musher.rotation.y = 0.0
 		var side := {"both": 0.0, "left": -0.14, "right": 0.14}[course.runner] as float
 		var back := 0.0 if course.on_runners else 0.6
 		var lean := {"both": 0.0, "left": 8.0, "right": -8.0}[course.runner] as float
@@ -802,22 +838,23 @@ func _place_all(delta: float, snap := false) -> void:
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
 	var look := p + d * 10.0
-	if not course.crossings.is_empty():   # the tangle: look down over it; close in on the held dog
+	if in_tangle and musher:   # the tangle: over the musher's shoulder, on the loop at hand
 		var side_v := d.cross(Vector3.UP).normalized()
+		var mp2 := musher.global_position
+		want = mp2 - d * 2.4 - side_v * 3.2 + Vector3(0, 2.6, 0)    # across the line from the musher
+		look = mp2 - side_v * 1.0 + Vector3(0, 0.3, 0)
 		if course.held >= 0:
-			var hp := (dogs[course.held]["node"] as Node3D).global_position
-			want = hp - d * 1.6 + Vector3(0, 2.1, 0) + side_v * 0.5
-			look = hp + Vector3(0, 0.3, 0)
-		else:
-			var mid := Vector3.ZERO
-			for dg in dogs:
-				mid += (dg["node"] as Node3D).global_position
-			mid /= maxf(1.0, dogs.size())
-			want = mid - d * 3.5 + Vector3(0, 6.5, 0)
-			look = mid
+			var k := course.next_crossing(course.held)
+			var bone := "spine2"
+			if k >= 0:
+				bone = ["forearm.L", "shin.L", "neck1", "spine2"][int(course.crossings[k].get("part", 0))]
+			look = _bone_pos(dogs[course.held], bone)
+			want = look - d * 1.0 - side_v * 1.6 + Vector3(0, 1.0, 0)
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
 	cam.position = cam_pos
-	cam.look_at(look, Vector3.UP)
+	cam_look = look if snap else cam_look.lerp(look, clampf(delta * 4.0, 0.0, 1.0))
+	cam.look_at(cam_look, Vector3.UP)
+	_tangle_view(in_tangle or not course.tree_of.is_empty())
 	_draw_tangle()
 
 
@@ -836,14 +873,17 @@ func _bone_pos(dg: Dictionary, bone: String) -> Vector3:
 
 
 func _draw_tangle() -> void:
-	# owner: the tangle as a jump-rope maze in 3D. Each crossing is a line looped round a dog's foreleg,
-	# hind leg, neck or back, passing over it or under it (where the dog's body hides it); the one being
-	# worked is yellow, a tightened twist red, the main line's own wraps blue-grey
+	# owner (16 Dec 2026): each catch is an overhand loop, an underhand loop or a turn round a leg, neck
+	# or back, drawn so the knot can be read: the strand on top is whole and bright, the strand beneath
+	# is broken where it passes under (as knot diagrams do), and the rope shows through the dog's body.
+	# The standing part comes from the gangline; the running end goes on to the dog. The one at hand is
+	# yellow, a tightened twist red, the main line's own wraps blue-grey.
 	tangle_mesh.clear_surfaces()
 	if course.crossings.is_empty():
 		return
 	tangle_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cur := course.next_crossing(course.held) if course.held >= 0 else -1
+	var to_cam := cam.global_basis.z          # toward the viewer
 	for k in course.crossings.size():
 		var c: Dictionary = course.crossings[k]
 		if c["done"]:
@@ -854,32 +894,93 @@ func _draw_tangle() -> void:
 		if c["twisted"]:
 			col = Color("d8322a")
 		var dog: int = c["dog"]
+		var at: Vector3
+		var axis: Vector3
+		var from: Vector3
 		if dog < 0:                 # a wrap of the main line round itself, ahead of the wheel dogs
 			var a0: Vector3 = (dogs[0]["node"] as Node3D).global_position
 			var a1: Vector3 = (dogs[2]["node"] as Node3D).global_position
-			var pts := []
-			for t in 13:
-				var f := t / 12.0
-				var m := a0.lerp(a1, 0.3 + 0.4 * f)
-				var side := (a1 - a0).normalized().cross(Vector3.UP).normalized()
-				pts.append(m + side * cos(f * TAU * 1.5) * 0.12 + Vector3(0, 0.4 + sin(f * TAU * 1.5) * 0.12, 0))
-			_tube(pts, 0.035, Color("9fb4dc") if k != cur else col)
-			continue
-		var dg: Dictionary = dogs[dog]
-		var node: Node3D = dg["node"]
-		var part: int = int(c.get("part", 0))
-		var bone: String = ["forearm.L", "shin.L", "neck1", "spine2"][part]
-		var at := _bone_pos(dg, bone)
-		var fwd := -node.global_basis.z
-		var lat := node.global_basis.x
-		var mline := node.global_position - lat * signf(lat.dot(node.global_position - sled.global_position) + 0.001) * 0.0 + Vector3(0, 0.4, 0)
-		var updown := Vector3(0, 0.1, 0) if c["over"] else Vector3(0, -0.09, 0)
-		if not c["over"] and part <= 1:
-			updown = Vector3(0, -minf(0.09, at.y - 0.03), 0)
-		var pts := [mline - fwd * 0.5, (mline + at) / 2.0 + Vector3(0, 0.15, 0), at - lat * 0.12 + updown * 0.5,
-			at + updown, at + lat * 0.12 + updown * 0.5, (mline + at) / 2.0 + Vector3(0, 0.1, 0) + fwd * 0.2, mline + fwd * 0.4]
-		_tube(pts, 0.035 if k != cur else 0.045, col)
+			at = a0.lerp(a1, 0.5) + Vector3(0, 0.4, 0)
+			axis = (a1 - a0).normalized()
+			from = at - axis * 0.6
+			if k != cur and not c["twisted"]:
+				col = Color("9fb4dc")
+		else:
+			var dg: Dictionary = dogs[dog]
+			var node: Node3D = dg["node"]
+			var part: int = int(c.get("part", 0))
+			at = _bone_pos(dg, ["forearm.L", "shin.L", "neck1", "spine2"][part])
+			axis = Vector3.UP if part <= 1 else -node.global_basis.z    # a leg stands; a neck or back runs along
+			from = node.global_position + node.global_basis.x * -0.35 * signf(float(dg["side"]) + 0.001) + Vector3(0, 0.42, 0)
+		var r := 0.045 if k == cur else 0.032
+		match c["kind"]:
+			"turn":
+				_turn(at, axis, int(c["dir"]), from, col, r, to_cam)
+			_:
+				_rope_loop(at, axis, c["kind"] == "overhand", from, col, r, to_cam)
 	tangle_mesh.surface_end()
+
+
+func _turn(at: Vector3, axis: Vector3, dir: int, from: Vector3, col: Color, r: float, to_cam: Vector3) -> void:
+	# one turn round the limb, clockwise (+1) or not as seen by the viewer: the near half bright, the far
+	# half dim and thin, so which way it goes round can be read
+	var u := axis.cross(to_cam).normalized()
+	if u.length() < 0.1:
+		u = axis.cross(Vector3.RIGHT).normalized()
+	var w := axis.cross(u).normalized()
+	if w.dot(to_cam) < 0.0:
+		w = -w
+	var rad := 0.09
+	var pts: Array = [from]
+	var flags: Array = [true]
+	var steps := 18
+	for t in steps + 1:
+		var a := float(t) / steps * TAU * float(dir) * (1.0 if axis.dot(to_cam.cross(u)) >= 0.0 else -1.0)
+		var p := at + (u * cos(a) + w * sin(a)) * rad + axis * (float(t) / steps - 0.5) * 0.12
+		pts.append(p)
+		flags.append((p - at).dot(to_cam) >= -0.01)
+	pts.append(at + axis * 0.25 + u * 0.25)
+	flags.append(true)
+	for q in pts.size() - 1:
+		var front: bool = flags[q] and flags[q + 1]
+		_tube([pts[q], pts[q + 1]], r if front else r * 0.55, col if front else col.darkened(0.55))
+	# an arrowhead on the near side shows the way the line went round
+	var mid_i := steps / 4 + 1
+	var dpt: Vector3 = (pts[mid_i + 1] - pts[mid_i]).normalized()
+	var tip: Vector3 = pts[mid_i] + dpt * 0.05
+	var sidev := dpt.cross(to_cam).normalized() * 0.035
+	_tube([tip - dpt * 0.06 + sidev, tip], r * 0.7, col)
+	_tube([tip - dpt * 0.06 - sidev, tip], r * 0.7, col)
+
+
+func _rope_loop(at: Vector3, axis: Vector3, overhand: bool, from: Vector3, col: Color, r: float, to_cam: Vector3) -> void:
+	# a loop in front of the limb, facing the viewer: the standing part comes in from the gangline, goes
+	# round, and the running end crosses it, on top (overhand) or beneath (underhand), then on to the dog
+	var u := axis.cross(to_cam).normalized()
+	if u.length() < 0.1:
+		u = Vector3.RIGHT
+	var v := to_cam.cross(u).normalized()
+	var c := at + to_cam * 0.12
+	var rad := 0.1
+	var cross := c - v * rad                       # where the running end crosses the standing part
+	var pts: Array = []
+	for t in 21:
+		var a := -PI / 2.0 + float(t) / 20.0 * TAU
+		pts.append(c + (u * cos(a) + v * sin(a)) * rad)
+	var standing: Array = [from, cross - u * 0.16, cross]
+	var running: Array = [cross, cross + u * 0.16, at + axis * 0.02]
+	var lift := to_cam * 0.025
+	# the strand beneath is drawn first, broken at the crossing; the one on top whole
+	if overhand:
+		_tube([standing[0], standing[1]], r, col)
+		_tube([standing[1], standing[2] - u * 0.04], r, col.darkened(0.25))
+		_tube(pts, r, col)
+		_tube([running[0] + lift, running[1] + lift, running[2]], r, col.lightened(0.15))
+	else:
+		_tube([standing[0], standing[1], standing[2] + lift], r, col.lightened(0.15))
+		_tube(pts, r, col)
+		_tube([running[0] + u * 0.04, running[1]], r, col.darkened(0.25))
+		_tube([running[1], running[2]], r, col)
 
 
 func _tube(pts: Array, r: float, col: Color) -> void:
@@ -1197,13 +1298,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		_back()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode in [KEY_ENTER, KEY_KP_ENTER] or (e.keycode == KEY_SHIFT and _enter_context()):
+		if (e.keycode in [KEY_ENTER, KEY_KP_ENTER] or (e.keycode == KEY_SHIFT and _enter_context())) and course.crossings.is_empty():
 			if e.keycode == KEY_SHIFT:
 				shift_used = true
 			_do_enter()
 			return
-		if not course.crossings.is_empty():   # the tangle: hold a dog, work its crossings
+		if not course.crossings.is_empty():   # the tangle: walk the line, hold a dog, undo each loop
 			match e.keycode:
+				KEY_A, KEY_D:
+					if Input.is_key_pressed(KEY_SHIFT):   # lift the paw and turn the rope round it
+						course.command("turn_ccw" if e.keycode == KEY_A else "turn_cw")
+						return
+				KEY_SPACE, KEY_W, KEY_S, KEY_UP, KEY_DOWN:
+					return            # handled while held (_tangle_keys)
 				KEY_K:
 					course.command("stake")
 					return
@@ -1215,9 +1322,6 @@ func _unhandled_input(e: InputEvent) -> void:
 					return
 				KEY_Z:
 					course.command("undo")
-					return
-				KEY_ENTER, KEY_KP_ENTER:
-					course.command("tie_off")
 					return
 				KEY_L:
 					course.command("release")
@@ -1298,12 +1402,20 @@ func _draw_hand() -> void:
 		var c := HAND_SIZE / 2.0
 		hand.draw_rect(Rect2(Vector2.ZERO, HAND_SIZE), Color(0.08, 0.07, 0.15, 0.75))
 		hand.draw_circle(c, 92.0, Color(1, 1, 1, 0.08))
+		# the zone opposite the pull where a lean counts: wider the more the dog likes you
+		var tol := deg_to_rad(course.lean_tolerance(course.walking))
+		var opp := course.pull_angle + PI
+		var wedge := PackedVector2Array([c])
+		for k in 13:
+			wedge.append(c + Vector2.from_angle(opp - tol + 2.0 * tol * k / 12.0) * 92.0)
+		hand.draw_colored_polygon(wedge, Color(0.5, 0.83, 0.42, 0.35 if course.leaning else 0.18))
 		hand.draw_line(c, c + course.pull * 90.0, Color("e2534b"), 6.0)       # the dog's pull
-		hand.draw_line(c, c + _counter() * 90.0, Color("7fd36a"), 6.0)       # your lean against it
-		var net := course.pull + _counter()
-		hand.draw_circle(c + net * 90.0, 9.0, Color("ffe27a") if net.length() < 0.45 else Color("ff8a5c"))
+		var lean := _counter()
+		if lean.length() > 0.05:
+			hand.draw_line(c, c + lean.normalized() * 90.0, Color("7fd36a") if course.leaning else Color("c9e8bd"), 6.0)   # your lean
+		hand.draw_circle(c, 9.0, Color("ffe27a") if course.leaning else Color("ff8a5c"))
 		hand.draw_rect(Rect2(Vector2(16, HAND_SIZE.y - 22), Vector2((HAND_SIZE.x - 32) * course.walk_progress, 10)), Color("7fd36a"))
-		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Walking %s to the line: lean against the red pull" % course.names[course.walking], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Walking %s to the %s: lean into the green zone, opposite the red pull" % [course.names[course.walking], "tree" if course.to_tree >= 0 else "line"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	elif course.clipping >= 0:
 		var c := HAND_SIZE / 2.0
 		var half := HAND_SIZE / 2.0 - Vector2(20, 20)
@@ -1319,14 +1431,17 @@ func _draw_hand() -> void:
 
 func _enter_context() -> bool:
 	# Shift does the Enter actions whenever there is one at hand; held while moving it calls a stop
-	return course.stage != "" or course.cook != "" or not course.crossings.is_empty() or course.speed < 0.1
+	return course.finished or course.stage != "" or course.cook != "" or not course.crossings.is_empty() or course.speed < 0.1
 
 
 func _do_enter() -> void:
+	if course.finished:       # owner: the tutorial ends at Ken's house, by the pass's gate booth
+		get_tree().change_scene_to_file("res://scenes/ken_yard.tscn")
+		return
 	if course.stage != "":
 		course.command("hookup_next")
 	elif not course.crossings.is_empty():
-		course.command("tie_off")
+		course.command("select")
 	elif course.cook != "":
 		course.command("cook")
 	else:
@@ -1336,6 +1451,7 @@ func _do_enter() -> void:
 func _held(delta: float) -> void:
 	if bag.shown:
 		return
+	_tangle_keys(delta)
 	if course.walking >= 0:
 		course.walk_step(_counter(), delta)
 	hand.visible = course.walking >= 0 or course.clipping >= 0
@@ -1344,7 +1460,7 @@ func _held(delta: float) -> void:
 	course.teeth = Input.is_key_pressed(KEY_X)
 	if not Input.is_key_pressed(KEY_SHIFT):
 		shift_used = false
-	if (Input.is_key_pressed(KEY_SHIFT) and not shift_used) or right_down:
+	if ((Input.is_key_pressed(KEY_SHIFT) and not shift_used) or right_down) and course.crossings.is_empty():
 		hold_stop += delta
 		if hold_stop >= 0.5 and not course.stop_called:
 			course.command("stop")
@@ -1492,8 +1608,12 @@ func _dog_at(i: int) -> Vector3:
 	return (dogs[i]["node"] as Node3D).global_position + Vector3(0, 0.5, 0)
 
 
-func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0) -> void:
+func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0, who: Node3D = null) -> void:
 	sfx_log.append(n)
+	if GameSettings.written_sounds and comic:
+		comic.word(n, who if who else sled, Vector3(0, 0.6, 0) if who else Vector3(0, 1.4, -3.0))
+	if GameSettings.vibration:
+		_buzz(n)
 	if not GameSettings.sound or not sfx.has(n) or voices.is_empty():
 		return
 	var v: AudioStreamPlayer3D = voices[voice_i]
@@ -1510,7 +1630,7 @@ func _cry(key: String, n: String, i: int, every: float, db := 0.0) -> void:
 	if clock < float(sfx_next.get(key, 0.0)):
 		return
 	sfx_next[key] = clock + every * randf_range(0.8, 1.25)
-	_sfx(n, _dog_at(i), _dog_pitch(i), db)
+	_sfx(n, _dog_at(i), _dog_pitch(i), db, dogs[i]["node"])
 
 
 func _loop(n: String, at: Vector3, level: float, pitch := 1.0) -> void:
@@ -1550,6 +1670,19 @@ func _sound(delta: float) -> void:
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
 	_loop("screaming", mid, 0.7 * float(on_line) / 8.0 if waiting else 0.0)
+	# the loops written out now and then: the screaming over a dog on the line, panting, the runners
+	if GameSettings.written_sounds and comic:
+		if waiting and clock > float(sfx_next.get("w_scream", 0.0)):
+			sfx_next["w_scream"] = clock + randf_range(0.7, 1.3) * (8.0 / float(on_line))
+			var on: Array = range(8).filter(func(k): return course.hooked[k])
+			comic.word("screaming", dogs[on[randi() % on.size()]]["node"])
+		if pant > 0.6 and not course.sleeping and clock > float(sfx_next.get("w_pant", 0.0)):
+			sfx_next["w_pant"] = clock + randf_range(2.5, 4.0)
+			comic.word("panting", dogs[randi() % 8]["node"], Vector3(0, 0.55, -0.5))
+		if v > 2.5 and clock > float(sfx_next.get("w_hiss", 0.0)):
+			sfx_next["w_hiss"] = clock + randf_range(2.0, 3.5)
+			comic.word("runner_hiss", sled, Vector3(0, 0.15, 0.6))
+	_marks()
 	# the cries, from what changed
 	for i in 8:
 		var angry: bool = course.mood[i] == "angry"
@@ -1593,7 +1726,7 @@ func _sound(delta: float) -> void:
 	if course.sleeping and not was.get("sleeping", false):
 		_sfx("howl", mid, 0.95, -3.0)
 	if course.finished and not was.get("finished", false):
-		Kennel.remember_run(course.training, course.names, course.affinity)
+		Kennel.remember_run(course.training, course.names, course.affinity, "crystal_tutorial")
 	was["finished"] = course.finished
 	was["sleeping"] = course.sleeping
 
@@ -1638,3 +1771,129 @@ func _lesson() -> void:
 	if lesson_box.visible:
 		lesson_title.text = l[0]
 		lesson_body.text = l[1]
+
+
+# ---- written sounds, vibration and manga marks (owner, 16 Dec 2026) ----
+var comic: Comic = null
+var mark_note := {}            # "musher" -> [kind, until]
+var musher_hp_seen := 100
+var knot_seen := 0
+
+
+func _buzz(n: String) -> void:
+	# a phone's vibration (where the browser allows it) and a controller's rumble
+	match n:
+		"growl_bark":
+			Input.vibrate_handheld(350)
+			Input.start_joy_vibration(0, 0.25, 0.8, 0.4)   # a low rumble: grrr
+		"yelp":
+			Input.vibrate_handheld(80)
+			Input.start_joy_vibration(0, 0.9, 0.1, 0.1)
+
+
+func _marks() -> void:
+	if comic == null:
+		return
+	for i in dogs.size():
+		var kind := ""
+		var ma := _mood_anim(i)
+		if course.mood[i] == "angry" or i == course.nipping:
+			kind = "anger"                                    # anger, an attack
+		elif ma == "flinch_paw" or (dogs[i]["ears"] != null and (dogs[i]["ears"] as EarMood).want == "ear_twitch"):
+			kind = "drop"                                     # confusion
+		elif ear_note.has(i) and ear_note[i][0] == "ears_back" and clock < float(ear_note[i][1]):
+			kind = "drop"                                     # disappointment: "[name], no"
+		comic.mark(dogs[i]["node"], kind)
+	# the musher: frustration when hurt or fighting a cinched knot; confusion at a wrong guess
+	var hp: int = course.health["musher"]
+	if hp < musher_hp_seen or course.knot_work > knot_seen:
+		mark_note["musher"] = ["anger", clock + 1.6]
+	musher_hp_seen = hp
+	knot_seen = course.knot_work
+	var tw := 0
+	for c in course.crossings:
+		tw += int(c["twisted"])
+	if tw > int(mark_note.get("tw", 0)):
+		mark_note["musher"] = ["drop", clock + 1.6]
+	mark_note["tw"] = tw
+	var mk := ""
+	if mark_note.has("musher") and clock < float(mark_note["musher"][1]):
+		mk = mark_note["musher"][0]
+	if musher:
+		comic.mark(musher, mk, Vector3(0, 1.85, 0))
+
+
+# ---- the tangle's view (owner, 16 Dec 2026): white snow, the team, the sled, and trees to tie to, one
+# fewer than every two dogs (the team less two); the rest of the scenery is hidden while it lasts ----
+var cam_look := Vector3.ZERO
+var tangle_trees: Array = []
+var hidden_scenery := {}       # node -> its visibility before the tangle
+
+
+func _tree_spot(t: int) -> Vector3:
+	# tree t stands beside pair t / 2, left for even, right for odd, a little ahead of the dogs
+	var at := course.locate(course.dist + 3.0 + float(t / 2) * 3.45 + 0.6)
+	if at.is_empty():
+		return Vector3.ZERO
+	var side: Vector3 = (at["dir"] as Vector3).cross(Vector3.UP).normalized()
+	return at["pos"] + side * (2.6 if t % 2 == 1 else -2.6)
+
+
+func _tangle_view(on: bool) -> void:
+	if on and tangle_trees.is_empty():
+		var sp = load(SPRUCE)
+		for t in course.names.size() - 2:
+			var tr: Node3D = sp.instantiate() if sp else Node3D.new()
+			tr.scale = Vector3.ONE * 0.75
+			tr.name = "TangleTree%d" % t
+			add_child(tr)
+			tangle_trees.append(tr)
+	for t in tangle_trees.size():
+		var tr: Node3D = tangle_trees[t]
+		tr.visible = on
+		if on:
+			tr.global_position = _tree_spot(t)
+	if on:
+		var keep := [sled, gang, tangle, cam, sun, comic, camp] + tangle_trees
+		for dg in dogs:
+			keep.append(dg["node"])
+		for ch in get_children():
+			if ch is Node3D and not keep.has(ch) and ch.name != "Snow" and not (ch is AudioStreamPlayer3D):
+				if not hidden_scenery.has(ch):
+					hidden_scenery[ch] = (ch as Node3D).visible
+				(ch as Node3D).visible = false
+	elif not hidden_scenery.is_empty():
+		for ch in hidden_scenery:
+			if is_instance_valid(ch):
+				(ch as Node3D).visible = hidden_scenery[ch]
+		hidden_scenery = {}
+
+
+var space_down := 0.0          # how long Space has been held in a tangle (held: walk the dog to a tree)
+var space_led := false
+
+
+func _tangle_keys(delta: float) -> void:
+	# W/S (or up/down) walk the line, unless the lean game is on; Space tap holds, Space held leads to a tree
+	if course.crossings.is_empty():
+		space_down = 0.0
+		return
+	if course.walking < 0:
+		var dx := float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
+		var joy := -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+		if absf(joy) > 0.3:
+			dx = joy
+		if dx != 0.0 and not Input.is_key_pressed(KEY_SHIFT):
+			course.walk_line(dx * delta * 1.6)
+	if Input.is_key_pressed(KEY_SPACE):
+		space_down += delta
+		if space_down >= 0.45 and not space_led:
+			space_led = true
+			if course.held < 0:
+				course.command("select")
+			course.command("lead")
+	else:
+		if space_down > 0.0 and space_down < 0.45 and not space_led:
+			course.command("select")
+		space_down = 0.0
+		space_led = false

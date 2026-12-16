@@ -177,6 +177,35 @@ func _buildings() -> void:
 	_house(HOME, Color("2f6fb5"), "Ken's home")
 	_house(SHOP, Color("c8302c"), "Ken's Dogs")
 	_box(Vector3(3.0, 1.0, 0.8), SHOP + Vector3(0, 0.5, 5.0), Color("8a5a32"))   # the shop's counter
+	_booth()
+
+
+func _booth() -> void:
+	# owner: Ken lives near the gate booth to the pass. The road east from the yard runs out to it.
+	var road := MeshInstance3D.new()
+	var rp := PlaneMesh.new()
+	rp.size = Vector2(30, 4)
+	road.mesh = rp
+	road.position = Vector3(27, 0.012, 12)
+	road.material_override = _flat(Color("d3d6ea"))
+	add_child(road)
+	var b := Node3D.new()
+	b.position = Vector3(19, 0, 15)
+	add_child(b)
+	_box(Vector3(2.2, 2.4, 2.2), Vector3(0, 1.2, 0), Color("e8b437"), b)
+	_box(Vector3(2.6, 0.25, 2.6), Vector3(0, 2.5, 0), Color("f6f7ff"), b)
+	_box(Vector3(1.4, 0.8, 0.06), Vector3(0, 1.5, -1.12), Color("9fd2ff"), b)     # its window
+	var arm := _box(Vector3(4.2, 0.14, 0.14), Vector3(2.1, 1.0, -2.6), Color("c8302c"), b)
+	arm.name = "Barrier"
+	_box(Vector3(0.25, 1.1, 0.25), Vector3(0, 0.55, -2.6), Color("4a4a52"), b)
+	var l := Label3D.new()
+	l.text = "Summer Passage"
+	l.font_size = 48
+	l.outline_size = 10
+	l.pixel_size = 0.009
+	l.position = Vector3(0, 3.1, 0)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b.add_child(l)
 
 
 func _fence() -> void:
@@ -586,7 +615,7 @@ func _find_near() -> Dictionary:
 func _prompt_text() -> String:
 	match near.get("kind", ""):
 		"ken":
-			return "[Shift] talk to Ken" if not Kennel.talked else "Ken is busy with the dogs."
+			return "[Shift] talk to Ken"
 		"sale":
 			var s: Dictionary = Kennel.for_sale[near["i"]]
 			return "[Shift] see %s" % s["name"] if s["sold"] else "[Shift] meet the dog from the %s litter" % s["litter"]
@@ -595,7 +624,7 @@ func _prompt_text() -> String:
 		"ridge":
 			return "[Shift] pat %s" % ridge["name"]
 		"gate":
-			return "Ken's team is behind this gate. Get to know Ken first (%d of %d hearts)." % [Kennel.hearts(), Kennel.FRIENDS / 10]
+			return "Ken's team is behind this gate. Get to know Ken: run courses with your team (%d of %d hearts)." % [Kennel.hearts(), Kennel.FRIENDS / 10]
 	return ""
 
 
@@ -636,10 +665,8 @@ func _ken_on(n: String) -> String:
 
 
 func talk_ken() -> void:
-	var before := Kennel.friends()
-	var got := Kennel.talk()
-	if got == 0:
-		say("Ken: \"Come back another time. These dogs won't feed themselves.\"")
+	if not Kennel.talk():
+		say("Ken: \"Come back after a run. Tell me how the dogs did.\"")
 		return
 	var lines := [
 		"Ken: \"Five for sale out front. Meet them. Pick the ones that pick you.\"",
@@ -647,10 +674,10 @@ func talk_ken() -> void:
 		"Ken: \"A dog that eats is a dog that runs. Meat and fat, and water in the food.\"",
 		"Ken: \"You're getting the hang of it. Stay for tea next time.\"",
 	]
-	var line: String = lines[mini(Kennel.hearts() - 1, lines.size() - 1)]
-	if Kennel.friends() and not before:
+	var line: String = lines[clampi(Kennel.hearts() - 1, 0, lines.size() - 1)]
+	if Kennel.friends():
 		line = "Ken: \"You're all right. Come round the back and meet my team. Ridge'll show you the way.\""
-	say("%s (Ken: %d of %d hearts to his team)" % [line, Kennel.hearts(), Kennel.FRIENDS / 10])
+	say("%s (%d of %d hearts to his team: +1 for a new course run, half for a rerun)" % [line, Kennel.hearts(), Kennel.FRIENDS / 10])
 
 
 # ---------- each frame ----------

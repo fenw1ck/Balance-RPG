@@ -29,3 +29,7 @@ pointing/emulate_mouse_from_touch=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.086, 0.196, 0.31, 1)
+
+[audio]
+
+driver/output_latency.web=150

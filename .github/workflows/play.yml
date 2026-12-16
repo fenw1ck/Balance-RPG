@@ -62,8 +62,14 @@ jobs:
           $G --headless --path game -s tests/quest_test.gd
           $G --headless --path game -s tests/sled_test.gd
           $G --headless --path game -s tests/sled_scene_test.gd
+          $G --headless --path game -s tests/sled_sound_test.gd
+          $G --headless --path game -s tests/ken_yard_test.gd
           mkdir -p play
           $G --headless --path game --export-release "Web" ../play/index.html
+          # a new build takes over at the next reload, instead of waiting for every tab of the game to close
+          sed -i 's|event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES)));|self.skipWaiting(); event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES)));|' play/index.service.worker.js
+          sed -i 's|return (.navigationPreload. in self.registration)|self.clients.claim(); return ('"'"'navigationPreload'"'"' in self.registration)|' play/index.service.worker.js
+          grep -c "skipWaiting\|clients.claim" play/index.service.worker.js
           ls -la play
 
       - name: Build the rest of the site

@@ -43,22 +43,34 @@ def env(n, a, r, shape=1.0):
 
 def voice(f0, formants, rough=0.0, breath=0.0):
     """a voiced sound with pitch curve f0 (Hz per sample): harmonics weighted by the formants
-    (list of (centre, width, gain)), plus roughness (pitch jitter) and breath noise"""
+    (list of (centre, width, gain)), plus roughness (pitch jitter), shimmer (loudness wobble) and
+    breath noise. Harmonics fall off steeply and the formants are broad, so it reads as a throat,
+    not a buzzer (owner, 16 Dec 2026: the first screaming sounded metallic)"""
     n = len(f0)
-    jit = 1 + rough * low(rng.standard_normal(n), 40) * 3
+    jit = 1 + (rough + 0.01) * low(rng.standard_normal(n), 30) * 3
     ph = 2 * np.pi * np.cumsum(f0 * jit) / SR
     out = np.zeros(n)
-    for h in range(1, 40):
+    for h in range(1, 24):
         fh = f0 * h
         g = np.zeros(n)
         for c, w, k in formants:
-            g += k * np.exp(-0.5 * ((fh - c) / w) ** 2)
-        g *= (fh < SR * 0.45) / h ** 0.6
-        out += g * np.sin(h * ph)
-    if breath:
-        nz = rng.standard_normal(n)
-        out += breath * sum(k * band(nz, max(60, c - w), min(SR * 0.45, c + w)) for c, w, k in formants)
-    return out
+            g += k * np.exp(-0.5 * ((fh - c) / (w * 1.6)) ** 2)
+        g *= (fh < 5000) / h ** 1.3
+        out += g * np.sin(h * ph + rng.random() * 6.28)
+    out *= 1 + 0.25 * low(rng.standard_normal(n), 18) * 4          # shimmer
+    nz = rng.standard_normal(n)
+    out += (breath + 0.15) * sum(k * band(nz, max(60, c - w), min(SR * 0.45, c + w)) for c, w, k in formants)
+    return low(out, 4000)
+
+
+def room(x, wet=0.18, t60=0.25):
+    """a little of the yard: a short decaying echo, so the voices are not bone dry"""
+    n = int(t60 * SR)
+    ir = rng.standard_normal(n) * np.exp(-6.9 * np.arange(n) / n)
+    ir = low(ir, 3000)
+    ir /= np.sqrt((ir ** 2).sum())
+    wetx = np.convolve(x, ir)[: len(x)]
+    return x + wet * wetx * (np.abs(x).max() / (np.abs(wetx).max() + 1e-9))
 
 
 DOG = [(700, 260, 1.0), (1500, 400, 0.6), (2600, 500, 0.3)]     # a husky's mouth, roughly
@@ -141,27 +153,27 @@ def panting():
 
 
 def screaming():
-    # the hooked-up team screaming to go: overlapping yips, barks and rising squeals from 8 dogs
+    # the hooked-up team screaming to go: barks, yips and rising squeals from 8 dogs, overlapping
     d = 4.0
     out = np.zeros(int(d * SR) + SR)
     for dog in range(8):
-        f = 700 + dog * 55
-        at = rng.random() * 0.3
+        f = 560 + dog * 45
+        at = rng.random() * 0.6
         while at < d:
             kind = rng.random()
-            if kind < 0.45:
-                x = yip(f * (0.9 + 0.3 * rng.random()), 0.1 + 0.08 * rng.random())
-            elif kind < 0.75:
-                x = bark(f * 0.45, 0.14)
+            if kind < 0.3:
+                x = yip(f * (0.9 + 0.25 * rng.random()), 0.12 + 0.08 * rng.random())
+            elif kind < 0.7:
+                x = bark(f * 0.5 * (0.9 + 0.2 * rng.random()), 0.15)
             else:
-                dd = 0.35 + 0.3 * rng.random()
+                dd = 0.4 + 0.4 * rng.random()
                 t = t_of(dd)
-                x = voice(f * (1 + 0.5 * t / dd) * (1 + 0.03 * np.sin(2 * np.pi * 9 * t)), DOG, 0.03, 0.3)
-                x *= env(len(t), 0.04, 0.1)
-            place(out, x, at, 0.5 + 0.5 * rng.random())
-            at += 0.12 + 0.35 * rng.random()
+                x = voice(f * (0.85 + 0.45 * t / dd) * (1 + 0.04 * np.sin(2 * np.pi * 6 * t)), DOG, 0.03, 0.4)
+                x *= env(len(t), 0.05, 0.15)
+            place(out, x, at, 0.4 + 0.6 * rng.random())
+            at += 0.25 + 0.6 * rng.random()
     out[: SR] += out[int(d * SR): int(d * SR) + SR]   # wrap the overhang onto the start
-    return loopable(out[: int(d * SR)], 0.08)
+    return loopable(room(out[: int(d * SR)]), 0.08)
 
 
 def howl():
@@ -221,8 +233,8 @@ if __name__ == "__main__":
     write("runner_hiss", runner_hiss(), loop=True)
     write("panting", panting(), loop=True)
     write("screaming", screaming(), loop=True)
-    write("howl", howl())
-    write("yelp", yelp())
-    write("whimper", whimper())
-    write("growl_bark", growl_bark())
+    write("howl", room(howl(), 0.3, 0.6))
+    write("yelp", room(yelp()))
+    write("whimper", room(whimper(), 0.12))
+    write("growl_bark", room(growl_bark()))
     print(sorted(os.listdir(OUT)))

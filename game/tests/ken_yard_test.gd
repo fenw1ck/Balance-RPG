@@ -43,16 +43,17 @@ func _initialize():
 	ok(Kennel.money == 0, "no money left")
 	# saved and loaded
 	Kennel.ken = 30
-	Kennel.remember_run(55, ["Snow", "Shoe"], [72, 44])
+	ok(Kennel.remember_run(55, ["Snow", "Shoe"], [72, 44], "crystal_tutorial") == 10 and Kennel.ken == 40, "a new course run: Ken +10")
+	ok(Kennel.remember_run(50, ["Snow"], [70], "crystal_tutorial") == 5 and Kennel.ken == 45, "a rerun: Ken +5")
 	Kennel.loaded = false
 	Kennel.dogs = []
 	Kennel.ensure_loaded()
-	ok(Kennel.dogs.size() == 5 and Kennel.ken == 30, "the kennel is saved and loaded")
-	ok(Kennel.training == 55 and int(Kennel.affinity["Shoe"]) == 44, "training and affinity kept between runs")
+	ok(Kennel.dogs.size() == 5 and Kennel.ken == 45 and int(Kennel.runs["crystal_tutorial"]) == 2, "the kennel is saved and loaded")
+	ok(Kennel.training == 55 and int(Kennel.affinity["Snow"]) == 70, "training and affinity kept between runs")
 	# the friendship gate
 	Kennel.reset(1)
 	ok(not Kennel.friends(), "not friends with Ken at first")
-	ok(Kennel.talk() == Kennel.TALK and Kennel.talk() == 0, "a talk with Ken once a visit")
+	ok(Kennel.talk() and not Kennel.talk() and Kennel.ken == 0, "talking is news, not friendship")
 	s = load("res://scenes/ken_yard.tscn").instantiate()
 	root.add_child(s)
 

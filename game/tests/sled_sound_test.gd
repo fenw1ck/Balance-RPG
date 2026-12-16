@@ -53,6 +53,8 @@ func _process(_d):
 	_run(8.0)
 	ok(s.loops["runner_hiss"].playing, "the runners hiss")
 	ok(s.loops["panting"].playing, "the team pants")
+	ok(s.comic.log.has("shhhhhh") or s.comic.log.has("sssshhh"), "the runners' hiss written out")
+	ok(s.comic.log.any(func(w): return w.begins_with("YIP") or w.begins_with("YAP") or w.begins_with("AROO") or w.begins_with("WOO")), "the screaming written out at hook-up")
 	ok(not s.loops["screaming"].playing, "no screaming once running")
 	c.correct(3)
 	_run(0.2)
@@ -74,12 +76,15 @@ func _process(_d):
 	ok(c.fought and not c.crossings.is_empty(), "the staged fight tangles the lines")
 	ok(s.sfx_log.has("growl_bark"), "angry growling barks")
 	ok(s.sfx_log.has("yelp"), "a yelp")
+	ok(s.comic.log.any(func(w): return w.begins_with("GRR")), "the growl written out round the angry dog")
+	var mk: Dictionary = s.comic.visible_marks()
+	ok(mk.get(s.dogs[0]["node"], "") == "anger" and mk.get(s.dogs[1]["node"], "") == "anger", "the zigzag anger mark over both fighters")
 	_run(3.0)
 	ok(s.sfx_log.has("whimper"), "the dog down whimpers")
 	var l: Array = c.untangle_lesson()
 	ok(s.lesson_box.visible and l[0].contains("1 of 5"), "box: stake the lead dog")
 	c.command("stake")
-	ok(c.untangle_lesson()[0].contains("2 of 5") and c.untangle_lesson()[1].contains("Snow"), "box: hold Snow first (it is down)")
+	ok(c.untangle_lesson()[0].contains("2 of 5") and c.untangle_lesson()[1].contains("Snow"), "box: walk to Snow and hold it first (it is down)")
 	var steps := 0
 	while not c.crossings.is_empty() and steps < 60:
 		steps += 1
@@ -98,12 +103,12 @@ func _process(_d):
 		if k < 0:
 			continue
 		ok(c.untangle_lesson()[0].contains("3 of 5"), "box: over or under") if steps == 1 else null
-		var right: bool = c.crossings[k]["over"]
-		if steps == 1:     # one wrong guess, to see the twist step
-			c.command("under" if right else "over")
+		var right: String = SledCourse.fix_for(c.crossings[k])
+		if steps == 1:     # one wrong move, to see the twist step
+			c.command("over" if right != "over" else "under")
 			ok(c.untangle_lesson()[0].contains("undo"), "box: undo the twist")
 			c.command("undo")
-		c.command("over" if right else "under")
+		c.command(right)
 	ok(c.crossings.is_empty(), "untangled")
 	ok(c.untangle_lesson()[0].contains("Hike"), "box: Hike!")
 	c.command("hike")
