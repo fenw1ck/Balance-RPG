@@ -351,10 +351,13 @@ if __name__ == "__main__":
     _write = write
     write = lambda name, x, loop=False: _write(name, x, loop) if not only or name in only else None
     write("runner_hiss", runner_hiss(), loop=True)
-    write("panting", panting(), loop=True)
-    write("screaming", screaming(), loop=True)
     write("howl", room(howl(), 0.3, 0.6))
-    write("yelp", room(yelp()))
-    write("whimper", room(whimper(), 0.12))
-    write("growl_bark", room(growl_bark()))
+    # owner (16 Dec 2026): not dogs, but kept for other uses. The made panting sounds like carpentry (a
+    # building sound); the first screaming, a swarm of small enemies spawning; the made whimper, an enemy
+    # collapsing (fainting or dying). The made growl-bark and yelp are dropped (the recordings replace them).
+    os.makedirs(os.path.join(OUT, "..", "building"), exist_ok=True)
+    os.makedirs(os.path.join(OUT, "..", "enemies"), exist_ok=True)
+    write(os.path.join("..", "building", "carpentry"), panting(), loop=True)
+    write(os.path.join("..", "enemies", "swarm_spawn"), screaming(), loop=True)
+    write(os.path.join("..", "enemies", "collapse"), room(whimper(), 0.12))
     print(sorted(os.listdir(OUT)))

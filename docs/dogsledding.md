@@ -240,6 +240,17 @@ hook-up, the pull on the bight undoes it.
 - **Whimper and yelp from Freesound** (owner, 16 Dec 2026): three phrases of Soundscape_Leuphana's dog
   whimper (CC0, recorded by Claudio Vater), one or another each time; TobiasKosmos's DogYelp (CC BY 4.0).
   With these every sound in play is recorded except the first screaming, kept in Settings.
+- **Sorted, round three** (owner, 16 Dec 2026): the panting follows the sled: hard and fast running; the
+  steady, slower team while the brakes slow it; and coming to a stop, a one-shot that rises, then falls
+  away to nothing as each dog slows and goes quiet (team_stop). The made sounds that are not dogs are kept
+  for other uses: the made panting is carpentry (sounds/building/carpentry.wav), the first made screaming
+  a swarm of small enemies spawning (sounds/enemies/swarm_spawn.wav), the made whimper an enemy collapsing
+  (sounds/enemies/collapse.wav); the made growl-bark and yelp are gone.
+- **The screaming, assembled** (owner): Mixkit has no team excited to leave, but the din is barking,
+  howling and whining overlapped, and we have those: eight dogs at their own pitches throwing out single
+  barks (Mixkit), short pitched-up "aroo"s (the Mixkit wolf's opening), and high whines (the CC0 whimper),
+  over the team's panting; a seamless 8 s loop, free for commercial use. It is the hook-up screaming in the
+  game now; be-steele's recording stays in Settings for comparison. tools/sled_recordings.py --screaming.
 - **Credits tab** (owner): the bag has a Credits tab under Settings, read from game/data/credits.json;
   every sound or asset from outside the project goes there with its licence.
 - Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are

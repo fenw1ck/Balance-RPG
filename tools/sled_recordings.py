@@ -4,6 +4,9 @@
     python3 tools/sled_recordings.py --panting path/to/mixkit-big-tired-dog-panting-52.wav
     python3 tools/sled_recordings.py --runners path/to/mixkit-cupboard-sliding-door-1902.wav
     python3 tools/sled_recordings.py --howl path/to/mixkit-lone-wolf-howling-1729.wav
+    python3 tools/sled_recordings.py --stop path/to/mixkit-big-tired-dog-panting-52.wav
+    python3 tools/sled_recordings.py --screaming mixkit-annoyed-big-dog-barking-51.wav mixkit-lone-wolf-howling-1729.wav \
+        mixkit-big-tired-dog-panting-52.wav 210440__soundscape_leuphana__...wav
     python3 tools/sled_recordings.py --whimper-yelp path/to/210440__soundscape_leuphana__...wav path/to/163280__tobiaskosmos__dogyelp.wav
 
 The source files are not kept in the repository (one is 120 MB); the cut points are, so the cuts can be
@@ -208,8 +211,119 @@ def whimper_yelp(whimper_src, yelp_src):
     print("written whimper_1-3, yelp")
 
 
+def _puffs(x):
+    from scipy.signal import butter, sosfiltfilt, find_peaks
+    env = sosfiltfilt(butter(2, 12, "low", fs=SR, output="sos"), np.abs(x))
+    pk, _ = find_peaks(env, height=env.max() * 0.25, distance=int(0.12 * SR))
+    edges = [max(0, pk[0] - int(0.1 * SR))]
+    for a, b in zip(pk[:-1], pk[1:]):
+        edges.append(a + int(np.argmin(env[a:b])))
+    edges.append(min(len(x), pk[-1] + int(0.2 * SR)))
+    return [x[edges[k]:edges[k + 1]] for k in range(len(edges) - 1)]
+
+
+def team_stop(pant_src):
+    """The team coming to a stop (owner, 16 Dec 2026): not steady; the panting rises (the dogs still
+    worked up) and then falls away to nothing, each dog slowing and going quiet on its own."""
+    puffs = _puffs(_load(pant_src))
+    rng = np.random.default_rng(21)
+    d = 9.0
+    out = np.zeros(int((d + 1) * SR))
+    dogs = [(4.6, 1.0, 1.0, 6.5), (4.2, 0.93, 0.8, 8.0), (5.0, 1.06, 0.7, 5.5), (4.4, 0.97, 0.6, 7.2),
+            (4.8, 1.1, 0.5, 4.8), (4.0, 0.9, 0.45, 8.6)]        # rate at the start, pitch, gain, quiet by (s)
+    for rate0, pitch, gain, quiet in dogs:
+        at = rng.random() * 0.2
+        while at < quiet:
+            u = at / quiet
+            rate = rate0 * (1.0 - 0.55 * u)                    # slowing as it settles
+            level = gain * min(1.0, 0.6 + 0.4 * at / 2.2) * (1.0 - u) ** 1.4   # up for ~2 s, then away
+            p = resample_poly(puffs[rng.integers(len(puffs))], 100, int(round(100 * pitch)))
+            period = 1.0 / rate
+            keep = min(len(p), int(period * SR * 1.15))
+            q = np.tanh(p[:keep] * 1.4) / np.tanh(1.4)
+            f = min(keep, int(0.03 * SR))
+            q[-f:] *= np.linspace(1, 0, f)
+            i = int(at * SR)
+            out[i:i + keep] += level * q
+            at += period * (1 + 0.05 * rng.standard_normal())
+    e = np.abs(out) > 0.002
+    out = out[: len(out) - int(np.argmax(e[::-1]))]
+    write(os.path.join("mixkit", "team_stop"), out)
+    print("written team_stop, %.1f s" % (len(out) / SR))
+
+
+def team_screaming(bark_src, howl_src, pant_src, whimper_src):
+    """The team screaming to go, assembled (owner, 16 Dec 2026: the ready-to-leave din is an overlap of
+    barking, howling and whining, and we have those). Eight dogs, each with its own pitch, each throwing
+    out barks (Mixkit "Annoyed big dog barking", cut into single barks), short rising "aroo"s (the start of
+    Mixkit's "Lone wolf howling", pitched up: smaller, excited) and high whines (Soundscape_Leuphana's
+    whimper, CC0, pitched up), over the team's hard panting (Mixkit). A seamless 8 s loop. Every part is
+    free for commercial use, so this can replace the NonCommercial recording."""
+    from scipy.signal import butter, sosfiltfilt, find_peaks
+    rng = np.random.default_rng(33)
+    bark = _load(bark_src)
+    env = sosfiltfilt(butter(2, 20, "low", fs=SR, output="sos"), np.abs(bark))
+    pk, _ = find_peaks(env, height=env.max() * 0.3, distance=int(0.15 * SR))
+    barks = []
+    for p in pk:
+        a = max(0, p - int(0.03 * SR))
+        b = min(len(bark), p + int(0.28 * SR))
+        c = bark[a:b].copy()
+        c[-int(0.05 * SR):] *= np.linspace(1, 0, int(0.05 * SR))
+        barks.append(c)
+    howl = _load(howl_src)
+    aroos = []
+    for length in (0.55, 0.75, 0.95):
+        c = howl[int(0.05 * SR): int((0.05 + length) * SR)].copy()
+        c[:int(0.03 * SR)] *= np.linspace(0, 1, int(0.03 * SR))
+        c[-int(0.15 * SR):] *= np.linspace(1, 0, int(0.15 * SR))
+        aroos.append(c)
+    wh = _load(whimper_src)
+    whines = [_clip(wh, a, b) for a, b in [(1.6, 2.6), (3.85, 4.8), (10.0, 10.9)]]
+    d = 8.0
+    n = int(d * SR)
+    out = np.zeros(n + 2 * SR)
+    for dog in range(8):
+        pitch = 0.92 + 0.07 * dog + 0.03 * rng.standard_normal()
+        at = rng.random() * 0.5
+        while at < d:
+            r = rng.random()
+            if r < 0.5:
+                c, g, gap = barks[rng.integers(len(barks))], 0.9, (0.18, 0.5)
+                c = resample_poly(c, 100, int(round(100 * pitch)))
+            elif r < 0.75:
+                c, g, gap = aroos[rng.integers(len(aroos))], 0.55, (0.4, 0.9)
+                c = resample_poly(c, 100, int(round(100 * pitch * rng.uniform(1.35, 1.75))))
+            else:
+                c, g, gap = whines[rng.integers(len(whines))], 0.5, (0.3, 0.7)
+                c = resample_poly(c, 100, int(round(100 * pitch * rng.uniform(1.05, 1.3))))
+            i = int(at * SR)
+            out[i:i + len(c)] += g * (0.6 + 0.4 * rng.random()) * c
+            at += len(c) / SR * 0.6 + rng.uniform(*gap)
+    out[: 2 * SR] += out[n: n + 2 * SR]
+    loop = out[:n]
+    pant = np.zeros(n)                                     # the panting under it all
+    puffs = _puffs(_load(pant_src))
+    for rate, pitch, g in [(4.6, 1.0, 0.25), (4.1, 0.93, 0.2), (5.0, 1.08, 0.18)]:
+        at = rng.random() / rate
+        while at < d - 0.3:
+            p = resample_poly(puffs[rng.integers(len(puffs))], 100, int(round(100 * pitch)))
+            keep = min(len(p), int(SR / rate * 1.1))
+            i = int(at * SR)
+            j = min(n, i + keep)
+            pant[i:j] += g * p[: j - i]
+            at += 1.0 / rate
+    from sled_sounds import room
+    write(os.path.join("mixkit", "team_screaming"), loopable(room(loop + pant, 0.18, 0.35), 0.12), loop=True)
+    print("written team_screaming (%d barks cut)" % len(barks))
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "--whimper-yelp":
+    if sys.argv[1] == "--stop":
+        team_stop(sys.argv[2])
+    elif sys.argv[1] == "--screaming":
+        team_screaming(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    elif sys.argv[1] == "--whimper-yelp":
         whimper_yelp(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "--howl":
         team_howl(sys.argv[2])

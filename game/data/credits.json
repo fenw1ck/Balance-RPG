@@ -5,7 +5,7 @@
       "title": "Recorded sounds",
       "items": [
         {
-          "what": "The team screaming to go at hook-up; moans, barks and yips (Settings)",
+          "what": "be-steele's recording: in Settings for comparison (non-commercial)",
           "work": "\"Sled Dog Team Ready for Take Off\"",
           "by": "be-steele",
           "where": "Freesound, freesound.org/people/be-steele/sounds/369576",
@@ -59,6 +59,13 @@
           "by": "TobiasKosmos",
           "where": "Freesound, freesound.org/people/tobiaskosmos/sounds/163280",
           "licence": "CC BY 4.0"
+        },
+        {
+          "what": "The team screaming to go (assembled from the Mixkit bark, howl and panting, and the Freesound whimper)",
+          "work": "assembled for the game",
+          "by": "Balance RPG",
+          "where": "",
+          "licence": "from the sounds credited here"
         }
       ]
     },
@@ -66,7 +73,7 @@
       "title": "Made for the game",
       "items": [
         {
-          "what": "The first screaming (and the first runners, panting, whimper, howl and yelp, in Settings)",
+          "what": "Kept for later: a building sound, an enemy swarm spawning, an enemy collapsing; a made runner hiss and howl",
           "work": "made from scratch by tools/sled_sounds.py",
           "by": "Balance RPG",
           "where": "",
