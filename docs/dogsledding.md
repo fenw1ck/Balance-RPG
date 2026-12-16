@@ -241,6 +241,19 @@ hangs. Holding the standing part still, taking the running end, going round the 
 over/under wedge and pulling a bight from the middle are the moves; the keys do the same. A strip at the
 top shows the step and the keys; "Rope as a diagram" in Settings brings back the drawn close-up.
 
+## The rope game, round two (owner, 16 Dec 2026)
+
+- **Hands:** the mouse is the right hand, on the running end: click it and drag. The left hand holds the
+  standing part (taking hold of the end does both) and folds the bight.
+- **Keys:** W overhand, S underhand, A / D the left hand moving the bight left or right, E throw the end
+  over the post or leg, Q throw it the other way round. A known knot is a combo once in hand: the
+  slipped clove hitch E W E A S; the round turn and two half hitches E E W S W S; the square lashing
+  E W E E E E Q Q W S.
+- **One step at a time:** a card beside the rod (to the right; the over/under wedges open to the left)
+  shows the step, what to do, and its key, large. A known knot shows only its combo.
+- **The ghost:** a transparent rope goes through the next step ahead of you, again and again, until you
+  know the knot.
+
 ## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
 
 Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,

@@ -614,10 +614,14 @@ func _tied_to_post() -> void:
 	say("Slipped clove hitch: the sled is tied to the post. Now bring the dogs out (Shift), leaders first.")
 
 
-## A move in the knot close-up: true when it was the right one.
+## A move in the knot close-up: true when it was the right one. The first move takes hold of the end.
 func knot_move(m: String) -> bool:
 	if knot == null or (knot_goal == "post" and stage != "tie"):
 		return false
+	if m in ["standing", "running"]:
+		knot.grab()
+		return true
+	knot.grab()
 	var ok := knot.move(m)
 	if knot.done:
 		match knot_goal:

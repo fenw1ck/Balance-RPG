@@ -9,15 +9,39 @@ extends RefCounted
 ## counterclockwise, W over, S under, Space a bight, Esc to put the rope down. A finger, a stick or the
 ## mouse can do the same moves with the rope itself (scripts/rope_rig.gd).
 
-const MOVES := {               # owner: a fixed-screen minigame, so the keys sit under a hand on WASD
-	"standing": ["A", "hold the standing part"],
-	"running": ["D", "take the running end"],
-	"turn_cw": ["E", "a turn round the post, clockwise"],
-	"turn_ccw": ["Q", "a turn round the post, counterclockwise"],
-	"over": ["W", "pass the running end over (an overhand crossing)"],
-	"under": ["S", "pass it under (an underhand crossing)"],
-	"bight": ["Space", "fold a bight in the running end"],
+const MOVES := {               # owner (16 Dec 2026): the mouse is the right hand on the running end; the
+	# left hand holds the standing part and folds the bight (A / D, the way it moves); E throws the end
+	# over the post or leg; W overhand, S underhand
+	"standing": ["click", "hold the standing part (your left hand, as you take the end)"],
+	"running": ["click", "take the running end (your right hand: the mouse)"],
+	"turn_cw": ["E", "throw the end over the post, round it"],
+	"turn_ccw": ["Q", "throw it round the other way"],
+	"over": ["W", "overhand: the end over the standing part"],
+	"under": ["S", "underhand: tuck it under"],
+	"bight": ["A / D", "fold a bight with your left hand"],
 }
+
+
+## The knot as keys once taken in hand (owner: a known knot is a key combo).
+func combo() -> String:
+	var out: Array = []
+	for st in steps():
+		if st[0] in ["standing", "running"]:
+			continue
+		out.append(String(MOVES[st[0]][0]).replace("A / D", "A"))
+	return " ".join(out)
+
+
+## Taking hold of the running end (a click on it, or the first key): the standing part and the
+## running end both, when those come next.
+func grab() -> bool:
+	var did := false
+	while not done and next_move() in ["standing", "running"]:
+		step += 1
+		did = true
+	if did:
+		done = step >= steps().size()
+	return did
 
 const RECIPES := {
 	"slipped_clove_hitch": {

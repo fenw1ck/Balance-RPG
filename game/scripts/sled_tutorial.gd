@@ -126,7 +126,18 @@ func _ready() -> void:
 	knot_view.offset_top = -260
 	knot_view.offset_bottom = 230
 	knot_view.visible = false
+	knot_view.mouse_filter = Control.MOUSE_FILTER_IGNORE   # the mouse is for the rope (owner: click and drag the end)
 	prompt_label.get_parent().add_child(knot_view)
+	ghost.mesh = ghost_mesh
+	var ghm := StandardMaterial3D.new()
+	ghm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ghm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghm.albedo_color = Color(1.0, 0.95, 0.7, 0.38)
+	ghm.no_depth_test = true
+	ghm.render_priority = 7
+	ghost.material_override = ghm
+	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ghost)
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
@@ -1425,14 +1436,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		if course.knot_open:                  # the knot close-up: each key a term of knot tying
 			var km := ""
-			match e.keycode:
-				KEY_A: km = "standing"
-				KEY_D: km = "running"
+			match e.keycode:            # owner: W overhand, S underhand, A / D the left hand's bight, E throw over
 				KEY_W: km = "over"
 				KEY_S: km = "under"
-				KEY_SPACE: km = "bight"
-				KEY_Q: km = "turn_ccw"
+				KEY_A, KEY_D:
+					km = "bight"
+					bight_dir = -1.0 if e.keycode == KEY_A else 1.0
 				KEY_E: km = "turn_cw"
+				KEY_Q: km = "turn_ccw"
 				KEY_ESCAPE:
 					course.knot_open = false
 					return
@@ -1672,11 +1683,20 @@ func _process(delta: float) -> void:
 	_rope()
 	_touch_bar()
 	knot_view.visible = course.knot_open and not bag.shown
-	knot_view.strip = not GameSettings.rope_diagram    # by hand in 3D: only the steps and keys, along the bottom
-	if knot_view.strip:              # at the top, under the status lines, clear of the rope
-		knot_view.offset_top = -250
-		knot_view.offset_bottom = -140
+	knot_view.strip = not GameSettings.rope_diagram    # by hand in 3D: one step, in a card beside the rod
+	if knot_view.strip:
+		var vp := get_viewport().get_visible_rect().size
+		var sp := cam.unproject_position(knot_target) if knot_target != Vector3.ZERO else vp * 0.5
+		var w := 360.0
+		var x := sp.x + 160.0 if sp.x + 160.0 + w < vp.x - 10.0 else sp.x - w - 260.0   # the right: the wedges open left
+		var y := clampf(sp.y - 110.0, 110.0, vp.y - 300.0)
+		knot_view.offset_left = x - vp.x * 0.5
+		knot_view.offset_right = x + w - vp.x * 0.5
+		knot_view.offset_top = y - vp.y * 0.5
+		knot_view.offset_bottom = y + 150.0 - vp.y * 0.5
 	else:
+		knot_view.offset_left = -400
+		knot_view.offset_right = 400
 		knot_view.offset_top = -260
 		knot_view.offset_bottom = 230
 	if knot_view.visible:
@@ -1990,6 +2010,7 @@ func _lesson() -> void:
 		lesson_box.offset_top = -86
 		lesson_box.offset_bottom = -86
 		lesson_box.grow_vertical = Control.GROW_DIRECTION_BEGIN   # above the bag button, clear of the prompt
+		lesson_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var col := VBoxContainer.new()
 		lesson_box.add_child(col)
 		lesson_title.add_theme_color_override("font_color", Color("f3d27a"))
@@ -2089,7 +2110,7 @@ func _tangle_view(on: bool) -> void:
 		if on:
 			tr.global_position = _tree_spot(t)
 	if on:
-		var keep := [sled, gang, tangle, cam, sun, comic, camp, rope_rig] + tangle_trees
+		var keep := [sled, gang, tangle, cam, sun, comic, camp, rope_rig, ghost] + tangle_trees
 		for dg in dogs:
 			keep.append(dg["node"])
 		for ch in get_children():
@@ -2186,6 +2207,7 @@ func _rope() -> void:
 		return
 	knot_target = Vector3.ZERO
 	knot_rods.visible = false
+	ghost.visible = false
 	var k := course.next_crossing(course.held) if course.held >= 0 else -1
 	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
 	if not show:
@@ -2402,10 +2424,29 @@ func _knot_rope() -> void:
 	knot_rods.visible = need_rods
 	if need_rods and knot_rods.get_child_count() == 0:
 		_rods(centre, r, two)
+	_ghost_draw(centre, r)
 	if rope_knot_step == course.knot.step and rope_for == -2:
 		return
 	rope_knot_step = course.knot.step
 	rope_for = -2
+	var lay_out := _knot_path(centre, r, course.knot.step)
+	ghost_path = _knot_path(centre, r, course.knot.step + 1)
+	ghost_from = maxi(0, (lay_out[1] as Array).size() - 3)
+	ghost_start = clock
+	var nm0 := course.knot.next_move()
+	rope_rig.limb_a = centre - Vector3.UP * 0.6
+	rope_rig.limb_b = centre + Vector3.UP * 0.6
+	rope_rig.limb_r = r
+	rope_rig.wedges = nm0 == "over" or nm0 == "under"
+	rope_rig.cross_at = lay_out[2]
+	rope_rig.colour = Color("ffd23a")
+	rope_rig.lay(lay_out[1], lay_out[0])
+
+
+## The knot after n moves, laid in 3D: [anchor, path, the crossing point]. The standing part comes from the
+## left; each turn a wrap down the rod, each over or under a crossing of the standing part (lifted toward
+## the camera, or behind), a bight a fold (the way the left hand moved it); then the free end hangs off.
+func _knot_path(centre: Vector3, r: float, n: int) -> Array:
 	# the knot so far, in 3D: the standing part from the left, each turn a wrap down the rod, each over or
 	# under a crossing of the standing part (lifted toward the camera, or behind it), a bight a fold; then
 	# the free running end hanging off
@@ -2420,7 +2461,7 @@ func _knot_rope() -> void:
 	var h := 0.15
 	var anchor := centre - u * 0.75 + up * h
 	var path: Array = [centre - u * (rr + 0.02) + up * h]
-	var done: Array = course.knot.steps().slice(0, course.knot.step)
+	var done: Array = course.knot.steps().slice(0, mini(n, course.knot.steps().size()))
 	for st in done:
 		var mv: String = st[0]
 		if mv.begins_with("turn"):
@@ -2438,18 +2479,59 @@ func _knot_rope() -> void:
 			h -= 0.03
 		elif mv == "bight":
 			var last: Vector3 = path[path.size() - 1]
-			path += [last + u * 0.1 + up * 0.02, last + u * 0.16 - up * 0.04, last + u * 0.08 - up * 0.08]
+			var bd := u * bight_dir
+			path += [last + bd * 0.1 + up * 0.02, last + bd * 0.16 - up * 0.04, last + bd * 0.08 - up * 0.08]
 	var last2: Vector3 = path[path.size() - 1]
 	path.append(last2 + u * 0.18 - up * 0.1)
 	path.append(last2 + u * 0.24 - up * 0.32)
-	rope_rig.limb_a = centre - up * 0.6
-	rope_rig.limb_b = centre + up * 0.6
-	rope_rig.limb_r = r
-	var nm := course.knot.next_move()
-	rope_rig.wedges = nm == "over" or nm == "under"
-	rope_rig.cross_at = centre - u * (rr + 0.12) + up * 0.15     # the standing part, by the rod
-	rope_rig.colour = Color("ffd23a")
-	rope_rig.lay(path, anchor)
+	return [anchor, path, centre - u * (rr + 0.12) + up * 0.15]
+
+
+# ---- the ghost: a transparent rope goes through the next step ahead of you (owner, 16 Dec 2026) ----
+var ghost := MeshInstance3D.new()
+var ghost_mesh := ImmediateMesh.new()
+var ghost_path: Array = []
+var ghost_from := 0
+var ghost_start := 0.0
+var bight_dir := 1.0
+
+
+func _ghost_draw(_centre: Vector3, _r: float) -> void:
+	ghost_mesh.clear_surfaces()
+	ghost.visible = knot_view.show_hint and course.knot_open and not course.knot.done and not ghost_path.is_empty()
+	if not ghost.visible:
+		return
+	var pts: Array = (ghost_path[1] as Array).slice(ghost_from)
+	if pts.size() < 2:
+		return
+	var t := clampf(fmod(clock - ghost_start, 2.0) / 1.4, 0.0, 1.0)   # it goes through the move, then again
+	var upto := maxi(1, int(round(t * (pts.size() - 1))))
+	ghost_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in upto:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := (b - a).normalized()
+		var uu := d.cross(Vector3.UP)
+		if uu.length() < 0.1:
+			uu = d.cross(Vector3.RIGHT)
+		uu = uu.normalized() * 0.02
+		var ww := d.cross(uu).normalized() * 0.02
+		var ring := [uu, ww, -uu, -ww]
+		for k in 4:
+			var p0: Vector3 = ring[k]
+			var p1: Vector3 = ring[(k + 1) % 4]
+			for v in [a + p0, b + p0, b + p1, a + p0, b + p1, a + p1]:
+				ghost_mesh.surface_add_vertex(v)
+	var tip: Vector3 = pts[upto]                  # the ghost hand at the end
+	for k in 8:
+		var a0 := TAU * k / 8.0
+		var a1 := TAU * (k + 1) / 8.0
+		var cam_r := cam.global_basis.x * 0.035
+		var cam_u := cam.global_basis.y * 0.035
+		ghost_mesh.surface_add_vertex(tip)
+		ghost_mesh.surface_add_vertex(tip + cam_r * cos(a0) + cam_u * sin(a0))
+		ghost_mesh.surface_add_vertex(tip + cam_r * cos(a1) + cam_u * sin(a1))
+	ghost_mesh.surface_end()
 
 
 func _coat_for(i: int) -> int:
