@@ -4,6 +4,7 @@
     python3 tools/sled_recordings.py --panting path/to/mixkit-big-tired-dog-panting-52.wav
     python3 tools/sled_recordings.py --runners path/to/mixkit-cupboard-sliding-door-1902.wav
     python3 tools/sled_recordings.py --howl path/to/mixkit-lone-wolf-howling-1729.wav
+    python3 tools/sled_recordings.py --whimper-yelp path/to/210440__soundscape_leuphana__...wav path/to/163280__tobiaskosmos__dogyelp.wav
 
 The source files are not kept in the repository (one is 120 MB); the cut points are, so the cuts can be
 made again. Credits: game/assets/sounds/sled/rec/CREDITS.md.
@@ -175,8 +176,42 @@ def team_howl(src):
     print("written team_howl, %.1f s" % (len(out) / SR))
 
 
+def _load(src):
+    sr, x = wavfile.read(src)
+    x = x.astype(np.float64)
+    x = x.mean(1) if x.ndim > 1 else x
+    x /= np.abs(x).max()
+    if sr != SR:
+        g = np.gcd(sr, SR)
+        x = resample_poly(x, SR // g, sr // g)
+    return x
+
+
+def _clip(x, a, b):
+    c = x[int(a * SR): int(b * SR)].copy()
+    n = int(0.02 * SR)
+    c[:n] *= np.linspace(0, 1, n)
+    c[-n * 4:] *= np.linspace(1, 0, n * 4)
+    return c
+
+
+def whimper_yelp(whimper_src, yelp_src):
+    """The owner's whimper and yelp (16 Dec 2026), both from Freesound: Soundscape_Leuphana's dog whimper
+    (210440, CC0; recorded by Claudio Vater), three of its clearest phrases, played one or another; and
+    TobiasKosmos's DogYelp (163280, CC BY 4.0)."""
+    os.makedirs(os.path.join(OUT, "freesound"), exist_ok=True)
+    w = _load(whimper_src)
+    for k, (a, b) in enumerate([(1.6, 2.95), (3.85, 5.1), (10.0, 11.2)]):
+        write(os.path.join("freesound", "whimper_%d" % (k + 1)), _clip(w, a, b))
+    y = _load(yelp_src)
+    write(os.path.join("freesound", "yelp"), _clip(y, 0.05, 0.62))
+    print("written whimper_1-3, yelp")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "--howl":
+    if sys.argv[1] == "--whimper-yelp":
+        whimper_yelp(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "--howl":
         team_howl(sys.argv[2])
     elif sys.argv[1] == "--panting":
         team_panting(sys.argv[2])

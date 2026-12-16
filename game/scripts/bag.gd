@@ -341,8 +341,11 @@ const SOUNDS := [
 	["mixkit/mixkit_bark", "Mixkit: annoyed big dog barking (in the game: an angry dog)"],
 	["screaming", "Made: the team screaming (the first one)"],
 	["growl_bark", "Angry growling barks"],
-	["yelp", "Yelp (hurt, caught in a tangle)"],
-	["whimper", "Whimper (down, flinching, sore feet)"],
+	["freesound/yelp", "Freesound: yelp (in the game: hurt, caught)"],
+	["yelp", "Made: yelp"],
+	["freesound/whimper_1", "Freesound: whimper (in the game, one of three)"],
+	["freesound/whimper_3", "Freesound: another whimper"],
+	["whimper", "Made: whimper"],
 	["mixkit/team_howl", "Mixkit: the team's howl, six voices (in the game: the finish, camp)"],
 	["howl", "Made: the howl"],
 	["rec/rec_howl", "Recorded: a long moan, near a howl"],
@@ -379,7 +382,7 @@ func _sound_list(at: Vector2) -> void:
 					_listen.stop()))
 		body.add_child(b)
 		_label(row[1], Vector2(at.x + 66, y), INK, 11, 210)
-		y += 31
+		y += 27
 	_label("A loop plays for four seconds; press again to stop. Who made the recordings: the Credits tab.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 11, 270)
 
 

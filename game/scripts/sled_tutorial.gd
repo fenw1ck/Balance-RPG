@@ -1649,6 +1649,7 @@ func _ear_want(i: int, mood_anim: String) -> String:
 const SFX_DIR := "res://assets/sounds/sled/"
 var sfx := {}
 var angry_voices: Array = []   # the recorded growl and bark (Mixkit), for an angry dog
+var whimper_voices: Array = [] # the recorded whimpers (Freesound), one or another
 var loops := {}                # runner_hiss, panting, screaming: always playing, faded in and out
 var voices: Array = []         # one-shot players, used in turn
 var voice_i := 0
@@ -1673,13 +1674,18 @@ func _build_sound() -> void:
 			rec.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			rec.loop_end = int(rec.get_length() * rec.mix_rate)
 		sfx["screaming"] = rec
-	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"], ["howl", "mixkit/team_howl"]]:
+	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"], ["howl", "mixkit/team_howl"], ["yelp", "freesound/yelp"]]:
 		var mk = load(SFX_DIR + pair[1] + ".wav")    # owner's Mixkit picks, made into loops (tools/sled_recordings.py)
 		if mk is AudioStreamWAV:
-			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED and pair[0] != "howl":
+			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED and not pair[0] in ["howl", "yelp"]:
 				mk.loop_mode = AudioStreamWAV.LOOP_FORWARD
 				mk.loop_end = int(mk.get_length() * mk.mix_rate)
 			sfx[pair[0]] = mk
+	whimper_voices = []               # owner's pick: three phrases of one recorded whimper (Freesound, CC0)
+	for k in 3:
+		var wv = load(SFX_DIR + "freesound/whimper_%d.wav" % (k + 1))
+		if wv:
+			whimper_voices.append(wv)
 	angry_voices = []                 # owner's Mixkit picks: an angry dog growls or barks
 	for f in ["mixkit/mixkit_growl", "mixkit/mixkit_bark"]:
 		var st = load(SFX_DIR + f + ".wav")
@@ -1721,6 +1727,8 @@ func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0, who: Node3D = null) -
 	v.stream = sfx[n]
 	if n == "growl_bark" and not angry_voices.is_empty():
 		v.stream = angry_voices[randi() % angry_voices.size()]
+	if n == "whimper" and not whimper_voices.is_empty():
+		v.stream = whimper_voices[randi() % whimper_voices.size()]
 	v.global_position = at
 	v.pitch_scale = pitch * randf_range(0.96, 1.04)
 	v.volume_db = db
