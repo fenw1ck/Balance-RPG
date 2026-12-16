@@ -570,6 +570,9 @@ func knot_move(m: String) -> bool:
 				knot_open = false
 				knot = null
 				_tether(knot_dog)
+			"practice":
+				knot_open = false
+				say("Tied: %s. Shift to tie it again; the bag (I), Practice, for another." % knot.title())
 			"lash":
 				knot_open = false
 				knot = null

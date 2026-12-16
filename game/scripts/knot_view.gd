@@ -8,6 +8,7 @@ extends Control
 var knot: Knot
 var show_hint := true
 var flash := 0.0               # a wrong move: the rope slips (red flash)
+var strip := false             # tied by hand in 3D: only the title, the step and the keys
 
 const ROPE := Color("e9d7a6")
 const BACK := Color(0.62, 0.55, 0.42)
@@ -45,7 +46,7 @@ func _draw() -> void:
 	if knot == null:
 		return
 	var sz := size
-	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.08, 0.07, 0.16, 1.0))
+	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.08, 0.07, 0.16, 0.8 if strip else 1.0))
 	draw_rect(Rect2(Vector2.ZERO, sz), GOLD, false, 2.0)
 	var c := Vector2(sz.x * 0.5, 190.0)
 	var s := 1.15
@@ -53,6 +54,10 @@ func _draw() -> void:
 	var n := knot.step
 	var col := ROPE if flash <= 0.0 else Color("e2534b")
 	_label(knot.title(), Vector2(16, 28), GOLD, 18)
+	if strip:
+		_label("Take the rope: grab the running end, go round the rod for a turn, into the wedge for over or under, pull the middle for a bight, hold the standing part.", Vector2(16, 48), INK, 12)
+		_footer(sz, n)
+		return
 	_label("It " + String(Knot.RECIPES[knot.recipe]["use"]) + ".", Vector2(16, 50), INK, 13)
 	if knot.recipe != "slipped_clove_hitch":
 		_generic(p, s, n, col)
@@ -163,7 +168,7 @@ func _generic(p: Callable, s: float, n: int, col: Color) -> void:
 
 func _footer(sz: Vector2, n: int) -> void:
 	# steps and keys
-	var y := 352.0
+	var y := 66.0 if strip else 352.0
 	if show_hint and not knot.done:
 		_label("Step %d of %d: %s" % [n + 1, knot.steps().size(), knot.hint()], Vector2(16, y), INK, 15)
 	elif not knot.done:
@@ -173,7 +178,7 @@ func _footer(sz: Vector2, n: int) -> void:
 	if knot.last_wrong != "":
 		_label("Not that (%s): the rope slips back." % Knot.MOVES[knot.last_wrong][1], Vector2(16, y + 22), Color("ff9b8a"), 14)
 	var x := 16.0
-	var row := y + 56.0
+	var row := y + (24.0 if strip else 56.0)
 	for m in ["standing", "running", "turn_cw", "turn_ccw", "over", "under", "bight"]:
 		var t := "[%s] %s" % [Knot.MOVES[m][0], m.replace("_ccw", " ccw").replace("_cw", " cw")]
 		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
@@ -182,4 +187,5 @@ func _footer(sz: Vector2, n: int) -> void:
 			row += 22.0
 		_label(t, Vector2(x, row), GOLD if (show_hint and m == knot.next_move()) else INK, 14)
 		x += w + 18.0
-	_label("Esc: put the rope down", Vector2(16, sz.y - 14.0), Color(1, 1, 1, 0.5), 12)
+	if not strip:
+		_label("Esc: put the rope down", Vector2(16, sz.y - 14.0), Color(1, 1, 1, 0.5), 12)

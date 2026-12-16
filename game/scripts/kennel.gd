@@ -36,6 +36,7 @@ static var ken := 0                    # friendship with Ken
 static var training := 40              # the team's training, kept between runs
 static var affinity := {}              # dog name -> affinity, kept between runs
 static var talked := false             # talked with Ken this visit (not saved)
+static var team: Array = []            # the eight for a run, chosen in Ken's yard: lead pair first, wheel pair last
 static var runs := {}                  # course -> times run
 static var _lit: Dictionary = {}
 
@@ -68,6 +69,7 @@ static func ensure_loaded() -> void:
 	training = int(c.get_value("kennel", "training", 40))
 	affinity = c.get_value("kennel", "affinity", {})
 	runs = c.get_value("kennel", "runs", {})
+	team = c.get_value("kennel", "team", [])
 	if for_sale.size() != 5:
 		_stock(1)
 
@@ -81,6 +83,7 @@ static func save() -> void:
 	c.set_value("kennel", "training", training)
 	c.set_value("kennel", "affinity", affinity)
 	c.set_value("kennel", "runs", runs)
+	c.set_value("kennel", "team", team)
 	c.save(path)
 
 
@@ -93,6 +96,7 @@ static func reset(seed := 1) -> void:
 	training = 40
 	affinity = {}
 	runs = {}
+	team = []
 	talked = false
 	_stock(seed)
 

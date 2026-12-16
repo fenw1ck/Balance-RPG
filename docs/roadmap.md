@@ -2,6 +2,10 @@
 
 Moved from README.md on 8 Dec 2026. The next five steps are listed by Claude at the end of each progress report; the current ones are in NOW.md.
 
+**Rule (owner, 16 Dec 2026): every new chunk of the game is reachable from the bag**, in its Practice tab
+(scripts/practice.gd), so a single human tester can keep up: each puzzle, minigame, scene or course
+gets an entry there that opens it in the right state, as soon as it is built.
+
 1. In Art Assets:  
    1. Wireframes  
       1. Title Page: New Game or Load Save Game  
@@ -81,3 +85,10 @@ The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: h
 - 9 Dec 2026: the quests map with a gap check (Art-Assets PR 41).
 - 9 Dec 2026: the day's pace (a day's walk to the Capital) with the running clock and light (in `game/scripts/main.gd`).
 - 9 Dec 2026: the browser build installs as an app (PWA).
+
+## Final approvals
+
+- **Final approval of the dog sounds** (owner, 16 Dec 2026): the runners, the team panting (running,
+  slowing, the stop), the assembled screaming, the angry growl and bark, the yelp, the whimpers and the
+  howl, each heard in play and in Settings; then be-steele's NonCommercial recording is dropped from the
+  game files.

@@ -155,6 +155,11 @@ func step(dt: float) -> void:
 				pts[i] = c + (off.normalized() if off.length() > 1e-5 else Vector3.UP) * r
 			if pts[i].y < 0.01:
 				pts[i].y = 0.01
+	for i in range(1, N):                   # friction: where the rope bears on the rod it grips (wraps hold)
+		if i == grab:
+			continue
+		if pts[i].distance_to(_closest_on_limb(pts[i])) < limb_r + 0.03:
+			prev[i] = pts[i].lerp(prev[i], 0.08)
 
 
 func _process(delta: float) -> void:

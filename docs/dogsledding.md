@@ -204,6 +204,16 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
   or A to hold. The camera comes right in on the leg.
 - **Rope as a diagram:** a Settings checkbox lays the rope flat, without gravity.
 
+## Knots by hand in 3D (16 Dec 2026)
+
+The rope rig now ties the knots too: at the yard's post (the slipped clove hitch), the tree's trunk (the
+round turn and two half hitches) and two crossed rods (the square lashing). The rope is laid as the knot
+so far (each turn a wrap down the rod, each over or under a crossing of the standing part, a bight a
+fold), grips the rod where it bears on it (friction, so wraps hold under gravity), and its free end
+hangs. Holding the standing part still, taking the running end, going round the rod, dragging into the
+over/under wedge and pulling a bight from the middle are the moves; the keys do the same. A strip at the
+top shows the step and the keys; "Rope as a diagram" in Settings brings back the drawn close-up.
+
 ## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
 
 Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,

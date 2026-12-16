@@ -65,6 +65,7 @@ jobs:
           $G --headless --path game -s tests/sled_sound_test.gd
           $G --headless --path game -s tests/ken_yard_test.gd
           $G --headless --path game -s tests/rope_test.gd
+          $G --headless --path game -s tests/practice_test.gd
           mkdir -p play
           $G --headless --path game --export-release "Web" ../play/index.html
           # a new build takes over at the next reload, instead of waiting for every tab of the game to close

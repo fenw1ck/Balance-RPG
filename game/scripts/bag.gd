@@ -4,7 +4,7 @@ extends CanvasLayer
 ## answers "where could this go?" for the selected item. Opened with the Bag button, I or Tab;
 ## closed the same way or with Esc. The three items are the wireframe's samples until items exist.
 
-const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map", "Settings", "Credits"]
+const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map", "Practice", "Settings", "Credits"]
 const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Materials", "Treasures", "Key items"]
 const SLOTS := 24
 const GOLD := Color("ffd27a")
@@ -155,6 +155,9 @@ func _build() -> void:
 	if tab == "Credits":
 		_credits_tab()
 		return
+	if tab == "Practice":
+		_practice_tab()
+		return
 	if tab != "Bag":
 		_label(tab, Vector2(0, 0), GOLD, 22)
 		_label(OTHER[tab], Vector2(0, 40), INK, 15, 600)
@@ -263,6 +266,29 @@ func _build() -> void:
 
 
 ## Settings (owner, 15 Dec 2026): the controls, and the key prompts (always on while training).
+## Practice (owner, 16 Dec 2026): every new chunk of the game, opened straight from the bag for testing.
+func _practice_tab() -> void:
+	_label("Practice", Vector2(0, 0), GOLD, 22)
+	_label("Each new part of the game, ready to try. In the sled scenes, the bag (I) brings you back here.", Vector2(130, 6), INK, 12)
+	var y := 46.0
+	for sec in Practice.ENTRIES:
+		_label(sec[0], Vector2(0, y), GOLD, 17)
+		y += 30.0
+		for e in sec[1]:
+			var b := Button.new()
+			b.text = e[1]
+			b.position = Vector2(16, y)
+			b.custom_minimum_size = Vector2(520, 30)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var id: String = e[0]
+			b.pressed.connect(func():
+				_show(false)
+				Practice.start(get_tree(), id))
+			body.add_child(b)
+			y += 35.0
+		y += 12.0
+
+
 ## Who made what (owner, 16 Dec 2026): every sound or asset from outside the project, with its
 ## licence, from data/credits.json.
 func _credits_tab() -> void:

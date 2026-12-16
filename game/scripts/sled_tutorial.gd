@@ -77,6 +77,12 @@ func _ready() -> void:
 	course.tie_knot = true        # tie the snub line to the post yourself (owner: knot tying)    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
+	practice = Practice.take()     # opened from the bag's Practice tab (owner): set up that part
+	if practice != "" and practice != "sled:run":
+		course.tie_knot = practice.begins_with("knot:") or practice.begins_with("loop:")
+		course.lesson_fight = practice == "sled:fight"
+	if practice == "sled:team":
+		_own_team()
 	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
 	_environment()
@@ -103,6 +109,8 @@ func _ready() -> void:
 	comic = Comic.new()
 	comic.name = "Comic"
 	add_child(comic)
+	knot_rods.name = "KnotRods"
+	add_child(knot_rods)
 	rope_rig.name = "RopeRig"
 	rope_rig.visible = false
 	add_child(rope_rig)
@@ -860,7 +868,11 @@ func _place_all(delta: float, snap := false) -> void:
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
 	var look := p + d * 10.0
-	if in_tangle and musher:   # the tangle: over the musher's shoulder, on the loop at hand
+	if course.knot_open and not GameSettings.rope_diagram and knot_target != Vector3.ZERO:   # a knot by hand
+		var sv := d.cross(Vector3.UP).normalized()
+		look = knot_target + Vector3(0, 0.05, 0)
+		want = look - d * 0.35 - sv * 1.25 + Vector3(0, 0.35, 0)
+	elif in_tangle and musher:   # the tangle: over the musher's shoulder, on the loop at hand
 		var side_v := d.cross(Vector3.UP).normalized()
 		var mp2 := musher.global_position
 		want = mp2 - d * 2.4 - side_v * 3.2 + Vector3(0, 2.6, 0)    # across the line from the musher
@@ -1508,6 +1520,12 @@ func _enter_context() -> bool:
 
 
 func _do_enter() -> void:
+	if practice.begins_with("knot:") and not course.knot_open:   # practice: tie it again
+		course.knot = Knot.new(practice.get_slice(":", 1))
+		course.knot_goal = "practice"
+		course.knot_open = true
+		rope_knot_step = -1
+		return
 	if course.finished:       # owner: the tutorial ends at Ken's house, by the pass's gate booth
 		get_tree().change_scene_to_file("res://scenes/ken_yard.tscn")
 		return
@@ -1567,11 +1585,21 @@ func _process(delta: float) -> void:
 		model.rotation.z = lerp_angle(model.rotation.z, deg_to_rad(80.0) if course.tipped else 0.0, clampf(delta * 6.0, 0.0, 1.0))
 	_dawn(course.dist / course.total_length())
 	clock += delta
+	if not practice_done:
+		practice_done = true
+		_practice_setup()
 	_ear_notes()
 	_sound(delta)
 	_lesson()
 	_rope()
 	knot_view.visible = course.knot_open and not bag.shown
+	knot_view.strip = not GameSettings.rope_diagram    # by hand in 3D: only the steps and keys, along the bottom
+	if knot_view.strip:              # at the top, under the status lines, clear of the rope
+		knot_view.offset_top = -250
+		knot_view.offset_bottom = -140
+	else:
+		knot_view.offset_top = -260
+		knot_view.offset_bottom = 230
 	if knot_view.visible:
 		prompt_label.text = ""
 	if knot_view.visible:
@@ -2067,6 +2095,11 @@ func _limb(dog: int, part: int) -> Array:
 
 
 func _rope() -> void:
+	if course.knot_open and course.knot != null and not GameSettings.rope_diagram and not bag.shown:
+		_knot_rope()
+		return
+	knot_target = Vector3.ZERO
+	knot_rods.visible = false
 	var k := course.next_crossing(course.held) if course.held >= 0 else -1
 	var show: bool = k >= 0 and not course.crossings[k]["twisted"] and not bag.shown and course.walking < 0 and not course.knot_open
 	if not show:
@@ -2131,7 +2164,199 @@ func _rope() -> void:
 
 
 func _on_rope_move(m: String) -> void:
+	if course.knot_open:           # a knot by hand: every term is a move
+		if not course.knot_move(m):
+			knot_view.wrong()
+		rope_knot_step = -1        # lay the rope again to show the knot so far
+		return
 	if not m in ["over", "under", "turn_cw", "turn_ccw"]:
 		return                     # the standing part, the running end and a bight: for knots
 	course.command(m)
 	rope_for = -1                  # lay it again for the next loop (or show the twist)
+
+
+# ---- Practice (owner, 16 Dec 2026): opened from the bag; and knots tied by hand in 3D ----
+var practice := ""
+var practice_done := false
+var knot_target := Vector3.ZERO
+var knot_rods := Node3D.new()
+var rope_knot_step := -1
+
+
+func _own_team() -> void:
+	# a run with the team chosen in Ken's yard: its names, traits and affinity (owner)
+	Kennel.ensure_loaded()
+	if Kennel.team.size() != 8:
+		return
+	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
+	var info: Dictionary = lit.get("tutorial_dogs", {}).duplicate()
+	for d in Kennel.dogs:
+		info[d["name"]] = {"traits": d["traits"], "affinity": int(Kennel.affinity.get(d["name"], d["affinity"]))}
+	course.names = Kennel.team.duplicate()
+	course.load_dogs(info)
+	for i in 8:
+		if Kennel.affinity.has(course.names[i]):
+			course.affinity[i] = int(Kennel.affinity[course.names[i]])
+	course.lesson_fight = false
+
+
+func _practice_setup() -> void:
+	match practice.get_slice(":", 0):
+		"knot":
+			course.stage = "hookup"          # the yard, the dogs still on their circles: nothing runs
+			course.post_tied = true
+			course.knot = Knot.new(practice.get_slice(":", 1))
+			course.knot_goal = "practice"
+			course.knot_open = true
+			course.say("Practice: %s. Take the rope: a finger, the stick and trigger, the mouse, or the keys." % course.knot.title())
+		"loop":
+			_quick_hookup()
+			course.dist = 25.0
+			course.puzzle_on = true
+			course._start_tangle([2, 3], -1)
+			course.command("stake")
+			var k := course.next_crossing(2)
+			course.crossings[k]["kind"] = practice.get_slice(":", 1)
+			course.crossings[k]["part"] = 0
+			course.hold(2)
+			course.say("Practice: work the yellow line on Pot's foreleg.")
+		"sled":
+			match practice:
+				"sled:hookup":
+					course.say("Practice: hooking up. Shift brings out each dog.")
+				"sled:fight":
+					_quick_hookup()
+					course.dist = course.hazard_d({"seg": "s1", "at": 0.55}) - 25.0
+					course.command("snow_hook")
+					course.command("hike")
+					course.say("Practice: the staged fight is just ahead.")
+				"sled:team":
+					if Kennel.team.size() != 8:
+						course.say("Choose your team in Ken's yard first (Team, by the shop); this run uses Crystal's team.")
+
+
+func _quick_hookup() -> void:
+	# every dog on the line at once, then parked on the snow hook (no timer to pull it, nobody bolts)
+	var bh := course.by_hand
+	course.by_hand = false
+	for i in 10:
+		if course.stage == "" or course.stage == "pull":
+			break
+		course.command("hookup_next")
+	course.by_hand = bh
+	course.stage = ""
+	course.post_tied = false
+	course.hook_set = true
+	course.speed = 0.0
+	course.target = 0.0
+
+
+func _knot_spot() -> Array:
+	# where a knot is tied, and its rods: [centre, radius, two rods?]
+	match course.knot_goal:
+		"post":
+			return [post.global_position + Vector3(0, 0.75, 0), 0.11, false]
+		"tree":
+			return [_tree_spot(course.to_tree) + Vector3(0, 0.6, 0), 0.16, false]
+	var at := course.locate(course.dist + 1.0)
+	var side: Vector3 = (at["dir"] as Vector3).cross(Vector3.UP).normalized() if not at.is_empty() else Vector3.RIGHT
+	var base: Vector3 = (at["pos"] if not at.is_empty() else Vector3.ZERO) + side * 1.4
+	var two: bool = course.knot.recipe == "square_lashing"
+	var r := 0.16 if course.knot.recipe.begins_with("round_turn") else 0.05
+	return [base + Vector3(0, 0.6, 0), r, two]
+
+
+func _rods(centre: Vector3, r: float, two: bool) -> void:
+	for ch in knot_rods.get_children():
+		ch.queue_free()
+	var wood := _flat(Color("6b4a30"))
+	var up := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = r
+	cy.bottom_radius = r
+	cy.height = 1.2
+	up.mesh = cy
+	up.material_override = wood
+	knot_rods.add_child(up)
+	up.global_position = centre
+	if two:
+		var cross := MeshInstance3D.new()
+		var c2 := CylinderMesh.new()
+		c2.top_radius = r
+		c2.bottom_radius = r
+		c2.height = 0.9
+		cross.mesh = c2
+		cross.material_override = wood
+		knot_rods.add_child(cross)
+		var u := cam.global_basis.x
+		u.y = 0.0
+		u = u.normalized()
+		var wz := cam.global_basis.z
+		wz.y = 0.0
+		wz = wz.normalized()
+		cross.global_position = centre + wz * (r * 2.0) + Vector3(0, 0.05, 0)   # the crossbar, in front
+		var bx := Vector3.UP
+		cross.global_basis = Basis(bx, u, bx.cross(u))
+
+
+func _knot_rope() -> void:
+	var spot := _knot_spot()
+	var centre: Vector3 = spot[0]
+	var r: float = spot[1]
+	var two: bool = spot[2]
+	knot_target = centre
+	rope_rig.cam = cam
+	rope_rig.gravity = true
+	rope_rig.visible = true
+	var need_rods: bool = course.knot_goal == "practice" or course.knot_goal == "lash"
+	knot_rods.visible = need_rods
+	if need_rods and knot_rods.get_child_count() == 0:
+		_rods(centre, r, two)
+	if rope_knot_step == course.knot.step and rope_for == -2:
+		return
+	rope_knot_step = course.knot.step
+	rope_for = -2
+	# the knot so far, in 3D: the standing part from the left, each turn a wrap down the rod, each over or
+	# under a crossing of the standing part (lifted toward the camera, or behind it), a bight a fold; then
+	# the free running end hanging off
+	var u := cam.global_basis.x
+	u.y = 0.0
+	u = u.normalized()
+	var w := cam.global_basis.z
+	w.y = 0.0
+	w = w.normalized()
+	var up := Vector3.UP
+	var rr := r + 0.03
+	var h := 0.15
+	var anchor := centre - u * 0.75 + up * h
+	var path: Array = [centre - u * (rr + 0.02) + up * h]
+	var done: Array = course.knot.steps().slice(0, course.knot.step)
+	for st in done:
+		var mv: String = st[0]
+		if mv.begins_with("turn"):
+			var dir := 1.0 if mv == "turn_cw" else -1.0
+			for t in range(1, 13):
+				var a := TAU * t / 12.0
+				path.append(centre + (-u * cos(a) + w * sin(a) * dir) * rr + up * (h - 0.06 * t / 12.0))
+			h -= 0.06
+		elif mv == "over":
+			path.append(centre + w * (rr + 0.05) + up * (h + 0.04))
+			path.append(centre - u * (rr + 0.14) + w * 0.05 + up * (0.15 + 0.01))
+		elif mv == "under":
+			path.append(centre - u * (rr + 0.16) - w * 0.04 + up * (0.15 - 0.01))
+			path.append(centre - u * (rr + 0.02) + up * (h - 0.03))
+			h -= 0.03
+		elif mv == "bight":
+			var last: Vector3 = path[path.size() - 1]
+			path += [last + u * 0.1 + up * 0.02, last + u * 0.16 - up * 0.04, last + u * 0.08 - up * 0.08]
+	var last2: Vector3 = path[path.size() - 1]
+	path.append(last2 + u * 0.18 - up * 0.1)
+	path.append(last2 + u * 0.24 - up * 0.32)
+	rope_rig.limb_a = centre - up * 0.6
+	rope_rig.limb_b = centre + up * 0.6
+	rope_rig.limb_r = r
+	var nm := course.knot.next_move()
+	rope_rig.wedges = nm == "over" or nm == "under"
+	rope_rig.cross_at = centre - u * (rr + 0.12) + up * 0.15     # the standing part, by the rod
+	rope_rig.colour = Color("ffd23a")
+	rope_rig.lay(path, anchor)
