@@ -25,6 +25,12 @@ const ENTRIES := [
 		["ken", "Ken's home, shop and dog yard"],
 		["ken:friends", "Ken's yard as his friend: his team out back"],
 	]],
+	["The summer passage", [
+		["ken", "Outfitting in Ken's yard: birch poles, the workbench, the counter's supplies, the booth"],
+		["passage:booth", "At the booth, outfitted and trained: Ken comes along"],
+		["passage:run", "The passage itself (the Steps and the Gorge, Ken along)"],
+		["passage:vista", "The far side: the vista of the eastern continent's north"],
+	]],
 ]
 
 
@@ -35,6 +41,10 @@ static func start(tree: SceneTree, m: String) -> void:
 			Kennel.ensure_loaded()
 			Kennel.ken = maxi(Kennel.ken, Kennel.FRIENDS)
 		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
+	elif m == "passage:booth":
+		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
+	elif m == "passage:vista":
+		tree.change_scene_to_file("res://scenes/vista.tscn")
 	else:
 		tree.change_scene_to_file("res://scenes/sled_tutorial.tscn")
 

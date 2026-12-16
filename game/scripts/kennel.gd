@@ -35,6 +35,7 @@ static var for_sale: Array = []        # Ken's five: {litter, coat, traits, affi
 static var ken := 0                    # friendship with Ken
 static var training := 40              # the team's training, kept between runs
 static var affinity := {}              # dog name -> affinity, kept between runs
+static var trained := {}               # dog name -> training (0-100), grown run by run (owner, 16 Dec 2026)
 static var talked := false             # talked with Ken this visit (not saved)
 static var team: Array = []            # the eight for a run, chosen in Ken's yard: lead pair first, wheel pair last
 static var runs := {}                  # course -> times run
@@ -68,6 +69,7 @@ static func ensure_loaded() -> void:
 	ken = int(c.get_value("kennel", "ken", 0))
 	training = int(c.get_value("kennel", "training", 40))
 	affinity = c.get_value("kennel", "affinity", {})
+	trained = c.get_value("kennel", "trained", {})
 	runs = c.get_value("kennel", "runs", {})
 	team = c.get_value("kennel", "team", [])
 	if for_sale.size() != 5:
@@ -82,6 +84,7 @@ static func save() -> void:
 	c.set_value("kennel", "ken", ken)
 	c.set_value("kennel", "training", training)
 	c.set_value("kennel", "affinity", affinity)
+	c.set_value("kennel", "trained", trained)
 	c.set_value("kennel", "runs", runs)
 	c.set_value("kennel", "team", team)
 	c.save(path)
@@ -95,6 +98,7 @@ static func reset(seed := 1) -> void:
 	ken = 0
 	training = 40
 	affinity = {}
+	trained = {}
 	runs = {}
 	team = []
 	talked = false
@@ -220,6 +224,39 @@ static func talk() -> bool:
 	return first
 
 
+const TRAIN_NEW := 8      # each dog's training for a course run the first time
+const TRAIN_RERUN := 4    # and for a rerun (Quick Learner x1.5)
+
+
+## A dog's traits, wherever it lives: yours, Crystal's team, Ken's team.
+static func traits_of(n: String) -> Array:
+	for d in dogs:
+		if d["name"] == n:
+			return d["traits"]
+	var td: Dictionary = data().get("tutorial_dogs", {})
+	if td.has(n):
+		return td[n].get("traits", [])
+	for d in data().get("ken_team", []):
+		if d["name"] == n:
+			return d["traits"]
+	return []
+
+
+## A dog's affinity: saved, else where it started.
+static func affinity_of(n: String) -> int:
+	if affinity.has(n):
+		return int(affinity[n])
+	for d in dogs:
+		if d["name"] == n:
+			return int(d["affinity"])
+	return int(data().get("tutorial_dogs", {}).get(n, {}).get("affinity", 50))
+
+
+## A dog's level, 0 to 10: its training and its affinity together (owner: dogs leveled for the passage).
+static func level(n: String) -> int:
+	return clampi((int(trained.get(n, 0)) + affinity_of(n)) / 20, 0, 10)
+
+
 ## After a run: the team's training and the dogs' affinity, kept for the next; Ken's friendship
 ## +10 for a course run the first time, +5 for a rerun (owner, 16 Dec 2026). Returns the friendship gained.
 static func remember_run(train: int, names: Array, aff: Array, course := "") -> int:
@@ -228,7 +265,14 @@ static func remember_run(train: int, names: Array, aff: Array, course := "") -> 
 		affinity[names[i]] = int(aff[i])
 	var got := 0
 	if course != "":
-		got = NEW_COURSE if int(runs.get(course, 0)) == 0 else RERUN
+		var fresh := int(runs.get(course, 0)) == 0
+		for n in names:     # each dog on the run trains, by name
+			var g := float(TRAIN_NEW if fresh else TRAIN_RERUN)
+			if traits_of(n).has("Quick Learner"):
+				g *= 1.5
+			trained[n] = mini(100, int(trained.get(n, 0)) + int(round(g)))
+		money += Expedition.pay(course)     # the freight run pays (proposed)
+		got = NEW_COURSE if fresh else RERUN
 		runs[course] = int(runs.get(course, 0)) + 1
 		ken = mini(100, ken + got)
 	save()

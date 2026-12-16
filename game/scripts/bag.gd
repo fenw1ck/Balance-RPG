@@ -49,6 +49,8 @@ var root := Control.new()
 var bg := ColorRect.new()
 var shown := false  # hides its Controls, not the layer: a hidden layer's Controls can still take clicks
 var body := Control.new()
+var tab_buttons: Array = []
+var pad_hint := Label.new()   # the bag on a controller (owner, 16 Dec 2026)
 
 
 func _ready() -> void:
@@ -66,9 +68,17 @@ func _ready() -> void:
 	for t in TOP:
 		var b := Button.new()
 		b.text = t
+		b.name = "Tab" + t
 		b.custom_minimum_size = Vector2(84, 40)
 		b.pressed.connect(func(): tab = t; _build())
 		left.add_child(b)
+		tab_buttons.append(b)
+	pad_hint.text = "LB / RB  tabs     D-pad or stick  move     A  choose     B  close"
+	pad_hint.add_theme_font_size_override("font_size", 13)
+	pad_hint.modulate = Color(1, 1, 1, 0.6)
+	pad_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	pad_hint.position = Vector2(14, -28)
+	root.add_child(pad_hint)
 	var close := Button.new()
 	close.text = "X"
 	close.custom_minimum_size = Vector2(48, 48)
@@ -85,6 +95,54 @@ func toggle() -> void:
 	_show(not shown)
 	if shown:
 		_build()
+
+
+## The bag on a controller: LB / RB change tabs, the D-pad or left stick moves between buttons (Godot's
+## focus), A presses, B closes. Returns true when it used the button.
+func pad(b: int) -> bool:
+	if not shown:
+		return false
+	match b:
+		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+			var i := TOP.find(tab)
+			i = (i + (1 if b == JOY_BUTTON_RIGHT_SHOULDER else -1) + TOP.size()) % TOP.size()
+			tab = TOP[i]
+			_build()
+			return true
+		JOY_BUTTON_B:
+			_show(false)
+			return true
+	return false
+
+
+func _input(e: InputEvent) -> void:
+	if shown and e is InputEventJoypadButton and e.pressed and pad(e.button_index):
+		get_viewport().set_input_as_handled()
+
+
+## Focus for the D-pad: the first button of the tab's page, else the tab's own button.
+func _focus_first() -> void:
+	if not shown:
+		return
+	var f := _first_focusable(body)
+	if f == null:
+		var i := TOP.find(tab)
+		if i >= 0 and i < tab_buttons.size():
+			f = tab_buttons[i]
+	if f:
+		f.grab_focus()
+
+
+func _first_focusable(n: Node) -> Control:
+	for c in n.get_children():
+		if c.is_queued_for_deletion():
+			continue
+		if c is BaseButton and (c as Control).visible and not (c as BaseButton).disabled:
+			return c
+		var f := _first_focusable(c)
+		if f:
+			return f
+	return null
 
 
 func _show(on: bool) -> void:
@@ -109,6 +167,10 @@ func _label(text: String, p: Vector2, col := INK, sz := 14, w := 0.0) -> Label:
 func _build() -> void:
 	for n in body.get_children():
 		n.queue_free()
+	pad_hint.visible = Input.get_connected_joypads().size() > 0
+	for k in tab_buttons.size():
+		(tab_buttons[k] as Button).modulate = GOLD if TOP[k] == tab else Color.WHITE
+	_focus_first.call_deferred()
 	if tab == "People" and people:
 		_label("People", Vector2(0, 0), GOLD, 22)
 		var y := 44.0

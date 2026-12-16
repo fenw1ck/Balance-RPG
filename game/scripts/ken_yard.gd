@@ -53,6 +53,13 @@ var naming := -1               # the dog being named, or -1
 var name_edit := LineEdit.new()
 var dice_page := -1
 var stick: Control = null
+const BIRCHES := [Vector3(14, 0, 9), Vector3(17, 0, 9.2), Vector3(11, 0, 7.6), Vector3(19.8, 0, 7.8)]   # behind the road, clear of the camera
+const BENCH := Vector3(13.6, 0, 3.0)
+const BOOTH := Vector3(19, 0, 15)
+var birches: Array = []        # the birch trunks by the road, poles to cut (the passage's sled)
+var bench_sled: MeshInstance3D
+var ken_booth := false         # Ken has come to the booth: he is coming with you (owner)
+var sfx := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -68,6 +75,9 @@ func _ready() -> void:
 	_trees()
 	_circles()
 	_people()
+	_passage_props()
+	add_child(sfx)
+	Expedition.ensure_loaded()
 	chains.mesh = chain_mesh
 	var cm := StandardMaterial3D.new()
 	cm.albedo_color = Color(0.25, 0.25, 0.28)
@@ -78,6 +88,163 @@ func _ready() -> void:
 	cam.fov = 60
 	_ui()
 	_place_cam(true)
+	if practice_mode == "passage:booth":    # Practice: outfitted, at the booth, ready to leave
+		Expedition.outfit_all()
+		if Kennel.team.size() != 8:
+			Kennel.team = default_team()
+		for n in Kennel.team:
+			Kennel.trained[n] = maxi(int(Kennel.trained.get(n, 0)), 100)
+		Kennel.save()
+		bench_sled.visible = true
+		pos = BOOTH + Vector3(-2.2, 0, -0.5)
+		_place_cam(true)
+
+
+var practice_mode := Practice.take() if Practice.mode.begins_with("passage") else ""
+
+
+# ---------- the summer passage's outfitting (owner, 16 Dec 2026) ----------
+
+func _passage_props() -> void:
+	for k in BIRCHES.size():
+		var t := Node3D.new()
+		t.position = BIRCHES[k]
+		add_child(t)
+		var trunk := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.13
+		cm.bottom_radius = 0.18
+		cm.height = 6.0
+		trunk.mesh = cm
+		trunk.position.y = 3.0
+		trunk.material_override = _flat(Color("eeeae0"))
+		t.add_child(trunk)
+		for m in 5:       # the black marks on birch bark
+			_box(Vector3(0.36, 0.06, 0.05), Vector3(0, 0.8 + m * 1.0, 0.16), Color("2b2a28"), t)
+		var crown := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 1.3
+		sm.height = 2.4
+		crown.mesh = sm
+		crown.position.y = 6.2
+		crown.material_override = _flat(Color("c9a64a"))     # autumn-gold leaves
+		t.add_child(crown)
+		birches.append(t)
+	var b := Node3D.new()
+	b.position = BENCH
+	add_child(b)
+	_box(Vector3(2.2, 0.12, 0.9), Vector3(0, 0.9, 0), Color("9a6b42"), b)
+	for x in [-0.95, 0.95]:
+		for z in [-0.35, 0.35]:
+			_box(Vector3(0.1, 0.9, 0.1), Vector3(x, 0.45, z), Color("6e4a2c"), b)
+	bench_sled = _box(Vector3(0.5, 0.1, 2.0), Vector3(0, 1.05, 0), Color("d8c49a"), b)
+	bench_sled.rotation.y = PI / 2
+	bench_sled.visible = Expedition.sled_built
+
+
+func _passage_near() -> Dictionary:
+	if pos.distance_to(BOOTH) < 3.2:
+		return {"kind": "booth"}
+	if pos.distance_to(BENCH) < 1.8:
+		return {"kind": "bench"}
+	for k in BIRCHES.size():
+		if pos.distance_to(BIRCHES[k]) < 1.6:
+			return {"kind": "birch", "i": k}
+	return {}
+
+
+func _check_rows() -> void:
+	for row in Expedition.checklist():
+		_text(("✔ " if row[1] else "• ") + "%s: %s" % [row[0], row[2]], 15, Color("b8e0a0") if row[1] else Color("f4efe4"))
+
+
+func cut_birch(k: int) -> void:
+	if Expedition.cut_pole(k):
+		say("You cut a birch pole (%d of %d)." % [Expedition.count("Birch poles"), int(Expedition.data()["sled"]["Birch poles"])])
+	else:
+		say("This birch is cut. Try another by the road.")
+
+
+func build_sled() -> String:
+	var why := Expedition.build_sled()
+	if why == "":
+		sfx.stream = load("res://assets/sounds/building/carpentry.wav")
+		sfx.play()
+		bench_sled.visible = true
+		say("You lash the birch poles together with rawhide: a sled, light and flexible. Next: train the dogs.")
+	else:
+		say(why)
+	return why
+
+
+## The counter's shelf: lashing, food and medicine, winter gear.
+func show_supplies() -> void:
+	_clear_panel()
+	naming = -1
+	_text("Supplies for the summer passage", 22, Color("f3d27a"))
+	_text("Money %d" % Kennel.money, 15)
+	var d := Expedition.data()
+	var items: Array = ["Rawhide lashing"]
+	items += d["food"].keys()
+	items += d["gear_self"].keys()
+	items += d["gear_team"].keys()
+	var grid := GridContainer.new()
+	grid.columns = 2
+	panel_body.add_child(grid)
+	for it in items:
+		var l := Label.new()
+		var extra := " (+%d HP)" % int(d["food"][it]["hp"]) if d["food"].has(it) else ""
+		l.text = "%s%s: %d  (have %d)" % [it, extra, Expedition.price(it), Expedition.count(it)]
+		grid.add_child(l)
+		var b := Button.new()
+		b.text = "Buy"
+		b.name = "Buy " + it
+		b.disabled = Kennel.money < Expedition.price(it)
+		b.pressed.connect(func():
+			var why := Expedition.buy(it)
+			if why != "":
+				say(why)
+			show_supplies())
+		grid.add_child(b)
+	_text("For the passage:", 16, Color("f3d27a"))
+	_check_rows()
+	_button("Close (Esc)", close_panel)
+	panel.visible = true
+
+
+## The booth (owner): it checks the supplies and the dogs; when all is ready Ken comes over, and the
+## last word before leaving says how long the passage takes at the least.
+func at_booth() -> void:
+	_clear_panel()
+	naming = -1
+	_text("The Summer Passage", 22, Color("f3d27a"))
+	if not Expedition.ready():
+		_text("The barrier stays down. Not ready for the passage:", 16)
+		_check_rows()
+		_button("Close (Esc)", close_panel)
+		panel.visible = true
+		return
+	ken_booth = true
+	ken_pos = BOOTH + Vector3(-1.2, 0, -2.0)
+	var k: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json"))
+	_text("Ken", 20, Color("f3d27a"))
+	_text("\"%s\"" % k["passage"][0], 18)
+	var go := _button("Go on", func():
+		_clear_panel()
+		_text("Are you sure you are ready to leave? The summer passage is extremely dangerous and takes at least %d minutes to complete." % Expedition.minutes(), 18)
+		var row := HBoxContainer.new()
+		panel_body.add_child(row)
+		var leave := _button("Leave", leave_now, row)
+		leave.name = "Leave"
+		_button("Not yet (Esc)", close_panel, row)
+		leave.grab_focus())
+	go.name = "GoOn"
+	panel.visible = true
+	go.grab_focus()
+
+
+func leave_now() -> void:
+	Practice.start(get_tree(), "passage:run")
 
 
 # ---------- the place ----------
@@ -497,7 +664,11 @@ func show_dog(i: int) -> void:
 		_text("Coat: %s" % _coat_words(v))
 	for t in s["traits"]:
 		_text("%s: %s" % [t, Kennel.TRAITS.get(t, "")], 15)
-	_text("Takes to you: %d of 100" % int(s["affinity"]), 15)
+	if s["sold"]:
+		var n := String(s["name"])
+		_text("Affinity %d   Training %d   Level %d of 10" % [Kennel.affinity_of(n), int(Kennel.trained.get(n, 0)), Kennel.level(n)], 15)
+	else:
+		_text("Takes to you: %d of 100" % int(s["affinity"]), 15)
 	if not s["sold"]:
 		_text("Price %d. You have %d." % [Kennel.PRICE, Kennel.money], 16, Color("bff5c4") if Kennel.money >= Kennel.PRICE else Color("ff9b8a"))
 		var b := _button("Buy and name it (Shift)", func(): start_naming(i))
@@ -597,6 +768,9 @@ func _die_icon() -> ImageTexture:
 # ---------- what Shift does ----------
 
 func _find_near() -> Dictionary:
+	var pn := _passage_near()
+	if not pn.is_empty():
+		return pn
 	if pos.distance_to(SHOP + Vector3(0, 0, 5.6)) < 1.6:   # standing at the counter: the team, even with Ken by
 		return {"kind": "counter"}
 	if pos.distance_to(ken_pos) < 2.6:
@@ -627,6 +801,12 @@ func _prompt_text() -> String:
 			return "[Shift] pat %s" % team[near["i"]]["name"]
 		"ridge":
 			return "[Shift] pat %s" % ridge["name"]
+		"booth":
+			return "[Shift] the booth: the summer passage"
+		"bench":
+			return "[Shift] build the sled at the workbench" if not Expedition.sled_built else "The sled you built. It's ready."
+		"birch":
+			return "[Shift] cut a birch pole"
 		"gate":
 			return "Ken's team is behind this gate. Get to know Ken: run courses with your team (%d of %d hearts)." % [Kennel.hearts(), Kennel.FRIENDS / 10]
 	return ""
@@ -647,6 +827,12 @@ func _act() -> void:
 			talk_ken()
 		"counter":
 			show_team()
+		"booth":
+			at_booth()
+		"bench":
+			build_sled()
+		"birch":
+			cut_birch(near["i"])
 		"sale":
 			show_dog(near["i"])
 		"team":
@@ -691,7 +877,7 @@ func show_team() -> void:
 	naming = -1
 	team_pick = Kennel.team.duplicate() if Kennel.team.size() == 8 else default_team()
 	_text("Your team for a run", 22, Color("f3d27a"))
-	_text("Pick a dog for each place. Your own dogs, and Crystal's team to fill the rest.", 14)
+	_text("Pick a dog for each place. Your own dogs, and Crystal's team to fill the rest. A dog's level is its training and affinity together; each run trains every dog on it.", 14)
 	var choices := team_choices()
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -704,7 +890,7 @@ func show_team() -> void:
 		grid.add_child(l)
 		var ob := OptionButton.new()
 		for n in choices:
-			ob.add_item(n)
+			ob.add_item("%s  (level %d)" % [n, Kennel.level(n)])
 		ob.select(maxi(0, choices.find(team_pick[ci])))
 		ob.item_selected.connect(func(k): team_pick[ci] = choices[k])
 		ob.name = "Place%d" % ci
@@ -714,6 +900,7 @@ func show_team() -> void:
 	var row2 := HBoxContainer.new()
 	panel_body.add_child(row2)
 	_button("Run the course with this team", run_team, row2)
+	_button("Supplies for the passage", show_supplies, row2).name = "Supplies"
 	_button("Close (Esc)", close_panel, row2)
 	panel.visible = true
 
@@ -734,8 +921,8 @@ func run_team() -> String:
 
 
 func _ken_on(n: String) -> String:
-	return {"Switch": "Lead.", "Back": "Steady.", "White": "Keeps the line.", "Out": "Runs all day.",
-		"Over": "Peacemaker.", "Flow": "Likes everybody.", "Rock": "Wheel. Hauls.", "Slide": "Rock's brother.",
+	return {"Switch": "Lead.", "Cliff": "Steady.", "White": "Keeps the line.", "Swamp": "Runs all day.",
+		"Bail": "Peacemaker.", "Flow": "Likes everybody.", "Rock": "Wheel. Hauls.", "Slide": "Rock's brother.",
 		"Crag": "Too much energy."}.get(n, "Good dog.")   # owner: a man of few words
 
 
@@ -814,7 +1001,7 @@ func _process(delta: float) -> void:
 	_dogs(delta)
 	near = _find_near()
 	prompt.text = _prompt_text() if not panel.visible else ""
-	hud.text = "Money %d   Your dogs %d   Ken %s" % [Kennel.money, Kennel.dogs.size(), "♥".repeat(Kennel.hearts()) if Kennel.hearts() > 0 else "(not met)"]
+	hud.text = "Money %d   Your dogs %d   Ken %s\nThe summer passage: %s" % [Kennel.money, Kennel.dogs.size(), "♥".repeat(Kennel.hearts()) if Kennel.hearts() > 0 else "(not met)", Expedition.next_step()]
 	say_time = maxf(0.0, say_time - delta)
 	say_label.visible = say_time > 0.0
 	_place_cam(false)
@@ -836,6 +1023,11 @@ func _ken_route() -> Array:
 
 
 func _ken(delta: float) -> void:
+	if ken_booth:          # coming with you: he waits by the booth
+		ken.position = ken_pos
+		ken.rotation.y = lerp_angle(ken.rotation.y, atan2(-(pos.x - ken_pos.x), -(pos.z - ken_pos.z)), clampf(delta * 5.0, 0, 1))
+		_play(ken_anim, "work", 0.4)
+		return
 	var route := _ken_route()
 	ken_way %= route.size()
 	var goal: Vector3 = route[ken_way]

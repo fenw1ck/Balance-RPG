@@ -254,6 +254,36 @@ top shows the step and the keys; "Rope as a diagram" in Settings brings back the
 - **The ghost:** a transparent rope goes through the next step ahead of you, again and again, until you
   know the knot.
 
+## The summer passage (owner, 16 Dec 2026; data/expedition.json, scripts/expedition.gd)
+
+The main quest's way out of Crystal, in order:
+
+1. **Build a sled** from gathered materials: six birch poles cut from the birches by the road to the booth
+   (Shift, two a tree), four rawhide lashings from Ken's counter, put together at the workbench beside his
+   shop (the carpentry sound).
+2. **Train the dogs.** Every run trains each dog on it, by name: +8 for a course the first time, +4 for a
+   rerun (Quick Learner x1.5). A dog's level (0 to 10) is its training and its affinity together, a fifth of
+   their sum. The passage asks every dog of your team of eight (chosen at the counter) at level 4. Levels
+   show at the counter and on your dogs' signs. The team's training on a run is its dogs' own.
+3. **Food or medicine** restoring 300 HP: dried salmon (+20 HP) or seal-oil salve (+50).
+4. **Winter gear for yourself:** mukluks, beaver mitts, a fur hat.
+5. **Winter gear for the team:** booties (a set of four) and a coat for each of the eight.
+6. **The booth.** Not ready: the barrier stays down and the booth lists what is missing. Ready: Ken comes
+   over: "It's too dangerous to go alone. You've barely started training. I'm coming with you." Then:
+   "Are you sure you are ready to leave? The summer passage is extremely dangerous and takes at least 4
+   minutes to complete." The minutes are real-world time, from the course's speed run (210 s at a perfect
+   pace with the faster forks, measured by the autopilot; `speedrun_time` in the course file).
+
+The passage itself is the expert course, the Steps and the Gorge, with your team and Ken following. Money
+comes in once the dogs are bought: a freight run pays 60 on the tutorial course and 100 on the expert
+(proposed). Crystal is not yet joined to the world's bag, so these supplies are kept in Crystal for now.
+
+**The far side (scripts/vista.gd):** the passage opens out on a vista of the eastern continent's
+northern region. The range stands to the north, and the near tundra turns into prairie toward the south-east.
+An alpaca grazes on a green knoll (from the owner's photos: a fluffy topknot, a long neck, a shorn body,
+fluffy legs), lifts its head and scampers up the slope away. The cut scene ends on the snowy slopes and
+the Research Station: modules on stilts joined by walkways, a mast with a red light. Esc skips; Shift goes on.
+
 ## Learning a knot (owner, 16 Dec 2026)
 
 First the movements, step by step, with the ghost rope going ahead of you; when it is tied, the card
@@ -339,9 +369,9 @@ hook-up, the pull on the bight undoes it.
 
 | Ken's team (proposed) | Pairs |
 |---|---|
-| Switch, Back | Switchback |
-| White, Out | Whiteout |
-| Over, Flow | Overflow (water over the ice, a real trail hazard) |
+| Switch, Cliff (lead) | trail hazards: a switchback, a cliff |
+| White, Swamp (swing) | a whiteout, a swamp |
+| Flow, Bail (team) | overflow (water over the ice), bailing off the sled |
 | Rock, Slide | Rockslide |
 | Crag | |
 | Ridge | the old dog who follows Ken |

@@ -1934,6 +1934,10 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
+		bag.toggle()      # the bag on a controller (owner): Start opens and closes it
+		_quest("bag")
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_M:
 			_toggle_map()

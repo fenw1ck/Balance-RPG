@@ -1,5 +1,5 @@
 {
-  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no more than two syllables, one syllable preferred. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in. ken_team: Ken's own ten on a challenging-terrain theme (proposed 16 Dec 2026; the owner to cull); Ridge is the very old dog who follows Ken.",
+  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no more than two syllables, one syllable preferred. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in. ken_team: Ken's own ten on a challenging-terrain theme (proposed 16 Dec 2026; the owner to cull); Ridge is the very old dog who follows Ken. Owner, 16 Dec 2026: Out, Over and Back cut (they sound like commands); Cliff, Swamp and Bail added. Rock Slide is the one pair left; the rest stand alone as trail hazards.",
   "litters": [
     {
       "theme": "curling",
@@ -177,7 +177,7 @@
   "ken_team": [
     {
       "name": "Switch",
-      "pair": "Switchback",
+      "pair": "",
       "traits": [
         "Clever",
         "Loyal"
@@ -186,8 +186,8 @@
       "position": "lead"
     },
     {
-      "name": "Back",
-      "pair": "Switchback",
+      "name": "Cliff",
+      "pair": "",
       "traits": [
         "Steady",
         "Quick Learner"
@@ -197,7 +197,7 @@
     },
     {
       "name": "White",
-      "pair": "Whiteout",
+      "pair": "",
       "traits": [
         "Steady"
       ],
@@ -205,8 +205,8 @@
       "position": "swing"
     },
     {
-      "name": "Out",
-      "pair": "Whiteout",
+      "name": "Swamp",
+      "pair": "",
       "traits": [
         "Adventurous"
       ],
@@ -214,8 +214,8 @@
       "position": "swing"
     },
     {
-      "name": "Over",
-      "pair": "Overflow",
+      "name": "Bail",
+      "pair": "",
       "traits": [
         "Peacemaker"
       ],
@@ -224,7 +224,7 @@
     },
     {
       "name": "Flow",
-      "pair": "Overflow",
+      "pair": "",
       "traits": [
         "Friendly"
       ],
