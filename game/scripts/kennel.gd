@@ -4,13 +4,14 @@ extends RefCounted
 ## Ken has five for sale, each from a litter (data/litters.json). A bought dog is named from its litter's
 ## names, by typing, or with the dice, which shows seven of the free names at a time. No name is used
 ## twice. Ken's own team of ten (a challenging-terrain theme) is behind his home, open once the player
-## is friends with Ken. The team's training and each dog's affinity are kept between runs.
+## is friends with Ken (+10 friendship for each new course run, +5 for a rerun). The team's training and each dog's affinity are kept between runs.
 ## Saved to user://kennel.cfg.
 
 const PRICE := 120
 const START_MONEY := PRICE * 5         # owner: enough for five dogs, so the game moves along
 const FRIENDS := 40                    # friendship with Ken (0-100, ten a heart) that opens his back yard
-const TALK := 10                       # a talk with Ken, once a visit (proposed)
+const NEW_COURSE := 10                 # owner: friendship with Ken +10 for a new course run
+const RERUN := 5                       # and +5 for a course run again
 const PAGE := 7                        # the dice: seven names at a time (owner)
 const SALE_LITTERS := ["curling", "warm beverages", "ice climbing", "hygge", "heating"]
 const TRAITS := {
@@ -35,6 +36,7 @@ static var ken := 0                    # friendship with Ken
 static var training := 40              # the team's training, kept between runs
 static var affinity := {}              # dog name -> affinity, kept between runs
 static var talked := false             # talked with Ken this visit (not saved)
+static var runs := {}                  # course -> times run
 static var _lit: Dictionary = {}
 
 
@@ -65,6 +67,7 @@ static func ensure_loaded() -> void:
 	ken = int(c.get_value("kennel", "ken", 0))
 	training = int(c.get_value("kennel", "training", 40))
 	affinity = c.get_value("kennel", "affinity", {})
+	runs = c.get_value("kennel", "runs", {})
 	if for_sale.size() != 5:
 		_stock(1)
 
@@ -77,6 +80,7 @@ static func save() -> void:
 	c.set_value("kennel", "ken", ken)
 	c.set_value("kennel", "training", training)
 	c.set_value("kennel", "affinity", affinity)
+	c.set_value("kennel", "runs", runs)
 	c.save(path)
 
 
@@ -88,6 +92,7 @@ static func reset(seed := 1) -> void:
 	ken = 0
 	training = 40
 	affinity = {}
+	runs = {}
 	talked = false
 	_stock(seed)
 
@@ -204,19 +209,23 @@ static func friends() -> bool:
 	return ken >= FRIENDS
 
 
-## A talk with Ken: friendship once a visit.
-static func talk() -> int:
-	if talked:
-		return 0
+## A talk with Ken: news of the dogs; friendship comes from running courses (below).
+static func talk() -> bool:
+	var first := not talked
 	talked = true
-	ken = mini(100, ken + TALK)
-	save()
-	return TALK
+	return first
 
 
-## After a run: the team's training and the dogs' affinity, kept for the next.
-static func remember_run(train: int, names: Array, aff: Array) -> void:
+## After a run: the team's training and the dogs' affinity, kept for the next; Ken's friendship
+## +10 for a course run the first time, +5 for a rerun (owner, 16 Dec 2026). Returns the friendship gained.
+static func remember_run(train: int, names: Array, aff: Array, course := "") -> int:
 	training = maxi(training, train)
 	for i in mini(names.size(), aff.size()):
 		affinity[names[i]] = int(aff[i])
+	var got := 0
+	if course != "":
+		got = NEW_COURSE if int(runs.get(course, 0)) == 0 else RERUN
+		runs[course] = int(runs.get(course, 0)) + 1
+		ken = mini(100, ken + got)
 	save()
+	return got

@@ -32,6 +32,8 @@ const SLED_CONTROLS := [
 ]
 static var show_prompts := true
 static var sound := true
+static var written_sounds := true   # sounds lettered on screen, graphic-novel style (owner)
+static var vibration := true        # a phone or controller buzz for a growl or a yelp
 static var loaded := false
 
 
@@ -43,10 +45,14 @@ static func ensure_loaded() -> void:
 	if c.load(PATH) == OK:
 		show_prompts = bool(c.get_value("controls", "show_prompts", true))
 		sound = bool(c.get_value("sound", "on", true))
+		written_sounds = bool(c.get_value("sound", "written", true))
+		vibration = bool(c.get_value("sound", "vibration", true))
 
 
 static func save() -> void:
 	var c := ConfigFile.new()
 	c.set_value("controls", "show_prompts", show_prompts)
 	c.set_value("sound", "on", sound)
+	c.set_value("sound", "written", written_sounds)
+	c.set_value("sound", "vibration", vibration)
 	c.save(PATH)

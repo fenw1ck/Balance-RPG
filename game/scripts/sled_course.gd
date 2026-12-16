@@ -147,6 +147,10 @@ var by_hand := false
 var walking := -1            # the dog being walked to the line, or -1
 var pull := Vector2.ZERO     # the dog's pull (screen directions: x right, y down)
 var pull_time := 0.0
+var pull_angle := 0.0          # radians, screen directions; turns at pull_spin rad/s
+var pull_spin := 0.0
+var pull_strength := 0.8
+var leaning := false           # the lean is within the tolerance this moment
 var walk_progress := 0.0     # 0..1 to the line
 var off_balance := 0.0
 var clipping := -1           # the dog being clipped in, or -1
@@ -526,7 +530,15 @@ func _hookup_next() -> void:
 			if by_hand and (walking >= 0 or clipping >= 0):
 				return
 			for i in order:
+				if not hooked[i] and by_hand and affinity[i] >= 100:   # owner: full affinity, no minigame
+					hooked[i] = true
+					say("%s trots to the line at your knee and stands for the harness. Click: clipped in." % names[i])
+					if hooked.count(true) == hooked.size():
+						stage = "untie"
+						say("All eight in. Pull the slipped clove hitch off the post (Shift), then the snow hook (R).")
+					return
 				if not hooked[i] and by_hand:
+					pull = Vector2.ZERO
 					walking = i
 					walk_progress = 0.0
 					off_balance = 0.0
@@ -562,10 +574,21 @@ func _hookup_next() -> void:
 
 
 func _new_pull() -> void:
-	# a low-affinity dog pulls harder and changes direction more often
-	var strength: float = 0.6 + 0.6 * (1.0 - affinity[walking] / 100.0) if walking >= 0 else 0.8
-	pull = Vector2.from_angle(rng.randf() * TAU) * strength
-	pull_time = rng.randf_range(0.6, 1.4) * (0.6 + affinity[walking] / 100.0 if walking >= 0 else 1.0)
+	# owner (16 Dec 2026): the pull swings round smoothly, never jumps. A low-affinity dog pulls harder
+	# and swings faster; now and then it changes which way it is swinging.
+	var aff: float = affinity[walking] / 100.0 if walking >= 0 else 0.5
+	if pull == Vector2.ZERO:
+		pull_angle = rng.randf() * TAU
+	pull_strength = 0.6 + 0.6 * (1.0 - aff)
+	pull_spin = (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(0.35, 0.9) * (1.4 - aff)
+	pull_time = rng.randf_range(1.2, 2.6)
+	pull = Vector2.from_angle(pull_angle) * pull_strength
+
+
+## How far off directly opposite the lean may be and still count (owner: within 8 degrees, wider
+## as affinity grows); degrees.
+func lean_tolerance(i: int) -> float:
+	return 8.0 + 0.3 * float(affinity[i])
 
 
 func walk_step(counter: Vector2, dt: float) -> void:
@@ -575,11 +598,16 @@ func walk_step(counter: Vector2, dt: float) -> void:
 	pull_time -= dt
 	if pull_time <= 0.0:
 		_new_pull()
-	var net := pull + counter
-	if net.length() < 0.45:
+	pull_angle += pull_spin * dt
+	pull = Vector2.from_angle(pull_angle) * pull_strength
+	var off := 180.0
+	if counter.length() > 0.3:
+		off = rad_to_deg(absf(angle_difference(counter.angle(), pull_angle + PI)))
+	leaning = off <= lean_tolerance(walking)
+	if leaning:
 		walk_progress += dt / 2.5
 		off_balance = maxf(0.0, off_balance - dt)
-	elif net.length() > 0.9:
+	elif off > maxf(60.0, 2.5 * lean_tolerance(walking)):
 		off_balance += dt
 		if off_balance > 0.7:
 			off_balance = 0.0
@@ -730,6 +758,7 @@ func step(dt: float) -> void:
 			say("Under the expected time (%d s): every dog +10 HP." % int(EXPECTED_TIME))
 		say("Back in Crystal. Every lesson: %s. Team %d, sled %d, musher %d." % [
 			", ".join(learned), health["team"], health["sled"], health["musher"]])
+		say("Ken's place is by the gate booth to the pass: he has dogs for sale (Shift to go).")
 
 
 func hill_at(d: float) -> int:
@@ -918,7 +947,7 @@ func prompt() -> String:
 		"sleep": return "[Shift] sleep an hour"
 		"done": return "[R] pull the hook, then [F] Hike!"
 	if finished:
-		return ""
+		return "[Shift] go to Ken's, by the gate to the pass"
 	match stage:
 		"hookup":
 			if walking >= 0:

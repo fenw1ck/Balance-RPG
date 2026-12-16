@@ -99,6 +99,9 @@ func _ready() -> void:
 	cam.far = 260                # the valley walls and fog hide the rest
 	_ui()
 	_build_sound()
+	comic = Comic.new()
+	comic.name = "Comic"
+	add_child(comic)
 	add_child(bag)
 	add_child(camp)
 	camp.visible = false
@@ -1298,12 +1301,20 @@ func _draw_hand() -> void:
 		var c := HAND_SIZE / 2.0
 		hand.draw_rect(Rect2(Vector2.ZERO, HAND_SIZE), Color(0.08, 0.07, 0.15, 0.75))
 		hand.draw_circle(c, 92.0, Color(1, 1, 1, 0.08))
+		# the zone opposite the pull where a lean counts: wider the more the dog likes you
+		var tol := deg_to_rad(course.lean_tolerance(course.walking))
+		var opp := course.pull_angle + PI
+		var wedge := PackedVector2Array([c])
+		for k in 13:
+			wedge.append(c + Vector2.from_angle(opp - tol + 2.0 * tol * k / 12.0) * 92.0)
+		hand.draw_colored_polygon(wedge, Color(0.5, 0.83, 0.42, 0.35 if course.leaning else 0.18))
 		hand.draw_line(c, c + course.pull * 90.0, Color("e2534b"), 6.0)       # the dog's pull
-		hand.draw_line(c, c + _counter() * 90.0, Color("7fd36a"), 6.0)       # your lean against it
-		var net := course.pull + _counter()
-		hand.draw_circle(c + net * 90.0, 9.0, Color("ffe27a") if net.length() < 0.45 else Color("ff8a5c"))
+		var lean := _counter()
+		if lean.length() > 0.05:
+			hand.draw_line(c, c + lean.normalized() * 90.0, Color("7fd36a") if course.leaning else Color("c9e8bd"), 6.0)   # your lean
+		hand.draw_circle(c, 9.0, Color("ffe27a") if course.leaning else Color("ff8a5c"))
 		hand.draw_rect(Rect2(Vector2(16, HAND_SIZE.y - 22), Vector2((HAND_SIZE.x - 32) * course.walk_progress, 10)), Color("7fd36a"))
-		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Walking %s to the line: lean against the red pull" % course.names[course.walking], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		hand.draw_string(ThemeDB.fallback_font, Vector2(14, 22), "Walking %s to the line: lean into the green zone, opposite the red pull" % course.names[course.walking], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	elif course.clipping >= 0:
 		var c := HAND_SIZE / 2.0
 		var half := HAND_SIZE / 2.0 - Vector2(20, 20)
@@ -1319,10 +1330,13 @@ func _draw_hand() -> void:
 
 func _enter_context() -> bool:
 	# Shift does the Enter actions whenever there is one at hand; held while moving it calls a stop
-	return course.stage != "" or course.cook != "" or not course.crossings.is_empty() or course.speed < 0.1
+	return course.finished or course.stage != "" or course.cook != "" or not course.crossings.is_empty() or course.speed < 0.1
 
 
 func _do_enter() -> void:
+	if course.finished:       # owner: the tutorial ends at Ken's house, by the pass's gate booth
+		get_tree().change_scene_to_file("res://scenes/ken_yard.tscn")
+		return
 	if course.stage != "":
 		course.command("hookup_next")
 	elif not course.crossings.is_empty():
@@ -1492,8 +1506,12 @@ func _dog_at(i: int) -> Vector3:
 	return (dogs[i]["node"] as Node3D).global_position + Vector3(0, 0.5, 0)
 
 
-func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0) -> void:
+func _sfx(n: String, at: Vector3, pitch := 1.0, db := 0.0, who: Node3D = null) -> void:
 	sfx_log.append(n)
+	if GameSettings.written_sounds and comic:
+		comic.word(n, who if who else sled, Vector3(0, 0.6, 0) if who else Vector3(0, 1.4, -3.0))
+	if GameSettings.vibration:
+		_buzz(n)
 	if not GameSettings.sound or not sfx.has(n) or voices.is_empty():
 		return
 	var v: AudioStreamPlayer3D = voices[voice_i]
@@ -1510,7 +1528,7 @@ func _cry(key: String, n: String, i: int, every: float, db := 0.0) -> void:
 	if clock < float(sfx_next.get(key, 0.0)):
 		return
 	sfx_next[key] = clock + every * randf_range(0.8, 1.25)
-	_sfx(n, _dog_at(i), _dog_pitch(i), db)
+	_sfx(n, _dog_at(i), _dog_pitch(i), db, dogs[i]["node"])
 
 
 func _loop(n: String, at: Vector3, level: float, pitch := 1.0) -> void:
@@ -1550,6 +1568,19 @@ func _sound(delta: float) -> void:
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
 	_loop("screaming", mid, 0.7 * float(on_line) / 8.0 if waiting else 0.0)
+	# the loops written out now and then: the screaming over a dog on the line, panting, the runners
+	if GameSettings.written_sounds and comic:
+		if waiting and clock > float(sfx_next.get("w_scream", 0.0)):
+			sfx_next["w_scream"] = clock + randf_range(0.7, 1.3) * (8.0 / float(on_line))
+			var on: Array = range(8).filter(func(k): return course.hooked[k])
+			comic.word("screaming", dogs[on[randi() % on.size()]]["node"])
+		if pant > 0.6 and not course.sleeping and clock > float(sfx_next.get("w_pant", 0.0)):
+			sfx_next["w_pant"] = clock + randf_range(2.5, 4.0)
+			comic.word("panting", dogs[randi() % 8]["node"], Vector3(0, 0.55, -0.5))
+		if v > 2.5 and clock > float(sfx_next.get("w_hiss", 0.0)):
+			sfx_next["w_hiss"] = clock + randf_range(2.0, 3.5)
+			comic.word("runner_hiss", sled, Vector3(0, 0.15, 0.6))
+	_marks()
 	# the cries, from what changed
 	for i in 8:
 		var angry: bool = course.mood[i] == "angry"
@@ -1593,7 +1624,7 @@ func _sound(delta: float) -> void:
 	if course.sleeping and not was.get("sleeping", false):
 		_sfx("howl", mid, 0.95, -3.0)
 	if course.finished and not was.get("finished", false):
-		Kennel.remember_run(course.training, course.names, course.affinity)
+		Kennel.remember_run(course.training, course.names, course.affinity, "crystal_tutorial")
 	was["finished"] = course.finished
 	was["sleeping"] = course.sleeping
 
@@ -1638,3 +1669,53 @@ func _lesson() -> void:
 	if lesson_box.visible:
 		lesson_title.text = l[0]
 		lesson_body.text = l[1]
+
+
+# ---- written sounds, vibration and manga marks (owner, 16 Dec 2026) ----
+var comic: Comic = null
+var mark_note := {}            # "musher" -> [kind, until]
+var musher_hp_seen := 100
+var knot_seen := 0
+
+
+func _buzz(n: String) -> void:
+	# a phone's vibration (where the browser allows it) and a controller's rumble
+	match n:
+		"growl_bark":
+			Input.vibrate_handheld(350)
+			Input.start_joy_vibration(0, 0.25, 0.8, 0.4)   # a low rumble: grrr
+		"yelp":
+			Input.vibrate_handheld(80)
+			Input.start_joy_vibration(0, 0.9, 0.1, 0.1)
+
+
+func _marks() -> void:
+	if comic == null:
+		return
+	for i in dogs.size():
+		var kind := ""
+		var ma := _mood_anim(i)
+		if course.mood[i] == "angry" or i == course.nipping:
+			kind = "anger"                                    # anger, an attack
+		elif ma == "flinch_paw" or (dogs[i]["ears"] != null and (dogs[i]["ears"] as EarMood).want == "ear_twitch"):
+			kind = "drop"                                     # confusion
+		elif ear_note.has(i) and ear_note[i][0] == "ears_back" and clock < float(ear_note[i][1]):
+			kind = "drop"                                     # disappointment: "[name], no"
+		comic.mark(dogs[i]["node"], kind)
+	# the musher: frustration when hurt or fighting a cinched knot; confusion at a wrong guess
+	var hp: int = course.health["musher"]
+	if hp < musher_hp_seen or course.knot_work > knot_seen:
+		mark_note["musher"] = ["anger", clock + 1.6]
+	musher_hp_seen = hp
+	knot_seen = course.knot_work
+	var tw := 0
+	for c in course.crossings:
+		tw += int(c["twisted"])
+	if tw > int(mark_note.get("tw", 0)):
+		mark_note["musher"] = ["drop", clock + 1.6]
+	mark_note["tw"] = tw
+	var mk := ""
+	if mark_note.has("musher") and clock < float(mark_note["musher"][1]):
+		mk = mark_note["musher"][0]
+	if musher:
+		comic.mark(musher, mk, Vector3(0, 1.85, 0))

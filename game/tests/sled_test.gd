@@ -363,9 +363,22 @@ func _initialize() -> void:
 	for i in 60:
 		hb.walk_step(Vector2.ZERO, 0.1)
 	check(hb.clipping < 0 and hb.walk_progress < 1.0, "letting the dog pull: you don't get it to the line")
+	var p0 := hb.pull_angle
+	hb.walk_step(Vector2.ZERO, 0.1)
+	check(absf(angle_difference(hb.pull_angle, p0)) < 0.2, "the pull swings round smoothly, no jumps")
+	check(is_equal_approx(hb.lean_tolerance(6), 8.0 + 0.3 * hb.affinity[6]), "the lean zone: 8 degrees, wider with affinity")
+	hb.pull_time = 9.0
+	hb.walk_step(Vector2.from_angle(hb.pull_angle + hb.pull_spin * 0.1 + PI + deg_to_rad(hb.lean_tolerance(6) + 3.0)), 0.1)
+	check(not hb.leaning, "a lean outside the zone does not count")
 	for i in 60:
-		hb.walk_step(-hb.pull, 0.1)
-	check(hb.clipping == 6, "moving against the pull walks the dog to the line")
+		hb.walk_step(Vector2.from_angle(hb.pull_angle + hb.pull_spin * 0.1 + PI + deg_to_rad(hb.lean_tolerance(6) - 2.0)), 0.1)
+	check(hb.clipping == 6, "a lean within the zone (not dead opposite) walks the dog to the line")
+	var fa := SledCourse.new()
+	fa.by_hand = true
+	fa.start_hookup()
+	fa.affinity[6] = 100
+	fa.command("hookup_next")
+	check(fa.hooked[6] and fa.walking < 0 and fa.clipping < 0, "full affinity: no minigame, straight onto the line")
 	check(not hb.clip_try(hb.loop_pos + Vector2(0.5, 0.5)), "missing the harness loop does not clip")
 	check(hb.clip_try(hb.loop_pos) and hb.hooked[6], "aiming at the loop clips the dog in")
 	var kt := SledCourse.new()
