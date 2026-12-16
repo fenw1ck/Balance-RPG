@@ -21,6 +21,17 @@ Skills and professions (8 Dec 2026; details in docs/skills.md):
 - Choose Bird's flying creature (dragonfly, dragon, griffin or giant tern).
 - Walking stick upgrades raise walking speed; cape embroidery patches show skills.
 
+## Dogsledding game (Crystal; started 15 Dec 2026)
+
+The focus of the week of 15 Dec 2026. Owner's design:
+
+- **New game menu:** a link that starts straight in Crystal (to do).
+- **Camera:** fixed, above and behind the sled, looking diagonally down the course and the team; mostly the dogs' backs, with enough of their sides and heads to tell them apart; up to 8 dogs on screen, farther dogs smaller (true perspective).
+- **On a run:** a set course with branches to choose between and obstacles to avoid or clear; keep the musher, the sled and the team healthy. Dogs can sprint, run, slow, stop, sleep, tangle, need a stop (curled up, hunched), crab (run off the gangline, a sign of a badly sized harness) and scoop snow (dip to the inside with a spray of snow, then back to the centre without correction). Limping without booties below 100 HP; limping and curling below 30 HP.
+- **In the yard:** pet, feed and heal the dogs; they jump up, sit and howl (a group howl after dinner, at rest, or when prompted).
+- **The dogs:** Alaskan huskies, in Art-Assets (`engine/animals/`, PR 59): measured block-out, hinged jaw with a smile, cartoon eyes, 10 coats from one model (a white heart on the rear among them), pink or black paw pads, an X-back harness that comes on and off. Fur style being chosen (painted strokes, a drawn fur edge, or fur shaped into the outline with flat shading).
+- **The landscape (owner, 15 Dec 2026):** snow is highly reflective, so the ground and trees are lit in pinks, yellows, whites, blues and purples: glare that makes very picturesque snow and sky. Near the poles it stays dark for longer, so when the sun is out it is a kind of perpetual dawn: blues and purples nearer sunset; pinks, yellows and whites in the brighter part of the day. In Godot: snow with a bright, slightly glossy material that takes the sky's colour, a sky and sun colour driven by the time of day along a low sun path, and bloom (glow) on the glare.
+
 ## Wishlist
 
 - Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).
