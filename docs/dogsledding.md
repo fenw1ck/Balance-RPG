@@ -181,6 +181,23 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 | Crag | |
 | Ridge | the old dog who follows Ken |
 
+### Built (16 Dec 2026): `?view=kens` (scenes/ken_yard.tscn, scripts/ken_yard.gd, scripts/kennel.gd)
+
+- Ken's home (blue) and shop (red, "Ken's Dogs") face a front yard with five chained circles, each
+  with a post, a doghouse and a trodden ring. A dog comes to the end of its chain to meet you and wags.
+- Walk with WASD, the arrows or the on-screen stick; Shift (or Enter, or the Do it button) meets the
+  dog beside you, talks to Ken, or pats a dog; Esc closes a panel, or goes back to the game.
+- Meeting a dog for sale shows its litter, coat, two traits, how it takes to you (affinity 30-60) and
+  the price (120; the player starts with 600, enough for five). Buy and name it: its litter's free names,
+  a typed name, or the dice (seven free names a roll). Taken names (the tutorial team, Ken's team, your
+  dogs) are refused. A bought dog's sign says "Yours: [name]"; it stays in Ken's yard for now.
+- Ken (green parka) walks the front yard, and the back once you are friends; he turns to talk. A talk
+  is +10 friendship, once a visit (proposed); four hearts (40) opens the gate to his team.
+- Ken's team: nine circles behind the fence, each with its name and a line from Ken when patted. Ridge,
+  white-muzzled, walks stiffly a pace behind Ken and lies down when Ken stops.
+- The team's training and each dog's affinity are saved after a run and loaded at the next.
+- Ken is not on the Characters sheet yet (Crystal's dog man in this doc only).
+
 ## Buying dogs (owner, 16 Dec 2026)
 
 - Not every named dog is rendered: when the player buys a dog they pick its name from the litter
