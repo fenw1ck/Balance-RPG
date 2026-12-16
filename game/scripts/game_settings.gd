@@ -48,7 +48,7 @@ const PAD_CONTROLS := [
 	["Ice teeth (the I said STOP brake)", "hold LT", "-"],
 	["On by", "Back", "On by"],
 	["Praise / scold", "L3 / R3 (press a stick)", "Good dog / No! (tap a dog first to aim)"],
-	["The bag (time stops)", "Start", "Bag"],
+	["The bag (time stops)", "Start; in it LB / RB tabs, D-pad moves, A chooses, B closes", "Bag"],
 	["Walking a dog to the line: lean against its pull", "left stick", "drag a finger"],
 	["Clipping the snap to the harness loop", "aim with the stick, RT", "tap"],
 	["Tangle: walk the line", "left stick up / down", "< Sled / Leaders >"],

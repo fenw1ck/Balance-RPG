@@ -478,6 +478,7 @@
     }
   ],
   "expected_time": 360.0,
+  "speedrun_time": 210.0,
   "valley_half": 20.0,
   "wall_height": 45.0,
   "town_start": true,

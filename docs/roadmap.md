@@ -55,8 +55,13 @@ things being bound:
   over a cracked stanchion when the sled is below 80 and stopped (sled +20, once a run). A knot tied twice
   is known (saved), and its close-up stops showing the next move. The close-up draws any knot: its rods
   and the rope move by move.
-- **Next:** the rope rig (by hand, in 3D) at the post and the trunk, not only on a dog's leg; more named
-  knots as recipes (a bowline for a loop that will not slip, a trucker's hitch to cinch the sled bag).
+- **Built fourth (16 Dec 2026):** the rope rig by hand: the mouse is the right hand on the running end, W
+  overhand, S underhand, A / D the left hand's bight, E throw over, Q the other way; one step at a time on a
+  card beside the work; a ghost rope shows the next step; the movements are taught first, then the combo
+  (the slipped clove hitch: E W E A S or E W E D S), then the knot is known.
+- **After the dogsledding game is built (owner, 16 Dec 2026): a knots minigame of its own.** More named
+  knots as recipes, each taught as movements then a combo, each with a Practice entry: a bowline for a loop
+  that will not slip, a trucker's hitch to cinch the sled bag.
 
 ## Dogsledding game (Crystal; started 15 Dec 2026)
 
@@ -70,6 +75,12 @@ The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: h
 - **The caravan dog truck (owner, 15 Dec 2026):** part of the game concept. The bottom of the caravan is a row of dog boxes, one dog to a box, with the living quarters sitting a little higher on top. When the caravan is parked, rings around its base are where the dogs are staked out (the yard can travel with the musher). In Godot: one caravan model with box doors that open, a ring and short drop chain per dog, and the yard actions (pet, feed, heal, howl) working at the truck as well as in a fixed yard.
 - **Sleeping and staking out (owner, 15 Dec 2026):** sleep is one of the lying poses (curled, lying straight, or lying with the hip tilted) with a slow breath over it; no other sleep animation. Off the sled the dogs wear a neck collar on a chain: the chains clip to a line when out, or each dog has its own circle (the chain's reach) to sleep in. Dogs only run in harness. To build: a collar mesh on the neck bone, a chain from the collar to a stake or the line, and a circle worn in the snow.
 - **Next to build from the mechanics (`dogsledding.md`):** the sled model (runners, basket, handlebar, brake, ice teeth (claw or drag), brushbow), main line from the sled's centre with a tug line per dog; spruce and birch in place of the small mountains; the hook-up and pull-the-hook sequence; running uphill, braking downhill, the outside runner on turns, ducking branches; the sprint meter; On by as a quick-time event against the team's training; nips, crabbing and "[name], no"; the tangle puzzle and fights.
+- **The summer passage (owner, 16 Dec 2026; built):** in order, build a sled from gathered materials,
+  train the dogs, gather enough HP-restoring food or medicine and winter gear for yourself and the team,
+  then the booth at the start of the passage. The booth checks it all; Ken comes over ("It's too dangerous
+  to go alone. You've barely started training. I'm coming with you.") and the last word gives the time in
+  real minutes. The passage is the expert course; the far side opens on a vista of the eastern continent's
+  north, an alpaca scampers up a slope, and the cut scene ends on the snowy slopes and the Research Station.
 - **Dog expressions:** ears turned front and centre mean concerned or focused, ears tucked back mean upset or uncomfortable, a twitching ear means thinking or confused; some dogs have a bent ear tip. These play over whatever the dog is doing (Art-Assets PR 59, ear actions in the glb).
 - **The landscape (owner, 15 Dec 2026):** snow is highly reflective, so the ground and trees are lit in pinks, yellows, whites, blues and purples: glare that makes very picturesque snow and sky. Near the poles it stays dark for longer, so when the sun is out it is a kind of perpetual dawn: blues and purples nearer sunset; pinks, yellows and whites in the brighter part of the day. In Godot: snow with a bright, slightly glossy material that takes the sky's colour, a sky and sun colour driven by the time of day along a low sun path, and bloom (glow) on the glare.
 

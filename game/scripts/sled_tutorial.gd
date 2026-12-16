@@ -61,7 +61,7 @@ var cam_pos := Vector3.ZERO
 
 func _ready() -> void:
 	practice = Practice.take()     # opened from the bag's Practice tab (owner): set up that part
-	SledCourse.load_course("steps_and_gorge" if practice == "sled:expert" else "crystal_tutorial")
+	SledCourse.load_course("steps_and_gorge" if practice in ["sled:expert", "passage:run"] else "crystal_tutorial")
 	course.events = true         # calm-running events (a dog crabbing) in play
 	course.hazards_on = true     # branches, rocks, water, the low log, hills, the ideal path's upgrades
 	course.rng.seed = 7
@@ -81,9 +81,9 @@ func _ready() -> void:
 	course.describe = false      # the tangle's lines are drawn: over or under is read from the picture
 	if practice != "" and practice != "sled:run":
 		course.tie_knot = practice.begins_with("knot:") or practice.begins_with("loop:")
-		course.by_hand = practice != "sled:expert"
+		course.by_hand = not practice in ["sled:expert", "passage:run"]
 		course.lesson_fight = practice == "sled:fight"
-	if practice == "sled:team":
+	if practice == "sled:team" or practice == "passage:run":
 		_own_team()
 	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
@@ -1614,6 +1614,9 @@ func _do_enter() -> void:
 		course.knot_open = true
 		rope_knot_step = -1
 		return
+	if course.finished and practice == "passage:run":
+		_to_vista()
+		return
 	if course.finished:       # owner: the tutorial ends at Ken's house, by the pass's gate booth
 		get_tree().change_scene_to_file("res://scenes/ken_yard.tscn")
 		return
@@ -1925,6 +1928,8 @@ func _sound(delta: float) -> void:
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
 	_loop("screaming", mid, 0.7 * float(on_line) / 8.0 if waiting else 0.0)
+	if waiting and on_line >= 6:
+		course.ken("racket", 60.0)
 	# the loops written out now and then: the screaming over a dog on the line, panting, the runners
 	if GameSettings.written_sounds and comic:
 		if waiting and clock > float(sfx_next.get("w_scream", 0.0)):
@@ -1982,6 +1987,8 @@ func _sound(delta: float) -> void:
 		_sfx("howl", mid, 0.95, -3.0)
 	if course.finished and not was.get("finished", false):
 		Kennel.remember_run(course.training, course.names, course.affinity, SledCourse.COURSE)
+		if practice == "passage:run":     # owner: the far side opens on a vista
+			get_tree().create_timer(3.0).timeout.connect(_to_vista)
 	was["finished"] = course.finished
 	was["sleeping"] = course.sleeping
 
@@ -2302,6 +2309,10 @@ func _own_team() -> void:
 		info[d["name"]] = {"traits": d["traits"], "affinity": int(Kennel.affinity.get(d["name"], d["affinity"]))}
 	course.names = Kennel.team.duplicate()
 	course.load_dogs(info)
+	var tr := 0    # the team's training: its dogs' own, by name (owner: training grows by name)
+	for n in course.names:
+		tr += int(Kennel.trained.get(n, 0))
+	course.training = maxi(course.training, tr / 8)
 	for i in 8:
 		if Kennel.affinity.has(course.names[i]):
 			course.affinity[i] = int(Kennel.affinity[course.names[i]])
@@ -2328,6 +2339,10 @@ func _practice_setup() -> void:
 			course.crossings[k]["part"] = 0
 			course.hold(2)
 			course.say("Practice: work the yellow line on Pot's foreleg.")
+		"passage":       # the summer passage (owner): your team, Ken along behind
+			_quick_hookup()
+			course.lesson_fight = false
+			course.say("The summer passage. Ken follows on his own sled with his team. [R] pull the hook, [F] Hike!")
 		"sled":
 			match practice:
 				"sled:hookup":
@@ -2345,6 +2360,15 @@ func _practice_setup() -> void:
 				"sled:team":
 					if Kennel.team.size() != 8:
 						course.say("Choose your team in Ken's yard first (Team, by the shop); this run uses Crystal's team.")
+
+
+func _to_vista() -> void:
+	if not is_inside_tree() or get_tree().current_scene != self:
+		return
+	Expedition.ensure_loaded()
+	Expedition.crossed = true
+	Expedition.save()
+	get_tree().change_scene_to_file("res://scenes/vista.tscn")
 
 
 func _quick_hookup() -> void:
@@ -2498,7 +2522,8 @@ var bight_dir := 1.0
 
 func _ghost_draw(_centre: Vector3, _r: float) -> void:
 	ghost_mesh.clear_surfaces()
-	ghost.visible = knot_view.show_hint and course.knot_open and not course.knot.done and not ghost_path.is_empty()
+	ghost.visible = knot_view.show_hint and course.knot_open and not course.knot.done and not ghost_path.is_empty() \
+		and course.knot.learning() == "movements"      # the ghost teaches the movements; then the combo
 	if not ghost.visible:
 		return
 	var pts: Array = (ghost_path[1] as Array).slice(ghost_from)

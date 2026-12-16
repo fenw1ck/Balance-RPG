@@ -101,6 +101,18 @@ func _process(_d):
 	s.team_pick[0] = s.team_pick[6]
 	ok(s.run_team() == "twice", "a dog cannot be in two places")
 	s.close_panel()
+	# Ken, a man of few words (owner): ask him the names question
+	s.talk_ken()
+	var ask: Button = s.panel_body.get_node_or_null("AskNames")
+	ok(s.panel.visible and ask != null, "talking to Ken: his line, and a question to ask")
+	if ask:
+		ask.pressed.emit()
+	var said := ""
+	for ch in s.panel_body.get_children():
+		if ch is Label:
+			said += (ch as Label).text
+	ok(said.contains("Of course I know all their names."), "\"Do you know all their names?\" \"Of course I know all their names.\"")
+	s.close_panel()
 	# the gate, shut
 	s.pos = Vector3(0, 0, -10.0)
 	_step(1.0, Vector2(0, -1))
