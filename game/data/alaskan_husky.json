@@ -1,0 +1,223 @@
+{
+  "id": "alaskan_husky",
+  "class": "animal",
+  "name": "Alaskan husky (sled dog)",
+  "scientific_name": "Canis lupus familiaris",
+  "used_by": [
+    "Balance-RPG: the dogsledding game (Crystal)"
+  ],
+  "units": "m, kg",
+  "sources": [
+    "https://www.dimensions.com/element/alaskan-husky",
+    "https://en.wikipedia.org/wiki/Alaskan_husky",
+    "https://www.shca.org/siberian-husky-standard",
+    "https://thekennelclub.org.uk/breed-standards/working/siberian-husky",
+    "https://www.ckc.ca/CanadianKennelClub/media/Breed-Standards/Group%203/Siberian-Husky.pdf",
+    "https://www.ukcdogs.com/docs/breeds/alaskan-malamute.pdf"
+  ],
+  "notes": "The Alaskan husky is a working type with no breed standard, bred for performance from northern and non-northern breeds, so dogs vary. Sizes come from Alaskan husky references; proportions the type has no standard for are borrowed from the Siberian husky standard (the closest standard) and marked [sib]. [est] values are block-out estimates to check against reference photos.",
+  "body": {
+    "withers_height": {
+      "range": [
+        0.58,
+        0.66
+      ],
+      "base": 0.62,
+      "source": "dimensions.com (23-26 in)"
+    },
+    "weight_kg": {
+      "range": [
+        18,
+        27
+      ],
+      "base": 23,
+      "source": "dimensions.com (40-60 lb)"
+    },
+    "body_length_to_height": {
+      "base": 1.1,
+      "note": "point of shoulder to rear of croup slightly longer than withers height [sib]"
+    },
+    "chest_depth_to_height": {
+      "base": 0.44,
+      "note": "deep but leaner than a freight malamute's half [est]"
+    },
+    "topline": "level from withers to croup [sib]",
+    "tuck_up": "lean runner's waist behind the ribs [est]"
+  },
+  "head": {
+    "length": {
+      "base": 0.21,
+      "note": "occiput to nose [est]"
+    },
+    "muzzle_to_skull": {
+      "base": 1.0,
+      "note": "stop to nose equals stop to occiput [sib]"
+    },
+    "ears": "triangular, erect, set high and close, height slightly more than base width [sib]; mixes may have looser ears (a shape variant)",
+    "nose_leather": [
+      "black",
+      "liver",
+      "pink (snow nose)"
+    ]
+  },
+  "limbs": {
+    "scapula_to_upper_arm": {
+      "base": 1.0,
+      "note": "equal lengths [sib]"
+    },
+    "front_assembly_equals_rear": "scapula + humerus equal pelvis + femur [sib]",
+    "paw_pads": [
+      "black",
+      "pink"
+    ],
+    "booties": "fabric booties over the paws, on or off"
+  },
+  "tail": {
+    "shape": "round fox brush, hair the same length all round [sib]",
+    "carriage": "sickle curve over the back when alert, trailing at rest [sib]",
+    "curl_variants": [
+      "sickle",
+      "loose",
+      "trailing"
+    ]
+  },
+  "coat": {
+    "regions": "engine/animals/coat.py: R points (where two-tone dogs are light), G height above the ground (socks), B tail tip, A heart on the rear; pads, nose and eyes are their own materials",
+    "colours": {
+      "black": "#1f1c1b",
+      "white": "#f2efe8",
+      "copper": "#9c5b2e",
+      "grey": "#8b8a8c",
+      "pink": "#d99098",
+      "liver": "#5c3326",
+      "blue": "#7fb2e0",
+      "brown": "#6b4226"
+    },
+    "variants": [
+      {
+        "id": "solid_black",
+        "coat": "black",
+        "pads": "black",
+        "nose": "black",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "solid_white",
+        "coat": "white",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "blue"
+        ]
+      },
+      {
+        "id": "solid_copper",
+        "coat": "copper",
+        "pads": "pink",
+        "nose": "liver",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "black_white_heart",
+        "coat": "black",
+        "points": "white",
+        "heart": "white",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "brown",
+          "blue"
+        ]
+      },
+      {
+        "id": "black_white_mask",
+        "coat": "black",
+        "points": "white",
+        "pads": "black",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "blue"
+        ]
+      },
+      {
+        "id": "grey_white_mask",
+        "coat": "grey",
+        "points": "white",
+        "pads": "black",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "brown"
+        ]
+      },
+      {
+        "id": "copper_white_mask",
+        "coat": "copper",
+        "points": "white",
+        "pads": "pink",
+        "nose": "liver",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "black_white_socks",
+        "coat": "black",
+        "socks": "white",
+        "socks_height": 0.09,
+        "tail_tip": "white",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "copper_white_socks",
+        "coat": "copper",
+        "socks": "white",
+        "socks_height": 0.12,
+        "pads": "pink",
+        "nose": "liver",
+        "eyes": [
+          "brown",
+          "blue"
+        ]
+      },
+      {
+        "id": "piebald",
+        "coat": "white",
+        "patches": "black",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "blue"
+        ]
+      }
+    ],
+    "note": "Pads (pink or black), nose and eye colours are per dog on any coat (owner, 15 Dec 2026); eyes are [left, right], so a dog can have one of each. Socks height in metres. Patches are seeded noise, different on every dog. A heart on the rear (white belly coming up between the hind legs to a heart under the tail, on dark fur) replaces plain solid grey (owner, 15 Dec 2026)."
+  },
+  "game": {
+    "form": "real-time 3D model (glTF) with a skeleton and animations",
+    "camera": "fixed, above and behind the sled, looking down the course; mostly rear views",
+    "max_on_screen": 8,
+    "budget_proposed": {
+      "triangles": [
+        2000,
+        4000
+      ],
+      "texture": "one 512 px coat-region mask, recoloured by a shader"
+    }
+  }
+}
