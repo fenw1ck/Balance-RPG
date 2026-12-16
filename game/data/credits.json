@@ -24,6 +24,20 @@
           "by": "Mixkit",
           "where": "mixkit.co/free-sound-effects/dog",
           "licence": "Mixkit Sound Effects Free License"
+        },
+        {
+          "what": "The runners on the snow",
+          "work": "\"Cupboard sliding door\"",
+          "by": "Mixkit",
+          "where": "mixkit.co/free-sound-effects",
+          "licence": "Mixkit Sound Effects Free License"
+        },
+        {
+          "what": "The team panting, running and at rest (one dog made into a team)",
+          "work": "\"Big tired dog panting\"",
+          "by": "Mixkit",
+          "where": "mixkit.co/free-sound-effects/dog",
+          "licence": "Mixkit Sound Effects Free License"
         }
       ]
     },
@@ -31,7 +45,7 @@
       "title": "Made for the game",
       "items": [
         {
-          "what": "Runner hiss, panting, the first screaming, whimper, howl, yelp",
+          "what": "The first screaming, whimper, howl, yelp (and the first runners and panting, in Settings)",
           "work": "made from scratch by tools/sled_sounds.py",
           "by": "Balance RPG",
           "where": "",

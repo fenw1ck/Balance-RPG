@@ -39,8 +39,9 @@ func _process(_d):
 	if n < 10:
 		return false
 	var c = s.course
-	ok(s.sfx.size() == 7, "seven sounds loaded (%d)" % s.sfx.size())
-	for k in ["runner_hiss", "panting", "screaming"]:
+	ok(s.sfx.size() == 8, "eight sounds loaded (%d)" % s.sfx.size())
+	ok(s.sfx["runner_hiss"].resource_path.contains("mixkit/runners") and s.sfx["panting"].resource_path.contains("team_panting_run"), "the runners and the panting are the owner's Mixkit picks")
+	for k in ["runner_hiss", "panting", "panting_rest", "screaming"]:
 		ok(s.sfx.has(k) and s.sfx[k].loop_mode != AudioStreamWAV.LOOP_DISABLED, k + " loops")
 	ok(s.dogs.all(func(d): return d["ears"] != null), "every dog has its ears")
 	ok(s.angry_voices.size() == 2, "the owner's Mixkit growl and bark load for an angry dog")
@@ -59,6 +60,7 @@ func _process(_d):
 	ok(s.comic.log.has("shhhhhh") or s.comic.log.has("sssshhh"), "the runners' hiss written out")
 	ok(s.comic.log.any(func(w): return w.begins_with("YIP") or w.begins_with("YAP") or w.begins_with("AROO") or w.begins_with("WOO")), "the screaming written out at hook-up")
 	ok(not s.loops["screaming"].playing, "no screaming once running")
+	ok(not s.loops["panting_rest"].playing, "running: the hard panting, not the rest")
 	c.correct(3)
 	_run(0.2)
 	ok(s.dogs[3]["ears"].want == "ears_back", "\"Mac, no\": ears back")

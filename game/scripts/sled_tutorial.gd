@@ -1673,12 +1673,19 @@ func _build_sound() -> void:
 			rec.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			rec.loop_end = int(rec.get_length() * rec.mix_rate)
 		sfx["screaming"] = rec
+	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"]]:
+		var mk = load(SFX_DIR + pair[1] + ".wav")    # owner's Mixkit picks, made into loops (tools/sled_recordings.py)
+		if mk is AudioStreamWAV:
+			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+				mk.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				mk.loop_end = int(mk.get_length() * mk.mix_rate)
+			sfx[pair[0]] = mk
 	angry_voices = []                 # owner's Mixkit picks: an angry dog growls or barks
 	for f in ["mixkit/mixkit_growl", "mixkit/mixkit_bark"]:
 		var st = load(SFX_DIR + f + ".wav")
 		if st:
 			angry_voices.append(st)
-	for n in ["runner_hiss", "panting", "screaming"]:
+	for n in ["runner_hiss", "panting", "panting_rest", "screaming"]:
 		var pl := AudioStreamPlayer3D.new()
 		pl.name = n
 		pl.stream = sfx.get(n)
@@ -1760,7 +1767,9 @@ func _sound(delta: float) -> void:
 	var hiss := clampf((v - 0.3) / 8.0, 0.0, 1.0)
 	_loop("runner_hiss", sled.global_position, 0.15 + 0.6 * hiss if v > 0.3 else 0.0, 0.8 + 0.35 * hiss)
 	pant = move_toward(pant, 1.0 if v > 1.5 else 0.0, delta * (0.3 if v > 1.5 else 0.05))
-	_loop("panting", mid, 0.5 * pant * (0.0 if course.sleeping else 1.0))
+	var awake := 0.0 if course.sleeping else 1.0   # owner: hard and fast while running; slower at a stop
+	_loop("panting", mid, 0.55 * pant * awake if v > 1.5 else 0.0)
+	_loop("panting_rest", mid, 0.45 * pant * awake if v <= 1.5 else 0.0)
 	# the hooked-up team screams to go: while hooking up, or stopped on the snow hook
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))

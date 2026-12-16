@@ -331,8 +331,11 @@ func _settings_tab() -> void:
 
 ## Every sound, each with its own play button (owner, 16 Dec 2026), to hear them one at a time.
 const SOUNDS := [
-	["runner_hiss", "Runner hiss (louder and higher with speed)"],
-	["panting", "Panting (builds while running)"],
+	["mixkit/runners", "Mixkit: the runners (in the game; louder and higher with speed)"],
+	["mixkit/team_panting_run", "Mixkit: the team panting hard, running (in the game)"],
+	["mixkit/team_panting_rest", "Mixkit: the team catching its breath at a stop (in the game)"],
+	["runner_hiss", "Made: runner hiss"],
+	["panting", "Made: panting"],
 	["rec/rec_screaming", "Recorded: the team screaming to go (in the game)"],
 	["mixkit/mixkit_growl", "Mixkit: aggressive growl (in the game: an angry dog)"],
 	["mixkit/mixkit_bark", "Mixkit: annoyed big dog barking (in the game: an angry dog)"],
@@ -374,8 +377,8 @@ func _sound_list(at: Vector2) -> void:
 				if _listen.stream == st:
 					_listen.stop()))
 		body.add_child(b)
-		_label(row[1], Vector2(at.x + 66, y), INK, 12, 200)
-		y += 36
+		_label(row[1], Vector2(at.x + 66, y), INK, 11, 210)
+		y += 31
 	_label("A loop plays for four seconds; press again to stop. Who made the recordings: the Credits tab.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 11, 270)
 
 

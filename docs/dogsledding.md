@@ -226,6 +226,13 @@ hook-up, the pull on the bight undoes it.
 - **Mixkit** (owner's picks, 16 Dec 2026): "Giant dog aggressive growl" and "Annoyed big dog barking"
   (Mixkit Sound Effects Free License: commercial use allowed, credit appreciated) are an angry dog's
   voice in the game, one or the other each time. Credits: game/assets/sounds/sled/mixkit/CREDITS.md.
+- **Runners and panting from Mixkit** (owner's picks, 16 Dec 2026): "Cupboard sliding door" is the runner
+  noise (its steady slide made into a 6 s loop of overlapping grains, pitch and loudness rising with
+  speed). "Big tired dog panting" (one dog, a walking pace) is made into a team: its puffs cut, shortened
+  and pushed harder for a run (six dogs, 3.9-5.1 breaths a second each, own pitch and loudness,
+  overlapping), and a slower, softer team catching its breath at a stop (owner: under strain the panting
+  is more forceful and rapid, and a team does not breathe together). tools/sled_recordings.py --runners,
+  --panting.
 - **Credits tab** (owner): the bag has a Credits tab under Settings, read from game/data/credits.json;
   every sound or asset from outside the project goes there with its licence.
 - Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are
