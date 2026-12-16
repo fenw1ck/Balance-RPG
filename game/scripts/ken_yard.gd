@@ -565,7 +565,7 @@ func confirm_name() -> String:
 		return why
 	var i := naming
 	_sale_label(i)
-	say("%s is yours. Ken: \"Good choice. %s will settle in fine.\"" % [Kennel.for_sale[i]["name"], Kennel.for_sale[i]["name"]])
+	say("%s is yours. Ken: \"Good dog.\"" % Kennel.for_sale[i]["name"])
 	close_panel()
 	return ""
 
@@ -655,7 +655,7 @@ func _act() -> void:
 			d["mode"] = "wag"
 			d["t"] = 3.0
 		"ridge":
-			say("You pat Ridge. His muzzle is white; he leans his whole weight on your knees. Ken: \"He ran lead for me for eleven years.\"")
+			say("You pat Ridge. His muzzle is white; he leans his whole weight on your knees. Ken: \"Eleven years in lead.\"")
 
 
 ## Your team for a run (owner: positions chosen in Ken's yard): eight places, lead pair to wheel pair,
@@ -734,31 +734,36 @@ func run_team() -> String:
 
 
 func _ken_on(n: String) -> String:
-	return {"Switch": "My lead. Knows every fork from here to the passage.",
-		"Back": "Switch's sister. Steady as a post.",
-		"White": "Never minds a whiteout. Keeps the line.",
-		"Out": "Would run all day if I let her.",
-		"Over": "Keeps the peace in the middle.",
-		"Flow": "Everybody's friend.",
-		"Rock": "Wheel dog. Hauls like a truck.",
-		"Slide": "Rock's brother. Strong as he is.",
-		"Crag": "The spare. Too much energy for his own good."}.get(n, "A good dog.")
+	return {"Switch": "Lead.", "Back": "Steady.", "White": "Keeps the line.", "Out": "Runs all day.",
+		"Over": "Peacemaker.", "Flow": "Likes everybody.", "Rock": "Wheel. Hauls.", "Slide": "Rock's brother.",
+		"Crag": "Too much energy."}.get(n, "Good dog.")   # owner: a man of few words
 
 
 func talk_ken() -> void:
-	if not Kennel.talk():
-		say("Ken: \"Come back after a run. Tell me how the dogs did.\"")
-		return
-	var lines := [
-		"Ken: \"Five for sale out front. Meet them. Pick the ones that pick you.\"",
-		"Ken: \"Booties on the ice, always. Feet are everything.\"",
-		"Ken: \"A dog that eats is a dog that runs. Meat and fat, and water in the food.\"",
-		"Ken: \"You're getting the hang of it. Stay for tea next time.\"",
-	]
-	var line: String = lines[clampi(Kennel.hearts() - 1, 0, lines.size() - 1)]
-	if Kennel.friends():
-		line = "Ken: \"You're all right. Come round the back and meet my team. Ridge'll show you the way.\""
-	say("%s (%d of %d hearts to his team: +1 for a new course run, half for a rerun)" % [line, Kennel.hearts(), Kennel.FRIENDS / 10])
+	# owner: a man of few words, who prefers the company of his dogs (data/ken.json)
+	var k: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json"))
+	var first := Kennel.talk()
+	_clear_panel()
+	naming = -1
+	var line: String
+	if first and Kennel.ken < 10:
+		line = k["greeting"][0]
+	elif Kennel.friends():
+		line = k["back_yard"][0]
+	else:
+		var y: Array = k["yard"]
+		line = y[randi() % y.size()]
+	_text("Ken", 20, Color("f3d27a"))
+	_text("\"%s\"" % line, 18)
+	_text("(%d of %d hearts to his team: a new course run +1, a rerun half)" % [Kennel.hearts(), Kennel.FRIENDS / 10], 13, Color(1, 1, 1, 0.6))
+	var q := _button(String(k["names_question"]), func():
+		_clear_panel()
+		_text("Ken", 20, Color("f3d27a"))
+		_text("\"%s\"" % k["names_answer"], 18)
+		_button("Close (Esc)", close_panel))
+	q.name = "AskNames"
+	_button("Close (Esc)", close_panel)
+	panel.visible = true
 
 
 # ---------- each frame ----------

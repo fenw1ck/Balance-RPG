@@ -204,11 +204,26 @@ func _card() -> void:
 	draw_string(f, Vector2(14, 24), knot.title(), HORIZONTAL_ALIGNMENT_LEFT, sz.x - 28, 15, GOLD)
 	if knot.done:
 		draw_string(f, Vector2(14, 60), "Tied.", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("bff5c4"))
-		draw_string(f, Vector2(14, 90), "Shift: tie it again", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+		if Knot.times_tied(knot.recipe) == 1:     # owner: after the movements, the combo is taught
+			draw_string(f, Vector2(14, 92), "Next time, as one combo:", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+			draw_string(f, Vector2(14, 122), knot.combo(), HORIZONTAL_ALIGNMENT_LEFT, sz.x - 28, 20, GOLD)
+		draw_string(f, Vector2(14, sz.y - 10), "Shift: tie it again", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
 		return
 	var m := knot.next_move()
 	var holding := m in ["standing", "running"]
 	draw_string(f, Vector2(14, 46), "Step %d of %d" % [knot.step + 1, knot.steps().size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))
+	if knot.learning() == "combo":                # the second tie: the keys as one, the next one lit
+		draw_string(f, Vector2(14, 72), "The combo (take the end, then):", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+		var keys := knot.combo_keys("A/D")
+		var done_keys := knot.step - 2 if knot.step >= 2 else -1
+		var x := 14.0
+		for i in keys.size():
+			var col := Color(1, 1, 1, 0.35) if i < done_keys else (GOLD if i == maxi(done_keys, 0) and knot.step >= 2 else INK)
+			draw_string(f, Vector2(x, 112), keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+			x += f.get_string_size(keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 16.0
+		if knot.last_wrong != "":
+			draw_string(f, Vector2(14, sz.y - 6), "Not that: the rope slipped back.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ff9b8a"))
+		return
 	if show_hint:
 		draw_multiline_string(f, Vector2(14, 74), knot.hint(), HORIZONTAL_ALIGNMENT_LEFT, sz.x - 28, 18, 3, INK)
 	else:

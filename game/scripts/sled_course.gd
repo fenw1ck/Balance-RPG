@@ -445,8 +445,10 @@ func command(c: String) -> void:
 					target = HIKE_SPEED
 					_learn("clean start")
 					say("You pull the hook and step onto the runners as the team surges away: a clean start.")
+					ken("start", 9999.0)
 					return
 				say("You pull the snow hook. The team feels the sled come free.")
+				ken("start", 9999.0)          # owner: he screams it to start
 			elif speed < 0.3:
 				hook_set = true
 				target = 0.0
@@ -596,6 +598,7 @@ func start_hookup() -> void:
 	hooked = [false, false, false, false, false, false, false, false]
 	post_tied = true
 	hook_set = true
+	ken("greeting", 9999.0)
 	if tie_knot:              # owner (16 Dec 2026): tie the knot yourself, from its terms
 		stage = "tie"
 		post_tied = false
@@ -853,6 +856,22 @@ var praised := -1              # the dog last praised (-2: the whole team)
 var praise_next := {}          # a dog praised again too soon is only puzzled
 
 
+# ---- Ken's words (owner, 16 Dec 2026; data/ken.json): a man of few words, on the run as the trainer ----
+static var KEN := {}
+var ken_said := {}             # moment -> when he last spoke of it (he does not repeat himself)
+
+
+func ken(moment: String, every := 40.0) -> void:
+	if KEN.is_empty():
+		var t := FileAccess.get_file_as_string("res://data/ken.json")
+		KEN = JSON.parse_string(t) if t != "" else {}
+	var lines: Array = KEN.get(moment, [])
+	if lines.is_empty() or (ken_said.has(moment) and clock < float(ken_said[moment]) + every):
+		return
+	ken_said[moment] = clock
+	say("Ken: \"%s\"" % lines[rng.randi() % lines.size()])
+
+
 func _did_well(i: int) -> void:
 	good_dog = i
 	good_until = clock + 5.0
@@ -927,6 +946,8 @@ func _learn(what: String) -> void:
 
 func step(dt: float) -> void:
 	clock += dt
+	if health["musher"] <= 45:      # Ken, when the cold and the knocks have taken a toll on the musher
+		ken("cold", 90.0)
 	if finished:
 		return
 	if pause_left > 0.0:
@@ -1152,6 +1173,8 @@ func _cook_next() -> void:
 			say("The fire catches. Shovel snow into the pot (tap Space).")
 		"serve":
 			var fresh := not food.begins_with("rancid")
+			if fresh:
+				ken("fed_well", 0.0)
 			for i in dog_hp.size():
 				dog_hp[i] = mini(dog_max[i], dog_hp[i] + (150 if fresh else 100))
 			health["team"] = mini(100, health["team"] + (20 if fresh else 12))
@@ -1307,6 +1330,7 @@ func _start_tangle(dogs: Array, choking: int) -> void:
 	if down >= 0:
 		say("%s is down with the line round its neck: free %s first (%d)!" % [names[down], names[down], down + 1])
 	say("Tangle! Stake the lead dog (K), walk the line (W/S), hold the dog beside you (Space) and undo each loop by its reverse move.")
+	ken("fight" if mood.has("angry") else "tangle", 20.0)
 
 
 func _wrap(dog: int, part: int) -> Dictionary:
@@ -1615,6 +1639,7 @@ func _events(dt: float) -> void:
 			return
 		nip_time = 4.0
 		say("%s nips %s! Correct it fast: %s, no! (2)." % [names[nipping], names[nipping ^ 1], names[nipping]])
+		ken("nip", 30.0)
 		return
 	crabbing = rng.randi() % names.size()
 	crab_time = 6.0

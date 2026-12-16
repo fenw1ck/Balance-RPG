@@ -254,6 +254,22 @@ top shows the step and the keys; "Rope as a diagram" in Settings brings back the
 - **The ghost:** a transparent rope goes through the next step ahead of you, again and again, until you
   know the knot.
 
+## Learning a knot (owner, 16 Dec 2026)
+
+First the movements, step by step, with the ghost rope going ahead of you; when it is tied, the card
+shows the combo, and the second tie is taught as the combo itself (the keys in a row, the next one
+lit; no ghost): the slipped clove hitch is E W E A S or E W E D S. After that the knot is known.
+
+## Ken's words (owner, 16 Dec 2026; data/ken.json)
+
+A man of few words who prefers the company of his dogs. On the run he is the trainer's voice, at the
+moments that call for him, and never twice in a row: "Been a long time since anyone wanted to learn how
+to run dogs." (a new musher at hook-up); "What's with all the racket." (the team screaming on the line);
+"LET'S GO!" (screamed, to start); "Knock it off!" (a nip); "Good for nothing curs!" (a fight); "There they
+go tying knots again." (a tangle); "Eating well, tonight!" (fed fresh meat or fish, not rancid slop);
+"What do you need 10 toes for?" (the musher worn down by the cold and knocks). In his yard his lines are
+short, and asked "Do you know all their names?" he says "Of course I know all their names."
+
 ## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
 
 Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,

@@ -22,14 +22,28 @@ const MOVES := {               # owner (16 Dec 2026): the mouse is the right han
 }
 
 
-## The knot as keys once taken in hand (owner: a known knot is a key combo).
-func combo() -> String:
+## The knot as keys once taken in hand (owner: a known knot is a key combo, taught after the movements):
+## the slipped clove hitch is E W E A S or E W E D S (the bight either way).
+func combo_keys(bight_key := "A") -> Array:
 	var out: Array = []
 	for st in steps():
 		if st[0] in ["standing", "running"]:
 			continue
-		out.append(String(MOVES[st[0]][0]).replace("A / D", "A"))
-	return " ".join(out)
+		out.append(bight_key if st[0] == "bight" else String(MOVES[st[0]][0]))
+	return out
+
+
+func combo() -> String:
+	var a := " ".join(combo_keys("A"))
+	var d := " ".join(combo_keys("D"))
+	return a if a == d else "%s or %s" % [a, d]
+
+
+## Which part of learning this knot the player is in: "movements" (step by step, with the ghost), then
+## "combo" (the keys taught as one), then "known".
+func learning() -> String:
+	var t := Knot.times_tied(recipe)
+	return "movements" if t == 0 else ("combo" if t < KNOWN_AFTER else "known")
 
 
 ## Taking hold of the running end (a click on it, or the first key): the standing part and the

@@ -527,5 +527,25 @@ func _initialize() -> void:
 	ps.clock += 20.0
 	var a2: int = ps.affinity[2]
 	check(ps.praise() == 2 and ps.affinity[2] == mini(100, a2 + 2), "a picked dog: praise goes to it (+2)")
+	# Ken's words (owner, 16 Dec 2026; data/ken.json): few, at the moments that call for them
+	var kq1 := SledCourse.new()
+	kq1.start_hookup()
+	check(kq1.messages.any(func(m): return m.contains("Been a long time since anyone wanted to learn how to run dogs.")), "Ken greets a new musher")
+	kq1.mood[3] = "angry"
+	kq1.puzzle_on = true
+	kq1._start_tangle([2, 3], -1)
+	check(kq1.messages.any(func(m): return m.contains("Good for nothing curs!") or m.contains("Knock it off!")), "a fight: Good for nothing curs! (or Knock it off!)")
+	var kq2 := SledCourse.new()
+	kq2.puzzle_on = true
+	kq2._start_tangle([2, 3], -1)
+	check(kq2.messages.any(func(m): return m.contains("There they go tying knots again.")), "a tangle: There they go tying knots again.")
+	var kq3 := SledCourse.new()
+	kq3.health["musher"] = 40
+	kq3.step(0.1)
+	check(kq3.messages.any(func(m): return m.contains("What do you need 10 toes for?")), "the musher hurt by cold: What do you need 10 toes for?")
+	var kq4 := SledCourse.new()
+	kq4.hook_set = true
+	kq4.command("snow_hook")
+	check(kq4.messages.any(func(m): return m.contains("LET'S GO!")), "the start: LET'S GO!")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)

@@ -1925,6 +1925,8 @@ func _sound(delta: float) -> void:
 	var waiting := on_line >= 2 and course.crossings.is_empty() and not course.sleeping and \
 		(course.stage != "" or (course.hook_set and v < 0.1 and course.cook == ""))
 	_loop("screaming", mid, 0.7 * float(on_line) / 8.0 if waiting else 0.0)
+	if waiting and on_line >= 6:
+		course.ken("racket", 60.0)
 	# the loops written out now and then: the screaming over a dog on the line, panting, the runners
 	if GameSettings.written_sounds and comic:
 		if waiting and clock > float(sfx_next.get("w_scream", 0.0)):
@@ -2498,7 +2500,8 @@ var bight_dir := 1.0
 
 func _ghost_draw(_centre: Vector3, _r: float) -> void:
 	ghost_mesh.clear_surfaces()
-	ghost.visible = knot_view.show_hint and course.knot_open and not course.knot.done and not ghost_path.is_empty()
+	ghost.visible = knot_view.show_hint and course.knot_open and not course.knot.done and not ghost_path.is_empty() \
+		and course.knot.learning() == "movements"      # the ghost teaches the movements; then the combo
 	if not ghost.visible:
 		return
 	var pts: Array = (ghost_path[1] as Array).slice(ghost_from)
