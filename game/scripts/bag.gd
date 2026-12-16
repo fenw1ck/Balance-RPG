@@ -4,7 +4,7 @@ extends CanvasLayer
 ## answers "where could this go?" for the selected item. Opened with the Bag button, I or Tab;
 ## closed the same way or with Esc. The three items are the wireframe's samples until items exist.
 
-const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map"]
+const TOP := ["Bag", "Wear", "Skills", "People", "Quests", "Codex", "Towns", "Map", "Settings"]
 const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Materials", "Treasures", "Key items"]
 const SLOTS := 24
 const GOLD := Color("ffd27a")
@@ -42,6 +42,7 @@ var tech_sel := "Navigation"
 signal learned(text: String)
 signal ate(item: String)
 var tab := "Bag"
+var extra: Array = []  # items a scene adds (the sled's booties, food, time pause); "act": [label, Callable]
 var sub := "All"
 var sel := 0
 var root := Control.new()
@@ -148,6 +149,9 @@ func _build() -> void:
 	if tab == "Skills" and skills:
 		_skills_tab()
 		return
+	if tab == "Settings":
+		_settings_tab()
+		return
 	if tab != "Bag":
 		_label(tab, Vector2(0, 0), GOLD, 22)
 		_label(OTHER[tab], Vector2(0, 40), INK, 15, 600)
@@ -166,7 +170,7 @@ func _build() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.pressed.connect(func(): sub = s; sel = -1; _build())
 		subs.add_child(b)
-	var all := items.duplicate()
+	var all := (items.duplicate() if extra.is_empty() else []) + extra
 	if uses:
 		for it in uses.bag:
 			var led: Array = []
@@ -240,6 +244,12 @@ func _build() -> void:
 	var acts := HBoxContainer.new()
 	acts.position = Vector2(lx, y + 6)
 	body.add_child(acts)
+	if it.has("act"):
+		var ub := Button.new()
+		ub.text = it.act[0]
+		var f: Callable = it.act[1]
+		ub.pressed.connect(func(): f.call(); _build())
+		acts.add_child(ub)
 	for a in ["Eat", "Give", "Drop", "Track"]:
 		var b := Button.new()
 		b.text = a
@@ -247,6 +257,25 @@ func _build() -> void:
 		if a == "Eat":
 			b.pressed.connect(func(): ate.emit(it.n); _build())
 		acts.add_child(b)
+
+
+## Settings (owner, 15 Dec 2026): the controls, and the key prompts (always on while training).
+func _settings_tab() -> void:
+	GameSettings.ensure_loaded()
+	_label("Settings", Vector2(0, 0), GOLD, 22)
+	var cb := CheckBox.new()
+	cb.text = "Show key prompts (always shown while training)"
+	cb.button_pressed = GameSettings.show_prompts
+	cb.position = Vector2(0, 40)
+	cb.toggled.connect(func(on): GameSettings.show_prompts = on; GameSettings.save())
+	body.add_child(cb)
+	_label("Dogsledding controls (keyboard)", Vector2(0, 84), GOLD, 16)
+	var y := 112.0
+	for row in GameSettings.SLED_CONTROLS:
+		_label(row[0], Vector2(0, y), INK, 13, 470)
+		_label(row[1], Vector2(490, y), GOLD, 13)
+		y += 24
+	_label("Controller and touch controls: to come.", Vector2(0, y + 10), Color(1, 0.95, 0.84, 0.6), 13)
 
 
 ## Skills: the techniques down the left (level, experience, points), the chosen technique's branches

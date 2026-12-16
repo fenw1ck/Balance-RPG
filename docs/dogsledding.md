@@ -1,0 +1,372 @@
+# Dogsledding: game mechanics
+
+The owner's design for the Crystal dogsledding game, as described on 15 Dec 2026. The roadmap
+(`roadmap.md`, "Dogsledding game") tracks what is built. Open questions are at the end.
+
+## The run is a rhythm: calm gliding, then trouble
+
+When everything is going well the trail is quiet: the sled glides smoothly. The game is in the
+moments that break that calm: hills, turns, branches, wildlife, injuries, fights and tangles.
+
+## Before the run: hooking up
+
+- **Gear:** booties (brightly coloured, such as lime green or hazard orange) go on only while
+  stopped. Winter clothes for the musher. Wax on the runners makes the sled run better.
+- **Hauling dogs out:** each dog is brought to the sled one at a time and attached: the harness
+  to its small tug line, the tug line to the main line (gangline). The main line runs out from the
+  centre of the sled between the pairs.
+- **Walking a dog from its circle to the line (owner, 16 Dec 2026):** the dog pulls; the player
+  moves the joystick, finger or mouse against it (it pulls up and left, you move right and down).
+- **Clipping in:** squeeze the dog between your legs, facing its tail, and clip the snap on the
+  line to the loop on the harness: aim and click (mouse), drag and tap (touch), or stick and
+  trigger (controller).
+- **The waiting team:** hooked-up dogs scream and lunge, wanting to go.
+- **The knot:** the sled is tied to the post with a slipped clove hitch, so one pull on its tail
+  frees it (owner, 15 Dec 2026).
+- **Pulling the hook:** the sled is tied to a post and held by an ice hook. The musher unties from
+  the post, then unhooks the ice hook, before the dogs notice they are loose. Too slow, or in the
+  wrong order, and the team bolts: sled damage, an HP cost and an unbalanced start.
+- **Timing (owner):** the quick-release knot and the snow hook take about 1 to 2 seconds in all.
+  Pulling the snow hook first lets the team load the knot and tighten it, so it stops being quick
+  release.
+
+## The sled
+
+- **Parts:** runners (the rails, with plastic shoes and grooved rubber foot pads), basket,
+  handlebar, brushbow, and three brakes (owner, 15 Dec 2026):
+  - **the drag mat**, for normal braking: a rubber mat like a hunk of tyre with thick grooves and
+    studs, hinged between the runners behind the basket; the musher steps onto it;
+  - **the ice teeth**, the "I said STOP" brake: a steel bar with two long sharp teeth like a
+    vampire's, one each side of the mat, that gouge two lines in the trail;
+  - **the snow hook (ice hook)**, not a true brake but a parking brake: driven 6 to 8 inches into
+    the snow, it stays put. It hangs on the handlebar.
+  Nothing stops dogs that are sprinting; when the dogs decide to stop, the mat and the ice teeth
+  are the best options.
+- **The musher** wears giant outer mittens that stay on the handlebar and inner gloves underneath.
+- **Weight and speed:** slow for the first few steps; once at speed the team is not straining to
+  pull the weight. A heavier sled (load) makes the start and the hills harder.
+
+## Driving
+
+- **Commands:** hike (go), whoa (stop), easy (slow), gee (right), haw (left), on by (pass without
+  engaging), and "[dog's name], no" to correct one dog (a nip, crabbing).
+- **Stopping is hard:** only a very well trained team stops at all, and the first 1000 ft are the
+  hardest place to stop a dog.
+- **Uphill:** the musher steps off and runs between the runners to take weight off the sled.
+  Riding one runner also cuts the drag, so the team climbs faster than with the musher on both
+  (owner, 15 Dec 2026); running behind helps most.
+- **Running and the sprint meter:** running behind the sled draws on a sprint meter. When it runs
+  out the musher must jump back on the runners to keep up and not lose their breath.
+- **Team sprint:** the whole team can sprint for a short time while the musher rides the runners.
+  A musher who tries to run along during a team sprint stumbles.
+- **Downhill:** brake so the sled does not run into the wheel dogs (the pair nearest the sled).
+- **Turns:** put your weight on the inside runner: turning left, ride the left runner (owner's
+  correction, 15 Dec 2026).
+- **Low branches:** duck, or lose HP.
+- **Tipping the sled to slow it (owner):** on a descent too steep for the brakes, the musher flips
+  the sled onto its side so it drags (T, as for a low log).
+
+## Course difficulty (owner, 15 Dec 2026)
+
+- **Tutorial:** gentle hills (a few metres), one hazard at a time, prompts for every key.
+- **Where the expert course goes (owner, 16 Dec 2026):** it is the summer passage main quest
+  material, before the ice climbing.
+- **Expert:** elevation changes of about 2000 ft within about as many feet of trail. Not straight up,
+  but steep uphills and steep downhills (in videos, close to 60 degrees, with hazards all the way
+  down), sharp turns, turns on hills, and turns on hills with obstacles or a branching trail.
+- Real trails to model the hardest sections on (Iditarod, through the Alaska Range):
+  - **Happy River Steps:** the trail climbs, then drops in benches (switchbacks) to the river.
+  - **Dalzell Gorge:** narrow, twisty, steep downhills and very tight turns. A steep 200-ft hill
+    drops into it behind a "Watch Your Ass" sign. Sleds break there, so mushers carry repair kits;
+    some wear body armour.
+  - **Techniques:** leaning the sled up on one runner and hugging the uphill bank on a sidehill;
+    in the past, chains or rope wrapped round the runners to slow the sled.
+- **Gear and mechanics this suggests:** runner chains (an item that adds drag), a repair kit (fix
+  the sled on the trail), and sidehill turns (ride the uphill runner).
+- **Obstacles on the trail:**
+  - fallen branches;
+  - diagonal logs: knock the sled onto its side, slide under, then turn it back upright;
+  - rocks damage the sled;
+  - standing water gives the dogs cold damage at 2x the normal rate.
+- **The lead dog** sometimes takes the wrong direction or wants to go the wrong way; the gee or haw
+  command corrects it.
+
+## Distractions: "On by"
+
+- A moose or another possible distraction or threat calls for "On by" (do not engage).
+- This is a **quick-time event**. The team's training level is measured against the encounter's
+  threshold. On a failure the dogs attack, stop or go to investigate.
+- A dog that is already Angry ignores "On by" (and the musher's other commands) and tries to engage
+  with the encounter.
+- Dogs naturally crab toward the encounter.
+
+## Discipline: nips, crabbing, fights
+
+- **Nips:** dogs nip at each other, and a nip can grow into a fight unless it is corrected with
+  "[name of the dog that nipped], no".
+- **Crabbing** gets the same "[name], no". It is a general correction while running in calm
+  conditions, not part of "On by".
+- **A successful correction** gives the corrected dog 10 HP and the dogs around it 2 HP each.
+- **Fights:** fighting dogs tangle each other and bite to pierce or rip. Worse, a line wrapped
+  round a dog can cut off its circulation and kill or maim it within minutes.
+- **Breaking up a fight:** take as many dogs as possible out of the fight to nearby trees with
+  small ties.
+- **Releasing dogs:**
+  - A dog can be released without tying it to a tree or holding it between the musher's legs.
+  - Unless it is both Friendly and Loyal, a released dog wanders off. If it is Adventurous or
+    High Energy it runs off and is hard to catch without treats.
+  - An angry dog let loose has an 80% chance of attacking the team, with advantage because it is
+    not tied to anything.
+  - The fastest safe way to stop a fight: release the Friendly and Loyal dogs (it must be both)
+    first, then tie off the angry ones.
+
+## How the dogs show what they feel (owner, 15 Dec 2026)
+
+- **Angry:** snarling, hackles up, tail tucked under the body, ears tucked back against the head,
+  teeth showing.
+- **Friendly, caught in a fight:** flinching away from it, one front paw circling in the air,
+  asking the musher to untie it.
+- **Needs saving now (quick-time):** down on the ground, butt in the air or feet sticking out at
+  odd angles, with the line round its legs or neck. This is the most urgent kind of tangle.
+- **Ears:** front and centre, concerned or focused; tucked back, upset or uncomfortable; a twitch,
+  thinking or confused.
+- **Affinity** works on a sliding scale, not a switch: the higher it is, the less the dogs fight
+  and struggle.
+
+## Tangles
+
+- A tangle is a **yarn-tangle puzzle, like a tangled jump-rope maze but in 3D**, except that the
+  musher can hold only one dog at a time (between the thighs). The dogs are still attached and may
+  still be upset.
+- **Over or under:** each crossing of a line is over or under. Guess wrong and the bind tightens,
+  and the twist has to be undone to get back to where it was.
+- **Stake the lead dog** first: then the dogs can only twist round the main line, and the main
+  line cannot tie itself round itself.
+- Upset dogs can bite the musher or each other.
+- **An injured dog:** watch for it. If its HP reaches 0 it drops in its tracks and the whole team
+  tangles behind it.
+
+## Health, care and the passage
+
+- **What gets the team to the other side of a passage:** the weight of the sled; the dogs'
+  conditioning (HP); the gear (booties, winter clothes); choosing the right path; clearing
+  obstacles (which also clears them for future runs); and having enough skill to repair, heal and
+  cook.
+- **Limps:** a dog limps without booties below 100 HP, and limps and curls below 30 HP (from the
+  first brief).
+- **Water:**
+  - Mushers do not carry water. They start a fire and melt snow in a pot, shovelling it in; it
+    takes a lot of snow to make a little water.
+  - Dogs do not drink water on its own: it goes into their food.
+
+## Clearing obstacles (owner, 16 Dec 2026)
+
+- A downed tree needs an ax; a stone needs a pickaxe. Six strikes each.
+- Cleared obstacles stay cleared for future runs.
+
+## Buying dogs (owner, 16 Dec 2026)
+
+- Not every named dog is rendered: when the player buys a dog they pick its name from the litter
+  table, type their own, or press the dice button to scroll through the existing names seven at a
+  time.
+- The player starts with enough money for five dogs, so the game moves along.
+
+## Sounds (owner, 16 Dec 2026)
+
+Runner hiss, panting, the team screaming at hook-up, the howl, and yelping, whimpering and angry
+growling barks.
+
+## The world
+
+The small mountains in the current tutorial become spruce and birch.
+
+## Dog traits (owner, 15 Dec 2026)
+
+Affinity is a dog's bond with the musher. Every dog that runs gains affinity for it; a dog left
+behind loses 10 affinity for each run it misses.
+
+| Trait | Effect |
+|---|---|
+| Friendly | Can be patted by anyone and gains affinity toward the player. Levelling with Ken is already faster for a Friendly dog. |
+| Loyal | Does not run off; does not lose affinity for missed meals or injury. |
+| Adventurous | Loses HP at half the usual rate on new courses; gains affinity for being taken on a run at 2x. |
+| Housepet | Does not lose the 10 affinity for not being taken on a run. |
+| High Energy | Loses HP at half the usual rate, but every day it does not run raises the odds it becomes Angry or escapes. |
+| Quick Learner | Gains HP from training at 1.5x the usual rate. |
+| Freight (owner's suggestion) | Hauls 1.5x the weight of an ordinary dog per HP point. |
+
+Releasing a dog that is not both Friendly and Loyal: it wanders off; an Adventurous or High Energy
+dog runs off and is hard to catch without treats. Angry is a state (from High Energy without runs,
+or from a fight), not a trait.
+
+### Six more traits (proposed by Claude, approved by the owner 15 Dec 2026)
+
+| Trait | Effect | Why |
+|---|---|---|
+| Clever | Learns the lead position at 1.5x, but at each fork has a 15% chance of choosing its own way unless it is also Loyal. | The owner's "too clever makes a bad lead": a real trade-off. |
+| Steady | Ignores the first distraction or nip on each run; the dogs beside it are less likely to nip. | The dog you want in swing and wheel. |
+| Peacemaker | Never starts a nip; halves the chance that a nip next to it grows into a fight. | Gives the "friendly dogs in the middle" rule a mechanic. |
+| Tough Feet | Without booties, loses HP at half the rate on ice and crust and limps later. | Makes booties a choice, not a chore. |
+| Cold Hardy | Loses HP from cold at half the rate. | Ties into cold as an HP effect (below). |
+| Picky Eater | Gets nothing from rancid food, but 1.25x HP from fresh. | Makes the rancid-or-fresh choice matter per dog. |
+
+## Litters and names (owner, 15 Dec 2026)
+
+Dogs are named by litter, 4 to 7 puppies, each litter on a Crystal theme. The names pair up into
+puns within the litter, the way the townspeople's first and last names do (Paige Turner). Littermates
+running as a pair read as one phrase: "Spark" and "Plug" side by side. Data: `game/data/litters.json`.
+
+**Name rules (owner):** no repeated names; no more than two syllables, and one syllable preferred.
+
+| Theme | Puppies | Pairs |
+|---|---|---|
+| Curling | Hard, Sweep, Broom, Stone, Button, House | Sweep Broom, Hard Stone, Button House |
+| Warm beverages | Hot, Marsh, Mallow, Chai, Latte | Marsh Mallow, Chai Latte |
+| Ice climbing | Ice, Screw, Belay, Crampon | Ice Screw |
+| Warm meals | Pot, Pie, Mac, Cheese, Chowder, Head | Pot Pie, Mac Cheese, Chowder Head |
+| Heating | Spark, Plug, Wood, Stove, Kindle | Spark Plug, Wood Stove |
+| Hygge | Cozy, Nook, Flame, Light, Wool, Sock | Cozy Nook, Flame Light, Wool Sock |
+| Winter sports | Snow, Shoe, Sled, Luge | Snow Shoe |
+
+The tutorial team: Snow and Shoe (wheel), Pot and Pie, Mac and Cheese, Spark and Plug (lead).
+
+**Naming:** the player can type their own name for a puppy. Renaming an adult dog costs a training
+fee: -60 maximum HP until the new name is trained in.
+
+## Team positions (rules approved by the owner, 15 Dec 2026)
+
+The owner's view: positions matter, but less than people say. Any dog can lead. Lead needs a smart
+but obedient dog that does not mind having no butt to zone out on. Wheel needs a steady weight
+puller that can dodge the sled. The friendlier dogs do best in the middle, to avoid fights.
+
+Rules:
+- **Each position has two preferred traits.** A dog matching one gets the position's bonus; a dog
+  matching both gets it doubled. No penalty for a dog with no match: any dog can run anywhere.
+- **Position experience:** each run in a position adds to the dog's skill there (Quick Learner
+  1.5x; Clever 1.5x for lead only). The bonus grows with that skill, so a plain dog can become a
+  good leader over time.
+
+| Position | Preferred traits | Bonus (one match / both) |
+|---|---|---|
+| Lead (front pair or single) | Loyal, Adventurous (also: Clever, see above) | "On by" check +10 / +20; wrong-turn chance at forks down from 10% to 6% / 2% |
+| Swing (behind the lead) | Steady, Quick Learner | Gee and haw take the team round sharp turns: turn tangle chance -25% / -50% |
+| Team (middle pairs) | Friendly, Peacemaker | Nip chance with neighbours -25% / -50% |
+| Wheel (by the sled) | Freight, High Energy | The sled's slow first steps 20% / 40% shorter; on downhills less chance of the sled hitting the wheel dogs |
+
+Neighbours matter too: two High Energy or two Angry dogs side by side raise the nip chance.
+
+## Affinity (owner)
+
+High affinity:
+- the dog obeys "[name], no" more often and comes back when released;
+- a lead dog with high affinity is more likely to choose the unencumbered (or less encumbered) path;
+- the dog only nips when Angry, and Angry takes 10 points more to reach;
+- the dog does not tug on its harness or scream while the team is being hooked up.
+
+## Food and the cook stop (owner)
+
+The cook stop is its own part of the game, separate from the tangle puzzle.
+
+- **Calling a stop:** hold Shift (keyboard), or hold the right mouse button (a right click is
+  still gee; holding it calls the stop). Then:
+  1. tie the dogs off;
+  2. light the fire;
+  3. shovel snow into the pot;
+  4. make the food;
+  5. hand it out;
+  6. sleep if needed.
+- **Sleep:**
+  - Dogs that are not eating sleep until the first dog is harnessed.
+  - High-affinity dogs sleep until they themselves are harnessed.
+  - Sleep restores 10 HP per game hour.
+
+- Tie the dogs up to rest. Start a fire and put the cookpot on it.
+- Shovel snow into the pot (a lot of snow makes a little water).
+- Put in the meat: frozen meat, frozen fish, rancid meat or rancid fish. Stir with the shovel.
+- Serve it to the dogs in bowls at their circles (sleeping spots).
+- **A bowl of dog slop** restores 150 HP; **rancid** dog slop restores 100 HP, still a good use
+  of the supplies.
+- **The musher eats packed food**, or heats a separate meal. Eating the rancid meat gives the musher
+  a 70% chance of being sick.
+
+## Cold and hunger (owner: effects on HP, not their own bars)
+
+Agreed: no extra bars. Claude's addition: show each effect as a **status icon with tiers**
+(snowflake for cold, bowl for hunger), so HP loss always has a visible cause.
+- Cold: rises in the wind, after dark and on long stops; reduced by winter clothes, the fire and
+  (for dogs) Cold Hardy.
+- Hunger: rises with time since the last meal.
+- Each tier drains HP a little faster.
+
+## Losing and recovery (owner)
+
+- **The run fails** when any dog drops to 30 HP or the musher to 10 HP.
+- The choice is then "Try again" or "Back to safety" (go and train more). Escape always opens a menu
+  with the same choice.
+- **Two kinds of HP:** training raises a dog's maximum HP permanently (its conditioning); lost HP
+  comes back by eating dog slop, taking medicine, resting or seeing the vet.
+- **Recovery outside a run:** the vet costs $500 and heals a dog fully; medicine costs $200; each day
+  of rest recovers 60 HP.
+- **The vets (owner, 15 Dec 2026):** Hugh Mane in Crystal and Bess Friend at the Research Station
+  (Healer, Animal Handling; on the Characters sheet). Ken still levels the dogs.
+
+## Training and rewards (owner)
+
+| Achievement | Reward |
+|---|---|
+| Every 1000 ft run | 1 HP per dog |
+| Each successful "On by" | 10 HP per dog |
+| A run completed without stopping | 10 HP per dog |
+| Each obstacle cleared | 10 HP for the musher, 0 for the dogs |
+| Finishing under the expected time (the time the average player takes) | 10 HP per dog |
+
+**The ideal path** is strewn with sled and dog upgrades: extra booties, a longer sprint meter, a
+3-second time pause, and meat.
+
+## The bag and settings (owner, 15 Dec 2026)
+
+- I, Tab or the Bag button (bottom right) opens the bag, and **time stops** while it is open.
+- The bag has a **Settings** tab: the controls (and the controller's, when done) and a checkbox for
+  key prompts.
+- **Key prompts** show the key to press now (for example "[C] duck" or "[Q] Haw [E] Gee"). They
+  always show while training, and are a setting after that.
+
+## Controls (keyboard agreed 15 Dec 2026, built in the Crystal tutorial; controller and mobile to come)
+
+| Action | Keyboard |
+|---|---|
+| Ride the left / right runner (weight on the inside runner of a turn) | A / D |
+| Knock the brake off its hook | W |
+| Press the drag mat (when it is down) | hold S |
+| Ice teeth ("I said STOP") | hold X |
+| Tip the sled on its side / right it (low diagonal logs) | T |
+| Step off the runners (brake up) | S |
+| Run beside or behind the sled (sprint meter) | tap Space repeatedly |
+| Hop back onto a runner | A or D (that runner) |
+| Duck | C |
+| Snow hook (set when stopped / pull) | R |
+| Clear an obstacle (stopped beside it) | Enter |
+| Haw / gee (left / right) | Q / E, or left / right click |
+| Hike / whoa (one toggle; the label shows the next command) | F or middle click |
+| On by | Space when the prompt shows |
+| Call a stop (cook stop) | hold Shift, or hold the right mouse button |
+| "[name], no" | the dog's number, 1 to 8, counted from the wheel dogs forward (1 and 2 are the wheel pair) |
+| Hooking up: bring out the next dog; pull the slipped clove hitch off the post | Enter |
+| Tangle: hold a dog (one at a time) | 1 to 8 |
+| Tangle: the line goes over / under here | O / U |
+| Tangle: undo a twist | Z |
+| Tangle: stake the lead dog | K |
+| Tangle: tie the held dog to a tree / let it go | Enter / L |
+
+**Uphill:** S steps off the runners and tapping Space runs behind the sled, pushing on the
+handlebar, which takes the musher's weight off and helps the team up the hill. It uses the sprint
+meter. A or D hops back onto that runner; if the meter runs out first the musher stumbles and
+drops behind until they hop on. During a whole-team sprint, stepping off is a stumble.
+
+Controller: left stick left/right for the runners; triggers for the brake (a real brake is
+pressure); bumpers for haw and gee; A to duck; X to run (tap repeatedly); Y for hike/whoa;
+B for On by; the D-pad picks a dog for "[name], no".
+
+Mobile: swipe left or right for the runners; hold a brake button; buttons for duck, run (tap
+repeatedly), haw, gee and hike/whoa; tap a dog to correct it.
+

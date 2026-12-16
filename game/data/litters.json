@@ -1,0 +1,177 @@
+{
+  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no more than two syllables, one syllable preferred. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in.",
+  "litters": [
+    {
+      "theme": "curling",
+      "names": [
+        "Hard",
+        "Sweep",
+        "Broom",
+        "Stone",
+        "Button",
+        "House"
+      ],
+      "pairs": [
+        "Sweep Broom",
+        "Hard Stone",
+        "Button House"
+      ]
+    },
+    {
+      "theme": "warm beverages",
+      "names": [
+        "Hot",
+        "Marsh",
+        "Mallow",
+        "Chai",
+        "Latte"
+      ],
+      "pairs": [
+        "Marsh Mallow",
+        "Chai Latte",
+        "Hot"
+      ]
+    },
+    {
+      "theme": "ice climbing",
+      "names": [
+        "Ice",
+        "Screw",
+        "Belay",
+        "Crampon"
+      ],
+      "pairs": [
+        "Ice Screw",
+        "Belay",
+        "Crampon"
+      ]
+    },
+    {
+      "theme": "warm meals",
+      "names": [
+        "Pot",
+        "Pie",
+        "Mac",
+        "Cheese",
+        "Chowder",
+        "Head"
+      ],
+      "pairs": [
+        "Pot Pie",
+        "Mac Cheese",
+        "Chowder Head"
+      ]
+    },
+    {
+      "theme": "heating",
+      "names": [
+        "Spark",
+        "Plug",
+        "Wood",
+        "Stove",
+        "Kindle"
+      ],
+      "pairs": [
+        "Spark Plug",
+        "Wood Stove",
+        "Kindle"
+      ]
+    },
+    {
+      "theme": "hygge",
+      "names": [
+        "Cozy",
+        "Nook",
+        "Flame",
+        "Light",
+        "Wool",
+        "Sock"
+      ],
+      "pairs": [
+        "Cozy Nook",
+        "Flame Light",
+        "Wool Sock"
+      ]
+    },
+    {
+      "theme": "winter sports",
+      "names": [
+        "Snow",
+        "Shoe",
+        "Sled",
+        "Luge"
+      ],
+      "pairs": [
+        "Snow Shoe",
+        "Sled",
+        "Luge"
+      ]
+    }
+  ],
+  "tutorial_team": [
+    "Snow",
+    "Shoe",
+    "Pot",
+    "Pie",
+    "Mac",
+    "Cheese",
+    "Spark",
+    "Plug"
+  ],
+  "tutorial_dogs": {
+    "Snow": {
+      "traits": [
+        "Freight",
+        "Steady"
+      ],
+      "affinity": 70
+    },
+    "Shoe": {
+      "traits": [
+        "High Energy"
+      ],
+      "affinity": 40
+    },
+    "Pot": {
+      "traits": [
+        "Friendly",
+        "Loyal"
+      ],
+      "affinity": 85
+    },
+    "Pie": {
+      "traits": [
+        "Peacemaker"
+      ],
+      "affinity": 75
+    },
+    "Mac": {
+      "traits": [
+        "Quick Learner",
+        "Steady"
+      ],
+      "affinity": 60
+    },
+    "Cheese": {
+      "traits": [
+        "Friendly",
+        "Housepet"
+      ],
+      "affinity": 80
+    },
+    "Spark": {
+      "traits": [
+        "Loyal",
+        "Adventurous"
+      ],
+      "affinity": 90
+    },
+    "Plug": {
+      "traits": [
+        "Clever"
+      ],
+      "affinity": 55
+    }
+  },
+  "tutorial_positions": "from the sled forward: wheel (Snow, Shoe), team (Pot, Pie), swing (Mac, Cheese), lead (Spark, Plug)"
+}

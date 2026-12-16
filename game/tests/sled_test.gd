@@ -92,5 +92,265 @@ func _initialize() -> void:
 	c.command("hike")
 	run_until(c, 1e9)
 	check(c.finished and c.health["sled"] == 100 and c.cleared.is_empty(), "the skipping route has no obstacles")
+
+	# 4. the musher's controls (docs/dogsledding.md, Controls)
+	c = SledCourse.new()
+	c.command("snow_hook")
+	check(c.hook_set, "R sets the snow hook while stopped (the parking brake)")
+	c.command("hike")
+	run_until(c, 5.0, 30)
+	check(c.dist == 0.0, "the team cannot pull the sled off a set snow hook")
+	c.command("snow_hook")
+	c.command("hike")
+	run_until(c, 40.0)
+	check(not c.hook_set and c.dist >= 40.0, "pulling the hook (R) lets the team go")
+	var bend_d := 0.0
+	var d := 40.0
+	while d < c.fork_distance("fork1") + 30.0:     # find the first bend (into the haw branch at fork 1)
+		var a0 := c.locate(d)
+		var a1 := c.locate(d + 8.0)
+		if absf(a0["dir"].angle_to(a1["dir"])) > 0.35:
+			bend_d = d
+			break
+		d += 1.0
+	var left_turn: bool = c.locate(bend_d)["dir"].cross(c.locate(bend_d + 8.0)["dir"]).y > 0.0
+	run_until(c, bend_d - 4.0)
+	c.command("runner_left" if left_turn else "runner_right")
+	run_until(c, bend_d + 6.0)
+	check(c.health["sled"] == 100 and c.learned.has("inside runner"), "on the inside runner the sled carves the turn clean")
+	var c2 := SledCourse.new()
+	c2.command("hike")
+	run_until(c2, bend_d - 4.0)
+	c2.command("runner_right" if left_turn else "runner_left")
+	run_until(c2, bend_d + 6.0)
+	check(c2.health["sled"] == 95, "on the outside runner the sled skids wide (sled -5)")
+	c2.command("brake_hook")
+	check(c2.brake_down, "W knocks the drag mat off its hook")
+	var v0 := c2.speed
+	c2.braking = true
+	for i in 10:
+		c2.step(0.1)
+	check(c2.speed < v0 - 2.0, "pressing the drag mat slows the team")
+	c2.braking = false
+	c2.command("hike")
+	for i in 40:
+		c2.step(0.1)
+	c2.teeth = true
+	var v1 := c2.speed
+	for i in 5:
+		c2.step(0.1)
+	check(c2.speed < v1 - 3.5, "the ice teeth stop harder than the mat")
+	c2.teeth = false
+	c2.command("brake_hook")
+	c2.command("hike")
+	for i in 30:
+		c2.step(0.1)
+	c2.command("step_off")
+	check(not c2.on_runners, "S with the mat hooked up steps off to run")
+	var m0 := c2.meter
+	for i in 20:
+		c2.command("run")
+		c2.step(0.1)
+	check(c2.meter < m0 and not c2.on_runners and c2.health["musher"] == 100, "tapping Space runs behind the sled on the sprint meter")
+	c2.meter = 0.0
+	c2.step(0.1)
+	check(c2.on_runners and c2.health["musher"] == 95, "out of breath: the musher stumbles back onto the runners (musher -5)")
+	c2.command("toggle")
+	check(c2.target == 0.0, "F toggles Hike to Whoa")
+	c2.command("stop")
+	check(c2.stop_called and c2.target == 0.0, "holding Shift calls a stop")
+	var c3 := SledCourse.new()
+	c3.events = true
+	c3.rng.seed = 3
+	c3.command("hike")
+	run_until(c3, 70.0)
+	var crab := c3.crabbing if c3.crabbing >= 0 else c3.nipping
+	check(crab >= 0, "calm running: a dog starts crabbing or nipping")
+	c3.dog_hp[crab] = 80
+	c3.dog_hp[crab ^ 1] = 80
+	c3.correct(crab)
+	check(c3.crabbing == -1 and c3.nipping == -1 and c3.dog_hp[crab] == 90 and c3.dog_hp[crab ^ 1] == 82, "[name], no: the dog straightens up (+10 HP), its neighbours +2")
+
+	# 5. the trail's hazards, hills and upgrades (hazards on, as in the tutorial)
+	var h := SledCourse.new()
+	h.hazards_on = true
+	h.command("hike")
+	var lb := h.hazard_d(SledCourse.HAZARDS[0])
+	run_until(h, lb - 5.0)
+	check(h.prompt() == "[C] duck", "a low branch ahead: the prompt says C, duck")
+	h.command("duck")
+	run_until(h, lb + 1.0)
+	check(h.health["musher"] == 100 and h.learned.has("duck"), "ducking under the low branch: no harm")
+	var h2 := SledCourse.new()
+	h2.hazards_on = true
+	h2.command("hike")
+	run_until(h2, lb + 1.0)
+	check(h2.health["musher"] == 90, "not ducking: the branch catches the musher (-10)")
+	var up_d := h2.segment_start("s1") + h2.seg_length("s1") * 0.15
+	run_until(h2, up_d)
+	check(h2.hill == 1 and h2.speed < SledCourse.HIKE_SPEED * 0.75, "uphill the team slows")
+	var both_v := h2.speed
+	h2.command("runner_left")
+	for i in 30:
+		h2.step(0.1)
+	check(h2.speed > both_v + 0.4, "uphill, riding one runner cuts the drag: faster than on both")
+	h2.command("runner_left")
+	h2.command("step_off")
+	for i in 15:
+		h2.command("run")
+		h2.step(0.1)
+	check(h2.speed > SledCourse.HIKE_SPEED * 0.55, "running up the hill takes weight off: faster")
+	h2.command("runner_left")
+	run_until(h2, h2.hazard_d(SledCourse.HAZARDS[2]) + 1.0)
+	check(h2.health["sled"] <= 100 - 13, "fast over branches and rocks: the sled bucks and is gouged")
+	var lg_d := h2.hazard_d(SledCourse.HAZARDS[4])
+	run_until(h2, lg_d + 3.0, 600)
+	check(h2.dist <= lg_d - 1.0 + 0.01 and h2.speed == 0.0 and h2.health["sled"] <= 67, "into the low log at speed: the sled jams (sled -20)")
+	h2.command("tip")
+	check(h2.tipped, "T tips the sled on its side, stopped at the log")
+	h2.command("hike")
+	run_until(h2, lg_d + 3.0, 600)
+	check(h2.passed.has("h4"), "on its side the sled slides under the log")
+	h2.command("tip")
+	check(not h2.tipped, "T rights the sled")
+	var h3 := SledCourse.new()
+	h3.hazards_on = true
+	h3.command("hike")
+	run_until(h3, h3.fork_distance("fork1") - 30.0)
+	h3.command("gee")
+	var t3 := h3.obstacle_ahead()
+	run_until(h3, float(t3["d"]) - 14.0)
+	h3.command("whoa")
+	var n3 := 0
+	while h3.speed > 0.0 and n3 < 200:
+		h3.step(0.1)
+		n3 += 1
+	h3.command("clear")
+	h3.command("hike")
+	run_until(h3, h3.fork_distance("fork2") - 5.0)
+	check(h3.bag["booties"] == 4, "the ideal path (the lesson branch) has booties on it")
+	# 6. the cook stop
+	var k := SledCourse.new()
+	k.command("hike")
+	run_until(k, 20.0)
+	k.dog_hp = [20, 20, 20, 20, 20, 20, 20, 20]
+	k.command("stop")
+	check(k.cook == "hook" and k.prompt().begins_with("hold [S]"), "calling a stop: the prompt is to brake")
+	var n4 := 0
+	while k.speed > 0.0 and n4 < 300:
+		k.step(0.1)
+		n4 += 1
+	k.command("snow_hook")
+	check(k.cook == "tie", "the snow hook set: tie the dogs off next")
+	k.command("cook")
+	k.command("cook")
+	for i in 6:
+		k.command("shovel")
+	check(k.cook == "meat", "fire lit, six shovels of snow: the meat next")
+	k.choose_food(3)
+	for i in 3:
+		k.command("shovel")
+	k.command("cook")
+	check(k.dog_hp[0] == 100 and k.sleeping, "rancid slop: +100 HP a dog (20 to 100), and they curl up to sleep")
+	k.dog_hp[0] = 50
+	k.command("cook")
+	check(k.dog_hp[0] == 60 and k.cook == "done", "an hour's sleep: +10 HP")
+	k.command("snow_hook")
+	k.command("hike")
+	check(k.cook == "" and k.target > 0.0, "pull the hook and Hike!: on the trail again")
+
+	# 7. hooking up (owner): dogs out one at a time, untie the post, pull the hook before they notice
+	var u := SledCourse.new()
+	u.start_hookup()
+	u.command("hike")
+	check(u.target == 0.0, "no Hike! until the team is hooked up")
+	for i in 8:
+		u.command("hookup_next")
+	check(u.hooked.count(true) == 8 and u.stage == "untie", "eight dogs hooked, leaders first")
+	u.command("snow_hook")
+	check(u.hook_set, "the hook will not pull while the post still holds the sled")
+	u.command("hookup_next")
+	check(u.stage == "pull" and not u.post_tied, "Enter unties the post: only the hook holds them")
+	u.command("snow_hook")
+	check(u.stage == "" and u.target > 0.0 and u.health["sled"] == 100, "pull the hook in time: a clean start")
+	var u2 := SledCourse.new()
+	u2.start_hookup()
+	for i in 9:
+		u2.command("hookup_next")
+	for i in 80:
+		u2.step(0.1)
+	check(u2.health["sled"] == 90 and u2.health["musher"] == 90 and u2.target > 0.0, "too slow: they rip the hook out and bolt (sled -10, musher -10)")
+	var u3 := SledCourse.new()
+	u3.affinity = [100, 100, 100, 100, 100, 100, 100, 100]
+	u3.start_hookup()
+	for i in 9:
+		u3.command("hookup_next")
+	check(u3.notice > 5.5, "high-affinity dogs notice later: more time to pull the hook")
+	# 8. the team's feelings: positions, On by against training, an angry dog ignores On by
+	var f := SledCourse.new()
+	f.names = ["Snow", "Shoe", "Pot", "Pie", "Mac", "Cheese", "Spark", "Plug"]
+	f.load_dogs({"Spark": {"traits": ["Loyal", "Adventurous"], "affinity": 90}, "Pot": {"traits": ["Friendly"], "affinity": 85}})
+	check(f.position_bonus("lead") == 2 and f.position_bonus("team") == 1 and f.position_bonus("wheel") == 0, "position bonuses from the preferred traits (both: doubled)")
+	var g := SledCourse.new()
+	g.training = 10
+	g.command("hike")
+	run_until(g, g.fork_distance("fork3") - 30.0)
+	g.command("haw")
+	var gm := g.obstacle_ahead()
+	run_until(g, float(gm["d"]) - 20.0)
+	g.command("on by")
+	run_until(g, float(gm["d"]) + 1.0)
+	check(g.tangled, "a green team (training 10) cannot hold On by past a moose")
+	var a := SledCourse.new()
+	a.mood[3] = "angry"
+	a.command("hike")
+	run_until(a, a.fork_distance("fork3") - 30.0)
+	a.command("haw")
+	var am := a.obstacle_ahead()
+	run_until(a, float(am["d"]) - 20.0)
+	a.command("on by")
+	run_until(a, float(am["d"]) + 1.0)
+	check(a.tangled, "an angry dog ignores On by")
+	# 9. the tangle puzzle: stake the leader, hold one dog at a time, over or under, undo a wrong twist
+	var t := SledCourse.new()
+	t.puzzle_on = true
+	t.rng.seed = 11
+	t._start_tangle([2, 3], 3)
+	check(t.tangled and t.down == 3 and t.prompt().begins_with("[K]"), "a fight: lines tangled, Pie down with the line round its neck; stake first")
+	var wraps := t.crossings.filter(func(x): return x["dog"] < 0).size()
+	t.command("stake")
+	check(wraps == 2 and t.crossings.filter(func(x): return x["dog"] < 0).is_empty(), "staking the lead dog takes the main line's own wraps away")
+	t.hold(3)
+	var k0 := t.next_crossing(3)
+	var right: bool = t.crossings[k0]["over"]
+	t.command("under" if right else "over")
+	check(t.crossings[k0]["twisted"], "a wrong guess tightens the bind")
+	t.command(("under" if right else "over"))
+	check(not t.crossings[k0]["done"], "while twisted, nothing else works")
+	t.command("undo")
+	t.command("over" if right else "under")
+	check(t.crossings[k0]["done"], "undo the twist, then the right way frees it")
+	var guard := 0
+	while not t.crossings.is_empty() and guard < 60:
+		guard += 1
+		var nxt := -1
+		for cr in t.crossings:
+			if not cr["done"]:
+				nxt = cr["dog"]
+				break
+		t.hold(nxt)
+		var kk := t.next_crossing(nxt)
+		t.command("over" if t.crossings[kk]["over"] else "under")
+	check(not t.tangled and t.crossings.is_empty() and t.down == -1, "every crossing worked: the lines are straight")
+	var r := SledCourse.new()
+	r.puzzle_on = true
+	r.load_dogs({"Pot": {"traits": ["Friendly", "Loyal"]}})
+	r._start_tangle([2, 3], -1)
+	r.hold(2)
+	r.command("release")
+	check(not r.loose[2], "a Friendly and Loyal dog let go waits by the sled")
+	r.hold(3)
+	r.command("tie_off")
+	check(r.tied_off[3] and r.mood[3] == "", "an angry dog tied to a tree is out of the fight")
 	print("sled: %d failed" % fails)
 	quit(1 if fails else 0)

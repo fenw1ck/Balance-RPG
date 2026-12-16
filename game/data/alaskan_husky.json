@@ -192,7 +192,8 @@
         "eyes": [
           "brown",
           "blue"
-        ]
+        ],
+        "ear_bent": "L"
       },
       {
         "id": "piebald",
@@ -203,10 +204,12 @@
         "eyes": [
           "blue",
           "blue"
-        ]
+        ],
+        "ear_bent": "L"
       }
     ],
-    "note": "Pads (pink or black), nose and eye colours are per dog on any coat (owner, 15 Dec 2026); eyes are [left, right], so a dog can have one of each. Socks height in metres. Patches are seeded noise, different on every dog. A heart on the rear (white belly coming up between the hind legs to a heart under the tail, on dark fur) replaces plain solid grey (owner, 15 Dec 2026)."
+    "note": "Pads (pink or black), nose and eye colours are per dog on any coat (owner, 15 Dec 2026); eyes are [left, right], so a dog can have one of each. Socks height in metres. Patches are seeded noise, different on every dog. A heart on the rear (white belly coming up between the hind legs to a heart under the tail, on dark fur) replaces plain solid grey (owner, 15 Dec 2026).",
+    "ear_bent_note": "ear_bent: that dog's left (or right) ear tip folds over as part of its look (owner, 15 Dec 2026); in Godot the tip bone is folded on top of every animation."
   },
   "game": {
     "form": "real-time 3D model (glTF) with a skeleton and animations",

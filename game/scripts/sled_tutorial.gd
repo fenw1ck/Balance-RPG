@@ -10,21 +10,43 @@ extends Node3D
 ## is a long polar dawn on reflective snow: blues and purples early, pinks, yellows and whites as it
 ## brightens (owner).
 ##
-## Keys: W or Up Hike, E or Shift Easy, S or Down Whoa, A or Left Haw, D or Right Gee, Space On by,
-## C Clear, Esc Back. Every command also has a button.
+## The sled has three brakes: the rubber drag mat for ordinary slowing, the ice teeth (a steel arch with two claws)
+## for "I said STOP", and the snow hook on the handlebar as the parking brake.
+##
+## Keys (docs/dogsledding.md, Controls): A / D ride the left / right runner (weight on the inside runner
+## through a turn; also hops back on), W knocks the drag mat off its hook, hold S to press it (with the
+## mat up, S steps off to run), hold X for the ice teeth, Space taps to run behind the sled (and is On by
+## when a distraction is ahead), C duck, R snow hook, Q / E haw / gee (or left / right click), F or middle
+## click hike / whoa, hold Shift or the right mouse button to call a stop, 1 to 8 "[name], no", Enter
+## clears an obstacle when stopped beside it, Esc back. Every command also has a button.
 
 const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
 const STROKES := preload("res://assets/animals/alaskan_husky-strokes.png")
 const COAT := preload("res://shaders/dog_coat.gdshader")
 const EYES := preload("res://shaders/dog_eyes.gdshader")
+const HARNESS_COLOUR := Color(0.75, 0.1, 0.1)
 const TEAM_COATS := [3, 7, 4, 5, 9, 2, 8, 0]   # heart pair nearest the sled (data/alaskan_husky.json)
 const HARNESS := [Color("b8262b"), Color("1f4fa0")]
+const SLED := "res://assets/props/sled.glb"          # Art-Assets engine/props/sledding.py
+const SPRUCE := "res://assets/props/spruce.glb"
+const BIRCH := "res://assets/props/birch.glb"
+const MUSHER := "res://assets/props/musher.glb"
 
 var course := SledCourse.new()
 var cam := Camera3D.new()
 var sled := Node3D.new()
 var dogs: Array = []          # {node, player, pair, side}
 var gang := MeshInstance3D.new()
+var brake: Node3D = null      # the drag mat (pressed onto the snow when braking)
+var teeth: Node3D = null      # the ice teeth, the emergency claw brake
+var musher: Node3D = null      # Art-Assets engine/props/musher.py: ride, duck, run, work
+var musher_anim: AnimationPlayer = null
+var bag := preload("res://scripts/bag.gd").new()
+var prompt_label := Label.new()
+var training := true           # the tutorial is training: key prompts always show
+var hazard_nodes := {}         # visual hazards and pickups by key ("h0", "p1")
+var camp := Node3D.new()       # the cook stop: fire and pot beside the sled
+var post := Node3D.new()       # the post the sled is tied to with a slipped clove hitch
 var gang_mesh := ImmediateMesh.new()
 var sun := DirectionalLight3D.new()
 var sky := ProceduralSkyMaterial.new()
@@ -37,24 +59,40 @@ var cam_pos := Vector3.ZERO
 
 
 func _ready() -> void:
+	course.events = true         # calm-running events (a dog crabbing) in play
+	course.hazards_on = true     # branches, rocks, water, the low log, hills, the ideal path's upgrades
+	course.rng.seed = 7
+	var lit = JSON.parse_string(FileAccess.get_file_as_string("res://data/litters.json"))
+	if lit is Dictionary and lit.has("tutorial_team"):
+		course.names = lit["tutorial_team"]    # littermates run as pairs: Snow and Shoe in wheel
+		course.load_dogs(lit.get("tutorial_dogs", {}))
+	course.puzzle_on = true      # tangles are untangled by hand: hold one dog at a time
+	course.start_hookup()        # the yard: bring the dogs out one at a time
+	GameSettings.ensure_loaded()
 	_environment()
 	_snow()
 	_trails()
 	_forest()
 	_crystal()
 	_obstacles()
+	_hazard_props()
 	_build_sled()
 	_team()
 	gang.mesh = gang_mesh
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color("1b2440")
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	gang.material_override = gm
 	add_child(gang)
 	add_child(cam)
 	cam.fov = 55
 	cam.far = 600
 	_ui()
+	add_child(bag)
+	add_child(camp)
+	camp.visible = false
+	_build_post()
 	_place_all(0.0, true)
 
 
@@ -110,11 +148,23 @@ func _ramp(t: float, c: Array) -> Color:
 # ---------- the land ----------
 
 func _snow() -> void:
+	# the snow, raised into the course's hills (SledCourse.ground): a grid 240 m wide, 2 m rows
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 24
+	var rows := 280
+	for r in rows:
+		for c in cols:
+			var quad := []
+			for q in [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]]:
+				var x: float = -120.0 + 240.0 * q[0] / cols
+				var z: float = 80.0 - 560.0 * q[1] / rows
+				quad.append(Vector3(x, SledCourse.ground(z), z))
+			for k in [0, 2, 1, 1, 2, 3]:
+				st.add_vertex(quad[k])
+	st.generate_normals()
 	var m := MeshInstance3D.new()
-	var p := PlaneMesh.new()
-	p.size = Vector2(240, 560)
-	m.mesh = p
-	m.position = Vector3(0, 0, -200)
+	m.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("f4f6ff")
 	mat.roughness = 0.32               # glossy enough to throw the sky's colours back (glare)
@@ -194,6 +244,8 @@ func _dense(poly: Array, step: float) -> Array:
 		for k in n:
 			out.append(a.lerp(b, float(k) / n))
 	out.append(poly[-1])
+	for i in out.size():    # on the ground's hills
+		out[i].y = SledCourse.ground(out[i].z)
 	return out
 
 
@@ -207,35 +259,51 @@ func _near_trail(p: Vector3, r: float) -> bool:
 	return false
 
 
+func _meshes(path: String) -> Array:
+	"""The meshes in a props glb, one per variant."""
+	var out := []
+	var packed = load(path)
+	if packed == null:
+		push_warning("missing " + path)
+		return out
+	var root: Node = packed.instantiate()
+	for c in root.find_children("*", "MeshInstance3D", true, false):
+		out.append((c as MeshInstance3D).mesh)
+	root.free()
+	return out
+
+
 func _forest() -> void:
-	# spruce as stacked cones with snow on top, drawn as three MultiMeshes (one draw each)
+	# arctic black spruce and winter birch (Art-Assets props), drawn as one MultiMesh per variant
 	var r := RandomNumberGenerator.new()
 	r.seed = 15
-	var spots := []
-	while spots.size() < 520:
+	var kinds := _meshes(SPRUCE) + _meshes(BIRCH)
+	var n_spruce := _meshes(SPRUCE).size()
+	if kinds.is_empty():
+		return
+	var spots := {}
+	var placed := 0
+	while placed < 620:
 		var p := Vector3(r.randf_range(-90, 90), 0, r.randf_range(25, -430))
-		if not _near_trail(p, 4.5) and p.distance_to(Vector3(0, 0, 8)) > 16 and p.distance_to(Vector3(0, 0, -408)) > 16:
-			spots.append([p, r.randf_range(0.7, 1.4), r.randf() * TAU])
-	var parts := [
-		[_cone(0.12, 0.16, 1.2), Color("4a3524"), 0.6, 0.0],
-		[_cone(0.0, 1.5, 3.4), Color("1f3b33"), 2.4, 0.0],
-		[_cone(0.0, 0.85, 1.6), Color("f2f4ff"), 4.0, 0.0],
-	]
-	for part in parts:
+		if _near_trail(p, 4.5) or p.distance_to(Vector3(0, 0, 8)) < 16 or p.distance_to(Vector3(0, 0, -408)) < 16:
+			continue
+		# birch in stands (patches), spruce elsewhere: about a third birch
+		var birchy := sin(p.x * 0.05) * cos(p.z * 0.04) > 0.35
+		var k := (n_spruce + r.randi() % (kinds.size() - n_spruce)) if birchy and kinds.size() > n_spruce else r.randi() % n_spruce
+		if not spots.has(k):
+			spots[k] = []
+		p.y = SledCourse.ground(p.z)
+		spots[k].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), p))
+		placed += 1
+	for k in spots:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = part[0]
-		mm.instance_count = spots.size()
-		for i in spots.size():
-			var s: float = spots[i][1]
-			var t := Transform3D(Basis(Vector3.UP, spots[i][2]).scaled(Vector3.ONE * s), spots[i][0] + Vector3(0, part[2] * s, 0))
-			mm.set_instance_transform(i, t)
+		mm.mesh = kinds[k]
+		mm.instance_count = spots[k].size()
+		for i in spots[k].size():
+			mm.set_instance_transform(i, spots[k][i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = part[1]
-		mat.roughness = 0.8
-		mmi.material_override = mat
 		add_child(mmi)
 
 
@@ -285,7 +353,7 @@ func _crystal() -> void:
 		dmat.albedo_color = Color("3a2a1e")
 		door.material_override = dmat
 		house.add_child(door)
-		house.position = spots[i]
+		house.position = spots[i] + Vector3(0, SledCourse.ground(spots[i].z), 0)
 		house.rotation.y = PI if spots[i].z > 0 else 0.0
 		add_child(house)
 		# the snowy roof is a white prism just larger than the walls, cut to show the coloured gables
@@ -301,7 +369,9 @@ func _point_on(seg: String, frac: float) -> Dictionary:
 	for i in range(1, poly.size()):
 		var l: float = (poly[i] - poly[i - 1]).length()
 		if want <= l:
-			return {"pos": (poly[i - 1] as Vector3).lerp(poly[i], want / l), "dir": (poly[i] - poly[i - 1]).normalized()}
+			var at := (poly[i - 1] as Vector3).lerp(poly[i], want / l)
+			at.y = SledCourse.ground(at.z)
+			return {"pos": at, "dir": (poly[i] - poly[i - 1]).normalized()}
 		want -= l
 	return {"pos": poly[-1], "dir": Vector3.FORWARD}
 
@@ -318,19 +388,15 @@ func _obstacles() -> void:
 		node.look_at_from_position(p, p + d, Vector3.UP)
 		match o["kind"]:
 			"tree":   # a fallen spruce across the trail
-				var log := MeshInstance3D.new()
-				var c := _cone(0.22, 0.3, 5.5)
-				log.mesh = c
-				log.rotation_degrees = Vector3(0, 0, 90)
-				log.position.y = 0.3
-				log.material_override = _flat(Color("4a3524"))
-				node.add_child(log)
-				var crown := MeshInstance3D.new()
-				crown.mesh = _cone(0.0, 1.0, 3.0)
-				crown.rotation_degrees = Vector3(0, 0, 90)
-				crown.position = Vector3(3.6, 0.8, 0)
-				crown.material_override = _flat(Color("1f3b33"))
-				node.add_child(crown)
+				var fallen := MeshInstance3D.new()
+				var sp := _meshes(SPRUCE)
+				if sp.size() > 0:
+					fallen.mesh = sp[0]
+				fallen.rotation_degrees = Vector3(0, 0, -90)
+				if fallen.mesh:   # centre the lying tree across the trail
+					var c: Vector3 = fallen.basis * fallen.mesh.get_aabb().get_center()
+					fallen.position = Vector3(-c.x, 0.45, -c.z)
+				node.add_child(fallen)
 			"ice":    # the creek, frozen over: glossy blue across the trail
 				var ice := MeshInstance3D.new()
 				var pm := PlaneMesh.new()
@@ -356,6 +422,97 @@ func _obstacles() -> void:
 		props[seg] = node
 
 
+func _hazard_props() -> void:
+	# the trail's hazards and the ideal path's upgrades (scripts/sled_course.gd HAZARDS, PICKUPS)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var bark := _flat(Color("5a4030"))
+	for i in SledCourse.HAZARDS.size():
+		var h: Dictionary = SledCourse.HAZARDS[i]
+		var at := _point_on(h["seg"], h["at"])
+		var node := Node3D.new()
+		node.look_at_from_position(at["pos"], at["pos"] + at["dir"], Vector3.UP)
+		match h["kind"]:
+			"low_branch":   # a spruce at the trail's edge with a bough across it at chest height
+				_box(node, Vector3(0.14, 3.2, 0.14), Vector3(2.0, 1.6, 0), bark)
+				_box(node, Vector3(3.6, 0.09, 0.09), Vector3(0.4, 1.35, 0), bark)
+				var sp := _meshes(SPRUCE)
+				if sp.size() > 0:
+					var t := MeshInstance3D.new()
+					t.mesh = sp[0]
+					t.position = Vector3(2.3, 0, 0)
+					node.add_child(t)
+				for k in 5:
+					var c := MeshInstance3D.new()
+					c.mesh = _cone(0.0, 0.35, 0.5)
+					c.rotation_degrees = Vector3(0, 0, 90)
+					c.position = Vector3(1.4 - k * 0.6, 1.3, 0)
+					c.material_override = _flat(Color("1f3b33"))
+					node.add_child(c)
+			"branches":
+				for k in 9:
+					_box(node, Vector3(rng.randf_range(0.6, 1.4), 0.05, 0.05),
+						Vector3(rng.randf_range(-1.2, 1.2), 0.04, rng.randf_range(-1.5, 1.5)), bark)
+					node.get_child(node.get_child_count() - 1).rotation.y = rng.randf() * PI
+			"rocks":
+				for k in 4:
+					var r := MeshInstance3D.new()
+					var sm := SphereMesh.new()
+					sm.radius = rng.randf_range(0.2, 0.35)
+					sm.height = sm.radius * 1.2
+					sm.radial_segments = 7
+					sm.rings = 3
+					r.mesh = sm
+					r.position = Vector3(rng.randf_range(-1.0, 1.0), 0.05, rng.randf_range(-1.2, 1.2))
+					r.material_override = _flat(Color("6d6a70"))
+					node.add_child(r)
+			"water":
+				var w := MeshInstance3D.new()
+				var pm := PlaneMesh.new()
+				pm.size = Vector2(4.5, 6)
+				w.mesh = pm
+				w.position.y = 0.03
+				var wm := StandardMaterial3D.new()
+				wm.albedo_color = Color("4d6f9a")
+				wm.roughness = 0.05
+				wm.metallic = 0.2
+				w.material_override = wm
+				node.add_child(w)
+			"log":   # a log across the trail on the diagonal, held up at chest height by two stumps
+				var lg := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.17
+				cm.bottom_radius = 0.2
+				cm.height = 6.5
+				lg.mesh = cm
+				lg.rotation_degrees = Vector3(0, 35, 90)
+				lg.position.y = 0.85
+				lg.material_override = bark
+				node.add_child(lg)
+				for sx in [-1.0, 1.0]:
+					_box(node, Vector3(0.35, 0.85, 0.35), Vector3(sx * 2.4, 0.42, -sx * 1.7), bark)
+		add_child(node)
+		hazard_nodes["h%d" % i] = node
+	var colours := {"booties": Color("a6e22e"), "meat": Color("b8323a"), "sprint": Color("ffcc33"), "pause": Color("5aa9ff")}
+	for i in SledCourse.PICKUPS.size():
+		var p: Dictionary = SledCourse.PICKUPS[i]
+		var at := _point_on(p["seg"], p["at"])
+		var node := Node3D.new()
+		node.position = at["pos"] + Vector3(0, 0.6, 0)
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.4, 0.4, 0.4)
+		m.mesh = b
+		var mat := _flat(colours[p["item"]])
+		mat.emission_enabled = true
+		mat.emission = colours[p["item"]]
+		mat.emission_energy_multiplier = 0.6
+		m.material_override = mat
+		node.add_child(m)
+		add_child(node)
+		hazard_nodes["p%d" % i] = node
+
+
 func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
 	var m := MeshInstance3D.new()
 	var b := BoxMesh.new()
@@ -376,21 +533,30 @@ func _flat(c: Color) -> StandardMaterial3D:
 # ---------- the sled and the team ----------
 
 func _build_sled() -> void:
-	var wood := _flat(Color("8a5a32"))
-	_box(sled, Vector3(0.08, 0.06, 2.6), Vector3(-0.32, 0.03, 0.3), _flat(Color("2a2a2a")))   # runners
-	_box(sled, Vector3(0.08, 0.06, 2.6), Vector3(0.32, 0.03, 0.3), _flat(Color("2a2a2a")))
-	_box(sled, Vector3(0.7, 0.35, 1.4), Vector3(0, 0.4, -0.1), _flat(Color("2f5d8a")))       # basket bag
-	_box(sled, Vector3(0.75, 0.05, 1.6), Vector3(0, 0.22, 0.0), wood)
-	_box(sled, Vector3(0.06, 0.9, 0.06), Vector3(-0.32, 0.6, 0.95), wood)                    # handlebar
-	_box(sled, Vector3(0.06, 0.9, 0.06), Vector3(0.32, 0.6, 0.95), wood)
-	_box(sled, Vector3(0.7, 0.06, 0.06), Vector3(0, 1.05, 0.95), wood)
-	var musher := MeshInstance3D.new()                                                        # on the runners
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.24
-	cap.height = 1.65
-	musher.mesh = cap
-	musher.position = Vector3(0, 0.9, 1.35)
-	musher.material_override = _flat(Color("b23a48"))
+	# the basket sled from Art-Assets: runners, brushbow, basket and bag, handlebar, the brake with its
+	# ice teeth (its own node, swung down when braking) and the snow hook
+	var packed = load(SLED)
+	if packed:
+		var model: Node3D = packed.instantiate()
+		sled.add_child(model)
+		var found := model.find_child("sled_brake", true, false)
+		if found:
+			brake = found as Node3D
+		found = model.find_child("ice_teeth", true, false)
+		if found:
+			teeth = found as Node3D
+	else:
+		push_warning("missing " + SLED)
+	var mp = load(MUSHER)         # on the foot boards, hands in the giant mittens on the handlebar
+	musher = mp.instantiate() if mp else Node3D.new()
+	musher.position = Vector3(0, 0.06, 1.45)
+	for c in musher.find_children("*", "AnimationPlayer", true, false):
+		musher_anim = c
+	if musher_anim:
+		for a in ["ride", "run", "work"]:
+			if musher_anim.has_animation(a):
+				musher_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		musher_anim.play("ride")
 	sled.add_child(musher)
 	add_child(sled)
 
@@ -407,11 +573,17 @@ func _team() -> void:
 		add_child(dog)
 		var v: Dictionary = coats["variants"][TEAM_COATS[i]]
 		_dress(dog, v, coats["colours"], float(i) * 1.7)
+		if v.has("ear_bent"):                 # a bent ear tip, this dog's own look
+			for sk in dog.find_children("*", "Skeleton3D", true, false):
+				var fold := EarFold.new()
+				fold.name = "EarFold"
+				fold.bone_name = "ear_tip." + str(v["ear_bent"])
+				sk.add_child(fold)
 		var player: AnimationPlayer = null
 		for c in dog.find_children("*", "AnimationPlayer", true, false):
 			player = c
 		if player:
-			for g in ["walk", "trot", "run"]:
+			for g in ["walk", "trot", "run", "crab"]:
 				if player.has_animation(g):
 					player.get_animation(g).loop_mode = Animation.LOOP_LINEAR
 		dogs.append({"node": dog, "player": player, "pair": i / 2, "side": -0.38 if i % 2 == 0 else 0.38,
@@ -448,6 +620,10 @@ func _dress(dog: Node, v: Dictionary, colours: Dictionary, seed: float) -> void:
 				mi.set_surface_override_material(s, _flat(Color(colours[v["nose"]])))
 			elif nm.begins_with("pads"):
 				mi.set_surface_override_material(s, _flat(Color(colours[v["pads"]])))
+			elif nm.begins_with("collar"):      # the collar is for the yard and the chain, not the trail
+				mi.visible = false
+			elif nm.begins_with("harness"):     # the X-back harness: the team colour
+				mi.set_surface_override_material(s, _flat(HARNESS_COLOUR))
 
 
 func _place_all(delta: float, snap := false) -> void:
@@ -456,31 +632,68 @@ func _place_all(delta: float, snap := false) -> void:
 		return
 	var p: Vector3 = here["pos"]
 	var d: Vector3 = here["dir"]
-	sled.look_at_from_position(p, p + d, Vector3.UP)
-	# the team ahead on the trail, in pairs
+	var ahead := course.locate(minf(course.dist + 1.5, course.total_length()))
+	var slope_d: Vector3 = ((ahead["pos"] as Vector3) - p).normalized() if not ahead.is_empty() and (ahead["pos"] as Vector3).distance_to(p) > 0.1 else d
+	sled.look_at_from_position(p, p + slope_d, Vector3.UP)
+	# the team ahead on the trail, in pairs. The main line runs out from the centre of the sled
+	# between the pairs; each dog has its own short tug line from the back of its harness to the main line
 	gang_mesh.clear_surfaces()
-	gang_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var prev := p + d * 1.0 + Vector3(0, 0.45, 0)
+	gang_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev := p + d * 0.95 + Vector3(0, 0.22, 0)
 	for dg in dogs:
 		var at := course.locate(course.dist + 3.0 + dg["pair"] * 2.3)
 		if at.is_empty():
 			continue
 		var ad: Vector3 = at["dir"]
 		var side := ad.cross(Vector3.UP).normalized()
-		var mid: Vector3 = at["pos"] + Vector3(0, 0.45, 0)
+		var mid: Vector3 = at["pos"] + Vector3(0, 0.38, 0)
 		var pos: Vector3 = at["pos"] + side * dg["side"]
+		var i_: int = dogs.find(dg)
 		if course.tangled:   # a tangle: the pairs swing off line
-			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6
+			pos += side * sin(float(dg["pair"]) * 1.7) * 0.6 + ad * cos(float(i_) * 2.3) * 0.4
+		if course.stage == "hookup" and not course.hooked[i_]:   # still staked out in the yard
+			pos = Vector3(-6.0, 0.0, 1.0 - i_ * 1.6)
+		elif course.tied_off[i_]:                                # tied to a tree beside the trail
+			pos = at["pos"] + side * -3.2
+		elif course.loose[i_]:
+			pos = at["pos"] + side * (8.0 + i_) + ad * 4.0
 		var node: Node3D = dg["node"]
-		node.look_at_from_position(pos, pos + ad, Vector3.UP)
-		gang_mesh.surface_add_vertex(prev)
-		gang_mesh.surface_add_vertex(mid)
-		gang_mesh.surface_add_vertex(mid)
-		gang_mesh.surface_add_vertex(pos + Vector3(0, 0.42, 0.25))
+		var at2 := course.locate(course.dist + 4.0 + dg["pair"] * 2.3)
+		var up_d: Vector3 = ad
+		if not at2.is_empty():
+			up_d = Vector3(ad.x, (float(at2["pos"].y) - float(at["pos"].y)), ad.z).normalized()
+		node.look_at_from_position(pos, pos + up_d, Vector3.UP)
+		var hitch: Vector3 = pos - ad * 0.42 + Vector3(0, 0.44, 0)     # the back of the X-back harness
+		if course.hooked[i_] or course.stage == "":
+			if not course.tied_off[i_] and not course.loose[i_]:
+				_line(hitch, mid - ad * 0.75, 0.018)
 		if dg["side"] > 0:
+			_line(prev, mid, 0.028)
 			prev = mid
 		_animate(dg)
 	gang_mesh.surface_end()
+	if musher:    # weight on a runner (that side), ducking, running behind the sled, or at the cook stop
+		var side := {"both": 0.0, "left": -0.14, "right": 0.14}[course.runner] as float
+		var back := 0.0 if course.on_runners else 0.6
+		var lean := {"both": 0.0, "left": 8.0, "right": -8.0}[course.runner] as float
+		musher.position = musher.position.lerp(Vector3(side, 0.06, 1.45 + back), clampf(delta * 8.0, 0.0, 1.0))
+		musher.rotation.z = lerp_angle(musher.rotation.z, deg_to_rad(lean), clampf(delta * 8.0, 0.0, 1.0))
+		if musher_anim:
+			var want_a := "ride"
+			if course.cook in ["fire", "snow", "meat", "stir", "serve"]:
+				want_a = "work"
+			elif course.ducking > 0.0:
+				want_a = "duck"
+			elif not course.on_runners:
+				want_a = "run"
+			if musher_anim.current_animation != want_a and musher_anim.has_animation(want_a):
+				musher_anim.play(want_a, 0.15)
+			musher_anim.speed_scale = clampf(course.speed / 4.0, 0.6, 1.8) if want_a == "run" else 1.0
+	var braking := course.speed > 0.2 and (course.target < course.speed - 0.5 or course.braking)
+	if brake:     # the drag mat: pressed flat when braking, its tail lifted off the snow otherwise
+		brake.rotation.x = deg_to_rad(4.0 if braking else -12.0)
+	if teeth:     # the ice teeth stamped in for a hard stop from speed (the emergency brake)
+		teeth.rotation.x = deg_to_rad(0.0 if braking and course.target == 0.0 and course.speed > 4.0 else -40.0)
 	# the camera above and behind the sled, looking down the trail
 	var want := p - d * 6.5 + Vector3(0, 6.4, 0)    # high enough to see the team over the musher
 	cam_pos = want if snap else cam_pos.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
@@ -488,11 +701,116 @@ func _place_all(delta: float, snap := false) -> void:
 	cam.look_at(p + d * 10.0, Vector3.UP)
 
 
+func _line(a: Vector3, b: Vector3, w: float) -> void:
+	"""A rope as a flat ribbon facing up (the camera looks down on the team)."""
+	var s := (b - a).cross(Vector3.UP).normalized() * w * 0.5
+	for v in [a - s, a + s, b + s, a - s, b + s, b - s]:
+		gang_mesh.surface_set_normal(Vector3.UP)
+		gang_mesh.surface_add_vertex(v)
+
+
+func _build_post() -> void:
+	# a stout post behind the sled; the slipped clove hitch's rope runs from it to the sled
+	var wood := _flat(Color("6b4a30"))
+	_box(post, Vector3(0.22, 1.2, 0.22), Vector3(0, 0.6, 0), wood)
+	var rope := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(0.03, 0.03, 1.4)
+	rope.mesh = rm
+	rope.position = Vector3(0, 0.35, -0.7)
+	rope.rotation_degrees = Vector3(10, 0, 0)
+	rope.material_override = _flat(Color("d8c27a"))
+	rope.name = "rope"
+	post.add_child(rope)
+	post.position = Vector3(0, 0, 3.2)
+	add_child(post)
+
+
+func _build_camp() -> void:
+	# the cook stop: a small fire of split wood with the pot on it
+	for k in 4:
+		var l := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.05
+		c.bottom_radius = 0.05
+		c.height = 0.6
+		l.mesh = c
+		l.rotation_degrees = Vector3(80, k * 45, 0)
+		l.position.y = 0.06
+		l.material_override = _flat(Color("5a4030"))
+		camp.add_child(l)
+	var flame := MeshInstance3D.new()
+	flame.mesh = _cone(0.0, 0.22, 0.5)
+	flame.position.y = 0.3
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color("ff9a3c")
+	fm.emission_enabled = true
+	fm.emission = Color("ff7a1c")
+	fm.emission_energy_multiplier = 2.5
+	flame.material_override = fm
+	camp.add_child(flame)
+	var pot := MeshInstance3D.new()
+	var pc := CylinderMesh.new()
+	pc.top_radius = 0.24
+	pc.bottom_radius = 0.2
+	pc.height = 0.3
+	pot.mesh = pc
+	pot.position.y = 0.6
+	pot.material_override = _flat(Color("2b2b2e"))
+	camp.add_child(pot)
+
+
+func _mood_anim(i: int) -> String:
+	# what this dog shows (owner): angry snarls; friendly dogs near a fight flinch with a paw circling;
+	# the dog down with the line round its neck; waiting on the line, a low-affinity dog screams and lunges
+	if course.down == i:
+		return "pose_tangled_down"
+	if course.mood[i] == "angry" or i == course.nipping:
+		return "snarl"
+	if not course.crossings.is_empty() and course.mood.has("angry"):
+		for j in course.mood.size():
+			if course.mood[j] == "angry" and absi(j - i) <= 2 and course.has_trait(i, "Friendly"):
+				return "flinch_paw"
+	if course.stage == "hookup" and not course.hooked[i]:
+		return "pose_sit_straight"
+	if course.stage != "" and course.hooked[i]:
+		return "run" if course.affinity[i] < 70 else ""    # lunging in place, screaming to go
+	return ""
+
+
+func _hackles(dg: Dictionary, up: bool) -> void:
+	for c in (dg["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var k := mi.find_blend_shape_by_name("hackles")
+		if k >= 0:
+			mi.set_blend_shape_value(k, lerpf(mi.get_blend_shape_value(k), 1.0 if up else 0.0, 0.2))
+
+
 func _animate(dg: Dictionary) -> void:
 	var pl: AnimationPlayer = dg["player"]
 	if pl == null:
 		return
 	var v := course.speed
+	var idx: int = dogs.find(dg)
+	var mood_anim := _mood_anim(idx)
+	_hackles(dg, course.mood[idx] == "angry" or idx == course.nipping)
+	if mood_anim != "" and pl.has_animation(mood_anim):
+		if pl.current_animation != mood_anim:
+			pl.play(mood_anim, 0.2)
+			if mood_anim in ["snarl", "flinch_paw", "run"]:
+				pl.get_animation(mood_anim).loop_mode = Animation.LOOP_LINEAR
+		pl.speed_scale = 1.6 if mood_anim == "run" else 1.0
+		return
+	if course.sleeping and pl.has_animation("pose_curl"):   # curled up in their circles after the meal
+		if pl.current_animation != "pose_curl":
+			pl.play("pose_curl")
+		pl.speed_scale = 1.0
+		return
+	if (idx == course.crabbing or (course.drawn and dg["side"] > 0)) and v > 1.0 and pl.has_animation("crab"):   # off the line, or drawn toward a moose
+		if pl.current_animation != "crab":
+			pl.play("crab")
+		pl.speed_scale = v / 3.5
+		return
 	var want := "walk"
 	var rate := 0.0
 	if v > 4.2:
@@ -504,6 +822,8 @@ func _animate(dg: Dictionary) -> void:
 	elif v > 0.15:
 		want = "walk"
 		rate = v / 1.4
+	if course.dog_hp[idx] < 100 and not course.booties_on and want in ["walk", "trot"] and pl.has_animation(want + "_limp"):
+		want += "_limp"      # sore feet without booties
 	if not pl.has_animation(want):
 		return
 	if pl.current_animation != want:
@@ -524,10 +844,35 @@ func _ui() -> void:
 		l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.85))
 		l.add_theme_constant_override("outline_size", 5)
 		ui.add_child(l)
+	prompt_label.add_theme_color_override("font_color", Color("ffe27a"))
+	prompt_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.9))
+	prompt_label.add_theme_constant_override("outline_size", 7)
+	prompt_label.add_theme_font_size_override("font_size", 26)
+	prompt_label.anchor_left = 0.5
+	prompt_label.anchor_right = 0.5
+	prompt_label.offset_left = -400
+	prompt_label.offset_right = 400
+	prompt_label.offset_top = 210
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui.add_child(prompt_label)
+	var bag_btn := Button.new()     # the bag, bottom right (I or Tab); time stops while it is open
+	bag_btn.text = "Bag"
+	bag_btn.custom_minimum_size = Vector2(84, 54)
+	bag_btn.focus_mode = Control.FOCUS_NONE
+	bag_btn.anchor_left = 1.0
+	bag_btn.anchor_right = 1.0
+	bag_btn.anchor_top = 1.0
+	bag_btn.anchor_bottom = 1.0
+	bag_btn.offset_left = -96
+	bag_btn.offset_top = -70
+	bag_btn.pressed.connect(_toggle_bag)
+	ui.add_child(bag_btn)
 	log_label.position = Vector2(16, 12)
 	log_label.size = Vector2(760, 120)
+	log_label.add_theme_font_size_override("font_size", 14)
 	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.position = Vector2(16, 140)
+	status.position = Vector2(16, 150)
+	status.add_theme_font_size_override("font_size", 14)
 	var bar := HBoxContainer.new()
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
@@ -535,10 +880,11 @@ func _ui() -> void:
 	bar.offset_left = 12
 	bar.add_theme_constant_override("separation", 8)
 	ui.add_child(bar)
-	for c in [["Haw", "haw"], ["Hike", "hike"], ["Easy", "easy"], ["Whoa", "whoa"], ["Gee", "gee"], ["On by", "on by"], ["Clear", "clear"]]:
+	for c in [["Haw", "haw"], ["Hike/Whoa", "toggle"], ["Easy", "easy"], ["Gee", "gee"], ["On by", "on by"], ["Clear", "clear"],
+			["Duck", "duck"], ["Hook", "snow_hook"], ["Stop", "stop"]]:
 		var b := Button.new()
 		b.text = c[0]
-		b.custom_minimum_size = Vector2(84, 54)
+		b.custom_minimum_size = Vector2(76, 54)
 		b.focus_mode = Control.FOCUS_NONE
 		var cmd: String = c[1]
 		b.pressed.connect(func(): course.command(cmd))
@@ -551,23 +897,162 @@ func _ui() -> void:
 	bar.add_child(back)
 
 
+func _toggle_bag() -> void:
+	bag.extra = _bag_items()
+	bag.toggle()
+
+
+func _bag_items() -> Array:
+	# the sled's bag: booties, food for the cook stop, the time pause (with what each is for)
+	var out := []
+	var b: Dictionary = course.bag
+	if b["booties"] > 0 or course.booties_on:
+		out.append({"n": "Booties", "t": "Key items", "q": "", "c": b["booties"], "ledger": [
+			["Use", "Put on while stopped: no limping on ice and crust (bright lime green)"],
+			["Now", "on every paw" if course.booties_on else "in the bag"]],
+			"act": ["Put on", func(): course.command("booties")]})
+	for k in ["meat", "fish", "rancid meat", "rancid fish"]:
+		if b[k] > 0:
+			out.append({"n": "Frozen " + k if not k.begins_with("rancid") else k.capitalize(), "t": "Food", "q": "", "c": b[k],
+				"ledger": [["Cook", "At a stop: in the pot with snow water, stirred, served in bowls (%s HP a dog)" % ("100" if k.begins_with("rancid") else "150")]]})
+	if b["packed food"] > 0:
+		out.append({"n": "Packed food", "t": "Food", "q": "", "c": b["packed food"], "ledger": [["Eat", "The musher's own meal at a stop (rancid meat would make you sick: 70%)"]]})
+	if b["pause"] > 0:
+		out.append({"n": "Time pause", "t": "Key items", "q": "", "c": b["pause"], "ledger": [["Use", "Stops the run for 3 seconds"]],
+			"act": ["Use", func(): course.command("use_pause")]})
+	return out
+
+
 func _back() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+var hold_stop := 0.0          # seconds Shift or the right mouse button has been held
+var right_down := false
+
+
+func _distraction_ahead() -> bool:
+	var o := course.obstacle_ahead()
+	return not o.is_empty() and o["kind"] == "moose" and float(o["d"]) - course.dist < 40.0
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_I or e.keycode == KEY_TAB):
+		_toggle_bag()
+		return
+	if bag.shown:   # time is stopped while the bag is open; Esc closes it
+		if e.is_action_pressed("ui_cancel"):
+			bag.toggle()
+		return
 	if e.is_action_pressed("ui_cancel"):
 		_back()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		var keys := {KEY_W: "hike", KEY_UP: "hike", KEY_E: "easy", KEY_SHIFT: "easy", KEY_S: "whoa", KEY_DOWN: "whoa",
-			KEY_A: "haw", KEY_LEFT: "haw", KEY_D: "gee", KEY_RIGHT: "gee", KEY_SPACE: "on by", KEY_C: "clear"}
-		if keys.has(e.keycode):
-			course.command(keys[e.keycode])
+		if course.stage != "" and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER):
+			course.command("hookup_next")
+			return
+		if not course.crossings.is_empty():   # the tangle: hold a dog, work its crossings
+			match e.keycode:
+				KEY_K:
+					course.command("stake")
+					return
+				KEY_O:
+					course.command("over")
+					return
+				KEY_U:
+					course.command("under")
+					return
+				KEY_Z:
+					course.command("undo")
+					return
+				KEY_ENTER, KEY_KP_ENTER:
+					course.command("tie_off")
+					return
+				KEY_L:
+					course.command("release")
+					return
+			if e.keycode >= KEY_1 and e.keycode <= KEY_8:
+				course.hold(e.keycode - KEY_1)
+				return
+		if course.cook != "":
+			match e.keycode:
+				KEY_ENTER, KEY_KP_ENTER:
+					course.command("cook")
+					return
+				KEY_SPACE:
+					course.command("shovel")
+					return
+				KEY_1, KEY_2, KEY_3, KEY_4:
+					if course.cook == "meat":
+						course.choose_food(e.keycode - KEY_0)
+						return
+		match e.keycode:
+			KEY_T: course.command("tip")
+			KEY_A: course.command("runner_left")
+			KEY_D: course.command("runner_right")
+			KEY_W: course.command("brake_hook")
+			KEY_S:
+				if not course.brake_down:
+					course.command("step_off")
+			KEY_SPACE: course.command("on by" if _distraction_ahead() and course.on_runners else "run")
+			KEY_C: course.command("duck")
+			KEY_R: course.command("snow_hook")
+			KEY_Q: course.command("haw")
+			KEY_E: course.command("gee")
+			KEY_F: course.command("toggle")
+			KEY_ENTER, KEY_KP_ENTER: course.command("clear")
+			_:
+				if e.keycode >= KEY_1 and e.keycode <= KEY_8:
+					course.correct(e.keycode - KEY_1)
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			course.command("haw")
+		elif e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed:
+			course.command("toggle")
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			if e.pressed:
+				right_down = true
+				hold_stop = 0.0
+			else:
+				if right_down and hold_stop < 0.5:    # a click is gee; a hold calls a stop
+					course.command("gee")
+				right_down = false
+
+
+func _held(delta: float) -> void:
+	if bag.shown:
+		return
+	course.braking = Input.is_key_pressed(KEY_S) and course.brake_down
+	course.teeth = Input.is_key_pressed(KEY_X)
+	if Input.is_key_pressed(KEY_SHIFT) or right_down:
+		hold_stop += delta
+		if hold_stop >= 0.5 and not course.stop_called:
+			course.command("stop")
+	else:
+		hold_stop = 0.0
+
 
 
 func _process(delta: float) -> void:
-	course.step(delta)
+	_held(delta)
+	if not bag.shown:              # time stops while the bag is open
+		course.step(delta)
+	prompt_label.text = course.prompt() if (training or GameSettings.show_prompts) and not bag.shown else ""
+	for k in hazard_nodes:         # picked-up upgrades vanish; the others turn slowly
+		var n: Node3D = hazard_nodes[k]
+		if k.begins_with("p"):
+			n.visible = not course.passed.has(k)
+			n.rotate_y(delta * 1.5)
+	(post.get_node("rope") as Node3D).visible = course.post_tied
+	camp.visible = course.cook in ["snow", "meat", "stir", "serve", "sleep", "done"]
+	if camp.visible and camp.get_child_count() == 0:
+		_build_camp()
+	if camp.visible:
+		camp.global_position = sled.global_position + sled.global_basis.x * 1.5 - sled.global_basis.z * 2.2
+		camp.global_position.y = SledCourse.ground(camp.global_position.z)
+	if sled.get_child_count() > 0:  # the sled on its side to slide under a low log
+		var model: Node3D = sled.get_child(0)
+		model.rotation.z = lerp_angle(model.rotation.z, deg_to_rad(80.0) if course.tipped else 0.0, clampf(delta * 6.0, 0.0, 1.0))
 	_dawn(course.dist / course.total_length())
 	for seg in props:   # a spruce dealt with lies off to the side
 		if course.cleared.has(seg) and SledCourse.OBSTACLES[seg]["kind"] == "tree":
@@ -576,5 +1061,10 @@ func _process(delta: float) -> void:
 	_place_all(delta)
 	if course.messages.size() != shown:
 		shown = course.messages.size()
-		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 3)))
-	status.text = "%d km/h   team %d   sled %d   musher %d" % [round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"]]
+		log_label.text = "\n".join(course.messages.slice(maxi(0, shown - 2)))
+	var hill_txt: String = {1: "   uphill", -1: "   downhill", 0: ""}[course.hill]
+	var where: String = "running" if not course.on_runners else {"both": "both runners", "left": "left runner", "right": "right runner"}[course.runner]
+	status.text = "%d km/h   team %d   sled %d   musher %d   %d fps\n%s   sprint %d%%   drag mat %s%s%s" % [
+		round(course.speed * 3.6), course.health["team"], course.health["sled"], course.health["musher"],
+		Engine.get_frames_per_second(), where, round(course.meter * 100), "down" if course.brake_down else "hooked up",
+		"   SNOW HOOK SET" if course.hook_set else "", ("   ducking" if course.ducking > 0.0 else "") + hill_txt]
