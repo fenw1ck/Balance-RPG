@@ -14,5 +14,8 @@ Chosen by the owner (16 Dec 2026), converted to 22.05 kHz mono and trimmed:
   laid down as a team of six dogs at their own rates and pitches, harder and faster for the run, slower
   for the rest.
 
+- **team_howl.wav**: "Lone wolf howling" (mixkit-lone-wolf-howling-1729), Mixkit: one howl made into six
+  voices in different keys, entering at their own times, three with a longer, falling trail-off.
+
 Licence: the Mixkit Sound Effects Free License (https://mixkit.co/license/): free for commercial and
 personal projects; attribution appreciated, not required. Credited in the game's Credits tab.

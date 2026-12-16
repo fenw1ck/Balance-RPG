@@ -233,6 +233,10 @@ hook-up, the pull on the bight undoes it.
   overlapping), and a slower, softer team catching its breath at a stop (owner: under strain the panting
   is more forceful and rapid, and a team does not breathe together). tools/sled_recordings.py --runners,
   --panting.
+- **The howl from Mixkit** (owner, 16 Dec 2026): "Lone wolf howling" made into the team's howl. Dogs sing
+  in different keys to sound like a bigger pack, the voices do not line up, and some trail off longer:
+  six voices at pitches deliberately apart (not a chord), entering 0.5-0.8 s after one another, three
+  with the tail after the held note slowed so it falls and lasts. tools/sled_recordings.py --howl.
 - **Credits tab** (owner): the bag has a Credits tab under Settings, read from game/data/credits.json;
   every sound or asset from outside the project goes there with its licence.
 - Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are

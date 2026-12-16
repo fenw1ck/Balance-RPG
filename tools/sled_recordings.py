@@ -3,6 +3,7 @@
     python3 tools/sled_recordings.py path/to/369576__be-steele__sled-dog-team-ready-for-take-off.wav
     python3 tools/sled_recordings.py --panting path/to/mixkit-big-tired-dog-panting-52.wav
     python3 tools/sled_recordings.py --runners path/to/mixkit-cupboard-sliding-door-1902.wav
+    python3 tools/sled_recordings.py --howl path/to/mixkit-lone-wolf-howling-1729.wav
 
 The source files are not kept in the repository (one is 120 MB); the cut points are, so the cuts can be
 made again. Credits: game/assets/sounds/sled/rec/CREDITS.md.
@@ -133,8 +134,51 @@ def runners(src):
     print("written runners")
 
 
+def team_howl(src):
+    """Mixkit's "Lone wolf howling" made into the team's howl (owner, 16 Dec 2026): dogs sing in different
+    keys to sound like a bigger pack, the voices come in at their own times and do not line up, and some
+    trail off longer. Each voice is the howl shifted to its own pitch (deliberately not a chord), entering
+    at a staggered time; for some the tail after the held note is slowed, so it falls and lasts longer."""
+    sr, x = wavfile.read(src)
+    x = x.astype(np.float64)
+    x = x.mean(1) if x.ndim > 1 else x
+    x /= np.abs(x).max()
+    g = np.gcd(sr, SR)
+    x = resample_poly(x, SR // g, sr // g)
+    x = x[: int(4.2 * SR)]                      # the voice and its echo; the silence after left off
+    split = int(1.8 * SR)
+    voices = [  # pitch, start (s), gain, tail slowed by
+        (1.00, 0.00, 1.00, 1.0),
+        (1.21, 0.55, 0.70, 1.0),
+        (0.83, 1.25, 0.80, 1.6),
+        (1.43, 1.90, 0.50, 1.0),
+        (1.08, 2.70, 0.60, 1.8),
+        (0.93, 3.40, 0.55, 1.35),
+    ]
+    out = np.zeros(int(11.0 * SR))
+    for pitch, start, gain, slow in voices:
+        v = x
+        if slow != 1.0:                         # a longer trail-off: the tail slowed (and so falling)
+            head, tail = x[:split], x[split:]
+            tail = resample_poly(tail, int(round(100 * slow)), 100)
+            f = int(0.08 * SR)
+            v = np.concatenate([head[:-f], head[-f:] * np.linspace(1, 0, f) + tail[:f] * np.linspace(0, 1, f), tail[f:]])
+        v = resample_poly(v, 100, int(round(100 * pitch)))
+        i = int(start * SR)
+        j = min(len(out), i + len(v))
+        out[i:j] += gain * v[: j - i]
+    e = np.abs(out) > 0.004
+    out = out[: len(out) - int(np.argmax(e[::-1])) + int(0.2 * SR)]
+    n = int(0.3 * SR)
+    out[-n:] *= np.linspace(1, 0, n)
+    write(os.path.join("mixkit", "team_howl"), out)
+    print("written team_howl, %.1f s" % (len(out) / SR))
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "--panting":
+    if sys.argv[1] == "--howl":
+        team_howl(sys.argv[2])
+    elif sys.argv[1] == "--panting":
         team_panting(sys.argv[2])
     elif sys.argv[1] == "--runners":
         runners(sys.argv[2])

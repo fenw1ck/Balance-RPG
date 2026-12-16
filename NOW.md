@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 16 Dec 2026 (10:45): the team's howl from Mixkit's lone wolf: six voices in different keys, staggered, some with a longer falling trail-off. Credited.
 - 16 Dec 2026 (10:40): two more Mixkit picks: a sliding door as the runners (a seamless loop), and one tired dog's panting made into a team of six panting hard on the run, each at its own rate, and a softer team at a stop. Credited.
 - 16 Dec 2026 (10:30): the owner's two Mixkit picks (an aggressive growl, an annoyed big dog barking) are an angry dog's voice; a Credits tab under Settings (data/credits.json) credits be-steele, Mixkit, the made sounds and Godot.
 - 16 Dec 2026 (10 am): the rope in hand. Rope keys moved under a WASD hand (owner). The rope rig (scripts/rope_rig.gd): a hanging rope with a little stiffness, wrapped round the dog's leg, taken by a finger, a stick or the mouse; over/under wedges opening to the left of the crossing (owner's idea), turns read from carrying the end round the leg; a Settings checkbox for a flat diagram rope; tests/rope_test.gd. The owner's first recording (be-steele, Freesound, CC BY-NC 4.0) cut into the hook-up screaming and five more to compare in Settings, with credits.

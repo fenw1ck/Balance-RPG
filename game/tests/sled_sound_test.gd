@@ -41,6 +41,7 @@ func _process(_d):
 	var c = s.course
 	ok(s.sfx.size() == 8, "eight sounds loaded (%d)" % s.sfx.size())
 	ok(s.sfx["runner_hiss"].resource_path.contains("mixkit/runners") and s.sfx["panting"].resource_path.contains("team_panting_run"), "the runners and the panting are the owner's Mixkit picks")
+	ok(s.sfx["howl"].resource_path.contains("team_howl") and s.sfx["howl"].loop_mode == AudioStreamWAV.LOOP_DISABLED, "the howl is the six-voice chorus, played once")
 	for k in ["runner_hiss", "panting", "panting_rest", "screaming"]:
 		ok(s.sfx.has(k) and s.sfx[k].loop_mode != AudioStreamWAV.LOOP_DISABLED, k + " loops")
 	ok(s.dogs.all(func(d): return d["ears"] != null), "every dog has its ears")

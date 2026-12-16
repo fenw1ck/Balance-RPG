@@ -1673,10 +1673,10 @@ func _build_sound() -> void:
 			rec.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			rec.loop_end = int(rec.get_length() * rec.mix_rate)
 		sfx["screaming"] = rec
-	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"]]:
+	for pair in [["runner_hiss", "mixkit/runners"], ["panting", "mixkit/team_panting_run"], ["panting_rest", "mixkit/team_panting_rest"], ["howl", "mixkit/team_howl"]]:
 		var mk = load(SFX_DIR + pair[1] + ".wav")    # owner's Mixkit picks, made into loops (tools/sled_recordings.py)
 		if mk is AudioStreamWAV:
-			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			if mk.loop_mode == AudioStreamWAV.LOOP_DISABLED and pair[0] != "howl":
 				mk.loop_mode = AudioStreamWAV.LOOP_FORWARD
 				mk.loop_end = int(mk.get_length() * mk.mix_rate)
 			sfx[pair[0]] = mk
