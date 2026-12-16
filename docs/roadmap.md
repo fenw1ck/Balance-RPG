@@ -81,6 +81,10 @@ The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: h
   to go alone. You've barely started training. I'm coming with you.") and the last word gives the time in
   real minutes. The passage is the expert course; the far side opens on a vista of the eastern continent's
   north, an alpaca scampers up a slope, and the cut scene ends on the snowy slopes and the Research Station.
+- **Litters (owner, 16 Dec 2026; to build):** a pen, a female in heat once a season, a pup from your first
+  litter to Ken. Needs Crystal's calendar (seasons) first.
+- **The Research Station (owner, 16 Dec 2026; to build):** Bess Friend's camp after the vista; the vents you
+  climb to open doors for her; degriming the station's people (docs/story.md).
 - **Dog expressions:** ears turned front and centre mean concerned or focused, ears tucked back mean upset or uncomfortable, a twitching ear means thinking or confused; some dogs have a bent ear tip. These play over whatever the dog is doing (Art-Assets PR 59, ear actions in the glb).
 - **The landscape (owner, 15 Dec 2026):** snow is highly reflective, so the ground and trees are lit in pinks, yellows, whites, blues and purples: glare that makes very picturesque snow and sky. Near the poles it stays dark for longer, so when the sun is out it is a kind of perpetual dawn: blues and purples nearer sunset; pinks, yellows and whites in the brighter part of the day. In Godot: snow with a bright, slightly glossy material that takes the sky's colour, a sky and sun colour driven by the time of day along a low sun path, and bloom (glow) on the glare.
 

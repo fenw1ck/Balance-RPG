@@ -39,6 +39,9 @@ static var trained := {}               # dog name -> training (0-100), grown run
 static var talked := false             # talked with Ken this visit (not saved)
 static var team: Array = []            # the eight for a run, chosen in Ken's yard: lead pair first, wheel pair last
 static var runs := {}                  # course -> times run
+static var mitts := {}                 # owner: Ken's beaver mitts, one in a dog house in each yard: "sales", "yard"
+static var mitts_back := false         # returned to Ken (+30 friendship; he lets you keep them)
+static var sled_repaired := false      # owner: Ken's old brushbow sled, repaired before the first run
 static var _lit: Dictionary = {}
 
 
@@ -72,6 +75,9 @@ static func ensure_loaded() -> void:
 	trained = c.get_value("kennel", "trained", {})
 	runs = c.get_value("kennel", "runs", {})
 	team = c.get_value("kennel", "team", [])
+	mitts = c.get_value("kennel", "mitts", {})
+	mitts_back = bool(c.get_value("kennel", "mitts_back", false))
+	sled_repaired = bool(c.get_value("kennel", "sled_repaired", false))
 	if for_sale.size() != 5:
 		_stock(1)
 
@@ -87,6 +93,9 @@ static func save() -> void:
 	c.set_value("kennel", "trained", trained)
 	c.set_value("kennel", "runs", runs)
 	c.set_value("kennel", "team", team)
+	c.set_value("kennel", "mitts", mitts)
+	c.set_value("kennel", "mitts_back", mitts_back)
+	c.set_value("kennel", "sled_repaired", sled_repaired)
 	c.save(path)
 
 
@@ -101,6 +110,9 @@ static func reset(seed := 1) -> void:
 	trained = {}
 	runs = {}
 	team = []
+	mitts = {}
+	mitts_back = false
+	sled_repaired = false
 	talked = false
 	_stock(seed)
 
@@ -207,6 +219,31 @@ static func buy(i: int, n: String) -> String:
 	affinity[n] = d["affinity"]
 	save()
 	return ""
+
+
+const MITTS := 30          # owner: finding Ken's beaver mitts is worth 30 friendship
+
+
+## Search a dog house for a mitt ("sales" or "yard"): true when one was found there.
+static func find_mitt(where: String) -> bool:
+	if mitts.get(where, false) or mitts_back:
+		return false
+	mitts[where] = true
+	save()
+	return true
+
+
+## Both mitts back to Ken: +30 friendship, and they're yours. True when given back now.
+static func return_mitts() -> bool:
+	if mitts_back or not (mitts.get("sales", false) and mitts.get("yard", false)):
+		return false
+	mitts_back = true
+	ken = mini(100, ken + MITTS)
+	Expedition.ensure_loaded()
+	Expedition.add("Beaver mitts")     # the passage's winter gear: his mitts count
+	Expedition.save()
+	save()
+	return true
 
 
 static func hearts() -> int:

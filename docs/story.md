@@ -50,6 +50,32 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 
 Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
 
+## Retaking the Research Station: Bess Friend (owner, 16 Dec 2026; data/bess.json)
+
+After the summer passage's vista, **Bess Friend**, the vet just assigned to the Research Station and its
+last survivor untouched by the Grime, comes running: "You've got to help me! They're sick- we have to get
+inside." She has a camp with her dog team of six: Mouse, Cat, Bird, Wire, Band, Cowl.
+
+Her story (in her words, data/bess.json): out on a run looking for a northern passage, gone for days. **Jen
+(Jen Errator)** turned up two nights before she left, scared; they threw her a big welcome party, and Jen was
+intent on the work. Hung over, Bess let Jen talk her into trapping animals for testing. They already had
+specimens, but Jen needed all new animals. Bess brought what she could find, then took the dogs out to
+stretch their legs ("I get too hot in those big boxes we all insist on building"). Everyone at the station is
+always excited about their work, "and excited looks a lot like scared." She came back, could tell at once
+something was wrong, and with no supplies to cross the summer passage (her sled doesn't do grass) she
+camped. Her plan: get to the labs and find their research; they were working on a cure.
+
+- **Who she is:** empathetic, eager to help, not a fighter, claustrophobic.
+- **The vents:** she won't climb into them, so you climb through and unlock doors from the far side for her.
+  **+10 friendship** for every door you open for her.
+- **Degriming:** **+30 friendship** every time a station person is degrimed.
+- **Before the first door** she gives you a food item for HP.
+- **Her lines:** "It is down and dirty, but this recipe will work in a pinch- we can improve it once we have
+  the team back." "We found the recipe, but don't have the ingredients!" "You're my friend- remember? Don't
+  do this." (to a grimed friend; the owner remembered this line from earlier work under someone else; it is
+  Bess's now). In a fight: "We're trying to help you!" "Stop squirming!"
+
+
 ## The people of Good Road (owner, 10 Dec 2026)
 
 | Person | Personality | Loves (from far away; proposed, to confirm) |

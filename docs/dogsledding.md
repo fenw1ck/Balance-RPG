@@ -255,6 +255,42 @@ top shows the step and the keys; "Rope as a diagram" in Settings brings back the
 - **The ghost:** a transparent rope goes through the next step ahead of you, again and again, until you
   know the knot.
 
+## Untangling: rings round circles (owner, 16 Dec 2026; scripts/donut.gd, donut_view.gd)
+
+Holding a dog in a tangle opens the puzzle for that pair, in first person: your mittens, the dogs in your
+hands drawn see-through, and each caught part as a circle over where it is on the dog. A neck is the largest
+circle, a leg next, the gangline or a tug line the smallest. Each wrap is a ring round its circle.
+
+- **Drag a running end** (the bright knob) round its circle: the right way peels the outer ring off; the wrong
+  way wraps another ring on, red and tighter, and the dog yelps and loses 3 HP. Three wrong rings on one part:
+  too tight to work by hand, so walk the dog to a tree (hold Space).
+- **A ring round two parts** (a shared ring): half a turn the right way gives it slack, which frees the rings
+  under it (so the neck can come off first); another half turn takes it off.
+- **Figure-eights** from the start: unwound one way round the first part, the other way round the second.
+  Harder tangles have more neck binds and more mixed combinations.
+- **A ring on a neck chokes** (the dog loses HP until it's off): the neck first.
+- **The dog moves** with its mood; an angry one can jerk the rope out of your hand. Praise (1) steadies it.
+- **Arrows** show the way off until you have solved two tangles.
+- Mouse or finger: press on a knob and drag. Controller: the right stick swings the hand, the right trigger
+  holds. Practice: one leg, a neck, two legs bound, a figure-eight, two dogs.
+
+## Ken's gifts (owner, 16 Dec 2026)
+
+- **His old brushbow sled:** repaired before your first run (a new stanchion, lashed, tightened, by his
+  house; Ken: "She'll run."). Building your own sled from scratch is for the summer passage.
+- **His beaver mitts:** one in a dog house in the sales yard, one in a dog house in his own yard (open once
+  you are friends). Both back to Ken: +30 friendship, "My old mitts. Keep them.", and they count as your
+  winter gear for the passage.
+- **A puppy from your first litter** goes to Ken (owner's choice: it is personal). See Litters, below.
+
+## Litters (owner, 16 Dec 2026; to build)
+
+- **Build a pen first.** A female comes into heat once a season; put her and a male in the pen overnight while
+  she is in heat. Don't run her once she is pregnant.
+- **The litter is born one season later:** 4 to 6 puppies, each a mix of the parents' traits.
+- **Affinity:** born to you, +50, plus half the parents' combined affinity.
+- Names follow the litter rules (a theme, pairs that pun, one or two syllables, never repeated).
+
 ## The summer passage (owner, 16 Dec 2026; data/expedition.json, scripts/expedition.gd)
 
 The main quest's way out of Crystal, in order:

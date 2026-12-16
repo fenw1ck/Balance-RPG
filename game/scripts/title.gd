@@ -65,7 +65,9 @@ func show_title(latest: String) -> void:
 		menu.add_child(l)
 	_button(menu, "New game", func(): menu.visible = false; form.visible = true; _build_form())
 	# straight to Crystal's dogsledding tutorial (owner, 15 Dec 2026; scripts/sled_tutorial.gd)
-	_button(menu, "Crystal: dog sledding", func(): get_tree().change_scene_to_file("res://scenes/sled_tutorial.tscn"))
+	_button(menu, "Crystal: dog sledding", func():    # owner: Ken's old sled repaired first, in his yard
+		Kennel.ensure_loaded()
+		get_tree().change_scene_to_file("res://scenes/sled_tutorial.tscn" if Kennel.sled_repaired else "res://scenes/ken_yard.tscn"))
 	menu.visible = true
 	_button(menu, "Load game", func(): visible = false; load_game.emit())
 	_centre.call_deferred(menu, 0.62)
