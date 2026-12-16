@@ -171,6 +171,7 @@ var on_by_ok := false
 # the tangle puzzle (logic first; the 3D jump-rope maze to come): hold one dog at a time, guess each
 # crossing over or under (a wrong guess tightens the bind until undone), stake the lead dog first
 var puzzle_on := false       # the tutorial plays the puzzle; tests can keep the old one-key fix
+var describe := true         # say over or under in words (off where the 3D lines show it)
 var crossings: Array = []    # {dog, over (the answer), done, twisted}
 var held := -1
 var staked := false
@@ -288,7 +289,7 @@ func command(c: String) -> void:
 	match c:
 		"hike":
 			if stage != "":
-				say("Hook the team up first (Enter), untie, then pull the snow hook (R).")
+				say("Hook the team up first (Shift), untie, then pull the snow hook (R).")
 				return
 			if puzzle_on and not crossings.is_empty():
 				say("Untangle the lines first (hold a dog: its number; then O over or U under).")
@@ -348,10 +349,10 @@ func command(c: String) -> void:
 				hook_set = false
 				knot_tight = true
 				knot_work = 0
-				say("You pull the hook first: the team surges and cinches the slipped clove hitch tight. It won't quick-release now; work it loose (Enter).")
+				say("You pull the hook first: the team surges and cinches the slipped clove hitch tight. It won't quick-release now; work it loose (Shift).")
 				return
 			if hook_set and post_tied:
-				say("The post still holds the sled: untie it first (Enter).")
+				say("The post still holds the sled: untie it first (Shift).")
 				return
 			if hook_set:
 				hook_set = false
@@ -369,7 +370,7 @@ func command(c: String) -> void:
 				_learn("snow hook")
 				if cook == "hook":
 					cook = "tie"
-					say("Now tie the dogs off (Enter): each to its own spot along the line.")
+					say("Now tie the dogs off (Shift): each to its own spot along the line.")
 			else:
 				say("The snow hook skips across the snow: stop first, then set it.")
 		"duck":
@@ -417,7 +418,7 @@ func command(c: String) -> void:
 				shovels += 1
 				if shovels >= 3:
 					cook = "serve"
-					say("The slop steams. Enter to serve it in bowls at each dog's circle.")
+					say("The slop steams. Shift to serve it in bowls at each dog's circle.")
 		"use_pause":
 			if bag["pause"] > 0:
 				bag["pause"] -= 1
@@ -504,7 +505,7 @@ func start_hookup() -> void:
 	hooked = [false, false, false, false, false, false, false, false]
 	post_tied = true
 	hook_set = true
-	say("The yard. Bring the dogs out one at a time (Enter), leaders first. They scream and lunge to go.")
+	say("The yard. Bring the dogs out one at a time (Shift), leaders first. They scream and lunge to go.")
 
 
 func _hookup_next() -> void:
@@ -527,7 +528,7 @@ func _hookup_next() -> void:
 					say("%s clips into the line%s." % [names[i], " and stands, steady, watching you" if calm else ", screaming and lunging to go"])
 					if hooked.count(true) == hooked.size():
 						stage = "untie"
-						say("All eight in. Untie the slipped clove hitch from the post (Enter), then pull the snow hook (R) before they notice.")
+						say("All eight in. Untie the slipped clove hitch from the post (Shift), then pull the snow hook (R) before they notice.")
 					return
 		"untie":
 			if knot_tight:          # owner: the snow hook first lets the team cinch the knot tight
@@ -608,7 +609,7 @@ func clip_try(aim: Vector2) -> bool:
 		say("Click: %s is clipped in%s." % [names[i], ", standing steady" if affinity[i] >= 70 else " and screaming to go"])
 		if hooked.count(true) == hooked.size():
 			stage = "untie"
-			say("All eight in. Pull the slipped clove hitch off the post (Enter), then the snow hook (R).")
+			say("All eight in. Pull the slipped clove hitch off the post (Shift), then the snow hook (R).")
 		return true
 	loop_vel = Vector2.from_angle(rng.randf() * TAU) * 0.9
 	say("The snap misses the loop and %s squirms. Again." % names[clipping])
@@ -854,7 +855,7 @@ func _cook_next() -> void:
 			say("Set the snow hook first (R).")
 		"tie":
 			cook = "fire"
-			say("The dogs are tied off along the line. Now a fire (Enter).")
+			say("The dogs are tied off along the line. Now a fire (Shift).")
 		"fire":
 			cook = "snow"
 			shovels = 0
@@ -866,7 +867,7 @@ func _cook_next() -> void:
 			health["team"] = mini(100, health["team"] + (20 if fresh else 12))
 			bag["packed food"] = maxi(0, bag["packed food"] - 1)
 			cook = "sleep"
-			say("The dogs wolf the %s slop and curl up in their circles. You eat your packed food. Enter: sleep an hour." % food)
+			say("The dogs wolf the %s slop and curl up in their circles. You eat your packed food. Shift: sleep an hour." % food)
 			sleeping = true
 		"sleep":
 			for i in dog_hp.size():
@@ -895,13 +896,13 @@ func prompt() -> String:
 	# The key to press now (shown when key prompts are on: always in training, a setting after)
 	match cook:
 		"hook": return "[R] set the snow hook" if speed < 0.3 else "hold [S] drag mat to stop"
-		"tie": return "[Enter] tie the dogs off"
-		"fire": return "[Enter] light the fire"
+		"tie": return "[Shift] tie the dogs off"
+		"fire": return "[Shift] light the fire"
 		"snow": return "tap [Space] shovel snow (%d/6)" % shovels
 		"meat": return "[1] meat  [2] fish  [3] rancid meat  [4] rancid fish"
 		"stir": return "tap [Space] stir"
-		"serve": return "[Enter] serve the slop"
-		"sleep": return "[Enter] sleep an hour"
+		"serve": return "[Shift] serve the slop"
+		"sleep": return "[Shift] sleep an hour"
 		"done": return "[R] pull the hook, then [F] Hike!"
 	if finished:
 		return ""
@@ -911,11 +912,11 @@ func prompt() -> String:
 				return "%s pulls: move the mouse (or arrows, finger, stick) the other way" % names[walking]
 			if clipping >= 0:
 				return "aim at the harness loop and click (tap, trigger) to clip %s in" % names[clipping]
-			return "[Enter] bring out the next dog (%d of 8 hooked)" % hooked.count(true)
+			return "[Shift] bring out the next dog (%d of 8 hooked)" % hooked.count(true)
 		"untie":
 			if knot_tight:
-				return "[Enter] work the cinched knot loose (%d of 5)" % knot_work
-			return "[Enter] pull the slipped clove hitch off the post"
+				return "[Shift] work the cinched knot loose (%d of 5)" % knot_work
+			return "[Shift] pull the slipped clove hitch off the post"
 		"pull": return "[R] pull the snow hook NOW (%.1f s)" % maxf(0.0, notice)
 	if puzzle_on and not crossings.is_empty():
 		if not staked:
@@ -925,7 +926,9 @@ func prompt() -> String:
 		if crossings.any(func(x): return x["twisted"]):
 			return "[Z] undo the twist"
 		if held >= 0 and next_crossing(held) >= 0:
-			return "%s   [O] over  [U] under   (Enter tie off, L let go)" % crossing_text(crossings[next_crossing(held)])
+			var cx: Dictionary = crossings[next_crossing(held)]
+			var what: String = crossing_text(cx) if describe else "%s: the yellow line at its %s" % [names[held], ["foreleg", "hind leg", "neck", "back"][int(cx.get("part", 0))]]
+			return "%s   [O] over  [U] under   (Shift tie off, L let go)" % what
 		for cr in crossings:
 			if not cr["done"]:
 				return "[%d] hold %s" % [int(cr["dog"]) + 1, names[cr["dog"]]]
@@ -943,7 +946,7 @@ func prompt() -> String:
 	if not hazard_ahead("low_branch", 18.0).is_empty():
 		return "[C] duck"
 	if not hazard_ahead("rocks", 15.0).is_empty() and speed < 0.1:
-		return "[Enter] pickaxe strike %d of 6" % (strikes + 1)
+		return "[Shift] pickaxe strike %d of 6" % (strikes + 1)
 	if crabbing >= 0:
 		return "[%d] %s, no!" % [crabbing + 1, names[crabbing]]
 	var o := obstacle_ahead()
@@ -952,7 +955,7 @@ func prompt() -> String:
 		if o["kind"] == "moose" and od < 40.0 and on_by_until < float(o["d"]):
 			return "[Space] On by!"
 		if o["kind"] == "tree" and od < 30.0:
-			return ("[Enter] ax strike %d of 6" % (strikes + 1)) if speed < 0.1 and od < 15.0 else "[F] Whoa!"
+			return ("[Shift] ax strike %d of 6" % (strikes + 1)) if speed < 0.1 and od < 15.0 else "[F] Whoa!"
 		if o["kind"] == "ice" and od < 30.0 and speed > EASY_SPEED + 0.5:
 			return "[W] drag mat down, hold [S] to slow"
 	var f := next_fork()
@@ -1024,7 +1027,7 @@ func hold(i: int) -> void:
 	held = i
 	if mood[i] == "angry" and rng.randf() < 0.3:
 		health["musher"] -= 5
-		say("%s is still angry and bites your arm as you take hold (musher -5). Tie it off (Enter)?" % names[i])
+		say("%s is still angry and bites your arm as you take hold (musher -5). Tie it off (Shift)?" % names[i])
 	else:
 		say("You hold %s between your knees." % names[i])
 
