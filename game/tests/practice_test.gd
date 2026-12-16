@@ -64,11 +64,11 @@ func _process(_d):
 				for i in 6:
 					r.drag(r._screen(r.pts[3]), 0.1)
 				r.release()
-				ok(c.knot.step == 1, "by hand: holding the standing part still is the first move")
+				ok(c.knot.step == 2, "by hand: taking hold (the standing part and the running end) is the first two moves")
 				s._process(0.03)
 				r.press(r._screen(r.pts[RopeRig.N - 1]))
 				r.release()
-				ok(c.knot.step == 2, "by hand: taking the running end is the second")
+				ok(c.knot.step == 2, "by hand: clicking the end again changes nothing")
 				s._process(0.03)
 				var centre := r._screen(r.limb_a.lerp(r.limb_b, 0.5))
 				r.press(r._screen(r.pts[RopeRig.N - 1]))

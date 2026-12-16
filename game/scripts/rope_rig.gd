@@ -194,7 +194,7 @@ func _hand_at(sp: Vector2, depth: float) -> Vector3:
 
 func press(sp: Vector2) -> void:
 	var best := -1
-	var bd := 48.0
+	var bd := 70.0                       # a generous reach: the end is easy to take
 	for i in range(1, N):
 		var d := _screen(pts[i]).distance_to(sp)
 		if d < bd:
