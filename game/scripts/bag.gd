@@ -282,6 +282,49 @@ func _settings_tab() -> void:
 		_label(row[1], Vector2(490, y), GOLD, 13)
 		y += 24
 	_label("Controller and touch controls: to come.", Vector2(0, y + 10), Color(1, 0.95, 0.84, 0.6), 13)
+	_sound_list(Vector2(872, 84))
+
+
+## Every sound, each with its own play button (owner, 16 Dec 2026), to hear them one at a time.
+const SOUNDS := [
+	["runner_hiss", "Runner hiss (louder and higher with speed)"],
+	["panting", "Panting (builds while running)"],
+	["screaming", "The team screaming to go (hook-up, the snow hook)"],
+	["growl_bark", "Angry growling barks"],
+	["yelp", "Yelp (hurt, caught in a tangle)"],
+	["whimper", "Whimper (down, flinching, sore feet)"],
+	["howl", "The howl (the finish, camp)"],
+]
+var _listen: AudioStreamPlayer = null
+
+
+func _sound_list(at: Vector2) -> void:
+	_label("Sounds (dogsledding)", at, GOLD, 16)
+	if _listen == null:
+		_listen = AudioStreamPlayer.new()
+		add_child(_listen)
+	var y := at.y + 30
+	for row in SOUNDS:
+		var b := Button.new()
+		b.text = "Play"
+		b.position = Vector2(at.x, y - 3)
+		b.custom_minimum_size = Vector2(58, 26)
+		b.add_theme_font_size_override("font_size", 12)
+		var file: String = "res://assets/sounds/sled/%s.wav" % row[0]
+		b.pressed.connect(func():
+			if _listen.playing and _listen.stream == load(file):
+				_listen.stop()      # a second press stops a long one (the loops play for a few seconds)
+				return
+			_listen.stream = load(file)
+			_listen.play()
+			var st: AudioStream = _listen.stream
+			get_tree().create_timer(4.0).timeout.connect(func():   # a loop plays four seconds, then stops
+				if _listen.stream == st:
+					_listen.stop()))
+		body.add_child(b)
+		_label(row[1], Vector2(at.x + 66, y), INK, 13, 200)
+		y += 44
+	_label("A loop plays for four seconds; press again to stop.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 12, 260)
 
 
 ## Skills: the techniques down the left (level, experience, points), the chosen technique's branches

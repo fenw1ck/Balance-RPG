@@ -67,6 +67,11 @@ func _ready() -> void:
 	if lit is Dictionary and lit.has("tutorial_team"):
 		course.names = lit["tutorial_team"]    # littermates run as pairs: Snow and Shoe in wheel
 		course.load_dogs(lit.get("tutorial_dogs", {}))
+	Kennel.ensure_loaded()            # training and each dog's affinity, kept between runs (owner)
+	course.training = maxi(course.training, Kennel.training)
+	for i in course.names.size():
+		if Kennel.affinity.has(course.names[i]):
+			course.affinity[i] = int(Kennel.affinity[course.names[i]])
 	course.puzzle_on = true
 	course.lesson_fight = true    # a staged fight on the second straight, to learn the tangle (owner)      # tangles are untangled by hand: hold one dog at a time
 	course.by_hand = true        # walk each dog to the line against its pull, then clip it in
@@ -719,47 +724,7 @@ func _team() -> void:
 
 
 func _dress(dog: Node, v: Dictionary, colours: Dictionary, seed: float) -> void:
-	for c in dog.find_children("*", "MeshInstance3D", true, false):
-		var mi := c as MeshInstance3D
-		for s in mi.mesh.get_surface_count():
-			var base := mi.mesh.surface_get_material(s)
-			var nm := base.resource_name if base else ""
-			if nm.begins_with("coat"):
-				var m := ShaderMaterial.new()
-				m.shader = COAT
-				m.set_shader_parameter("coat_colour", Color(colours[v["coat"]]))
-				for k in ["points", "socks", "tail_tip", "patches", "heart"]:
-					if v.has(k):
-						m.set_shader_parameter("use_" + k, true)
-						m.set_shader_parameter(k + "_colour", Color(colours[v[k]]))
-				if v.has("socks_height"):
-					m.set_shader_parameter("socks_height", float(v["socks_height"]))
-				m.set_shader_parameter("patch_seed", seed)
-				m.set_shader_parameter("use_strokes", true)
-				m.set_shader_parameter("strokes", STROKES)
-				mi.set_surface_override_material(s, m)
-			elif nm.begins_with("details"):
-				var dm := ShaderMaterial.new()
-				dm.shader = DETAILS
-				dm.set_shader_parameter("left_eye", Color(colours[v["eyes"][0]]))
-				dm.set_shader_parameter("right_eye", Color(colours[v["eyes"][1]]))
-				dm.set_shader_parameter("nose_colour", Color(colours[v["nose"]]))
-				dm.set_shader_parameter("pads_colour", Color(colours[v["pads"]]))
-				mi.set_surface_override_material(s, dm)
-			elif nm.begins_with("eyes"):
-				var e := ShaderMaterial.new()
-				e.shader = EYES
-				e.set_shader_parameter("left_eye", Color(colours[v["eyes"][0]]))
-				e.set_shader_parameter("right_eye", Color(colours[v["eyes"][1]]))
-				mi.set_surface_override_material(s, e)
-			elif nm.begins_with("nose"):
-				mi.set_surface_override_material(s, _flat(Color(colours[v["nose"]])))
-			elif nm.begins_with("pads"):
-				mi.set_surface_override_material(s, _flat(Color(colours[v["pads"]])))
-			elif nm.begins_with("collar"):      # the collar is for the yard and the chain, not the trail
-				mi.visible = false
-			elif nm.begins_with("harness"):     # the X-back harness: the team colour
-				mi.set_surface_override_material(s, _flat(HARNESS_COLOUR))
+	DogLook.dress(dog, v, colours, seed, true)
 
 
 func _place_all(delta: float, snap := false) -> void:
@@ -1627,6 +1592,8 @@ func _sound(delta: float) -> void:
 		_sfx("howl", mid, 1.0)
 	if course.sleeping and not was.get("sleeping", false):
 		_sfx("howl", mid, 0.95, -3.0)
+	if course.finished and not was.get("finished", false):
+		Kennel.remember_run(course.training, course.names, course.affinity)
 	was["finished"] = course.finished
 	was["sleeping"] = course.sleeping
 

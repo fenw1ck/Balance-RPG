@@ -1,5 +1,5 @@
 {
-  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no more than two syllables, one syllable preferred. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in.",
+  "note": "Crystal's litters (owner's cull, 15 Dec 2026). Each litter has a theme, and its puppies' names pair up into puns or phrases within the litter, the way the town's people's first and last names do (Paige Turner). A litter is 4 to 7 puppies. Rules: no repeated names; no more than two syllables, one syllable preferred. A puppy can be given the player's own name for free; renaming an adult costs a training fee of -60 maximum HP until the new name is trained in. ken_team: Ken's own ten on a challenging-terrain theme (proposed 16 Dec 2026; the owner to cull); Ridge is the very old dog who follows Ken.",
   "litters": [
     {
       "theme": "curling",
@@ -173,5 +173,103 @@
       "affinity": 55
     }
   },
-  "tutorial_positions": "from the sled forward: wheel (Snow, Shoe), team (Pot, Pie), swing (Mac, Cheese), lead (Spark, Plug)"
+  "tutorial_positions": "from the sled forward: wheel (Snow, Shoe), team (Pot, Pie), swing (Mac, Cheese), lead (Spark, Plug)",
+  "ken_team": [
+    {
+      "name": "Switch",
+      "pair": "Switchback",
+      "traits": [
+        "Clever",
+        "Loyal"
+      ],
+      "coat": 6,
+      "position": "lead"
+    },
+    {
+      "name": "Back",
+      "pair": "Switchback",
+      "traits": [
+        "Steady",
+        "Quick Learner"
+      ],
+      "coat": 5,
+      "position": "lead"
+    },
+    {
+      "name": "White",
+      "pair": "Whiteout",
+      "traits": [
+        "Steady"
+      ],
+      "coat": 1,
+      "position": "swing"
+    },
+    {
+      "name": "Out",
+      "pair": "Whiteout",
+      "traits": [
+        "Adventurous"
+      ],
+      "coat": 9,
+      "position": "swing"
+    },
+    {
+      "name": "Over",
+      "pair": "Overflow",
+      "traits": [
+        "Peacemaker"
+      ],
+      "coat": 3,
+      "position": "team"
+    },
+    {
+      "name": "Flow",
+      "pair": "Overflow",
+      "traits": [
+        "Friendly"
+      ],
+      "coat": 7,
+      "position": "team"
+    },
+    {
+      "name": "Rock",
+      "pair": "Rockslide",
+      "traits": [
+        "Freight",
+        "Steady"
+      ],
+      "coat": 0,
+      "position": "wheel"
+    },
+    {
+      "name": "Slide",
+      "pair": "Rockslide",
+      "traits": [
+        "Freight"
+      ],
+      "coat": 2,
+      "position": "wheel"
+    },
+    {
+      "name": "Crag",
+      "pair": "",
+      "traits": [
+        "High Energy",
+        "Tough Feet"
+      ],
+      "coat": 8,
+      "position": "spare"
+    },
+    {
+      "name": "Ridge",
+      "pair": "",
+      "traits": [
+        "Loyal",
+        "Friendly"
+      ],
+      "coat": 1,
+      "position": "retired",
+      "old": true
+    }
+  ]
 }
