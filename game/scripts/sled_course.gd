@@ -481,7 +481,7 @@ func _hookup_next() -> void:
 		"untie":
 			post_tied = false
 			stage = "pull"
-			notice = 2.0 + 4.0 * avg_affinity() / 100.0    # calmer, closer dogs notice later
+			notice = 3.0 + 2.0 * avg_affinity() / 100.0    # tutorial: 3 to 5 s (owner); calmer dogs notice later
 			say("You pull the tail of the slipped clove hitch and it falls free of the post. Only the snow hook holds them now: pull it (R) and get on the runners!")
 
 

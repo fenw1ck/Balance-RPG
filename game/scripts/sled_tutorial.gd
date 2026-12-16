@@ -87,7 +87,7 @@ func _ready() -> void:
 	add_child(gang)
 	add_child(cam)
 	cam.fov = 55
-	cam.far = 600
+	cam.far = 260                # the valley walls and fog hide the rest
 	_ui()
 	add_child(bag)
 	add_child(camp)
@@ -118,7 +118,8 @@ func _environment() -> void:
 	we.environment = env
 	add_child(we)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_max_distance = 55.0   # performance: shadows only near the team (16 Dec 2026)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 	_dawn(0.0)
 
@@ -159,18 +160,29 @@ func _snow() -> void:
 			for q in [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]]:
 				var x: float = -120.0 + 240.0 * q[0] / cols
 				var z: float = 80.0 - 560.0 * q[1] / rows
-				quad.append(Vector3(x, SledCourse.ground(z), z))
+				quad.append(Vector3(x, SledCourse.ground(z) + _wall(x), z))
 			for k in [0, 2, 1, 1, 2, 3]:
+				var hgt: float = _wall(quad[k].x)   # high on the walls the snow gives way to blue ice
+				st.set_color(Color("f4f6ff").lerp(Color("9fc4e6"), clampf((hgt - 6.0) / 14.0, 0.0, 1.0)))
 				st.add_vertex(quad[k])
 	st.generate_normals()
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("f4f6ff")
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
 	mat.roughness = 0.32               # glossy enough to throw the sky's colours back (glare)
 	mat.metallic_specular = 0.7
 	m.material_override = mat
 	add_child(m)
+
+
+func _wall(x: float) -> float:
+	# the valley's sides (owner, 16 Dec 2026: hills and ice cliffs the team can't get past, which also
+	# hide everything beyond them): level out to 42 m from the trail, then a steep rise to 26 m
+	var t := clampf((absf(x) - 42.0) / 26.0, 0.0, 1.0)
+	return 26.0 * t * t * (3.0 - 2.0 * t)
 
 
 func _trails() -> void:
@@ -273,38 +285,124 @@ func _meshes(path: String) -> Array:
 	return out
 
 
+const NEAR := 70.0             # trees nearer the camera than this get full detail and shadows
+const STRIP := 40.0            # the forest is cut into strips along the trail, so far strips go simple
+
+
 func _forest() -> void:
-	# arctic black spruce and winter birch (Art-Assets props), drawn as one MultiMesh per variant
+	# arctic black spruce and winter birch (Art-Assets props). Performance (owner, 16 Dec 2026): the
+	# forest is cut into 40 m strips along the trail; in each, every variant is one MultiMesh (one draw)
+	# at full detail with shadows, out to NEAR, and beyond that a simple stand-in (a cone, or a stick
+	# with a crown) without shadows: level of detail by visibility range
 	var r := RandomNumberGenerator.new()
 	r.seed = 15
-	var kinds := _meshes(SPRUCE) + _meshes(BIRCH)
-	var n_spruce := _meshes(SPRUCE).size()
+	var spruce := _meshes(SPRUCE)
+	var birch := _meshes(BIRCH)
+	var kinds := spruce + birch
+	var n_spruce := spruce.size()
 	if kinds.is_empty():
 		return
-	var spots := {}
+	var far_spruce := _far_spruce()
+	var far_birch := _far_birch()
+	var strips := {}              # strip index -> {kind index -> [transforms]}
 	var placed := 0
 	while placed < 620:
-		var p := Vector3(r.randf_range(-90, 90), 0, r.randf_range(25, -430))
+		var p := Vector3(r.randf_range(-58, 58), 0, r.randf_range(25, -430))   # the valley floor and lower walls
 		if _near_trail(p, 4.5) or p.distance_to(Vector3(0, 0, 8)) < 16 or p.distance_to(Vector3(0, 0, -408)) < 16:
 			continue
 		# birch in stands (patches), spruce elsewhere: about a third birch
 		var birchy := sin(p.x * 0.05) * cos(p.z * 0.04) > 0.35
 		var k := (n_spruce + r.randi() % (kinds.size() - n_spruce)) if birchy and kinds.size() > n_spruce else r.randi() % n_spruce
-		if not spots.has(k):
-			spots[k] = []
-		p.y = SledCourse.ground(p.z)
-		spots[k].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), p))
+		p.y = SledCourse.ground(p.z) + _wall(p.x)
+		var st := int(floor(p.z / STRIP))
+		if not strips.has(st):
+			strips[st] = {}
+		if not strips[st].has(k):
+			strips[st][k] = []
+		strips[st][k].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.25)), p))
 		placed += 1
-	for k in spots:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = kinds[k]
-		mm.instance_count = spots[k].size()
-		for i in spots[k].size():
-			mm.set_instance_transform(i, spots[k][i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		add_child(mmi)
+	for st in strips:
+		var centre := Vector3(0, 0, (float(st) + 0.5) * STRIP)
+		var groups := {}           # detail per variant; stand-ins merged: all spruce, all birch
+		for k in strips[st]:
+			groups[k] = strips[st][k]
+			var g: int = -2 if k >= n_spruce else -1
+			if not groups.has(g):
+				groups[g] = []
+			groups[g] += strips[st][k]
+		for k in groups:
+			var list: Array = groups[k]
+			for far in ([false] if k >= 0 else [true, "shadow"]):   # detail; far stand-in; its shadow near
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = kinds[k] if k >= 0 else (far_birch if k == -2 else far_spruce)
+				mm.instance_count = list.size()
+				for i in list.size():
+					var t: Transform3D = list[i]
+					t.origin -= centre
+					mm.set_instance_transform(i, t)
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				mmi.position = centre
+				if far is String:     # near trees cast their shadow from the cheap stand-in
+					mmi.visibility_range_end = NEAR
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				elif far:
+					mmi.visibility_range_begin = NEAR
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				else:
+					mmi.visibility_range_end = NEAR
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi.visibility_range_begin_margin = 6.0
+				mmi.visibility_range_end_margin = 6.0
+				add_child(mmi)
+
+
+func _far_spruce() -> Mesh:
+	# a far spruce: two cones, dark needles and a snowy top (about 30 triangles)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# narrow and tiered like a black spruce, not one wide cone (owner: no "tiny mountains")
+	_cone_into(st, Vector3(0, 0.5, 0), 0.95, 2.0, Color("17302a"), 5)
+	_cone_into(st, Vector3(0, 1.7, 0), 0.75, 1.9, Color("1b362f"), 5)
+	_cone_into(st, Vector3(0, 2.9, 0), 0.55, 1.7, Color("17302a"), 5)
+	_cone_into(st, Vector3(0, 4.1, 0), 0.32, 1.3, Color("e9ecf8"), 5)
+	st.generate_normals()
+	var m := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.9
+	m.surface_set_material(0, mat)
+	return m
+
+
+func _far_birch() -> Mesh:
+	# a far birch: a white stick and a thin purple-brown crown
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_cone_into(st, Vector3(0, 0, 0), 0.09, 5.5, Color("ece8df"), 4)
+	_cone_into(st, Vector3(0, 2.6, 0), 0.9, 3.6, Color("6a4a50"), 5)
+	st.generate_normals()
+	var m := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.9
+	m.surface_set_material(0, mat)
+	return m
+
+
+func _cone_into(st: SurfaceTool, base: Vector3, r: float, h: float, col: Color, sides := 6) -> void:
+	var tip := base + Vector3(0, h, 0)
+	for i in sides:
+		var a0 := TAU * i / sides
+		var a1 := TAU * (i + 1) / sides
+		var p0 := base + Vector3(cos(a0) * r, 0, sin(a0) * r)
+		var p1 := base + Vector3(cos(a1) * r, 0, sin(a1) * r)
+		for v in [p0, tip, p1]:
+			st.set_color(col)
+			st.add_vertex(v)
 
 
 func _cone(top: float, bottom: float, h: float) -> CylinderMesh:

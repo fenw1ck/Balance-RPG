@@ -285,7 +285,7 @@ func _initialize() -> void:
 	u3.start_hookup()
 	for i in 9:
 		u3.command("hookup_next")
-	check(u3.notice > 5.5, "high-affinity dogs notice later: more time to pull the hook")
+	check(u3.notice > 4.9 and u3.notice <= 5.0, "high-affinity dogs notice later: up to 5 s to pull the hook (tutorial 3 to 5)")
 	# 8. the team's feelings: positions, On by against training, an angry dog ignores On by
 	var f := SledCourse.new()
 	f.names = ["Snow", "Shoe", "Pot", "Pie", "Mac", "Cheese", "Spark", "Plug"]
