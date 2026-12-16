@@ -5,17 +5,18 @@ extends RefCounted
 ## a turn round the post (clockwise or counterclockwise), pass over (an overhand crossing), pass under
 ## (an underhand crossing), form a bight. The close-up (scripts/knot_view.gd) draws the rope as it is built.
 ##
-## Keys in the close-up: H standing part, E running end, Shift+D / Shift+A a turn clockwise /
-## counterclockwise, O over, U under, B bight, Esc to put the rope down.
+## Keys in the close-up (WASD hand): A standing part, D running end, E / Q a turn clockwise /
+## counterclockwise, W over, S under, Space a bight, Esc to put the rope down. A finger, a stick or the
+## mouse can do the same moves with the rope itself (scripts/rope_rig.gd).
 
-const MOVES := {
-	"standing": ["H", "hold the standing part"],
-	"running": ["E", "take the running end"],
-	"turn_cw": ["Shift+D", "a turn round the post, clockwise"],
-	"turn_ccw": ["Shift+A", "a turn round the post, counterclockwise"],
-	"over": ["O", "pass the running end over (an overhand crossing)"],
-	"under": ["U", "pass it under (an underhand crossing)"],
-	"bight": ["B", "fold a bight in the running end"],
+const MOVES := {               # owner: a fixed-screen minigame, so the keys sit under a hand on WASD
+	"standing": ["A", "hold the standing part"],
+	"running": ["D", "take the running end"],
+	"turn_cw": ["E", "a turn round the post, clockwise"],
+	"turn_ccw": ["Q", "a turn round the post, counterclockwise"],
+	"over": ["W", "pass the running end over (an overhand crossing)"],
+	"under": ["S", "pass it under (an underhand crossing)"],
+	"bight": ["Space", "fold a bight in the running end"],
 }
 
 const RECIPES := {

@@ -287,6 +287,12 @@ func _settings_tab() -> void:
 	vb.position = Vector2(760, 40)
 	vb.toggled.connect(func(on): GameSettings.vibration = on; GameSettings.save())
 	body.add_child(vb)
+	var rd := CheckBox.new()
+	rd.text = "Rope as a diagram (no gravity)"
+	rd.button_pressed = GameSettings.rope_diagram
+	rd.position = Vector2(900, 40)
+	rd.toggled.connect(func(on): GameSettings.rope_diagram = on; GameSettings.save())
+	body.add_child(rd)
 	_label("Dogsledding controls (keyboard)", Vector2(0, 84), GOLD, 16)
 	var y := 112.0
 	for row in GameSettings.SLED_CONTROLS:
@@ -301,11 +307,17 @@ func _settings_tab() -> void:
 const SOUNDS := [
 	["runner_hiss", "Runner hiss (louder and higher with speed)"],
 	["panting", "Panting (builds while running)"],
-	["screaming", "The team screaming to go (hook-up, the snow hook)"],
+	["rec/rec_screaming", "Recorded: the team screaming to go (in the game)"],
+	["screaming", "Made: the team screaming (the first one)"],
 	["growl_bark", "Angry growling barks"],
 	["yelp", "Yelp (hurt, caught in a tangle)"],
 	["whimper", "Whimper (down, flinching, sore feet)"],
 	["howl", "The howl (the finish, camp)"],
+	["rec/rec_howl", "Recorded: a long moan, near a howl"],
+	["rec/rec_howl_2", "Recorded: another moan"],
+	["rec/rec_bark", "Recorded: a bark"],
+	["rec/rec_bark_2", "Recorded: another bark"],
+	["rec/rec_yip", "Recorded: yips"],
 ]
 var _listen: AudioStreamPlayer = null
 
@@ -334,9 +346,9 @@ func _sound_list(at: Vector2) -> void:
 				if _listen.stream == st:
 					_listen.stop()))
 		body.add_child(b)
-		_label(row[1], Vector2(at.x + 66, y), INK, 13, 200)
-		y += 44
-	_label("A loop plays for four seconds; press again to stop.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 12, 260)
+		_label(row[1], Vector2(at.x + 66, y), INK, 12, 200)
+		y += 36
+	_label("A loop plays for four seconds; press again to stop. Recordings: be-steele, Freesound, CC BY-NC 4.0.", Vector2(at.x, y + 4), Color(1, 0.95, 0.84, 0.6), 11, 270)
 
 
 ## Skills: the techniques down the left (level, experience, points), the chosen technique's branches

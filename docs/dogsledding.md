@@ -188,6 +188,22 @@ moments that break that calm: hills, turns, branches, wildlife, injuries, fights
 - **A paw lifted:** a dog with a turn round its foreleg or hind leg lifts that leg while held, and it
   twitches each time the rope is turned.
 
+## The rope in hand (owner, 16 Dec 2026)
+
+- **Keys under a WASD hand** (owner: the rope game is a fixed-screen minigame): in the knot close-up A
+  standing part, D running end, Q / E a turn counterclockwise / clockwise, W over, S under, Space a
+  bight. In a tangle, with no dog held W/S walk the line; with a dog held W/S pass over / under, Q/E
+  unwind, Esc puts the dog down.
+- **The rope rig** (scripts/rope_rig.gd), for a finger, a stick or the mouse: the rope is a chain of
+  points that keep their spacing, hangs under gravity with a little stiffness (a loop stays a loop), and
+  wraps round the dog's leg instead of passing through it, shown through the dog's body. Take the running
+  end and work it: at an over/under crossing two wedges open to the left, up-left "over" and down-left
+  "under" (owner), and dragging into one makes the rope go that way; carrying the end round the leg is a
+  turn, unwound by going round the opposite way. Taking the standing part and holding it, or pulling a
+  bight out of the middle, are moves too (for knots). A controller: left stick the hand, right trigger
+  or A to hold. The camera comes right in on the leg.
+- **Rope as a diagram:** a Settings checkbox lays the rope flat, without gravity.
+
 ## The snub line and the slipped clove hitch (owner, 16 Dec 2026)
 
 Hook-up starts with the sled's snub line tied to the post, by hand: a close-up of the post and the rope,
@@ -202,6 +218,11 @@ hook-up, the pull on the bight undoes it.
 - **Angry bark:** a shout, not a horn: lower, loudest at once and gone fast, rough, with an echo after.
 - **Yelp:** a throaty "ki-yi" of two or three falling cries (owner: the first was a squeaky ball).
 - The screaming stays (owner: cute, its pops not accurate but fun); the whimper and howl stay for now.
+- **Recorded** (16 Dec 2026): the owner's download, be-steele's "Sled Dog Team Ready for Take Off"
+  (Freesound 369576, CC BY-NC 4.0: credit, no commercial use), cut by tools/sled_recordings.py into
+  rec_screaming (now the hook-up screaming in the game), two moans near a howl, two barks and yips; all
+  listed in Settings to compare with the made ones. Credits: game/assets/sounds/sled/rec/CREDITS.md. The
+  NonCommercial term means these are replaced before the game is ever sold.
 - Recordings to try instead (the owner's idea): Freesound (per-sound Creative Commons licences; there are
   field recordings of sled dogs being hitched up), Mixkit (dog barks, growls, whimpers, panting), Pixabay,
   OpenGameArt and the Sonniss GDC bundles. Each file's licence goes in a credits list in the game.

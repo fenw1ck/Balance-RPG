@@ -104,7 +104,7 @@ func _draw() -> void:
 	var x := 16.0
 	var row := y + 56.0
 	for m in ["standing", "running", "turn_cw", "turn_ccw", "over", "under", "bight"]:
-		var t := "[%s] %s" % [Knot.MOVES[m][0], m.replace("_cw", " cw").replace("_ccw", " ccw")]
+		var t := "[%s] %s" % [Knot.MOVES[m][0], m.replace("_ccw", " ccw").replace("_cw", " cw")]
 		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		if x + w > sz.x - 16.0:
 			x = 16.0

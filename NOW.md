@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 16 Dec 2026 (10 am): the rope in hand. Rope keys moved under a WASD hand (owner). The rope rig (scripts/rope_rig.gd): a hanging rope with a little stiffness, wrapped round the dog's leg, taken by a finger, a stick or the mouse; over/under wedges opening to the left of the crossing (owner's idea), turns read from carrying the end round the leg; a Settings checkbox for a flat diagram rope; tests/rope_test.gd. The owner's first recording (be-steele, Freesound, CC BY-NC 4.0) cut into the hook-up screaming and five more to compare in Settings, with credits.
 - 16 Dec 2026 (morning): the musher wears a kuspuk (owner; the materials are renamed in Art-Assets and the glb re-exported). Sounds remade from the owner's notes: runners (softer static with some panting), panting ("huh" out, "auh" in), the angry bark (a shout), the yelp (a ki-yi). Knot tying, step two: the tutorial's hook-up starts by tying the snub line to the post, a slipped clove hitch in a close-up, from the terms (standing part, running end, turn, over, under, bight). Tree lines clipped on at the tree, coming back to the bag unless chewed through; a dog lifts the leg a turn is round. The play link's 404s: two Pages deploys race (the owner to set Pages to "GitHub Actions").
 - 16 Dec 2026 (2 am): the owner's test notes. The tangle rebuilt: the musher walks the line (W/S), Space holds the dog beside you, and each catch is an overhand loop, underhand loop or turn, undone by its reverse move (U, O, Shift+A/D), the rope showing through the dog; hold Space to walk a dog to one of six trees (the lean game) and clip it on with a short tree line; the view cut to snow, team, sled and trees. Hook-up walk by angle (8 degrees plus affinity; full affinity skips it). Written sounds, vibration and manga marks. Ken's friendship from course runs (+10 new, +5 rerun); the tutorial ends at his house by the pass gate booth. Knot tying added to the roadmap.
 - 16 Dec 2026 (small hours): Ken's home, shop and dog yard (`?view=kens`): walk among the five dogs for sale, meet each, buy with the starting money (600, five dogs at 120) and name it from its litter, by typing, or with the dice (seven names a roll), no name used twice; Ken's team of nine behind a gate that opens at four hearts with Ken (a talk is +10, once a visit), and old Ridge following Ken. Training and affinity kept between runs (scripts/kennel.gd). Every sound listed in Settings with its own Play button. tests/ken_yard_test.gd.
@@ -92,8 +93,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The owner's listen and look: the remade sounds; the knot close-up; the tree lines and the paw; and the Pages setting (Source: GitHub Actions) so the play link stops coming and going.
-2. Recorded sounds: with files the owner downloads (Freesound sled-dog field recordings, Mixkit barks and panting), cut into the game's sounds, with a credits list.
-3. Knot tying, step three: the tree line's hitch, a knot round two rods (a lashing), and a run without hints once a knot is known.
-4. Ken on the Characters sheet (with what he loves, for gifts), and your bought dogs on the trail: a run with your own team, positions chosen in the yard.
-5. Controller and touch controls throughout; the expert course comes with the summer passage main quest, before the ice climbing.
+1. The owner's feel of the rope with a finger, a stick and the mouse (the wedges, the turns, the hang), and a listen to the recorded screaming and the other recordings in Settings; the Pages setting (Source: GitHub Actions).
+2. The rope rig for the knot at the post: the slipped clove hitch tied with the hand in 3D (the 2D close-up stays as the diagram choice).
+3. More recordings as the owner finds them (panting, runners, a clean howl), cut in with credits; the made sounds kept where they are liked.
+4. Knot tying, step three: the tree line's hitch, a lashing round two rods, and runs without hints once a knot is known.
+5. Ken on the Characters sheet, your bought dogs on the trail, and controller and touch controls throughout; the expert course with the summer passage main quest.

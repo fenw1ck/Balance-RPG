@@ -1032,7 +1032,7 @@ func prompt() -> String:
 		if held >= 0 and next_crossing(held) >= 0:
 			var cx: Dictionary = crossings[next_crossing(held)]
 			var what: String = crossing_text(cx) if describe else "%s: the yellow line at its %s" % [names[held], ["foreleg", "hind leg", "neck", "back"][int(cx.get("part", 0))]]
-			return "%s   [O] pass over  [U] pass under  [Shift+A / Shift+D] unwind   (hold Space: to a tree)" % what
+			return "%s   drag the running end, or [W] over  [S] under  [Q / E] unwind   (Esc put down, hold Space: to a tree)" % what
 		for cr in crossings:
 			if not cr["done"] and int(cr["dog"]) >= 0:
 				var d: int = cr["dog"]
@@ -1514,8 +1514,9 @@ func untangle_lesson() -> Array:
 		var part: String = ["foreleg", "hind leg", "neck", "back"][int(crossings[k].get("part", 0))]
 		return ["Untangling 3 of 5: read the loop, make the reverse move",
 			("Look at the yellow line at %s's %s. The standing part comes from the gangline; the running end goes to the dog. "
-			+ "Overhand loop (running end on top): pass it back under, U. Underhand loop (running end beneath): pass it back over, O. "
-			+ "A turn round the %s: unwind it the opposite way, Shift+A counterclockwise or Shift+D clockwise. "
+			+ "Take the running end (a finger, the stick and trigger, or the mouse) and work it. Overhand loop (running end on top): "
+			+ "drag it back under, down-left into the under wedge, or S. Underhand loop: back over, up-left, or W. "
+			+ "A turn round the %s: carry the end round the opposite way, or Q counterclockwise, E clockwise. "
 			+ "Too angry to work on? Hold Space to walk it to a tree.") % [names[held], part, part]]
 	return ["Untangling 4 of 5: the next dog",
 		"%s is free of the lines. Walk to the next dog still caught and hold it (Space), or press L to let %s go." % [names[held], names[held]]]
