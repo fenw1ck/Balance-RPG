@@ -122,3 +122,13 @@ in the game's own light, with the face terms sheet.
 - **Polish:** sweater hems level; Carrie's headscarf as drawn (a red kerchief with cream dots, set back so
   her fringe shows, the bun up through the top); a kuspuk's trim is a piece of its own, so the creator's
   colour never tints it.
+
+## Hair as silhouette (owner, 17 Dec 2026, 12:45)
+
+- Hair meets or comes past the hairline, unless bald.
+- Big strands that change the character's silhouette; hair is one of the easiest ways to tell people apart
+  at a distance.
+- A bandana makes a pentagon of the head. Long bangs cross the forehead to one ear. Long hair drapes over
+  the shoulders and makes a V at the back.
+- Barnacles (the owner's photo of acorn barnacles on a rock): crowded volcano-shaped cones of ridged plates,
+  each with its opening facing outward from the body, a darker slit of plates inside; pale tan and grey.

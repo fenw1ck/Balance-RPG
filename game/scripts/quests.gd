@@ -63,6 +63,8 @@ const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
 var step := {}      # quest -> index of the current step; absent: not started; -1: done
 var talked := {}    # people talked to during the current step
 var log_lines: Array = []
+var tracked: Array = []   # up to three quests shown on screen (owner, 17 Dec 2026)
+const TRACK_MAX := 3
 
 
 func start(q: String) -> String:
@@ -84,6 +86,30 @@ func is_done(q: String) -> bool:
 func current(q: String) -> String:
 	var i := int(step.get(q, -1))
 	return QUESTS[q].steps[i][0] if i >= 0 else ""
+
+
+## Track or untrack a quest; at most three. Returns false when three are already tracked.
+func track(q: String) -> bool:
+	if q in tracked:
+		tracked.erase(q)
+		return true
+	if tracked.size() >= TRACK_MAX:
+		return false
+	tracked.append(q)
+	return true
+
+
+## The tracked quests still going, as [title, step]; with none tracked, the main quest.
+func tracked_lines() -> Array:
+	var out: Array = []
+	for q in tracked:
+		if QUESTS.has(q) and step.has(q) and not is_done(q):
+			out.append([QUESTS[q].title, current(q)])
+	if out.is_empty():
+		for q in active():
+			if QUESTS[q].main:
+				return [[QUESTS[q].title, current(q)]]
+	return out
 
 
 ## The line under the minimap: the main quest's step first.
@@ -225,10 +251,13 @@ const LIKE_WHAT := [
 
 
 func pack() -> Dictionary:
-	return {"step": step}
+	return {"step": step, "tracked": tracked}
 
 
 func unpack(d: Dictionary) -> void:
 	step = {}
+	tracked = []
+	for q in d.get("tracked", []):
+		tracked.append(String(q))
 	for q in d.get("step", {}):
 		step[q] = int(d.step[q])

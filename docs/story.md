@@ -132,3 +132,13 @@ Everyone in Good Road likes fish and fish dishes. Each also has one item from fa
 ## Quest flow (from the Miro board, 8 Dec 2026)
 
 The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening quest flow: Start (the explosion; Bud Early) → **Closer Look** (Lee Starbeard; unlocks fishing and Earning our Reputation) and **Budding Friendship** (Bud's farm; starter tools; the farm and ally mechanics). Budding Friendship opens **Seedlings** (fetch summer seed from Cotyledon), **New Bed** (your own western field; never enter the southern field, which opens Don't go South) and **Consistency** (water and harvest; reward Basic Irrigation and the quest Automation). **Earning our Reputation**: Lee pays $500 to go to the Capital and $500 to come back with news. **Dale Ease** (Fix the Wagon, with his ax) and cards for Bon Chance, Hank O'Hare, Ida Knot and Quinn Tuple, still empty. The full table is the Quests tab of the Balance RPG Sheet.
+
+## The Research Station, the owner's playtest (17 Dec 2026, 12:45)
+
+- The vent's creature sounds ran too long with nothing seen: shorter, and something glimpsed.
+- The view turns with you in the ducts, so the door can be seen.
+- Long talk comes in short pieces. At the door: "The door is locked! There must be another way in." Then
+  Bess, if spoken to: "There must be another way in."
+- The domes are solid, not only the first.
+- The purple Grime patches hurt to touch; below 25% of maximum HP you take the Grime and barnacles start to
+  grow on you.

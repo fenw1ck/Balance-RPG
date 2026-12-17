@@ -88,6 +88,7 @@ func _ready() -> void:
 		course.lesson_fight = practice == "sled:fight"
 	if practice == "sled:team" or practice == "passage:run":
 		_own_team()
+	course.quiet_finish = practice == "passage:run"
 	course.start_hookup()        # the yard: bring the dogs out one at a time
 	GameSettings.ensure_loaded()
 	_environment()
@@ -1630,10 +1631,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_A: course.command("runner_left")
 			KEY_D: course.command("runner_right")
 			KEY_W: course.command("brake_hook")
-			KEY_S:
+			KEY_S:                       # S is the drag mat (owner, 17 Dec 2026): knock it down to press
 				if not course.brake_down:
+					course.command("brake_hook")
+			KEY_SPACE:                   # Space steps off to run, and runs (owner, 17 Dec 2026); the stamina bar shows when to stop
+				if _distraction_ahead() and course.on_runners:
+					course.command("on by")
+				elif course.on_runners and not course.brake_down:
 					course.command("step_off")
-			KEY_SPACE: course.command("on by" if _distraction_ahead() and course.on_runners else "run")
+					course.command("run")
+				else:
+					course.command("run")
 			KEY_C: course.command("duck")
 			KEY_R: course.command("snow_hook")
 			KEY_Q: course.command("haw")
@@ -1781,6 +1789,22 @@ func _held(delta: float) -> void:
 
 
 ## The minimap (Balance's layout): the course from above, start on the left, the sled the gold dot.
+## The owner's playtest (17 Dec 2026): prompts to eat when your HP is low and to stop when a dog's is,
+## and the stamina bar while running behind the sled.
+func _alerts() -> void:
+	var t := ""
+	var hp := int(course.health["musher"])
+	if hp < 35 and not course.finished:
+		var f := CrystalHud.best_food()
+		t = ("Your HP is low (%d): [H] or Eat to eat the %s" % [hp, f.to_lower()]) if f != "" else "Your HP is low (%d) and there is nothing to eat: slow down" % hp
+	for i in course.dog_hp.size():
+		if course.speed > 0.5 and course.dog_hp[i] < course.dog_max[i] * 0.3:
+			t = (t + "\n" if t != "" else "") + "%s is hurt (%d HP): stop the team and let the dogs rest: [W] drag mat, [R] snow hook" % [course.names[i], course.dog_hp[i]]
+			break
+	chud.set_alert(t)
+	chud.show_stamina(not course.on_runners or course.meter < course.meter_max - 0.01, course.meter / maxf(course.meter_max, 0.01))
+
+
 func _course_map() -> void:
 	var ze := SledCourse.z_end()
 	var m := func(p: Vector3) -> Vector2: return Vector2(clampf(p.z / ze, 0.0, 1.0) * 2.0 - 1.0, clampf(p.x / (SledCourse.VALLEY_HALF * 1.6), -1.0, 1.0))
@@ -1807,6 +1831,7 @@ func _process(delta: float) -> void:
 	if not bag.shown:              # time stops while the bag is open
 		course.step(delta)
 	prompt_label.text = course.prompt() if (training or GameSettings.show_prompts) and not bag.shown else ""
+	_alerts()
 	for k in hazard_nodes:         # picked-up upgrades vanish; the others turn slowly
 		var n: Node3D = hazard_nodes[k]
 		if k.begins_with("p"):
@@ -2165,7 +2190,7 @@ func _sound(delta: float) -> void:
 	if course.finished and not was.get("finished", false):
 		Kennel.remember_run(course.training, course.names, course.affinity, SledCourse.COURSE)
 		if practice == "passage:run":     # owner: the far side opens on a vista
-			get_tree().create_timer(3.0).timeout.connect(_to_vista)
+			get_tree().create_timer(1.2).timeout.connect(_to_vista)   # straight to the vista, no text box (owner)
 	was["finished"] = course.finished
 	was["sleeping"] = course.sleeping
 

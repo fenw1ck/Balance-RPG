@@ -299,7 +299,7 @@ func advance(dt: float) -> void:
 	elif t < 12.0:
 		caption.text = ""
 	else:
-		caption.text = "The Research Station"
+		caption.text = "\"We made it! I see the station!\""     # the owner's line (17 Dec 2026), then the prompt
 	done = t >= LENGTH
 	hint.text = "[Shift] go on" if done else "[Esc] skip"
 

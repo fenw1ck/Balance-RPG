@@ -117,7 +117,7 @@ func _process(_d):
 		v.advance(11.0)
 		ok(v.alpaca.position.y > p0.y + 2.0, "it scampers up the slope (%.1f m higher)" % (v.alpaca.position.y - p0.y))
 		v.advance(10.0)
-		ok(v.done and not v.alpaca.visible and v.caption.text == "The Research Station", "the cut scene ends on the snowy slopes and the research station")
+		ok(v.done and not v.alpaca.visible and v.caption.text.contains("I see the station"), "the cut scene ends on the snowy slopes and the research station")
 		ok(Practice.ENTRIES.any(func(g): return g[0] == "The summer passage"), "the passage in the bag's Practice tab")
 		print("passage: %d failed" % fails.size())
 		quit(1 if fails.size() > 0 else 0)

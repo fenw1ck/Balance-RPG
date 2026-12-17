@@ -16,6 +16,10 @@ var bars: Array = []
 var bag: Bag = null
 var bag_btn := Button.new()
 var map_btn := Button.new()
+var eat_btn := Button.new()     # quick eat (owner, 17 Dec 2026)
+var alert := Label.new()        # eat when your HP is low; stop when a dog's is (the scene sets it)
+var stamina := ProgressBar.new() # running behind the sled: when to stop tapping Space
+var quest_hud := QuestHud.new(80.0)
 signal map_pressed
 signal ate(item: String)
 
@@ -68,6 +72,42 @@ func _init(with_bag := true) -> void:
 		map_btn.offset_bottom = MAP_AT.end.y
 		map_btn.pressed.connect(func(): map_pressed.emit())
 		add_child(map_btn)
+	eat_btn.text = "Eat"
+	eat_btn.focus_mode = Control.FOCUS_NONE
+	eat_btn.anchor_left = 1.0
+	eat_btn.anchor_right = 1.0
+	eat_btn.anchor_top = 1.0
+	eat_btn.anchor_bottom = 1.0
+	eat_btn.offset_left = BAG_AT.position.x          # above the Bag button: free in every scene
+	eat_btn.offset_top = BAG_AT.position.y - 56
+	eat_btn.offset_right = BAG_AT.end.x
+	eat_btn.offset_bottom = BAG_AT.position.y - 8
+	eat_btn.tooltip_text = "Eat the best food in the bag [H]"
+	eat_btn.pressed.connect(quick_eat)
+	add_child(eat_btn)
+	add_child(quest_hud)
+	alert.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	alert.anchor_left = 0.5
+	alert.anchor_right = 0.5
+	alert.offset_left = -330
+	alert.offset_right = 330
+	alert.offset_top = 96
+	alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	alert.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	alert.add_theme_font_size_override("font_size", 20)
+	alert.add_theme_color_override("font_color", Color("ffcf6b"))
+	alert.add_theme_color_override("font_outline_color", Color(0.25, 0.05, 0.05, 0.95))
+	alert.add_theme_constant_override("outline_size", 6)
+	alert.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(alert)
+	stamina.show_percentage = false
+	stamina.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stamina.position = Vector2(-212, 60)
+	stamina.size = Vector2(196, 12)
+	stamina.modulate = Color("7fd6a0")
+	stamina.visible = false
+	stamina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stamina)
 
 
 ## The bag: the same one as the main world's (it lives on the scene, above the HUD).
@@ -91,6 +131,58 @@ func _ate(item: String) -> void:
 	ate.emit(item)
 
 
+## The best food in the bag for what you need now: the most HP when hurt, else the most energy.
+static func best_food() -> String:
+	var g := GameState.g()
+	var best := ""
+	var score := 0.0
+	for it in g.uses.bag:
+		var n: String = it.n
+		if g.uses.count(n) <= 0:
+			continue
+		var hp := Economy.heal(n)
+		var en := Economy.energy(n)
+		var v := float(hp) * (2.0 if g.health < 60.0 else 0.5) + float(en) * (2.0 if g.energy < 40.0 else 0.3)
+		if (hp > 0 or en > 0) and v > score:
+			score = v
+			best = n
+	return best
+
+
+func quick_eat() -> void:
+	var f := best_food()
+	if f == "":
+		alert_for("Nothing to eat in the bag.", 2.5)
+		return
+	_ate(f)
+
+
+var alert_left := 0.0
+
+
+## A prompt that stays a while (the scene's own alerts are set each frame with set_alert).
+func alert_for(t: String, secs: float) -> void:
+	alert.text = t
+	alert_left = secs
+
+
+func set_alert(t: String) -> void:
+	if alert_left <= 0.0:
+		alert.text = t
+
+
+func show_stamina(on: bool, v: float) -> void:
+	stamina.visible = on
+	stamina.value = v * 100.0
+	stamina.modulate = Color("7fd6a0") if v > 0.3 else Color("e86a5a")
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_H:
+		quick_eat()
+		get_viewport().set_input_as_handled()
+
+
 func toggle_bag() -> void:
 	if bag:
 		bag.toggle()
@@ -98,6 +190,8 @@ func toggle_bag() -> void:
 
 func _process(_dt: float) -> void:
 	var g := GameState.g()
+	alert_left = maxf(0.0, alert_left - _dt)
+	eat_btn.disabled = best_food() == ""
 	(bars[0] as ProgressBar).value = g.health
 	(bars[1] as ProgressBar).value = g.energy
 	map.queue_redraw()

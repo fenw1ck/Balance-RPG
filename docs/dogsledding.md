@@ -765,3 +765,12 @@ The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: h
 - **Dog expressions:** ears turned front and centre mean concerned or focused, ears tucked back mean upset or uncomfortable, a twitching ear means thinking or confused; some dogs have a bent ear tip. These play over whatever the dog is doing (Art-Assets PR 59, ear actions in the glb).
 - **The landscape (owner, 15 Dec 2026):** snow is highly reflective, so the ground and trees are lit in pinks, yellows, whites, blues and purples: glare that makes very picturesque snow and sky. Near the poles it stays dark for longer, so when the sun is out it is a kind of perpetual dawn: blues and purples nearer sunset; pinks, yellows and whites in the brighter part of the day. In Godot: snow with a bright, slightly glossy material that takes the sky's colour, a sky and sun colour driven by the time of day along a low sun path, and bloom (glow) on the glare.
 
+
+## The summer passage, the owner's playtest (17 Dec 2026, 12:45)
+
+- **A quick eat button** while running, and prompts: eat when your HP is low, stop when a dog's HP is low.
+- **The bag shows HP**, so eating can be seen to work.
+- **Spacebar steps off to run** alongside (and runs, pressed again and again); a stamina bar shows when to
+  stop. S stays the drag mat.
+- **The end:** no "go to Ken" box; finishing the course goes straight into the vista of the eastern
+  continent's north; you say "We made it! I see the station!", then the prompt to continue.

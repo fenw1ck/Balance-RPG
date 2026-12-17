@@ -51,6 +51,7 @@ func _process(_d):
 	var labs: StationLabs = s.labs
 	ok(s.stage == "opened" and s.where == "inside", "Practice › the labs: inside, the door open")
 	ok(labs.workers.size() == 2 and labs.workers.all(func(w): return w.barnacles.size() == StationLabs.BARNACLES), "two grimed workers, %d barnacles each" % StationLabs.BARNACLES)
+	s.patches = []                                     # the HP sums here are the barnacles' own (Grime patches lie at random)
 	labs.workers[0].pos = Vector3(30, 0, 30)          # out of the way while you gather
 	labs.workers[1].pos = Vector3(31, 0, 30)
 	_go(labs.spots["research"])

@@ -49,6 +49,13 @@ var practice_mode := ""
 var world_env: Environment
 var sun: DirectionalLight3D
 var labs := StationLabs.new()      # part two: the labs, the cure, the grimed people
+var solids: Array = []              # the other domes [centre, radius] and corridors [a, b, half width]: solid (owner, 17 Dec 2026)
+var patches: Array = []             # the purple Grime on the ground [centre, radius]: it hurts to touch
+var cam_yaw := 0.0                  # the camera turns with you (owner: the door must come into view)
+var grime_tick := 0.0
+var skitter: Node3D                 # something glimpsed in the ducts
+var skitter_t := -1.0
+var my_barnacles: Array = []
 
 
 func _ready() -> void:
@@ -181,12 +188,14 @@ func _domes() -> void:
 	for k in others.size():
 		var rk := 6.0 - k * 0.4
 		_dome(others[k], rk)
+		solids.append([others[k], rk])
 		var a: Vector3 = DOME
 		var b: Vector3 = others[k]
 		var dirv := (b - a).normalized()
 		var a2 := a + dirv * DOME_R        # from wall to wall, not into the domes
 		var b2 := b - dirv * rk
 		var mid := (a2 + b2) / 2.0 + Vector3(0, 1.3, 0)
+		solids.append([a2, b2, 1.4])
 		var c := _box(Vector3(2.6, 2.6, a2.distance_to(b2)), mid, Color("b9bec8"))
 		c.look_at_from_position(mid, b + Vector3(0, 1.3, 0), Vector3.UP)
 	var mast := _box(Vector3(0.5, 22, 0.5), Vector3(-9, 11, -16), Color("c8cbd2"))
@@ -204,6 +213,7 @@ func _domes() -> void:
 		gr.position = gp
 		gr.material_override = _flat(Color(0.38, 0.16, 0.44))
 		add_child(gr)
+		patches.append([gp, cm.top_radius])
 
 
 func _first_dome() -> void:
@@ -240,6 +250,7 @@ func _first_dome() -> void:
 		gr.position = gp
 		gr.material_override = _flat(Color(0.42, 0.14, 0.48))
 		add_child(gr)
+		patches.append([gp, cm.top_radius])
 	for at in [DOME + Vector3(-3, 3.8, -2), DOME + Vector3(3, 3.8, 1)]:
 		var l := OmniLight3D.new()
 		l.position = at
@@ -268,6 +279,27 @@ func _tunnel() -> void:
 	l.omni_range = 6.0
 	l.light_energy = 0.8
 	t.add_child(l)
+	skitter = Node3D.new()          # something in the ducts: a low dark shape, glimpsed crossing far ahead
+	t.add_child(skitter)
+	for k in 3:
+		var sg := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.12 - k * 0.025
+		sm.height = sm.radius * 1.2
+		sg.mesh = sm
+		sg.position = Vector3(-k * 0.16, 0.1, 0)
+		sg.material_override = _flat(Color(0.12, 0.06, 0.14))
+		skitter.add_child(sg)
+	for k in 6:
+		var leg := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.02, 0.02, 0.22)
+		leg.mesh = bm
+		leg.position = Vector3(-0.12 + (k / 2) * 0.12, 0.05, 0)
+		leg.rotation.y = 0.5 * (k % 2 * 2 - 1)
+		leg.material_override = _flat(Color(0.12, 0.06, 0.14))
+		skitter.add_child(leg)
+	skitter.visible = false
 	var back := OmniLight3D.new()
 	back.position = Vector3(0, 0.8, 0.4)
 	back.omni_range = 3.0
@@ -448,6 +480,7 @@ func _button(t: String, f: Callable) -> Button:
 
 func _clear() -> void:
 	for c in panel_body.get_children():
+		panel_body.remove_child(c)     # detached first: a new page's "Next" keeps its name
 		c.queue_free()
 
 
@@ -468,26 +501,47 @@ func meet_bess() -> void:
 	go.grab_focus()
 
 
-func tell_story() -> void:
+## Long talk in short pieces (owner, 17 Dec 2026): two or three sentences a page, [Shift] Next.
+static func chunks(t: String, per := 3) -> Array:
+	var sentences: Array = []
+	var cur := ""
+	for i in t.length():
+		cur += t[i]
+		if t[i] in ".!?" and (i + 1 >= t.length() or t[i + 1] == " "):
+			sentences.append(cur.strip_edges())
+			cur = ""
+	if cur.strip_edges() != "":
+		sentences.append(cur.strip_edges())
+	var out: Array = []
+	for i in range(0, sentences.size(), per):
+		out.append(" ".join(sentences.slice(i, i + per)))
+	return out
+
+
+## Show pages one at a time; the last page's button does `last`.
+func pages(who: String, items: Array, last_label: String, last: Callable, i := 0) -> void:
 	_clear()
-	_text("Bess Friend", 22, Color("f3d27a"))
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(620, 260)
-	panel_body.add_child(sc)
-	var l := Label.new()
-	l.text = "\"%s\"" % lines["story"][0]
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(600, 0)
-	l.add_theme_font_size_override("font_size", 16)
-	sc.add_child(l)
-	var go := _button("Let's get inside", func():
+	if who != "":
+		_text(who, 22, Color("f3d27a"))
+	_text(items[i], 18)
+	var b: Button
+	if i + 1 < items.size():
+		b = _button("Next  [Shift]", func(): pages(who, items, last_label, last, i + 1))
+	else:
+		b = _button(last_label, last)
+	b.name = "GetInside" if i + 1 >= items.size() and last_label == "Let's get inside" else "Next"
+	panel.visible = true
+	b.grab_focus()
+
+
+func tell_story() -> void:
+	var ps := chunks(String(lines["story"][0])).map(func(c): return "\"%s\"" % c)
+	pages("Bess Friend", ps, "Let's get inside", func():
 		close_panel()
 		stage = "to_door"
 		GameSettings.ensure_loaded()
 		GameState.g().quests.event("talk:Bess Friend")
 		say("Bess follows you to the first dome."))
-	go.name = "GetInside"
-	go.grab_focus()
 
 
 ## Before the first door (owner): Bess gives you food for HP.
@@ -499,15 +553,12 @@ func at_door() -> void:
 	if stage == "to_door":
 		stage = "at_door"
 		_give_food()
-		_clear()
-		_text("Bess Friend", 22, Color("f3d27a"))
-		_text("(her words to come) Locked, from the inside. Here, eat something first: you'll need it.", 17)
-		_text("She presses pemmican into your hand (+30 HP from the bag). She looks at the vent low on the dome's side and backs away: she won't go in there.", 15, Color(1, 1, 1, 0.75))
-		_button("Close (Esc)", close_panel)
-		panel.visible = true
+		pages("", ["The door is locked! There must be another way in.",
+			"Bess: \"Here, eat something first: you'll need it.\" She presses pemmican into your hand (+30 HP; [H] or Eat).",
+			"She looks at the vent low on the dome's side and backs away: she won't go in there."], "Close", close_panel)
 		return
 	if stage == "at_door":
-		say("Locked from the inside. The vent low on the dome's side: you'll have to climb through.")
+		say("The door is locked! There must be another way in.")
 
 
 ## Into the vent (Bess is claustrophobic: you go alone). The swarm sound, far off in the ducts.
@@ -515,8 +566,9 @@ func enter_vent() -> void:
 	where = "tunnel"
 	stage = "vent"
 	pos = TUNNEL + Vector3(0, 0, -0.4)
-	facing = PI
+	facing = 0.0
 	swarm.play()
+	skitter_t = 0.0          # a short skitter, and something crosses the far end of the duct
 	say("You squeeze into the vent. Somewhere in the ducts, something skitters.")
 
 
@@ -524,6 +576,10 @@ func _out_of_vent() -> void:
 	where = "inside"
 	stage = "inside"
 	pos = DOME + Vector3(3.5, 0, -1.0)
+	var to_door := DOOR - pos            # facing the door, so it is in view (owner, 17 Dec 2026)
+	facing = atan2(-to_door.x, -to_door.z)
+	cam_yaw = facing
+	_place_cam(true)
 	say("You drop out of the vent into the first dome. The lights stutter. Purple stains the floor.")
 
 
@@ -549,6 +605,8 @@ func _find_near() -> Dictionary:
 				return {"kind": "door"}
 			if stage == "at_door" and pos.distance_to(VENT) < 2.0:
 				return {"kind": "vent"}
+			if stage in ["at_door", "vent", "inside"] and pos.distance_to(bess_pos) < 2.4:
+				return {"kind": "bess_again"}
 		"tunnel":
 			if pos.z < TUNNEL.z - TUNNEL_LEN + 1.6:
 				return {"kind": "drop"}
@@ -564,7 +622,7 @@ func _prompt_text() -> String:
 	if near.has("text"):
 		return near.text
 	match near.get("kind", ""):
-		"bess":
+		"bess", "bess_again":
 			return "[Shift] Bess Friend"
 		"door":
 			return "[Shift] the first dome's door"
@@ -589,6 +647,8 @@ func _act() -> void:
 	match near.get("kind", ""):
 		"bess":
 			meet_bess()
+		"bess_again":
+			say("Bess: \"There must be another way in.\"")
 		"door":
 			at_door()
 		"vent":
@@ -633,6 +693,16 @@ func _blocked(p: Vector3) -> bool:
 		return false           # the open doorway
 	if Vector2(p.x - DOME.x, p.z - DOME.z).length() < DOME_R + 0.4:
 		return true            # outside: the dome's wall
+	for sd in solids:          # the other domes and the corridors between them
+		if sd.size() == 2:
+			if Vector2(p.x - sd[0].x, p.z - sd[0].z).length() < float(sd[1]) + 0.4:
+				return true
+		else:
+			var a := Vector2(sd[0].x, sd[0].z)
+			var b := Vector2(sd[1].x, sd[1].z)
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)
+			if q.distance_to(Vector2(p.x, p.z)) < float(sd[2]) + 0.3:
+				return true
 	return absf(p.x) > 34.0 or p.z > 30.0 or p.z < -40.0
 
 
@@ -640,6 +710,8 @@ func _process(delta: float) -> void:
 	clock += delta
 	var v := _input_vector() if not panel.visible and not bag.shown else Vector2.ZERO
 	var speed := WALK * (0.45 if where == "tunnel" else 1.0)     # a crawl in the vent
+	if move_in == Vector2.ZERO and where != "tunnel":
+		v = v.rotated(-cam_yaw)          # the controls turn with the camera
 	var step := Vector3(v.x, 0, v.y) * speed * delta
 	if step.length() > 0.0:
 		for s in [step, Vector3(step.x, 0, 0), Vector3(0, 0, step.z)]:
@@ -647,6 +719,9 @@ func _process(delta: float) -> void:
 				pos += s
 				break
 		facing = lerp_angle(facing, atan2(-v.x, -v.y), clampf(delta * 10.0, 0, 1))
+		var raw := _input_vector()
+		if move_in == Vector2.ZERO and raw.y < 0.3:    # the camera swings round behind you as you go
+			cam_yaw = lerp_angle(cam_yaw, facing, clampf(delta * 1.6, 0, 1))
 	if stage == "opened":            # in or out through the open door
 		var in_dome := Vector2(pos.x - DOME.x, pos.z - DOME.z).length() < DOME_R - 0.5
 		where = "inside" if in_dome else "outside"
@@ -656,6 +731,8 @@ func _process(delta: float) -> void:
 	_play(me_anim, "run" if v.length() > 0.05 else "work", 0.55 * v.length() if v.length() > 0.05 else 0.0)
 	_bess(delta)
 	labs.update(delta, pos, where == "inside" and stage == "opened")
+	_grime(delta)
+	_skitter(delta)
 	door_open = move_toward(door_open, 1.0 if stage == "opened" else 0.0, delta)
 	var pn := door.get_node("Panel") as Node3D
 	pn.position.x = door_open * 1.7
@@ -686,13 +763,72 @@ func _bess(delta: float) -> void:
 			if pos.distance_to(bess_pos) > 2.0:
 				bess_pos = bess_pos.move_toward(pos, delta * 3.0)
 		"at_door", "vent", "inside":
-			bess_pos = bess_pos.move_toward(DOOR + Vector3(-1.4, 0, 1.8), delta * 2.0)
+			bess_pos = bess_pos.move_toward(DOOR + Vector3(-2.6, 0, 2.6), delta * 2.0)   # a step aside: the door and Bess each their own prompt
 		"opened":
 			bess_pos = bess_pos.move_toward(DOOR + Vector3(0, 0, -1.6), delta * 1.6)
 	bess.position = bess_pos
 	var to := pos - bess_pos
 	bess.rotation.y = lerp_angle(bess.rotation.y, atan2(-to.x, -to.z), clampf(delta * 5.0, 0, 1))
 	_play(bess_anim, "work", 1.0)
+
+
+## The purple Grime hurts (owner, 17 Dec 2026): standing in it costs HP; below a quarter of your HP the
+## Grime takes you and barnacles start to grow on you (rip them off with [Shift]: StationLabs).
+func _grime(delta: float) -> void:
+	if where == "tunnel" or panel.visible or bag.shown:
+		return
+	var on := false
+	for pt in patches:
+		if Vector2(pos.x - pt[0].x, pos.z - pt[0].z).length() < float(pt[1]):
+			on = true
+			break
+	if not on:
+		grime_tick = 0.0
+		_my_barnacles()
+		return
+	var g := GameState.g()
+	g.health = maxf(0.0, g.health - 4.0 * delta)
+	grime_tick += delta
+	if grime_tick > 2.5:
+		grime_tick = 0.0
+		if g.health < 25.0:
+			labs.on_me += 1
+			say("The Grime takes hold: a barnacle pushes up through your skin. Get off the purple! [Shift] rips it off (-5 HP).")
+		else:
+			say("The purple stain burns through your boots (-HP). Below a quarter of your health, the Grime takes hold.")
+	_my_barnacles()
+
+
+## Your own barnacles, shown on you.
+func _my_barnacles() -> void:
+	if my_barnacles.size() == labs.on_me:
+		return
+	var sk: Skeleton3D = null
+	for c in me.find_children("*", "Skeleton3D", true, false):
+		sk = c
+	while my_barnacles.size() > labs.on_me:
+		(my_barnacles.pop_back() as Node).queue_free()
+	if sk == null:
+		return
+	var bones := ["spine_03", "upperarm_l", "lowerarm_r", "thigh_l", "spine_02", "upperarm_r"]
+	while my_barnacles.size() < labs.on_me:
+		var k := my_barnacles.size()
+		var att := StationLabs.cluster_on(sk, bones[k % bones.size()], labs.rng)
+		my_barnacles.append(att)
+
+
+func _skitter(delta: float) -> void:
+	if skitter_t < 0.0:
+		return
+	skitter_t += delta
+	skitter.visible = skitter_t > 0.8 and skitter_t < 2.0
+	skitter.position = Vector3(lerpf(-0.8, 0.8, clampf((skitter_t - 0.8) / 1.2, 0, 1)), 0, -TUNNEL_LEN + 1.2)
+	if skitter_t > 2.6:           # the sound only a moment (owner: it went on too long)
+		swarm.volume_db = lerpf(-18.0, -60.0, clampf((skitter_t - 2.6) / 0.8, 0, 1))
+	if skitter_t > 3.4:
+		swarm.stop()
+		swarm.volume_db = -18.0
+		skitter_t = -1.0
 
 
 func _minimap() -> void:
@@ -711,15 +847,15 @@ func _place_cam(snap: bool) -> void:
 			want = pos + Vector3(0, 0.55, 0)
 			look = want + Vector3(0, -0.05, -2.0)
 		"inside":         # close behind you, kept inside the dome's wall
-			want = pos + Vector3(0, 2.3, 2.6)
+			want = pos + Vector3(sin(cam_yaw) * 2.6, 2.3, cos(cam_yaw) * 2.6)
 			var off := Vector2(want.x - DOME.x, want.z - DOME.z)
 			if off.length() > DOME_R - 1.2:
 				off = off.normalized() * (DOME_R - 1.2)
 				want = Vector3(DOME.x + off.x, want.y, DOME.z + off.y)
-			look = pos + Vector3(0, 0.9, -1.5)
+			look = pos + Vector3(-sin(cam_yaw) * 1.5, 0.9, -cos(cam_yaw) * 1.5)
 		_:
-			want = pos + Vector3(0, 3.8, 6.4)
-			look = pos + Vector3(0, 0.9, -2.5)
+			want = pos + Vector3(sin(cam_yaw) * 6.4, 3.8, cos(cam_yaw) * 6.4)
+			look = pos + Vector3(-sin(cam_yaw) * 2.5, 0.9, -cos(cam_yaw) * 2.5)
 	cam.position = want if snap or where == "tunnel" else cam.position.lerp(want, 0.08)
 	cam.look_at(look, Vector3.UP)
 

@@ -80,41 +80,83 @@ func _patch(at: Vector3, flower: Color) -> void:
 		_box(Vector3(0.12, 0.08, 0.12), p + Vector3(0, 0.27, 0), flower)
 
 
-## A barnacle cluster: hollow columns pointing skyward (the owner's turtle reference).
+## A barnacle cluster (the owner's photo, 17 Dec 2026: acorn barnacles on a rock): crowded volcano cones
+## of ridged plates, each opening facing outward from the body, a dark slit of plates inside; pale tan and
+## grey. Built along +Y, which cluster_on turns to point out of the body.
 static func barnacles(n: int, r: RandomNumberGenerator) -> Node3D:
 	var c := Node3D.new()
-	var shell := StandardMaterial3D.new()
-	shell.albedo_color = Color("c2bea3")   # pale, chalky: they must read in the dark dome
-	shell.roughness = 0.85
+	var shells := [Color("e0cfaa"), Color("cdbd9c"), Color("bdb6a5"), Color("ece0c2")]   # pale: they must read in the dark dome
 	var hollow := StandardMaterial3D.new()
-	hollow.albedo_color = Color("1c1f1a")
+	hollow.albedo_color = Color("2b241d")
+	hollow.roughness = 1.0
+	var placed: Array = []
 	for i in n:
+		var br := r.randf_range(0.011, 0.02)
+		var at := Vector2.ZERO
+		for tries in 12:                 # crowded, but each its own cone
+			at = Vector2(r.randf_range(-0.045, 0.045), r.randf_range(-0.045, 0.045))
+			var ok := true
+			for p in placed:
+				if at.distance_to(p[0]) < (br + float(p[1])) * 0.8:
+					ok = false
+					break
+			if ok:
+				break
+		placed.append([at, br])
 		var col := Node3D.new()
-		col.position = Vector3(r.randf_range(-0.05, 0.05), 0, r.randf_range(-0.05, 0.05))
-		var h := r.randf_range(0.04, 0.08)
-		var outer := MeshInstance3D.new()
+		col.position = Vector3(at.x, 0, at.y)
+		col.rotation = Vector3(r.randf_range(-0.25, 0.25), r.randf_range(0, TAU), r.randf_range(-0.25, 0.25))
+		var h := br * r.randf_range(0.9, 1.4)
+		var shell := StandardMaterial3D.new()
+		shell.albedo_color = shells[r.randi() % shells.size()]
+		shell.roughness = 0.95
+		var cone := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = r.randf_range(0.014, 0.02)
-		cm.bottom_radius = cm.top_radius * 1.5
+		cm.bottom_radius = br
+		cm.top_radius = br * 0.5             # a volcano: wide at the base, open at the top
 		cm.height = h
-		cm.radial_segments = 10
+		cm.radial_segments = 6               # the plates
 		cm.rings = 1
-		outer.mesh = cm
-		outer.material_override = shell
-		outer.position.y = h / 2
-		col.add_child(outer)
-		var inner := MeshInstance3D.new()                 # the hollow centre, dark
-		var im := CylinderMesh.new()
-		im.top_radius = cm.top_radius * 0.6
-		im.bottom_radius = im.top_radius
-		im.height = 0.004
-		im.radial_segments = 10
-		inner.mesh = im
-		inner.material_override = hollow
-		inner.position.y = h + 0.001
-		col.add_child(inner)
+		cm.cap_top = false
+		cone.mesh = cm
+		cone.material_override = shell
+		cone.position.y = h / 2
+		col.add_child(cone)
+		var mouth := MeshInstance3D.new()    # the opening: dark, sunk a little below the rim
+		var mm := CylinderMesh.new()
+		mm.top_radius = br * 0.48
+		mm.bottom_radius = br * 0.3
+		mm.height = h * 0.35
+		mm.radial_segments = 6
+		mouth.mesh = mm
+		mouth.material_override = hollow
+		mouth.position.y = h - h * 0.35 / 2 - 0.001
+		col.add_child(mouth)
+		var lid := MeshInstance3D.new()      # the slit of plates inside the opening
+		var lm := BoxMesh.new()
+		lm.size = Vector3(br * 0.7, 0.002, br * 0.18)
+		lid.mesh = lm
+		lid.material_override = shell
+		lid.position.y = h - 0.004
+		col.add_child(lid)
 		c.add_child(col)
 	return c
+
+
+## A cluster on a bone, at the body's surface, its openings facing outward (away from the bone).
+static func cluster_on(sk: Skeleton3D, bone: String, r: RandomNumberGenerator) -> BoneAttachment3D:
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone
+	sk.add_child(att)
+	var depth := {"spine_03": 0.13, "spine_02": 0.12, "clavicle_l": 0.08, "clavicle_r": 0.08, "upperarm_l": 0.055,
+		"upperarm_r": 0.055, "lowerarm_l": 0.045, "lowerarm_r": 0.045, "thigh_l": 0.075, "thigh_r": 0.075, "Head": 0.1}
+	var ang := r.randf_range(0, TAU)
+	var out := Vector3(cos(ang), 0, sin(ang))       # perpendicular to the bone (bones run along +Y)
+	var cl := barnacles(r.randi_range(6, 10), r)
+	att.add_child(cl)
+	cl.position = out * float(depth.get(bone, 0.08)) * 0.92 + Vector3(0, r.randf_range(0.05, 0.16), 0)
+	cl.basis = Basis(Quaternion(Vector3.UP, out)).scaled(Vector3.ONE * 1.5)   # +Y (the openings) turned to face out of the body
+	return att
 
 
 func _worker(at: Vector3, i: int) -> void:
@@ -136,19 +178,11 @@ func _grow(w: Dictionary) -> void:
 		sk = s
 	if sk == null:
 		return
-	var bones := ["spine_03", "spine_02", "clavicle_l", "clavicle_r", "upperarm_l", "lowerarm_r", "thigh_l", "Head"]
+	var bones := ["spine_03", "spine_02", "clavicle_l", "clavicle_r", "upperarm_l", "lowerarm_r", "thigh_l", "thigh_r"]
 	for k in BARNACLES:
-		var b := sk.find_bone(bones[k % bones.size()])
-		if b < 0:
+		if sk.find_bone(bones[k % bones.size()]) < 0:
 			continue
-		var att := BoneAttachment3D.new()
-		att.bone_name = bones[k % bones.size()]
-		sk.add_child(att)
-		var cl := barnacles(rng.randi_range(4, 6), rng)
-		cl.scale = Vector3.ONE * 2.0
-		att.add_child(cl)
-		cl.position = Vector3(rng.randf_range(-0.06, 0.06), rng.randf_range(0.02, 0.12), rng.randf_range(-0.12, 0.12))
-		w.barnacles.append(att)
+		w.barnacles.append(cluster_on(sk, bones[k % bones.size()], rng))
 
 
 func grimed_near(p: Vector3, d := 1.9) -> Dictionary:

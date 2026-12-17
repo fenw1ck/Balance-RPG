@@ -1380,6 +1380,8 @@ func _hud() -> void:
 	quest_label.add_theme_color_override("font_color", Color("ffd27a"))
 	quest_label.add_theme_font_size_override("font_size", 13)
 	root.add_child(quest_label)
+	quest_label.visible = false        # the tracked quests show opposite the minimap now (QuestHud)
+	root.add_child(QuestHud.new(84.0))
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash.color = Color(1, 1, 1, 0)

@@ -200,6 +200,7 @@ var post_tied := false
 # by hand (owner, 16 Dec 2026): walk each dog from its circle against its pull, then squeeze it between
 # your legs and clip the snap to its harness loop. Off in tests (hookup_next hooks a dog at once).
 var by_hand := false
+var quiet_finish := false     # the summer passage: no closing text, straight to the vista
 var walking := -1            # the dog being walked to the line, or -1
 var pull := Vector2.ZERO     # the dog's pull (screen directions: x right, y down)
 var pull_time := 0.0
@@ -428,7 +429,7 @@ func command(c: String) -> void:
 		"step_off":
 			if on_runners and not brake_down:
 				on_runners = false
-				say("You step off the runners and run behind the sled (tap Space to keep running).")
+				say("You step off the runners and run behind the sled (tap Space to keep running; watch the stamina bar).")
 		"run":
 			if not on_runners and meter > 0.0:
 				run_left = minf(run_left + 0.35, 1.2)
@@ -1055,6 +1056,8 @@ func step(dt: float) -> void:
 			for i in dog_max.size():
 				dog_max[i] += 10
 			say("Under the expected time (%d s): every dog +10 HP." % int(EXPECTED_TIME))
+		if quiet_finish:               # the summer passage goes straight to the vista (owner, 17 Dec 2026)
+			return
 		say("%s Every lesson: %s. Team %d, sled %d, musher %d." % [FINISH,
 			", ".join(learned), health["team"], health["sled"], health["musher"]])
 		say("Ken's place is by the gate booth to the pass: he has dogs for sale (Shift to go).")
@@ -1248,7 +1251,7 @@ func prompt() -> String:
 		"sleep": return "[Shift] sleep an hour"
 		"done": return "[R] pull the hook, then [F] Hike!"
 	if finished:
-		return "[Shift] go to Ken's, by the gate to the pass"
+		return "" if quiet_finish else "[Shift] go to Ken's, by the gate to the pass"
 	if stage == "tie":
 		return "Tying the slipped clove hitch" if knot_open else "[Shift] tie the snub line to the post: a slipped clove hitch"
 	match stage:
@@ -1316,7 +1319,7 @@ func prompt() -> String:
 	if f != "" and not choice.has(f) and fork_distance(f) - dist < 45.0:
 		return "[Q] Haw   [E] Gee"
 	if hill > 0:
-		return "[S] step off, tap [Space] to run up the hill"
+		return "tap [Space] to step off and run up the hill (watch the stamina bar)"
 	if hill < 0:
 		return "hold [S] drag mat downhill"
 	var t := turn_ahead()
