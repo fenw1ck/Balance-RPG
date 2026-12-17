@@ -86,5 +86,27 @@ func _initialize():
 	b.build([{"dog": 2, "part": 2, "kind": "turn", "dir": 1}, {"dog": 2, "part": 0, "kind": "overhand"}, {"dog": 3, "part": 1, "kind": "underhand"}], names)
 	ok(b.circles.size() == 3 and b.rings.any(func(g): return g["kind"] == "fig8") and b.rings[-1]["kind"] == "shared", "from a tangle: a figure-eight and a shared outer ring from the start")
 	ok((b.rings[-1]["on"] as Array).has(0), "the shared ring includes the neck (neck first)")
+	# a controller alone (owner: test with an emulated controller): the trigger takes the nearest end, the
+	# right stick carries it round the way off
+	var pv := DonutView.new()
+	pv.size = Vector2(1280, 720)
+	var pd := Donut.new()
+	pd.practice("leg", names)
+	pv.donut = pd
+	var got := []
+	pv.event.connect(func(r): got.append(r))
+	var k2 := pd.rings.size() - 1
+	pv.pointer = pd.knob(k2) + Vector2(5, 5)
+	pv.pad(Vector2.ZERO, true, 0.016)
+	ok(pd.grabbed == k2, "the right trigger takes the running end nearest the hand")
+	var ang: float = float(pd.rings[k2]["a0"])
+	var way := float(pd.unwind_dir(k2))
+	for i in 40:
+		ang += way * TAU / 32.0
+		pv.pad(Vector2.from_angle(ang), true, 0.016)
+		if not got.is_empty():
+			break
+	ok(got.has("free") and pd.rings.size() == 1, "the right stick swung round the way off: a ring comes off")
+	pv.free()
 	print("donut: %d failed" % fails.size())
 	quit(1 if fails.size() > 0 else 0)

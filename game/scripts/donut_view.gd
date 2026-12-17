@@ -43,8 +43,13 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion or e is InputEventScreenDrag:
 		pointer = e.position - centre()
 		if pressing:
-			event.emit(donut.drag(pointer))
+			_emit(donut.drag(pointer))
 		accept_event()
+
+
+func _emit(res: String) -> void:
+	if res != "":
+		event.emit(res)
 
 
 func _press(on: bool) -> void:
@@ -63,7 +68,7 @@ func pad(stick: Vector2, hold: bool, dt: float) -> void:
 	if stick.length() > 0.3:
 		if donut.grabbed >= 0:
 			pointer = donut.centre(donut.grabbed) + stick.normalized() * donut.radius(donut.grabbed)
-			event.emit(donut.drag(pointer))
+			_emit(donut.drag(pointer))
 		else:
 			pointer += stick * 420.0 * dt
 			pointer = pointer.clamp(-size / 2.0, size / 2.0)

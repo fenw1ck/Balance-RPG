@@ -742,8 +742,8 @@ func _ui() -> void:
 	act.anchor_right = 1.0
 	act.anchor_top = 1.0
 	act.anchor_bottom = 1.0
-	act.offset_left = -240           # beside the Bag button, not on it (owner)
-	act.offset_right = -120
+	act.offset_left = -300           # beside the Map and Bag buttons, not on them (owner)
+	act.offset_right = -180
 	act.offset_top = -100
 	act.offset_bottom = -30
 	act.pressed.connect(_act)
