@@ -83,15 +83,20 @@ static func apply(model: Node, look: Dictionary) -> void:
 			m.visible = n.begins_with("outfit_%s_" % lk["outfit"])
 			if "trousers" in n:
 				tint = TROUSERS[clampi(int(lk["trousers"]), 0, TROUSERS.size() - 1)]
-			elif not "boot" in n:
+			elif not "boot" in n and not "_trim" in n:     # a kuspuk's trim keeps its own colours
 				# the kit's garments are a mid grey (0.64) so their knit shows lighter: lift the tint to match
 				var cc: Color = CLOTHES[clampi(int(lk["clothes"]), 0, CLOTHES.size() - 1)]
 				tint = Color(minf(cc.r / 0.64, 1.0), minf(cc.g / 0.64, 1.0), minf(cc.b / 0.64, 1.0))
+				if "skirt" in n:
+					# a kuspuk's skirt is plain (its grey is a vertex colour, not the top's knit texture): the
+					# clothes colour itself, so it matches the top
+					_tint(m, cc, false)
+					tint = Color(-1, 0, 0)
 		if tint.r >= 0.0:
 			_tint(m, tint)
 
 
-static func _tint(m: MeshInstance3D, c: Color) -> void:
+static func _tint(m: MeshInstance3D, c: Color, vertex := true) -> void:
 	if m.mesh == null:
 		return
 	for s in m.mesh.get_surface_count():
@@ -101,7 +106,8 @@ static func _tint(m: MeshInstance3D, c: Color) -> void:
 		var mat := base.duplicate() as BaseMaterial3D
 		mat.albedo_color = c
 		if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR:
-			mat.vertex_color_use_as_albedo = true
+			CastMember.srgb_colours(m.mesh)
+			mat.vertex_color_use_as_albedo = vertex
 		m.set_surface_override_material(s, mat)
 
 

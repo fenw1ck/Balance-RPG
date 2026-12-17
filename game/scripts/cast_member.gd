@@ -27,6 +27,7 @@ static func make(id: String) -> CastMember:
 		for si in mesh.get_surface_count():
 			var bm := mesh.surface_get_material(si) as BaseMaterial3D
 			if bm and (mesh.surface_get_format(si) & Mesh.ARRAY_FORMAT_COLOR):
+				srgb_colours(mesh)
 				var m := bm.duplicate() as BaseMaterial3D
 				m.vertex_color_use_as_albedo = true
 				(mi as MeshInstance3D).set_surface_override_material(si, m)
@@ -60,3 +61,27 @@ func act(n: String, speed := 1.0) -> void:
 		if player.assigned_animation != n:
 			player.play(n, 0.25)
 		player.speed_scale = speed
+
+
+## The art's vertex colours (a kuspuk's trim, a headscarf's dots) are written linear, as Blender renders them;
+## the compatibility renderer shows vertex colours as they are against sRGB textures, so they came out darker
+## than the textures beside them. Converted once per mesh (meshes are shared between people).
+static func srgb_colours(mesh: Mesh) -> void:
+	var am := mesh as ArrayMesh
+	if am == null or am.has_meta("srgb_colours"):
+		return
+	am.set_meta("srgb_colours", true)
+	var surfaces := []
+	for si in am.get_surface_count():
+		var arr: Array = am.surface_get_arrays(si)
+		if arr[Mesh.ARRAY_COLOR] != null:
+			var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for i in cols.size():
+				cols[i] = cols[i].linear_to_srgb()
+			arr[Mesh.ARRAY_COLOR] = cols
+		surfaces.append([arr, am.surface_get_primitive_type(si), am.surface_get_material(si), am.surface_get_name(si), am.surface_get_format(si)])
+	am.clear_surfaces()
+	for sf in surfaces:
+		am.add_surface_from_arrays(sf[1], sf[0], [], {}, sf[4] & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		am.surface_set_material(am.get_surface_count() - 1, sf[2])
+		am.surface_set_name(am.get_surface_count() - 1, sf[3])

@@ -108,3 +108,17 @@ in the game's own light, with the face terms sheet.
 - **Ida Knot** (owner, 16 Dec 2026, 21:36): the large build with curls, freckles, a mustard tree-of-life
   turtleneck and a work apron (Art-Assets `art/people/concepts/main_cast.png`). Bud Early is a man: short
   curls, a close beard, the green tree-of-life sweater.
+
+## Decided (owner, 17 Dec 2026, 10:43 and 11:06) and done
+
+- **No T seam at the crotch:** the base mesh's texture-seam vertices are joined before the body is smoothed,
+  and the trousers take in the lower spine (the male body weights the crotch partly to it).
+- **Aprons are the top layer**, over the legs and the trousers.
+- **The eyes, less tired:** the dark seam where the eyes meet the face lifted (the base texture's socket
+  shading), the upper lids raised off the iris and the lower lids eased down (`open_lids`), and the painted
+  lower lid only a faint line. Wide and sweet, as the drawings.
+- **Skin tones:** a range of ten warm tones from porcelain to deep (Art-Assets `SKIN_RANGE`, the creator's
+  skin swatches); the earlier renders were too white.
+- **Polish:** sweater hems level; Carrie's headscarf as drawn (a red kerchief with cream dots, set back so
+  her fringe shows, the bun up through the top); a kuspuk's trim is a piece of its own, so the creator's
+  colour never tints it.
