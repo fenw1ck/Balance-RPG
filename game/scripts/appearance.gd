@@ -1,79 +1,124 @@
 class_name Appearance
 extends RefCounted
-## A person's look, from the human figure's parts (owner, 16 Dec 2026; docs/characters.md; Art-Assets
-## engine/people/human.py): the hairline (round, bangs, a widow's peak, bald), a hair style, the chin
-## (round, square, V), the mouth (plain, full, wide), and the colours of skin, hair, eyes and lips. The
-## same parts make every character, and the player chooses their own on the New game form.
+## A person's look, on the new figures made from the approved 2D designs (owner, 17 Dec 2026; Art-Assets
+## engine/people/kit.py): a body (female or male; thin, medium or large), a hair style (straight, braided,
+## pixie, bun, ponytail, curly, short curls, or bald), a beard for men, the town's clothes (Good Road's
+## knit turtleneck or Crystal's kuspuk), and colours: one of ten skin tones, hair, eyes, clothes, trousers.
+## Each body is one model with every part on it; a look shows its parts and tints them.
 
-const MODEL := "res://assets/people/human.glb"
+const BODIES := ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
 const OPTIONS := {
-	"hairline": ["round", "bangs", "widows_peak", "bald"],
-	"style": ["short", "bob", "bun", "long", "curls", "ponytail"],
-	"chin": ["round", "square", "v"],
-	"mouth": ["plain", "full", "wide"],
+	"body": BODIES,
+	"hair_style": ["straight", "braid", "pixie", "bun", "ponytail", "curly", "curly_short", "bald"],
+	"beard": ["none", "short", "full"],
+	"outfit": ["goodroad", "crystal"],
 }
-const SKIN := [Color("f1d3bd"), Color("e3b48f"), Color("c98f66"), Color("a86b45"), Color("7d4b2e"), Color("53311e")]
-const HAIR := [Color("1d1410"), Color("3b2618"), Color("6e4526"), Color("a8652e"), Color("d6b071"), Color("8a2f1c"), Color("b9b4ad"), Color("efe7d8")]
-const EYES := [Color("4a2e1a"), Color("2a1a10"), Color("5a7a3a"), Color("3d6e9a"), Color("7a6a4a"), Color("6a6e76")]
-const LIPS := [Color("b87a70"), Color("a8605a"), Color("8e4a44"), Color("c98a80"), Color("6e3a34")]
+## The range of skin tones, light to deep, warm throughout (owner: "set a range of skin tones").
+const SKIN := [Color("f0c8a8"), Color("e8b996"), Color("dca783"), Color("cf9670"), Color("bf8460"),
+	Color("a96f4c"), Color("93603f"), Color("7a4c31"), Color("623b26"), Color("4b2c1d")]
+const HAIR := [Color("22191a"), Color("3e2a20"), Color("6b4429"), Color("8e3b22"), Color("b4602d"),
+	Color("d9b166"), Color("9a958f"), Color("e9e6df")]
+const EYE_NAMES := ["brown", "dark", "hazel", "amber", "green", "blue", "grey"]
+const EYES := [Color("5a3a1e"), Color("2b1d14"), Color("7c6a2a"), Color("a8691e"), Color("3f7a4a"), Color("3f74b4"), Color("6b7b88")]
+const CLOTHES := [Color("6b7d3a"), Color("2f4560"), Color("a8742a"), Color("8e2a2a"), Color("3f7a4a"), Color("4f6a8a"),
+	Color("e8dcc4"), Color("5a4a3a")]
+const TROUSERS := [Color("3b3a3a"), Color("2f3540"), Color("4f6a8a"), Color("5a4a3a"), Color("4d3b52")]
 
 
 static func default_look() -> Dictionary:
-	return {"hairline": "round", "style": "short", "chin": "round", "mouth": "plain",
-		"skin": 1, "hair": 1, "eyes": 0, "lips": 0}
+	return {"body": "f_medium", "hair_style": "straight", "beard": "none", "outfit": "goodroad",
+		"skin": 3, "hair": 2, "eyes": 0, "clothes": 0, "trousers": 0}
 
 
 static func label(feature: String, value: String) -> String:
-	return {"widows_peak": "widow's peak", "v": "V", "plain": "plain"}.get(value, value)
+	return {"f_thin": "female, thin", "f_medium": "female, medium", "f_large": "female, large",
+		"m_thin": "male, thin", "m_medium": "male, medium", "m_large": "male, large",
+		"curly_short": "short curls", "braid": "braided", "goodroad": "Good Road", "crystal": "Crystal",
+		"none": "none"}.get(value, value)
 
 
-## Dress a human model in a look: parts shown or hidden, blend shapes, colours.
+static func model_path(look: Dictionary) -> String:
+	var b := String(look.get("body", "f_medium"))
+	return "res://assets/people/kit/body_%s.glb" % (b if b in BODIES else "f_medium")
+
+
+## A figure for a look: its body's model, idling (the cast's animations), dressed and tinted.
+static func make(look: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Figure"
+	var path := model_path(look)
+	var model: Node3D = load(path).instantiate() if ResourceLoader.exists(path) else Node3D.new()
+	model.rotation.y = PI
+	root.add_child(model)
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	model.add_child(ap)
+	ap.add_animation_library("", CastMember.library())
+	if ap.has_animation("idle"):
+		ap.play("idle")
+	apply(root, look)
+	return root
+
+
+## Show the look's parts and tint them.
 static func apply(model: Node, look: Dictionary) -> void:
 	var lk := default_look()
 	lk.merge(look, true)
+	var male := String(lk["body"]).begins_with("m")
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		var n := String(m.name)
-		if n.begins_with("hairline_"):
-			m.visible = n == "hairline_" + String(lk["hairline"])
-		elif n.begins_with("style_"):
-			m.visible = n == "style_" + String(lk["style"]) and lk["hairline"] != "bald"
-		if n == "head":
-			_shape(m, "chin_square", 1.0 if lk["chin"] == "square" else 0.0)
-			_shape(m, "chin_v", 1.0 if lk["chin"] == "v" else 0.0)
-		if n == "head" or n.begins_with("lip_"):   # the head's skin wraps the lips, so it changes too
-			_shape(m, "lips_full", 1.0 if lk["mouth"] == "full" else 0.0)
-			_shape(m, "lips_wide", 1.0 if lk["mouth"] == "wide" else 0.0)
-		for s in m.mesh.get_surface_count():
-			var base := m.mesh.surface_get_material(s)
-			if base == null:
-				continue
-			var col = _colour_for(String(base.resource_name), lk)
-			if col == null:
-				continue
-			var mat := m.get_surface_override_material(s)
-			if mat == null:
-				mat = base.duplicate()
-				m.set_surface_override_material(s, mat)
-			(mat as BaseMaterial3D).albedo_color = col
+		var tint := Color(-1, 0, 0)
+		if n == "body" or n.begins_with("body"):
+			tint = SKIN[clampi(int(lk["skin"]), 0, SKIN.size() - 1)]
+		elif n.begins_with("eyes"):
+			_eye(m, EYE_NAMES[clampi(int(lk["eyes"]), 0, EYE_NAMES.size() - 1)])
+		elif n.begins_with("hair_"):
+			m.visible = n.begins_with("hair_%s_" % lk["hair_style"]) and lk["hair_style"] != "bald"
+			tint = HAIR[clampi(int(lk["hair"]), 0, HAIR.size() - 1)]
+		elif n.begins_with("beard_"):
+			m.visible = male and n.begins_with("beard_%s_" % lk["beard"])
+			tint = HAIR[clampi(int(lk["hair"]), 0, HAIR.size() - 1)]
+		elif n.begins_with("outfit_"):
+			m.visible = n.begins_with("outfit_%s_" % lk["outfit"])
+			if "trousers" in n:
+				tint = TROUSERS[clampi(int(lk["trousers"]), 0, TROUSERS.size() - 1)]
+			elif not "boot" in n and not "_trim" in n:     # a kuspuk's trim keeps its own colours
+				# the kit's garments are a mid grey (0.64) so their knit shows lighter: lift the tint to match
+				var cc: Color = CLOTHES[clampi(int(lk["clothes"]), 0, CLOTHES.size() - 1)]
+				tint = Color(minf(cc.r / 0.64, 1.0), minf(cc.g / 0.64, 1.0), minf(cc.b / 0.64, 1.0))
+				if "skirt" in n:
+					# a kuspuk's skirt is plain (its grey is a vertex colour, not the top's knit texture): the
+					# clothes colour itself, so it matches the top
+					_tint(m, cc, false)
+					tint = Color(-1, 0, 0)
+		if tint.r >= 0.0:
+			_tint(m, tint)
 
 
-static func _colour_for(mat_name: String, lk: Dictionary):
-	match mat_name:
-		"skin":
-			return SKIN[int(lk["skin"]) % SKIN.size()]
-		"hair":
-			return HAIR[int(lk["hair"]) % HAIR.size()]
-		"brow_r", "brow_l":
-			return HAIR[int(lk["hair"]) % HAIR.size()].darkened(0.25)
-		"iris":
-			return EYES[int(lk["eyes"]) % EYES.size()]
-		"lips":
-			return LIPS[int(lk["lips"]) % LIPS.size()]
-	return null
+static func _tint(m: MeshInstance3D, c: Color, vertex := true) -> void:
+	if m.mesh == null:
+		return
+	for s in m.mesh.get_surface_count():
+		var base := m.mesh.surface_get_material(s) as BaseMaterial3D
+		if base == null:
+			continue
+		var mat := base.duplicate() as BaseMaterial3D
+		mat.albedo_color = c
+		if m.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR:
+			CastMember.srgb_colours(m.mesh)
+			mat.vertex_color_use_as_albedo = vertex
+		m.set_surface_override_material(s, mat)
 
 
-static func _shape(m: MeshInstance3D, shape: String, value: float) -> void:
-	var i := m.find_blend_shape_by_name(shape)
-	if i >= 0:
-		m.set_blend_shape_value(i, value)
+static func _eye(m: MeshInstance3D, colour: String) -> void:
+	var tex := load("res://assets/people/kit/eye_%s.png" % colour) as Texture2D
+	if tex == null or m.mesh == null:
+		return
+	for s in m.mesh.get_surface_count():
+		var base := m.mesh.surface_get_material(s) as BaseMaterial3D
+		if base == null:
+			continue
+		var mat := base.duplicate() as BaseMaterial3D
+		mat.albedo_texture = tex
+		m.set_surface_override_material(s, mat)

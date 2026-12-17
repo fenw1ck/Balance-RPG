@@ -73,12 +73,15 @@ func show_title(latest: String) -> void:
 	_centre.call_deferred(menu, 0.62)
 
 
-## The character creator's rows: each part of the face, and the colours (docs/characters.md).
+## The character creator's rows (owner, 17 Dec 2026: on the new figures): body, hair, beard, town clothes,
+## and the colours: ten skin tones, hair, eyes, clothes, trousers.
 func _look_rows(parent: Control) -> void:
-	for f in ["hairline", "style", "chin", "mouth"]:
+	for f in ["body", "hair_style", "beard", "outfit"]:
+		if f == "beard" and not String(look.get("body", "")).begins_with("m"):
+			continue
 		var row := HBoxContainer.new()
 		var l := Label.new()
-		l.text = {"hairline": "Hairline", "style": "Hair", "chin": "Chin", "mouth": "Mouth"}[f]
+		l.text = {"body": "Body", "hair_style": "Hair", "beard": "Beard", "outfit": "Clothes"}[f]
 		l.custom_minimum_size = Vector2(80, 0)
 		row.add_child(l)
 		var ob := OptionButton.new()
@@ -86,11 +89,12 @@ func _look_rows(parent: Control) -> void:
 		var opts: Array = Appearance.OPTIONS[f]
 		for o in opts:
 			ob.add_item(Appearance.label(f, o))
-		ob.select(maxi(0, opts.find(look[f])))
-		ob.item_selected.connect(func(k): look[f] = opts[k]; _restyle())
+		ob.select(maxi(0, opts.find(look.get(f, opts[0]))))
+		ob.item_selected.connect(func(k): look[f] = opts[k]; _restyle(f == "body"))
 		row.add_child(ob)
 		parent.add_child(row)
-	for c in [["skin", "Skin", Appearance.SKIN], ["hair", "Hair colour", Appearance.HAIR], ["eyes", "Eyes", Appearance.EYES], ["lips", "Lips", Appearance.LIPS]]:
+	for c in [["skin", "Skin", Appearance.SKIN], ["hair", "Hair colour", Appearance.HAIR], ["eyes", "Eyes", Appearance.EYES],
+			["clothes", "Clothes colour", Appearance.CLOTHES], ["trousers", "Trousers", Appearance.TROUSERS]]:
 		var row := HBoxContainer.new()
 		var l := Label.new()
 		l.text = c[1]
@@ -100,11 +104,11 @@ func _look_rows(parent: Control) -> void:
 		var cols: Array = c[2]
 		for i in cols.size():
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(26, 26)
+			b.custom_minimum_size = Vector2(22, 22)
 			b.name = "Swatch %s %d" % [key, i]
 			var st := StyleBoxFlat.new()
 			st.bg_color = cols[i]
-			st.set_border_width_all(3 if int(look[key]) == i else 0)
+			st.set_border_width_all(3 if int(look.get(key, 0)) == i else 0)
 			st.border_color = Color("fff3d6")
 			for nm in ["normal", "hover", "pressed"]:
 				b.add_theme_stylebox_override(nm, st)
@@ -124,10 +128,11 @@ func _preview() -> Control:
 	box.add_child(preview_vp)
 	var cam := Camera3D.new()
 	cam.fov = 30
-	cam.transform = Transform3D(Basis(), Vector3(0, 1.58, -1.3)).looking_at(Vector3(0, 1.56, 0), Vector3.UP)
+	cam.transform = Transform3D(Basis(), Vector3(0, 1.45, -2.6)).looking_at(Vector3(0, 1.3, 0), Vector3.UP)   # the head and the clothes
 	preview_vp.add_child(cam)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-30, 160, 0)
+	var sun := DirectionalLight3D.new()           # the flattering light: a warm key on the face, fill and rim
+	sun.rotation_degrees = Vector3(-35, 160, 0)
+	sun.light_color = Color(1.0, 0.93, 0.85)
 	preview_vp.add_child(sun)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -135,20 +140,24 @@ func _preview() -> Control:
 	env.environment.ambient_light_color = Color(0.75, 0.78, 0.85)
 	env.environment.ambient_light_energy = 0.7
 	preview_vp.add_child(env)
-	var packed = load(Appearance.MODEL)
-	preview_model = packed.instantiate() if packed else Node3D.new()
+	var lights := Node3D.new()
+	preview_vp.add_child(lights)
+	FlatteringLight.apply(lights, env.environment, sun)
+	preview_model = Appearance.make(look)
 	preview_vp.add_child(preview_model)
-	for a in preview_model.find_children("*", "AnimationPlayer", true, false):
-		var ap := a as AnimationPlayer
-		if ap.has_animation("idle"):
-			ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
-			ap.play("idle")
-	_restyle()
 	return box
 
 
-func _restyle() -> void:
-	if preview_model:
+## A new body is a new model; everything else is shown or tinted on the one there.
+func _restyle(new_body := false) -> void:
+	if not preview_model:
+		return
+	if new_body and preview_vp:
+		preview_model.queue_free()
+		preview_model = Appearance.make(look)
+		preview_vp.add_child(preview_model)
+		_build_form()
+	else:
 		Appearance.apply(preview_model, look)
 
 
@@ -175,6 +184,7 @@ func _button(box: Container, t: String, f: Callable) -> Button:
 func _build_form() -> void:
 	for c in form.get_children():
 		if c != first and c != family:
+			form.remove_child(c)           # out now, so the form's new size is right when it is centred
 			c.queue_free()
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 24)
@@ -191,11 +201,14 @@ func _build_form() -> void:
 	first.text = "Wren"
 	family.placeholder_text = "family name"
 	family.text = "Assan"
+	left.add_theme_constant_override("separation", 3)
+	var names := HBoxContainer.new()            # both names on one line, to leave room for the look
+	left.add_child(names)
 	for e in [first, family]:
-		e.custom_minimum_size = Vector2(280, 40)
+		e.custom_minimum_size = Vector2(170, 36)
 		if e.get_parent():
 			e.get_parent().remove_child(e)
-		left.add_child(e)
+		names.add_child(e)
 	_look_rows(left)
 	var l := Label.new()
 	l.text = "Your cape's colour (patches will show your skills)"
@@ -204,7 +217,7 @@ func _build_form() -> void:
 	swatches = []
 	for i in CAPES.size():
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(40, 40)
+		b.custom_minimum_size = Vector2(30, 30)
 		var st := StyleBoxFlat.new()
 		st.bg_color = CAPES[i]
 		st.set_border_width_all(3 if i == cape else 0)

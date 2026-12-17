@@ -48,6 +48,7 @@ var stick: Control = null
 var practice_mode := ""
 var world_env: Environment
 var sun: DirectionalLight3D
+var labs := StationLabs.new()      # part two: the labs, the cure, the grimed people
 
 
 func _ready() -> void:
@@ -58,6 +59,8 @@ func _ready() -> void:
 	_ground()
 	_domes()
 	_first_dome()
+	add_child(labs)
+	labs.setup(self, DOME)
 	_tunnel()
 	_camp()
 	_people()
@@ -70,6 +73,15 @@ func _ready() -> void:
 	var q: Quests = GameState.g().quests
 	if not q.step.has("Retake the Research Station"):
 		q.start("Retake the Research Station")
+	if practice_mode == "station:labs":       # Practice: the door opened for Bess, in the labs
+		_give_food()
+		q.event("talk:Bess Friend")
+		q.event("door:1")
+		stage = "opened"
+		where = "inside"
+		door_open = 1.0
+		pos = DOOR + Vector3(0, 0, -2.4)
+		bess_pos = DOOR + Vector3(0, 0, -1.6)
 	if practice_mode == "station:vent":       # Practice: Bess met, the food given, at the vent
 		stage = "at_door"
 		_give_food()
@@ -129,6 +141,7 @@ func _environment() -> void:
 	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	add_child(sun)
+	FlatteringLight.apply(self, env, sun)
 
 
 func _ground() -> void:
@@ -310,18 +323,9 @@ func _people() -> void:
 	me = mp.instantiate() if mp else Node3D.new()
 	add_child(me)
 	me_anim = _anim(me)
-	bess = mp.instantiate() if mp else Node3D.new()
+	bess = CastMember.make("bess_friend")  # Bess from her approved design (red kuspuk, cream trim, copper braid)
 	add_child(bess)
-	bess_anim = _anim(bess)
-	for c in bess.find_children("*", "MeshInstance3D", true, false):   # Bess: a deep red kuspuk, cream trim
-		var mi := c as MeshInstance3D
-		for s in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(s)
-			var nm := m.resource_name if m else ""
-			if nm == "kuspuk":
-				mi.set_surface_override_material(s, _flat(Color("8c2f39")))
-			elif nm == "kuspuk_trim":
-				mi.set_surface_override_material(s, _flat(Color("efe3c8")))
+	bess_anim = (bess as CastMember).player
 	var bl := Label3D.new()
 	bl.text = "Bess Friend"
 	bl.font_size = 40
@@ -551,10 +555,14 @@ func _find_near() -> Dictionary:
 		"inside":
 			if stage == "inside" and pos.distance_to(DOOR + Vector3(0, 0, -1.0)) < 2.2:
 				return {"kind": "unlock"}
+	if stage == "opened":          # part two: the labs, the tundra's ingredients, the grimed people
+		return labs.near(pos, where == "inside")
 	return {}
 
 
 func _prompt_text() -> String:
+	if near.has("text"):
+		return near.text
 	match near.get("kind", ""):
 		"bess":
 			return "[Shift] Bess Friend"
@@ -589,6 +597,9 @@ func _act() -> void:
 			_out_of_vent()
 		"unlock":
 			open_door()
+		var k:
+			if String(k).begins_with("lab_"):
+				labs.act(k, pos)
 
 
 # ---------- each frame ----------
@@ -615,7 +626,11 @@ func _blocked(p: Vector3) -> bool:
 		"tunnel":
 			return absf(p.x - TUNNEL.x) > 0.35 or p.z > TUNNEL.z or p.z < TUNNEL.z - TUNNEL_LEN + 0.4
 		"inside":
+			if stage == "opened" and absf(p.x - DOOR.x) < 0.9 and p.z > DOOR.z - 1.6:
+				return false   # through the open door
 			return Vector2(p.x - DOME.x, p.z - DOME.z).length() > DOME_R - 1.0
+	if stage == "opened" and absf(p.x - DOOR.x) < 0.9 and p.z < DOOR.z + 1.2 and p.z > DOOR.z - 1.6:
+		return false           # the open doorway
 	if Vector2(p.x - DOME.x, p.z - DOME.z).length() < DOME_R + 0.4:
 		return true            # outside: the dome's wall
 	return absf(p.x) > 34.0 or p.z > 30.0 or p.z < -40.0
@@ -632,11 +647,15 @@ func _process(delta: float) -> void:
 				pos += s
 				break
 		facing = lerp_angle(facing, atan2(-v.x, -v.y), clampf(delta * 10.0, 0, 1))
+	if stage == "opened":            # in or out through the open door
+		var in_dome := Vector2(pos.x - DOME.x, pos.z - DOME.z).length() < DOME_R - 0.5
+		where = "inside" if in_dome else "outside"
 	me.position = pos
 	me.rotation.y = facing
 	me.visible = where != "tunnel"            # in the vent: your own eyes
 	_play(me_anim, "run" if v.length() > 0.05 else "work", 0.55 * v.length() if v.length() > 0.05 else 0.0)
 	_bess(delta)
+	labs.update(delta, pos, where == "inside" and stage == "opened")
 	door_open = move_toward(door_open, 1.0 if stage == "opened" else 0.0, delta)
 	var pn := door.get_node("Panel") as Node3D
 	pn.position.x = door_open * 1.7
@@ -673,7 +692,7 @@ func _bess(delta: float) -> void:
 	bess.position = bess_pos
 	var to := pos - bess_pos
 	bess.rotation.y = lerp_angle(bess.rotation.y, atan2(-to.x, -to.z), clampf(delta * 5.0, 0, 1))
-	_play(bess_anim, "work", 0.4)
+	_play(bess_anim, "work", 1.0)
 
 
 func _minimap() -> void:

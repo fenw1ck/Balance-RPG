@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c61ws6hamrx2p"
-path="res://.godot/imported/human.glb-d1998a52bfba1816c41c09ffb38bd247.scn"
+uid="uid://nt0dol6nrccw"
+path="res://.godot/imported/body_f_medium.glb-0a95117b3c3a64f7daa627171529be7b.scn"
 
 [deps]
 
-source_file="res://assets/people/human.glb"
-dest_files=["res://.godot/imported/human.glb-d1998a52bfba1816c41c09ffb38bd247.scn"]
+source_file="res://assets/people/kit/body_f_medium.glb"
+dest_files=["res://.godot/imported/body_f_medium.glb-0a95117b3c3a64f7daa627171529be7b.scn"]
 
 [params]
 
@@ -23,7 +23,7 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=false
+meshes/ensure_tangents=true
 meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1

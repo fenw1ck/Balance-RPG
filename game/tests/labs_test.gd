@@ -1,0 +1,100 @@
+extends SceneTree
+## Headless check: godot --headless --path game -s tests/labs_test.gd
+## The Research Station, part two (owner, 16 Dec 2026; docs/story.md, docs/mechanics.md): Jen's research
+## gives the recipe; the ingredients from the storeroom and the tundra; the Grime tonic mixed (the crab only
+## tests it); a grimed worker's barnacles are armour (they can't be hurt until every one is broken, and
+## breaking them doesn't cure); a blow can grow a barnacle on you, and ripping it off costs HP; the tonic
+## cures (80% health, a week) and Bess's friendship rises by 30.
+var fails: Array = []
+var s
+var f := 0
+
+
+func ok(cond: bool, what: String) -> void:
+	print(("ok   " if cond else "FAIL ") + what)
+	if not cond:
+		fails.append(what)
+
+
+func _initialize():
+	Practice.mode = "station:labs"
+	s = load("res://scenes/station.tscn").instantiate()
+	root.add_child(s)
+
+
+func _go(p: Vector3) -> void:
+	for i in 900:
+		var d: Vector3 = p - s.pos
+		if Vector2(d.x, d.z).length() < 0.5:
+			break
+		s.move_in = Vector2(d.x, d.z).normalized()
+		s._process(1.0 / 30.0)
+	s.move_in = Vector2.ZERO
+	s._process(1.0 / 30.0)
+
+
+func _do(kind: String) -> bool:
+	s._process(1.0 / 30.0)
+	if s.near.get("kind", "") != kind:
+		print("  near: ", s.near)
+		return false
+	s._act()
+	return true
+
+
+func _process(_d):
+	f += 1
+	if f != 4:
+		return false
+	var g = GameState.g()
+	var q: Quests = g.quests
+	var labs: StationLabs = s.labs
+	ok(s.stage == "opened" and s.where == "inside", "Practice › the labs: inside, the door open")
+	ok(labs.workers.size() == 2 and labs.workers.all(func(w): return w.barnacles.size() == StationLabs.BARNACLES), "two grimed workers, %d barnacles each" % StationLabs.BARNACLES)
+	labs.workers[0].pos = Vector3(30, 0, 30)          # out of the way while you gather
+	labs.workers[1].pos = Vector3(31, 0, 30)
+	_go(labs.spots["research"])
+	ok(_do("lab_research") and labs.research and q.step["Retake the Research Station"] == 3, "Jen's research: the recipe, the quest moves on")
+	_go(labs.spots["eggs"])
+	ok(_do("lab_eggs") and g.uses.count("Eggs") == 3, "eggs from the crate")
+	_go(labs.spots["crab"])
+	ok(_do("lab_crab") and g.uses.count("Horseshoe crab") == 1, "the horseshoe crab")
+	_go(labs.spots["bench"])
+	s._process(1.0 / 30.0)
+	ok(String(s.near.get("text", "")).contains("Dandelion root"), "the bench says what is missing: " + String(s.near.get("text", "")))
+	_go(Vector3(0, 0, -3.5))                           # out through the open door
+	_go(labs.spots["dandelion"])
+	ok(s.where == "outside" and _do("lab_dandelion") and g.uses.count("Dandelion root") == 3, "out on the tundra: dandelion roots")
+	_go(labs.spots["blueberries"])
+	ok(_do("lab_blueberries") and g.uses.count("Blueberries") == 3 and q.step["Retake the Research Station"] == 4, "blueberries: all the ingredients")
+	_go(Vector3(0, 0, -3.5))
+	_go(labs.spots["bench"])
+	ok(s.where == "inside" and _do("lab_mix") and g.uses.count(StationLabs.TONIC) == 1 and g.uses.count("Horseshoe crab") == 1, "the tonic mixed; the crab kept")
+	ok(_do("lab_mix") and g.uses.count(StationLabs.TONIC) == 2 and g.uses.count("Eggs") == 1, "a second tonic")
+	# the fight
+	var w: Dictionary = labs.workers[0]
+	w.pos = s.pos + Vector3(0.9, 0, 0)
+	var hp0: float = w.hp
+	g.health = 100.0
+	for i in 90:
+		s._process(1.0 / 30.0)
+	ok(g.health < 100.0, "the grimed worker strikes you (%.0f HP)" % g.health)
+	labs.on_me = 1
+	var h: float = g.health
+	var strikes := 0
+	for i in StationLabs.BARNACLES:
+		w.pos = s.pos + Vector3(0.9, 0, 0)
+		if _do("lab_strike"):
+			strikes += 1
+	ok(strikes == StationLabs.BARNACLES and w.state == "subdued" and w.hp == hp0, "every barnacle broken (%d strikes) before they can be hurt; still grimed" % strikes)
+	labs.workers[1].pos = Vector3(31, 0, 30)
+	s._process(1.0 / 30.0)
+	var bess0 := int(g.people.friendship.get("Bess Friend", 0))
+	ok(_do("lab_cure") and w.state == "cured" and is_equal_approx(w.hp, StationLabs.WORKER_HP * 0.8), "the tonic cures: 80% of their health")
+	ok(int(g.people.friendship.get("Bess Friend", 0)) == bess0 + 30 and q.step["Retake the Research Station"] == -1, "+30 friendship with Bess; the quest's steps done")
+	w.pos = Vector3(30, 0, 29)
+	_go(Vector3(0, 0, -9))                             # away from the benches
+	ok(_do("lab_rip") and labs.on_me == 0 and is_equal_approx(g.health, h - StationLabs.RIP), "ripping a barnacle off yourself costs %d HP" % StationLabs.RIP)
+	print("labs: %d failed" % fails.size())
+	quit(1 if fails.size() > 0 else 0)
+	return true

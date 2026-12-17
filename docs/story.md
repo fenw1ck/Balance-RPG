@@ -91,6 +91,19 @@ camped. Her plan: get to the labs and find their research; they were working on 
   skitters in the ducts: the swarm sound kept for enemies), drop into the dark dome (stuttering lights,
   Grime on the floor) and unlock the door from inside: +10 friendship with Bess. Her words at the door are
   marked "(her words to come)" for the owner. Next: the labs' research, the cure's recipe, and the fights.
+- **Part two, built (17 Dec 2026; scripts/station_labs.gd; Practice › The labs; tests/labs_test.gd):** with
+  the door open you walk in and out of the first dome. Jen's research on the left bench gives the Cure recipe
+  (tier I) and Bess's "down and dirty" line. Eggs from the storeroom crate, the horseshoe crab from its tank,
+  dandelion roots and blueberries from the summer tundra by Bess's camp. The lab bench mixes a Grime tonic
+  (tier I) from dandelion, blueberries and eggs; the crab only tests it and is kept (one crab, many tonics);
+  without everything, Bess's "We found the recipe, but don't have the ingredients!" and what is missing. Two
+  station workers are grimed: pale barnacle clusters (hollow columns pointing up) on their shoulders, back,
+  arms, thighs and head. They shamble at you and strike (-6 HP; a 35% chance a barnacle grows on you, and
+  ripping it off costs 5 HP). [Shift] by a worker cracks one barnacle off: while any remain they can't be hurt,
+  and breaking them all only subdues them (they sit, shaking); the Grime is still in them. The tonic cures:
+  80% of their health, holding for a week; Bess, "You're my friend- remember?", +30 friendship. The quest's
+  new steps: the ingredients, the tonic, a worker degrimed. Still to come: the workers' names and lines, the
+  other domes, tiers II and III.
 - **The cure (owner, 16 Dec 2026):** the recipe the labs were working on, "down and dirty", is dandelion
   root, blueberries, a horseshoe crab and eggs to test it on (loosely after vaccines: horseshoe crab blood
   tests them, and eggs go into making them; blueberries for antioxidants, dandelion for energy). It crosses
