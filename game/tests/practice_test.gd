@@ -17,6 +17,7 @@ func ok(cond: bool, what: String) -> void:
 func _initialize():
 	Kennel.path = "user://kennel_practice_test.cfg"
 	Kennel.reset(1)
+	Kennel.money = Kennel.PRICE       # earned on the way
 	Kennel.buy(0, "Toast")
 	Kennel.team = ["Snow", "Shoe", "Pot", "Pie", "Mac", "Cheese", "Toast", "Plug"]
 	Knot.SAVE = "user://knots_practice_test.cfg"

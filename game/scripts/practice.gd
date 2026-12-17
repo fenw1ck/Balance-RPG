@@ -33,11 +33,52 @@ const ENTRIES := [
 		["passage:run", "The passage itself (the Steps and the Gorge, Ken along)"],
 		["passage:vista", "The far side: the vista of the eastern continent's north"],
 	]],
+	["The Research Station", [
+		["station:camp", "Bess Friend's camp: she runs to you, her story"],
+		["station:vent", "The first door: the vent, the dark dome, the door opened for Bess"],
+	]],
 ]
+
+
+## Tester mode (owner, 16 Dec 2026: how open worlds are tested without hours of quests and grinding):
+## every prerequisite met at once. Money for the dogs and the supplies, five dogs bought, Ken's old sled
+## repaired, a team of eight trained, the passage outfitted, his mitts found, the Summer Passage quest at
+## its outfitted step, and the rings open for fast travel. Testing only; a real game earns these.
+static func meet_prerequisites() -> void:
+	Kennel.ensure_loaded()
+	Expedition.ensure_loaded()
+	Kennel.money = maxi(Kennel.money, 2000)
+	var names := ["Toast", "Jam", "Biscuit", "Crumb", "Scone"]
+	for k in Kennel.for_sale.size():
+		if not Kennel.for_sale[k]["sold"]:
+			Kennel.buy(k, names[k] if Kennel.name_problem(names[k]) == "" else Kennel.dice(k)[0])
+	Kennel.sled_repaired = true
+	Kennel.ken = maxi(Kennel.ken, Kennel.FRIENDS)
+	if Kennel.team.size() != 8:
+		var t: Array = Kennel.data().get("tutorial_team", []).duplicate()
+		var mine: Array = Kennel.dogs.map(func(d): return d["name"])
+		for i in mini(mine.size(), 4):
+			t[[6, 7, 4, 5][i]] = mine[i]
+		Kennel.team = t
+	for n in Kennel.team:
+		Kennel.trained[n] = 100
+	Kennel.save()
+	Expedition.sled_built = true
+	Expedition.outfit_all()
+	var q: Quests = GameState.g().quests
+	if not q.step.has("Summer Passage"):
+		q.start("Summer Passage")
+		q.event("talk:Chance Encounter")
 
 
 static func start(tree: SceneTree, m: String) -> void:
 	mode = m
+	GameSettings.ensure_loaded()
+	if GameSettings.tester:
+		meet_prerequisites()
+	elif m.begins_with("ken") or m.begins_with("passage"):     # a purse for five dogs, to try the yard
+		Kennel.ensure_loaded()
+		Kennel.money = maxi(Kennel.money, Kennel.START_MONEY)
 	if m.begins_with("ken"):
 		if m == "ken:friends":
 			Kennel.ensure_loaded()
@@ -45,6 +86,8 @@ static func start(tree: SceneTree, m: String) -> void:
 		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
 	elif m == "passage:booth":
 		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
+	elif m.begins_with("station"):
+		tree.change_scene_to_file("res://scenes/station.tscn")
 	elif m == "passage:vista":
 		tree.change_scene_to_file("res://scenes/vista.tscn")
 	else:

@@ -50,6 +50,20 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 
 Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
 
+## Carrie Drop, the Capital's grocer (owner, 16 Dec 2026)
+
+Crystal Clarity's giver (the quests map): busy and connected, she sends you north. To build with the
+Capital (roadmap A3), with people as human figures whose faces show.
+
+- On a discount: "Fell off the back of a truck."
+- Meeting you: "You aren't lost, are ya?"
+- On the explosion: "The Capital isn't some big organized thing- we all saw the flash. We all had broken
+  windows- I heard even out in Acorn they got broken windows. But no one is running this thing- no one
+  knows. Best bet, go to Crystal, hope someone crossed who knows. We're all just guessing on this side of
+  the world."
+- **What she loves:** hanging potted plants from Cotyledon. +30 friendship apiece, up to 12 pots in all
+  (some may not be hanging).
+
 ## Retaking the Research Station: Bess Friend (owner, 16 Dec 2026; data/bess.json)
 
 After the summer passage's vista, **Bess Friend**, the vet just assigned to the Research Station and its
@@ -70,6 +84,13 @@ camped. Her plan: get to the labs and find their research; they were working on 
   **+10 friendship** for every door you open for her.
 - **Degriming:** **+30 friendship** every time a station person is degrimed.
 - **Before the first door** she gives you a food item for HP.
+- **Part one, built (16 Dec 2026; scripts/station.gd; Practice › The Research Station):** after the vista,
+  Bess runs to you from her camp (a tent, a fire, her six on a picket line, where the snow gives way to
+  summer tundra), says her first words and tells her story. At the first dome's locked door she gives you
+  pemmican (+30 HP) and backs away from the vent. You crawl through the vent (first person; something
+  skitters in the ducts: the swarm sound kept for enemies), drop into the dark dome (stuttering lights,
+  Grime on the floor) and unlock the door from inside: +10 friendship with Bess. Her words at the door are
+  marked "(her words to come)" for the owner. Next: the labs' research, the cure's recipe, and the fights.
 - **Her lines:** "It is down and dirty, but this recipe will work in a pinch- we can improve it once we have
   the team back." "We found the recipe, but don't have the ingredients!" "You're my friend- remember? Don't
   do this." (to a grimed friend; the owner remembered this line from earlier work under someone else; it is

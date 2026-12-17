@@ -44,6 +44,17 @@ static func save() -> void:
 	c.save(path)
 
 
+static func pack() -> Dictionary:
+	return {"cut": cut, "sled_built": sled_built, "crossed": crossed}
+
+
+static func unpack(d: Dictionary) -> void:
+	loaded = true
+	cut = d.get("cut", {})
+	sled_built = bool(d.get("sled_built", false))
+	crossed = bool(d.get("crossed", false))
+
+
 static func reset() -> void:
 	loaded = true
 	for it in all_items():            # the passage's supplies out of the bag

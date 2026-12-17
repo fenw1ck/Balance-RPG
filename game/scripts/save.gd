@@ -22,6 +22,9 @@ static func _kv(s: String) -> Vector2i:
 
 
 static func pack(g: Node) -> Dictionary:
+	Kennel.ensure_loaded()
+	Expedition.ensure_loaded()
+	Donut.hints()               # reads the tangles solved
 	var u: PlantUse = g.uses
 	var st := {}
 	for at in u.state:
@@ -41,13 +44,23 @@ static func pack(g: Node) -> Dictionary:
 		"bag": u.bag, "state": st, "planted": pl, "sampled": u.sampled.keys(), "seed_pick": u.seed_pick,
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
 		"place": g.place_name(), "play_time": g.play_time, "weather": Weather.say(g.day).split(",")[0],
-		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack(), "name": [g.quests.PLAYER, g.family_name], "cape": g.player.cape.to_html(), "people": g.people.pack(), "mine_reached": g.mine_reached}
+		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack(), "name": [g.quests.PLAYER, g.family_name], "cape": g.player.cape.to_html(), "people": g.people.pack(), "mine_reached": g.mine_reached,
+		"crystal": {"kennel": Kennel.pack(), "passage": Expedition.pack(), "tangles": Donut.solved}}
 
 
-static func unpack(g: Node, d: Dictionary) -> void:
+## live: false when arriving back by a ring (fast travel): the world comes back (the day, the place, the
+## fields) but not what you carry and know (the bag, money, skills, quests, people, Crystal), which are live.
+static func unpack(g: Node, d: Dictionary, live := true) -> void:
 	g.day = int(d.day)
 	g.minutes = float(d.minutes)
 	g.player.pos = Vector2(d.pos[0], d.pos[1])
+	if not live:
+		_unpack_world(g, d)
+		return
+	if d.has("crystal"):        # Crystal's kennel, the passage and the tangles solved
+		Kennel.unpack(d.crystal.get("kennel", {}))
+		Expedition.unpack(d.crystal.get("passage", {}))
+		Donut.solved = int(d.crystal.get("tangles", 0))
 	if g.energy_bar:
 		g.energy_bar.value = float(d.energy)
 	var u: PlantUse = g.uses
@@ -101,6 +114,40 @@ static func unpack(g: Node, d: Dictionary) -> void:
 			it.left = int(it.left)
 	for it in g.uses.bag:
 		if it.has("left"):
+			it.left = int(it.left)
+	g.repaired = {}
+	for r in d.get("repaired", []):
+		g.repaired[r] = true
+	g.shipping = d.get("shipping", [])
+	g.walked = {}
+	for c in d.walked:
+		g.walked[_kv(c)] = true
+
+
+static func _unpack_world(g: Node, d: Dictionary) -> void:
+	var u: PlantUse = g.uses
+	u.state = {}
+	for k in d.state:
+		var s: Dictionary = d.state[k]
+		for f in s:
+			s[f] = int(s[f])
+		u.state[_kv(k)] = s
+	u.planted = {}
+	for k in d.planted:
+		u.planted[_kv(k)] = d.planted[k]
+	g.friends = {}
+	for f in d.friends:
+		g.friends[f] = true
+	g.play_time = float(d.get("play_time", 0.0))
+	if d.has("name"):
+		g.family_name = d.name[1]
+	if d.has("cape"):
+		g.player.cape = Color(d.cape)
+	g.iceboxes = d.get("iceboxes", {})
+	for k in g.iceboxes:
+		g.iceboxes[k].tier = int(g.iceboxes[k].tier)
+		for it in g.iceboxes[k].items:
+			it.c = int(it.c)
 			it.left = int(it.left)
 	g.repaired = {}
 	for r in d.get("repaired", []):

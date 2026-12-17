@@ -233,6 +233,9 @@ func _build() -> void:
 			var e := Economy.energy(it.n)
 			if e > 0:
 				led.append(["Eat", "+%d energy" % e])
+			var hh := Economy.heal(it.n)
+			if hh > 0:
+				led.append(["Eat" if it.n != "Salve" else "Use", "+%d HP (faster than resting)" % hh])
 			if Economy.is_fish(it.n):
 				led.append(["Cook", "at a fire or the stew pot: grilled fish, fish stew"])
 			var pr := Economy.price(it.n, skills)
@@ -307,7 +310,7 @@ func _build() -> void:
 	for a in ["Eat", "Give", "Drop", "Track"]:
 		var b := Button.new()
 		b.text = a
-		b.disabled = not (a == "Eat" and Economy.energy(it.n) > 0 and uses and uses.count(it.n) > 0)
+		b.disabled = not (a == "Eat" and (Economy.energy(it.n) > 0 or Economy.heal(it.n) > 0) and uses and uses.count(it.n) > 0)
 		if a == "Eat":
 			b.pressed.connect(func(): ate.emit(it.n); _build())
 		acts.add_child(b)
@@ -429,27 +432,64 @@ func _characters_tab() -> void:
 		list.add_child(l)
 
 
+var show_hidden := false
+
+
 func _practice_tab() -> void:
+	GameSettings.ensure_loaded()
 	_label("Practice", Vector2(0, 0), GOLD, 22)
 	_label(build_text(), Vector2(760, 6), Color(1, 0.95, 0.84, 0.6), 12)
-	_label("Each new part of the game, ready to try. In the sled scenes, the bag (I) brings you back here.", Vector2(130, 6), INK, 12)
-	var y := 46.0
+	_label("Each new part of the game, ready to try. The trash hides one you have tested.", Vector2(130, 6), INK, 12)
+	var sh := Button.new()
+	sh.text = ("Hide the tested ones" if show_hidden else "Show the tested ones (%d)" % GameSettings.hidden.size())
+	sh.name = "ShowHidden"
+	sh.position = Vector2(560, 34)
+	sh.add_theme_font_size_override("font_size", 12)
+	sh.pressed.connect(func(): show_hidden = not show_hidden; _build())
+	body.add_child(sh)
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(0, 40)
+	sc.size = Vector2(760, maxf(240.0, root.size.y - 70.0))
+	body.add_child(sc)
+	var col := VBoxContainer.new()
+	col.name = "Entries"
+	sc.add_child(col)
 	for sec in Practice.ENTRIES:
-		_label(sec[0], Vector2(0, y), GOLD, 17)
-		y += 30.0
-		for e in sec[1]:
+		var rows: Array = (sec[1] as Array).filter(func(e): return show_hidden or not GameSettings.hidden.has(e[0]))
+		if rows.is_empty():
+			continue
+		var head := Label.new()
+		head.text = sec[0]
+		head.add_theme_color_override("font_color", GOLD)
+		head.add_theme_font_size_override("font_size", 17)
+		col.add_child(head)
+		for e in rows:
+			var id: String = e[0]
+			var row := HBoxContainer.new()
+			col.add_child(row)
 			var b := Button.new()
 			b.text = e[1]
-			b.position = Vector2(16, y)
-			b.custom_minimum_size = Vector2(520, 30)
+			b.name = "Try " + id.replace(":", "_")
+			b.custom_minimum_size = Vector2(560, 30)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var id: String = e[0]
+			b.modulate = Color(1, 1, 1, 0.5) if GameSettings.hidden.has(id) else Color.WHITE
 			b.pressed.connect(func():
 				_show(false)
 				Practice.start(get_tree(), id))
-			body.add_child(b)
-			y += 35.0
-		y += 12.0
+			row.add_child(b)
+			var t := Button.new()          # owner: a trash icon, to put away a chunk once it is tested
+			t.text = "↺" if GameSettings.hidden.has(id) else "🗑"
+			t.tooltip_text = "Show it again" if GameSettings.hidden.has(id) else "Tested: hide it"
+			t.name = "Trash " + id.replace(":", "_")
+			t.custom_minimum_size = Vector2(40, 30)
+			t.pressed.connect(func():
+				if GameSettings.hidden.has(id):
+					GameSettings.hidden.erase(id)
+				else:
+					GameSettings.hidden[id] = true
+				GameSettings.save()
+				_build())
+			row.add_child(t)
 
 
 ## Who made what (owner, 16 Dec 2026): every sound or asset from outside the project, with its
@@ -503,6 +543,17 @@ func _settings_tab() -> void:
 	vb.position = Vector2(760, 40)
 	vb.toggled.connect(func(on): GameSettings.vibration = on; GameSettings.save())
 	body.add_child(vb)
+	var tm := CheckBox.new()          # owner (16 Dec 2026): testing an open world without the hours of play
+	tm.text = "Tester mode: every prerequisite met, the rings open for fast travel (testing only)"
+	tm.name = "Tester"
+	tm.button_pressed = GameSettings.tester
+	tm.toggled.connect(func(on):
+		GameSettings.tester = on
+		GameSettings.save()
+		if on:
+			Practice.meet_prerequisites())
+	tm.position = Vector2(560, 0)
+	body.add_child(tm)
 	var rd := CheckBox.new()
 	rd.text = "Rope as a diagram (no gravity)"
 	rd.button_pressed = GameSettings.rope_diagram

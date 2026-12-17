@@ -17,8 +17,9 @@ func ok(cond: bool, what: String) -> void:
 func _initialize():
 	Kennel.path = "user://kennel_test.cfg"
 	Kennel.reset(1)
+	ok(Kennel.money == GameState.g().money, "Ken's prices are paid in Balance's money (owner)")
+	Kennel.money = Kennel.PRICE * 5     # earned on the way (owner: or go and earn a little more)
 	# the rules
-	ok(Kennel.money == Kennel.PRICE * 5, "money for five dogs (%d)" % Kennel.money)
 	ok(Kennel.for_sale.size() == 5, "five for sale")
 	var lits := {}
 	for d in Kennel.for_sale:

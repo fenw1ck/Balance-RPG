@@ -11,6 +11,8 @@ var people := People.new()
 var money := 0
 var health := 100.0
 var energy := 80.0
+var day := 0                   # the calendar day, carried to Crystal and back (the world map's Grime)
+var arrive := ""               # fast travel (owner): the town whose ring you arrive at, or ""
 
 
 ## A new game: fresh state.
@@ -22,3 +24,5 @@ func reset() -> void:
 	money = 0
 	health = 100.0
 	energy = 80.0
+	day = 0
+	arrive = ""

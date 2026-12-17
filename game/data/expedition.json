@@ -1,13 +1,43 @@
 {
-  "note": "Outfitting for the summer passage (owner, 16 Dec 2026): build a sled from gathered materials, train the dogs, gather enough HP-restoring food or medicine and winter gear for yourself and the team, then go to the booth at the start of the passage. Prices, amounts and pay are proposed; change them here.",
+  "note": "Outfitting for the summer passage (owner, 16 Dec 2026): build a sled from gathered materials, train the dogs, gather enough HP-restoring food or medicine and winter gear for yourself and the team, then go to the booth at the start of the passage. Prices, amounts and pay are proposed; change them here. Food and medicine (owner, 16 Dec 2026: faster healing, added to Ken's yard's slow healing): dried salmon; pemmican; Trail cake (docs/skills.md, Preserving food › Trail food); Salve (Remedies › Salve). HP and prices proposed.",
   "course": "steps_and_gorge",
-  "sled": {"Birch poles": 6, "Rawhide lashing": 4},
+  "sled": {
+    "Birch poles": 6,
+    "Rawhide lashing": 4
+  },
   "dog_level": 4,
   "hp_needed": 300,
-  "food": {"Dried salmon": {"hp": 20, "price": 8}, "Seal-oil salve": {"hp": 50, "price": 25}},
-  "gear_self": {"Mukluks": 60, "Beaver mitts": 40, "Fur hat": 30},
-  "gear_team": {"Dog booties (a set of four)": 5, "Dog coat": 15},
+  "food": {
+    "Dried salmon": {
+      "hp": 20,
+      "price": 8
+    },
+    "Pemmican": {
+      "hp": 30,
+      "price": 12
+    },
+    "Trail cake": {
+      "hp": 40,
+      "price": 18
+    },
+    "Salve": {
+      "hp": 50,
+      "price": 25
+    }
+  },
+  "gear_self": {
+    "Mukluks": 60,
+    "Beaver mitts": 40,
+    "Fur hat": 30
+  },
+  "gear_team": {
+    "Dog booties (a set of four)": 5,
+    "Dog coat": 15
+  },
   "team_size": 8,
   "lashing_price": 10,
-  "pay": {"crystal_tutorial": 60, "steps_and_gorge": 100}
+  "pay": {
+    "crystal_tutorial": 60,
+    "steps_and_gorge": 100
+  }
 }

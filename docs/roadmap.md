@@ -1,96 +1,94 @@
 # Roadmap
 
-Moved from README.md on 8 Dec 2026. The next five steps are listed by Claude at the end of each progress report; the current ones are in NOW.md.
+Moved from README.md on 8 Dec 2026; tightened and graded on 16 Dec 2026 (owner: "a grade of importance,
+and the C or lower items below the A and B"). The next steps in each progress report come from the top of
+A, then B. NOW.md holds the log and the current five.
 
 **Rule (owner, 16 Dec 2026): every new chunk of the game is reachable from the bag**, in its Practice tab
-(scripts/practice.gd), so a single human tester can keep up: each puzzle, minigame, scene or course
-gets an entry there that opens it in the right state, as soon as it is built.
+(scripts/practice.gd), so a single human tester can keep up. Also from a link: `?practice=<entry>`.
+**Rule (owner, 16 Dec 2026): next steps are for building.** The owner knows to test what was just built;
+next steps don't spend slots on it. Claude tests every step itself first: desktop, mobile (touch, a small
+screen) and a controller.
+**Rule (16 Dec 2026): a decision made in chat is written into its doc the same day** (the index below
+says which), so later work can find it.
 
-1. In Art Assets:  
-   1. Wireframes  
-      1. Title Page: New Game or Load Save Game  
-         1. Load Save Game shows the save games on record  
-      2. 3d model of mammals, fish, building exterior with rooms interior, people, weapons, flora, terrain  
-      3. Inventory  
-      4. Plant families (9 Dec 2026): plants are things to interact with (forage, harvest, cut, plant, archive), so each family gets a wireframe of what the player can do with it and how it looks through the seasons.
-      5. Buildings: a different style in every town (9 Dec 2026), from each town's feel (docs/world.md, City feel), before the Godot art replaces the blocks.
-   2. Last of the planning stage (moved here 9 Dec 2026): the quests. Fill the Sheet's empty quest columns with the owner (11 of 12 rows), give Research Grime a way in, and add Don't go South and Automation as rows; the quests map (Art-Assets, Relationship maps → Quests) checks them.
+## Before building: where the decisions are
 
-Also needed (8 Dec 2026): a **world map** (see docs/world.md: three pepper-shaped continents hanging from the northern ice cap), and a **relationship map builder** in Art-Assets: first for how currencies interact, how quests unlock one another and the skill trees; character friendships later.
+Read the doc for the area before building in it. If a decision isn't in these, it hasn't been recorded:
+ask the owner rather than guess.
 
-Skills and professions (8 Dec 2026; details in docs/skills.md):
-- Skills in three layers: abilities (from O*NET), shared techniques (knots, edges, fire and heat, weather, navigation, reading animals, preserving, measuring, joinery, mending, growing, rhythm, bargaining) and professions.
-- 24 professions in 9 families; each family a top tab, each profession a branch, linked where techniques are shared.
-- Update the Characters tab: Captain and Seafarer become Sailor, Grocer becomes Merchant, Animal Handling becomes Rancher, Pilot or Forager per person, and characters are added or retrained for Forager, Mason, Weaver, Warden and Remediator (likely homes: Masons in Ruby and the Capital, Weavers in Basket and Pirate's Cove, Foragers in Tidal, Acorn and Good Road, Wardens in Coldspot, Research Station, Bird and Ruby, Remediators in Research Station first).
-- Choose Bird's flying creature (dragonfly, dragon, griffin or giant tern).
-- Walking stick upgrades raise walking speed; cape embroidery patches show skills.
+| Area | Where it is decided |
+|---|---|
+| The world: continents, towns, climates, the summer passage, the rings, each town's feel and buildings | docs/world.md |
+| The main story, its order, the people of Good Road, Bess Friend and the Research Station's opening | docs/story.md |
+| Quests: who gives each, what it needs and opens, its mechanic | the quests map (Art-Assets `relationship-maps.html`, Quests) and the Sheet's Quests tab |
+| Characters: names, skills, home and best town | the Sheet's Characters tab (data/characters.json copies it) |
+| Towns: rank, population, trades | the Sheet's Cities tab |
+| Money, sinks, food and healing in combat, expeditions | docs/economy.md |
+| Skills, techniques and their items (Trail food › Trail cake, Remedies › Salve, Tincture, Grime antidote) | docs/skills.md, data/techniques.json |
+| The eight mechanics (timing bar, trace and tie, sequence, balance and carry, search, navigate, build, React and fight) | docs/mechanics.md |
+| Design pillars, lore, Grime's rules, Coldspot and allies | docs/rules.md |
+| Crystal, the dogsled minigame, the passage, Ken, litters, untangling, knots | docs/dogsledding.md |
+| Art: style per category, the art pipeline, town buildings' looks | the Art Assets project doc (art-process-plan.md) and Art-Assets |
 
-## Knot tying (a skill set; owner, 16 Dec 2026)
+**Known gaps (decided in chat, not recorded):** the trail-food talk (pemmican and the names to avoid as
+legally protected, in place of a famous elven waybread and a brand of pilot bread). What is recorded:
+Trail cake, Salve, Herbal tea, Tincture (docs/skills.md); vet, medicine and rest for dogs (dogsledding.md).
 
-Knots are one of the shared techniques (docs/skills.md). The starting terms, each an action the player
-can take in a close-up of one or more lengths of rope and, often, one or more rods, posts, limbs or other
-things being bound:
+## A: the main path, and what lets the owner keep up
 
-| Term | What it is | As an action |
-|---|---|---|
-| Standing part | the long, inactive part of the rope (in a dog tangle, the gangline side) | hold it still; work against it |
-| Running end | the free end being worked (in a dog tangle, the dog's own tug or neck line) | lead it over, under, round or through |
-| Bight | a U-shaped fold in the rope that does not cross itself | form one; pass it through |
-| Turn | the rope taken once round an object | wrap clockwise or counterclockwise; unwind the opposite way |
-| Overhand loop | a loop where the running end crosses on top of the standing part | form one; undone by passing the running end back under |
-| Underhand loop | a loop where the running end crosses beneath the standing part | form one; undone by passing it back over |
+The dogsled minigame (Crystal and the summer passage) is built: the one-third mark of the main play
+(16 Dec 2026).
 
-- **Built first (16 Dec 2026), in the dogsledding tangle:** overhand loop, underhand loop and turn. The
-  limb stays visible and the rope shows through the dog, so the loop can be read and undone by its reverse
-  move: U for an overhand loop, O for an underhand loop, Shift+A or Shift+D to unwind a turn the opposite
-  way it went round. A wrong move tightens the bind (red) until undone (Z).
-- **Built second (16 Dec 2026): tying.** The tutorial's hook-up starts with the sled's snub line to tie
-  to the post: a slipped clove hitch in a close-up (scripts/knot.gd, knot_view.gd), seven moves from the
-  terms: hold the standing part (H), take the running end (E), a turn clockwise (Shift+D), over (O), a
-  second turn (Shift+D), a bight (B), tucked under (U). A wrong move lets the rope slip back; the next move
-  is shown in the tutorial.
-- **Built third (16 Dec 2026):** the tree line's hitch, a round turn and two half hitches round the trunk
-  (eight moves), tied when a dog is walked to a tree in a tangle; and a square lashing round two crossed
-  rods (twelve moves: a clove hitch, three wraps, two frapping turns, a clove hitch to finish), a splint
-  over a cracked stanchion when the sled is below 80 and stopped (sled +20, once a run). A knot tied twice
-  is known (saved), and its close-up stops showing the next move. The close-up draws any knot: its rods
-  and the rope move by move.
-- **Built fourth (16 Dec 2026):** the rope rig by hand: the mouse is the right hand on the running end, W
-  overhand, S underhand, A / D the left hand's bight, E throw over, Q the other way; one step at a time on a
-  card beside the work; a ghost rope shows the next step; the movements are taught first, then the combo
-  (the slipped clove hitch: E W E A S or E W E D S), then the knot is known.
-- **After the dogsledding game is built (owner, 16 Dec 2026): a knots minigame of its own.** More named
-  knots as recipes, each taught as movements then a combo, each with a Practice entry: a bowline for a loop
-  that will not slip, a trucker's hitch to cinch the sled bag.
+1. **Testing tools.** A tester mode in Settings: every prerequisite met (money, a trained and outfitted
+   team, quests at the right step) and the rings open for fast travel, for testing only. The Practice tab
+   gets a trash icon to hide a chunk once it is tested (and a way to show them again).
+2. **The Research Station, part two** (React and fight; horror while the Grime holds it; docs/story.md,
+   world.md): part one is built (Bess's camp, her story, her food, the vent, the first door). Next: the
+   labs' research and the cure's recipe ("down and dirty"), its ingredients, the first Grime-touched
+   fight ("We're trying to help you!" "Stop squirming!"), degriming a person (+30 with Bess).
+3. **The Capital built out, and Crystal Clarity:** the city as docs/world.md has it, people as human
+   figures with faces (in place of a jacket and legs), Carrie Drop (her lines and what she loves are in
+   docs/story.md) sending you north to Crystal.
+4. **Healing food:** trail food and remedies that heal faster, added to Ken's yard's slow healing (from
+   docs/skills.md: Trail cake, Salve; and pemmican). Their names and amounts: see Known gaps.
+5. **Getting there by land:** Good Road → the mended road → Cotyledon → the Capital → Crystal, so the
+   whole first third plays as one game. Each town has a ring as its arrival point.
+6. **Fast travel, earned at the finale** (owner, 16 Dec 2026): it opens once you reach the source of the
+   Grime and fix the broken ring, find each portal's location notation so it opens safely, and mitigate
+   the Grime that portal use makes. Until then it is a tester's tool.
 
-## Dogsledding game (Crystal; started 15 Dec 2026)
+## B: deepening what is built
 
-The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: hooking up, driving, distractions, fights, tangles, care; in `dogsledding.md`):
+- **The alpaca and the moose** (Art-Assets, one rig for both, from the owner's photos): the vista's alpaca
+  and the trail's moose.
+- **Litters** (dogsledding.md): a pen, heat once a season, 4 to 6 pups a season later, a pup to Ken. Needs
+  Crystal's seasons.
+- **Performance** (the plan's stages G0 to G6 and B0 to B6, in the Art Assets doc): 60 fps on the desktop,
+  never below 30 in the browser or on phones. Slow frames break the browser's sound.
+- **The knots minigame of its own**, after the dogsled game (dogsledding.md): a bowline, a trucker's hitch.
+- **The caravan dog truck** (dogsledding.md): dog boxes under the living quarters, staking rings.
+- **Crystal's landscape light** (dogsledding.md): the perpetual dawn on snow, glare and bloom.
+- **The quests, planned with the owner:** fill the Sheet's empty quest columns, and add Don't go South and
+  Automation as rows; the quests map checks them (from the planning stage, 9 Dec 2026).
+- **The Characters tab's professions** (docs/skills.md): Sailor, Merchant, Rancher, Pilot or Forager per
+  person; new Foragers, Masons, Weavers, Wardens and Remediators.
 
-- **New game menu:** "Crystal: dog sledding" on the title page starts the first map, a tutorial run with three forks (done 15 Dec 2026; scripts/sled_tutorial.gd, scripts/sled_course.gd).
-- **Camera:** fixed, above and behind the sled, looking diagonally down the course and the team; mostly the dogs' backs, with enough of their sides and heads to tell them apart; up to 8 dogs on screen, farther dogs smaller (true perspective).
-- **On a run:** a set course with branches to choose between and obstacles to avoid or clear; keep the musher, the sled and the team healthy. Dogs can sprint, run, slow, stop, sleep, tangle, need a stop (curled up, hunched), crab (run off the gangline, a sign of a badly sized harness) and scoop snow (dip to the inside with a spray of snow, then back to the centre without correction). Limping without booties below 100 HP; limping and curling below 30 HP.
-- **In the yard:** pet, feed and heal the dogs; they jump up, sit and howl (a group howl after dinner, at rest, or when prompted).
-- **The dogs:** Alaskan huskies, in Art-Assets (`engine/animals/`, PR 59): measured block-out, hinged jaw with a smile, cartoon eyes, 10 coats from one model (a white heart on the rear among them), pink or black paw pads, an X-back harness that comes on and off. Fur: painted strokes in the coat texture (owner's choice, option 1). Rigged with gaits (walk, trot, a rotary gallop), limps, wags, ear expressions and yard poses.
-- **The caravan dog truck (owner, 15 Dec 2026):** part of the game concept. The bottom of the caravan is a row of dog boxes, one dog to a box, with the living quarters sitting a little higher on top. When the caravan is parked, rings around its base are where the dogs are staked out (the yard can travel with the musher). In Godot: one caravan model with box doors that open, a ring and short drop chain per dog, and the yard actions (pet, feed, heal, howl) working at the truck as well as in a fixed yard.
-- **Sleeping and staking out (owner, 15 Dec 2026):** sleep is one of the lying poses (curled, lying straight, or lying with the hip tilted) with a slow breath over it; no other sleep animation. Off the sled the dogs wear a neck collar on a chain: the chains clip to a line when out, or each dog has its own circle (the chain's reach) to sleep in. Dogs only run in harness. To build: a collar mesh on the neck bone, a chain from the collar to a stake or the line, and a circle worn in the snow.
-- **Next to build from the mechanics (`dogsledding.md`):** the sled model (runners, basket, handlebar, brake, ice teeth (claw or drag), brushbow), main line from the sled's centre with a tug line per dog; spruce and birch in place of the small mountains; the hook-up and pull-the-hook sequence; running uphill, braking downhill, the outside runner on turns, ducking branches; the sprint meter; On by as a quick-time event against the team's training; nips, crabbing and "[name], no"; the tangle puzzle and fights.
-- **The summer passage (owner, 16 Dec 2026; built):** in order, build a sled from gathered materials,
-  train the dogs, gather enough HP-restoring food or medicine and winter gear for yourself and the team,
-  then the booth at the start of the passage. The booth checks it all; Ken comes over ("It's too dangerous
-  to go alone. You've barely started training. I'm coming with you.") and the last word gives the time in
-  real minutes. The passage is the expert course; the far side opens on a vista of the eastern continent's
-  north, an alpaca scampers up a slope, and the cut scene ends on the snowy slopes and the Research Station.
-- **Litters (owner, 16 Dec 2026; to build):** a pen, a female in heat once a season, a pup from your first
-  litter to Ken. Needs Crystal's calendar (seasons) first.
-- **The Research Station (owner, 16 Dec 2026; to build):** Bess Friend's camp after the vista; the vents you
-  climb to open doors for her; degriming the station's people (docs/story.md).
-- **Dog expressions:** ears turned front and centre mean concerned or focused, ears tucked back mean upset or uncomfortable, a twitching ear means thinking or confused; some dogs have a bent ear tip. These play over whatever the dog is doing (Art-Assets PR 59, ear actions in the glb).
-- **The landscape (owner, 15 Dec 2026):** snow is highly reflective, so the ground and trees are lit in pinks, yellows, whites, blues and purples: glare that makes very picturesque snow and sky. Near the poles it stays dark for longer, so when the sun is out it is a kind of perpetual dawn: blues and purples nearer sunset; pinks, yellows and whites in the brighter part of the day. In Godot: snow with a bright, slightly glossy material that takes the sky's colour, a sky and sun colour driven by the time of day along a low sun path, and bloom (glow) on the glare.
+## C: later
 
-## Wishlist
+- Bird's flying creature (dragonfly, dragon, griffin or giant tern).
+- Walking stick upgrades (walking speed); cape embroidery patches that show skills.
+- Art-Assets wireframes still open: the load-game list, 3D models of mammals, fish, buildings with rooms,
+  people, weapons, flora and terrain; plant families through the seasons.
+- The relationship map builder for character friendships (currencies, quests and skills are done).
+- Rotate the camera in the 2D isometric view (fixed to start; decided 8 Dec 2026).
 
-- Rotate the camera in the 2D isometric view (the camera is fixed to start; decided 8 Dec 2026).
+## Final approvals
+
+- **Final approval of the dog sounds** (owner, 16 Dec 2026): the runners, the team panting (running,
+  slowing, the stop), the assembled screaming, the angry growl and bark, the yelp, the whimpers and the
+  howl, each heard in play and in Settings; then be-steele's NonCommercial recording is dropped from the
+  game files.
 
 ## Completed
 
@@ -100,10 +98,6 @@ The focus of the week of 15 Dec 2026. Owner's design (the full game mechanics: h
 - 9 Dec 2026: the quests map with a gap check (Art-Assets PR 41).
 - 9 Dec 2026: the day's pace (a day's walk to the Capital) with the running clock and light (in `game/scripts/main.gd`).
 - 9 Dec 2026: the browser build installs as an app (PWA).
-
-## Final approvals
-
-- **Final approval of the dog sounds** (owner, 16 Dec 2026): the runners, the team panting (running,
-  slowing, the stop), the assembled screaming, the angry growl and bark, the yelp, the whimpers and the
-  howl, each heard in play and in Settings; then be-steele's NonCommercial recording is dropped from the
-  game files.
+- 16 Dec 2026: the dogsled minigame, Crystal and the summer passage (dogsledding.md): the tutorial and expert
+  courses, hook-up, the tangle as rings round circles, knots by hand, Ken and his yard, the passage's
+  outfitting and the vista; Crystal joined to Balance (one bag, money and health; the same layout).

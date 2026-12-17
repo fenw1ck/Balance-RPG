@@ -1,0 +1,727 @@
+extends Node3D
+## The Research Station, part one (owner, 16 Dec 2026; docs/story.md, Retaking the Research Station;
+## docs/world.md: about ten domes joined by corridors on the ground; horror in the spirit of Dead Space while
+## the Grime holds it; the quests map: Retake the Research Station, React and fight).
+## After the passage's vista: Bess Friend, the vet and the station's last survivor untouched by the Grime,
+## runs to you from her camp ("You've got to help me! They're sick- we have to get inside."), tells her
+## story, gives you food for HP before the first door, and won't climb into the vents (she is
+## claustrophobic). You climb through the vent, drop into the dark first dome, and unlock its door from the
+## inside for her: +10 friendship. Her lines are in data/bess.json.
+
+const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
+const MUSHER := "res://assets/props/musher.glb"
+const DOME := Vector3(0, 0, -12)       # the first dome
+const DOME_R := 7.0
+const DOOR := Vector3(0, 0, -5.0)      # its door, facing the camp
+const VENT := Vector3(6.6, 0, -9.5)    # the vent grate on its side
+const CAMP := Vector3(5, 0, 14)
+const TUNNEL := Vector3(60, 0, 0)      # the vent crawl (off the map), entrance to exit along -z
+const TUNNEL_LEN := 12.0
+const WALK := 3.2
+
+var cam := Camera3D.new()
+var me: Node3D
+var me_anim: AnimationPlayer
+var pos := Vector3(-2, 0, 22)
+var facing := PI
+var move_in := Vector2.ZERO         # tests set this
+var bess: Node3D
+var bess_anim: AnimationPlayer
+var bess_pos := CAMP + Vector3(-1.5, 0, 0)
+var stage := "meet"                 # meet, story, to_door, at_door, vent, inside, opened
+var where := "outside"              # outside, tunnel, inside
+var door: Node3D
+var door_open := 0.0
+var lights: Array = []              # the inside lights that flicker
+var clock := 0.0
+var near := {}
+var prompt := Label.new()
+var say_label := Label.new()
+var say_time := 0.0
+var panel := PanelContainer.new()
+var panel_body := VBoxContainer.new()
+var chud := CrystalHud.new()
+var bag: Bag = preload("res://scripts/bag.gd").new()
+var lines: Dictionary = {}
+var swarm := AudioStreamPlayer.new()
+var stick: Control = null
+var practice_mode := ""
+var world_env: Environment
+var sun: DirectionalLight3D
+
+
+func _ready() -> void:
+	practice_mode = Practice.take() if Practice.mode.begins_with("station") else ""
+	lines = JSON.parse_string(FileAccess.get_file_as_string("res://data/bess.json"))
+	_environment()
+	_ground()
+	_domes()
+	_first_dome()
+	_tunnel()
+	_camp()
+	_people()
+	add_child(cam)
+	cam.fov = 60
+	add_child(swarm)
+	swarm.stream = load("res://assets/sounds/enemies/swarm_spawn.wav")   # kept for an enemy swarm (owner)
+	swarm.volume_db = -18.0
+	_ui()
+	var q: Quests = GameState.g().quests
+	if not q.step.has("Retake the Research Station"):
+		q.start("Retake the Research Station")
+	if practice_mode == "station:vent":       # Practice: Bess met, the food given, at the vent
+		stage = "at_door"
+		_give_food()
+		pos = VENT + Vector3(1.2, 0, 0.8)
+		bess_pos = DOOR + Vector3(-1.4, 0, 1.8)
+		q.event("talk:Bess Friend")
+	_place_cam(true)
+
+
+# ---------- the place ----------
+
+func _flat(c: Color, both := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.85
+	if both:
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func _box(size: Vector3, at: Vector3, col: Color, parent: Node = self, glow := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = at
+	var m := _flat(col)
+	if glow:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = 1.5
+	mi.material_override = m
+	parent.add_child(mi)
+	return mi
+
+
+func _environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color("7d97c4")
+	sm.sky_horizon_color = Color("e2e6ee")
+	sky.sky_material = sm
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.6
+	env.fog_enabled = true
+	env.fog_light_color = Color("dde3ec")
+	env.fog_density = 0.008
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	world_env = env
+	sun = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-24, -40, 0)
+	sun.light_energy = 0.9
+	sun.shadow_enabled = true
+	add_child(sun)
+
+
+func _ground() -> void:
+	var g := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(160, 160)
+	g.mesh = pm
+	g.material_override = _flat(Color("eef1f7"))
+	add_child(g)
+	var t := MeshInstance3D.new()          # the camp is where the snow gives way to summer tundra
+	var tp := PlaneMesh.new()
+	tp.size = Vector2(40, 22)
+	t.mesh = tp
+	t.position = Vector3(8, 0.01, 22)
+	t.material_override = _flat(Color("7c7a52"))
+	add_child(t)
+
+
+func _dome(at: Vector3, r: float, hollow := false) -> MeshInstance3D:
+	var dm := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.4
+	sm.is_hemisphere = true
+	sm.radial_segments = 32
+	sm.rings = 10
+	dm.mesh = sm
+	dm.position = at
+	dm.material_override = _flat(Color("e4e8ee"), hollow)
+	add_child(dm)
+	return dm
+
+
+func _domes() -> void:
+	# the rest of the station, as from the vista: domes joined by corridors on the ground, all dark
+	var others := [Vector3(-20, 0, -18), Vector3(18, 0, -22), Vector3(-6, 0, -36), Vector3(26, 0, -6), Vector3(-30, 0, -2)]
+	for k in others.size():
+		var rk := 6.0 - k * 0.4
+		_dome(others[k], rk)
+		var a: Vector3 = DOME
+		var b: Vector3 = others[k]
+		var dirv := (b - a).normalized()
+		var a2 := a + dirv * DOME_R        # from wall to wall, not into the domes
+		var b2 := b - dirv * rk
+		var mid := (a2 + b2) / 2.0 + Vector3(0, 1.3, 0)
+		var c := _box(Vector3(2.6, 2.6, a2.distance_to(b2)), mid, Color("b9bec8"))
+		c.look_at_from_position(mid, b + Vector3(0, 1.3, 0), Vector3.UP)
+	var mast := _box(Vector3(0.5, 22, 0.5), Vector3(-9, 11, -16), Color("c8cbd2"))
+	mast.name = "Mast"
+	for k in 40:          # the Grime outside: purple stains creeping from the domes (docs/world.md)
+		var gp := Vector3(randf_range(-28, 28), 0.02, randf_range(-34, -4))
+		if gp.distance_to(DOME) < DOME_R + 0.5:
+			continue
+		var gr := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = randf_range(0.4, 1.6)
+		cm.bottom_radius = cm.top_radius
+		cm.height = 0.02
+		gr.mesh = cm
+		gr.position = gp
+		gr.material_override = _flat(Color(0.38, 0.16, 0.44))
+		add_child(gr)
+
+
+func _first_dome() -> void:
+	_dome(DOME, DOME_R, true)          # hollow: you will be inside it
+	var fl := _box(Vector3(12, 0.05, 12), DOME + Vector3(0, 0.02, 0), Color("4a4d55"))
+	fl.name = "Floor"
+	door = Node3D.new()
+	door.position = DOOR
+	add_child(door)
+	_box(Vector3(2.6, 2.6, 0.5), Vector3(0, 1.3, -0.2), Color("8a8f99"), door)        # the frame
+	var panel3 := _box(Vector3(1.6, 2.2, 0.3), Vector3(0, 1.1, 0.1), Color("d2552f"), door)
+	panel3.name = "Panel"
+	_box(Vector3(0.3, 0.3, 0.05), Vector3(1.0, 1.3, 0.3), Color("ff4030"), door, true)   # its lock light
+	var v := Node3D.new()                  # the vent grate, low on the dome's side
+	v.position = VENT
+	v.look_at_from_position(VENT, DOME, Vector3.UP)
+	add_child(v)
+	_box(Vector3(1.0, 0.7, 0.2), Vector3(0, 0.45, 0), Color("5a5d66"), v)
+	for k in 4:
+		_box(Vector3(0.9, 0.05, 0.22), Vector3(0, 0.2 + k * 0.15, 0), Color("2a2c31"), v)
+	# inside: benches, a toppled chair, Grime on the floor, lights that flicker; dark and quiet
+	for b in [Vector3(-3.5, 0.5, -14), Vector3(3.2, 0.5, -15), Vector3(-1, 0.5, -17)]:
+		_box(Vector3(2.6, 1.0, 0.9), b, Color("6a6e78"))
+	var chair := _box(Vector3(0.5, 0.9, 0.5), Vector3(1.6, 0.25, -10.5), Color("2f3340"))
+	chair.rotation.z = PI / 2
+	for k in 9:
+		var gp := DOME + Vector3(randf_range(-5, 5), 0.06, randf_range(-5, 4))
+		var gr := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = randf_range(0.3, 1.1)
+		cm.bottom_radius = cm.top_radius
+		cm.height = 0.02
+		gr.mesh = cm
+		gr.position = gp
+		gr.material_override = _flat(Color(0.42, 0.14, 0.48))
+		add_child(gr)
+	for at in [DOME + Vector3(-3, 3.8, -2), DOME + Vector3(3, 3.8, 1)]:
+		var l := OmniLight3D.new()
+		l.position = at
+		l.omni_range = 9.0
+		l.light_color = Color("d9e8ff")
+		l.light_energy = 0.0
+		add_child(l)
+		lights.append(l)
+
+
+func _tunnel() -> void:
+	# the vent: a low square duct, too tight to stand in (Bess won't); light at the far end
+	var t := Node3D.new()
+	t.position = TUNNEL
+	add_child(t)
+	var c := Color("6b6f78")
+	_box(Vector3(1.2, 0.05, TUNNEL_LEN), Vector3(0, 0, -TUNNEL_LEN / 2.0), c, t)
+	_box(Vector3(1.2, 0.05, TUNNEL_LEN), Vector3(0, 1.0, -TUNNEL_LEN / 2.0), c, t)
+	_box(Vector3(0.05, 1.0, TUNNEL_LEN), Vector3(-0.6, 0.5, -TUNNEL_LEN / 2.0), c, t)
+	_box(Vector3(0.05, 1.0, TUNNEL_LEN), Vector3(0.6, 0.5, -TUNNEL_LEN / 2.0), c, t)
+	for k in 6:       # seams, and Grime that has got into the duct
+		_box(Vector3(1.2, 0.04, 0.06), Vector3(0, 0.03, -k * 2.0 - 1.0), Color("3a3c42"), t)
+	_box(Vector3(0.7, 0.03, 1.4), Vector3(0.1, 0.04, -7.5), Color(0.42, 0.14, 0.48), t)
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 0.8, -TUNNEL_LEN + 0.5)
+	l.omni_range = 6.0
+	l.light_energy = 0.8
+	t.add_child(l)
+	var back := OmniLight3D.new()
+	back.position = Vector3(0, 0.8, 0.4)
+	back.omni_range = 3.0
+	back.light_energy = 0.4
+	t.add_child(back)
+
+
+func _camp() -> void:
+	# Bess's camp: her tent, a fire, and her team of six on a picket line
+	var tent := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(2.4, 1.6, 2.8)
+	tent.mesh = pm
+	tent.position = CAMP + Vector3(2.5, 0.8, 1.5)
+	tent.material_override = _flat(Color("c77b2e"))
+	add_child(tent)
+	var fire := OmniLight3D.new()
+	fire.position = CAMP + Vector3(0, 0.6, 0)
+	fire.light_color = Color("ffb060")
+	fire.light_energy = 1.2
+	fire.omni_range = 6.0
+	add_child(fire)
+	_box(Vector3(0.5, 0.25, 0.5), CAMP + Vector3(0, 0.12, 0), Color("ff8a3c"), self, true)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/alaskan_husky.json"))
+	var colours: Dictionary = data["coat"]["colours"]
+	var variants: Array = data["coat"]["variants"]
+	var team: Array = lines.get("team", [])
+	_box(Vector3(0.05, 0.05, 9.0), CAMP + Vector3(-4, 0.3, 1.5), Color("3a2a1c"))          # the picket line
+	var packed = load(DOG)
+	for k in team.size():
+		var dog: Node3D = packed.instantiate() if packed else Node3D.new()
+		add_child(dog)
+		DogLook.dress(dog, variants[(k * 3 + 2) % variants.size()], colours, 30.0 + k, false)
+		dog.position = CAMP + Vector3(-4.6 + (k % 2) * 1.2, 0, -2.0 + k * 1.4)
+		dog.rotation.y = PI / 2 if k % 2 == 0 else -PI / 2
+		for c in dog.find_children("*", "AnimationPlayer", true, false):
+			var a := c as AnimationPlayer
+			var pose := "pose_lie_straight" if k % 3 == 0 else "pose_sit_straight"
+			if a.has_animation(pose):
+				a.play(pose)
+		var l := Label3D.new()
+		l.text = team[k]
+		l.font_size = 32
+		l.outline_size = 8
+		l.pixel_size = 0.009
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.position = Vector3(0, 1.3, 0)
+		dog.add_child(l)
+
+
+func _people() -> void:
+	var mp = load(MUSHER)
+	me = mp.instantiate() if mp else Node3D.new()
+	add_child(me)
+	me_anim = _anim(me)
+	bess = mp.instantiate() if mp else Node3D.new()
+	add_child(bess)
+	bess_anim = _anim(bess)
+	for c in bess.find_children("*", "MeshInstance3D", true, false):   # Bess: a deep red kuspuk, cream trim
+		var mi := c as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s)
+			var nm := m.resource_name if m else ""
+			if nm == "kuspuk":
+				mi.set_surface_override_material(s, _flat(Color("8c2f39")))
+			elif nm == "kuspuk_trim":
+				mi.set_surface_override_material(s, _flat(Color("efe3c8")))
+	var bl := Label3D.new()
+	bl.text = "Bess Friend"
+	bl.font_size = 40
+	bl.outline_size = 10
+	bl.pixel_size = 0.009
+	bl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bl.position = Vector3(0, 2.2, 0)
+	bess.add_child(bl)
+
+
+func _anim(n: Node) -> AnimationPlayer:
+	for c in n.find_children("*", "AnimationPlayer", true, false):
+		var a := c as AnimationPlayer
+		for k in ["run", "work"]:
+			if a.has_animation(k):
+				a.get_animation(k).loop_mode = Animation.LOOP_LINEAR
+		return a
+	return null
+
+
+func _play(a: AnimationPlayer, n: String, speed: float) -> void:
+	if a == null or not a.has_animation(n):
+		return
+	if a.assigned_animation != n:
+		a.play(n, 0.25)
+	a.speed_scale = speed
+
+
+# ---------- the screen ----------
+
+func _ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(chud)
+	add_child(bag)
+	chud.attach_bag(bag)
+	for l in [prompt, say_label]:
+		l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.9))
+		l.add_theme_constant_override("outline_size", 6)
+		layer.add_child(l)
+	prompt.add_theme_font_size_override("font_size", 24)
+	prompt.add_theme_color_override("font_color", Color("ffe27a"))
+	prompt.anchor_left = 0.5
+	prompt.anchor_right = 0.5
+	prompt.anchor_top = 1.0
+	prompt.anchor_bottom = 1.0
+	prompt.offset_top = -130
+	prompt.offset_left = -420
+	prompt.offset_right = 420
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	say_label.position = Vector2(16, CrystalHud.below_map())
+	say_label.size = Vector2(760, 90)
+	say_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	say_label.add_theme_font_size_override("font_size", 17)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.2, 0.92)
+	sb.border_color = Color("f3d27a")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -330
+	panel.offset_right = 330
+	panel.offset_top = -200
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.visible = false
+	panel.add_child(panel_body)
+	layer.add_child(panel)
+	var js = load("res://scripts/joystick.gd")
+	if js:
+		stick = js.new()
+		stick.position = Vector2(30, 0)
+		stick.anchor_top = 1.0
+		stick.anchor_bottom = 1.0
+		stick.offset_top = -170
+		layer.add_child(stick)
+	var act := Button.new()               # touch: the Shift action, beside the Bag
+	act.text = "Do it"
+	act.anchor_left = 1.0
+	act.anchor_right = 1.0
+	act.anchor_top = 1.0
+	act.anchor_bottom = 1.0
+	act.offset_left = -300
+	act.offset_right = -180
+	act.offset_top = -100
+	act.offset_bottom = -30
+	act.pressed.connect(_act)
+	layer.add_child(act)
+
+
+func say(t: String) -> void:
+	say_label.text = t
+	say_time = 7.0
+
+
+func _text(t: String, sz := 17, col := Color("f4efe4")) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(600, 0)
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	panel_body.add_child(l)
+	return l
+
+
+func _button(t: String, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.custom_minimum_size = Vector2(0, 38)
+	b.pressed.connect(f)
+	panel_body.add_child(b)
+	return b
+
+
+func _clear() -> void:
+	for c in panel_body.get_children():
+		c.queue_free()
+
+
+func close_panel() -> void:
+	panel.visible = false
+
+
+# ---------- Bess, the door and the vent ----------
+
+## Bess runs up: her first words, then her story (data/bess.json, the owner's words).
+func meet_bess() -> void:
+	_clear()
+	_text("Bess Friend", 22, Color("f3d27a"))
+	_text("\"%s\"" % lines["meet"][0], 19)
+	var go := _button("What happened?", tell_story)
+	go.name = "WhatHappened"
+	panel.visible = true
+	go.grab_focus()
+
+
+func tell_story() -> void:
+	_clear()
+	_text("Bess Friend", 22, Color("f3d27a"))
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(620, 260)
+	panel_body.add_child(sc)
+	var l := Label.new()
+	l.text = "\"%s\"" % lines["story"][0]
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(600, 0)
+	l.add_theme_font_size_override("font_size", 16)
+	sc.add_child(l)
+	var go := _button("Let's get inside", func():
+		close_panel()
+		stage = "to_door"
+		GameSettings.ensure_loaded()
+		GameState.g().quests.event("talk:Bess Friend")
+		say("Bess follows you to the first dome."))
+	go.name = "GetInside"
+	go.grab_focus()
+
+
+## Before the first door (owner): Bess gives you food for HP.
+func _give_food() -> void:
+	GameState.g().uses.give("Pemmican", "Food", 1)
+
+
+func at_door() -> void:
+	if stage == "to_door":
+		stage = "at_door"
+		_give_food()
+		_clear()
+		_text("Bess Friend", 22, Color("f3d27a"))
+		_text("(her words to come) Locked, from the inside. Here, eat something first: you'll need it.", 17)
+		_text("She presses pemmican into your hand (+30 HP from the bag). She looks at the vent low on the dome's side and backs away: she won't go in there.", 15, Color(1, 1, 1, 0.75))
+		_button("Close (Esc)", close_panel)
+		panel.visible = true
+		return
+	if stage == "at_door":
+		say("Locked from the inside. The vent low on the dome's side: you'll have to climb through.")
+
+
+## Into the vent (Bess is claustrophobic: you go alone). The swarm sound, far off in the ducts.
+func enter_vent() -> void:
+	where = "tunnel"
+	stage = "vent"
+	pos = TUNNEL + Vector3(0, 0, -0.4)
+	facing = PI
+	swarm.play()
+	say("You squeeze into the vent. Somewhere in the ducts, something skitters.")
+
+
+func _out_of_vent() -> void:
+	where = "inside"
+	stage = "inside"
+	pos = DOME + Vector3(3.5, 0, -1.0)
+	say("You drop out of the vent into the first dome. The lights stutter. Purple stains the floor.")
+
+
+## The door, from the inside: Bess comes in. +10 friendship a door (owner).
+func open_door() -> void:
+	stage = "opened"
+	var g := GameState.g()
+	var p: People = g.people
+	p.friendship["Bess Friend"] = clampi(int(p.friendship.get("Bess Friend", 0)) + int(lines.get("door_friendship", 10)), 0, 100)
+	g.quests.event("door:1")
+	bess_pos = DOOR + Vector3(0, 0, -1.5)
+	say("You slap the lock: the door slides open. Bess slips in, pale, and stands close (+10 friendship with Bess).")
+
+
+func _find_near() -> Dictionary:
+	if panel.visible:
+		return {}
+	match where:
+		"outside":
+			if stage == "meet" and pos.distance_to(bess_pos) < 3.0:
+				return {"kind": "bess"}
+			if stage in ["to_door", "at_door"] and pos.distance_to(DOOR + Vector3(0, 0, 1.0)) < 2.2:
+				return {"kind": "door"}
+			if stage == "at_door" and pos.distance_to(VENT) < 2.0:
+				return {"kind": "vent"}
+		"tunnel":
+			if pos.z < TUNNEL.z - TUNNEL_LEN + 1.6:
+				return {"kind": "drop"}
+		"inside":
+			if stage == "inside" and pos.distance_to(DOOR + Vector3(0, 0, -1.0)) < 2.2:
+				return {"kind": "unlock"}
+	return {}
+
+
+func _prompt_text() -> String:
+	match near.get("kind", ""):
+		"bess":
+			return "[Shift] Bess Friend"
+		"door":
+			return "[Shift] the first dome's door"
+		"vent":
+			return "[Shift] climb into the vent"
+		"drop":
+			return "[Shift] drop down into the dome"
+		"unlock":
+			return "[Shift] unlock the door for Bess"
+	if where == "outside" and stage == "meet":
+		return "Someone is running toward you from a camp"
+	return ""
+
+
+func _act() -> void:
+	if panel.visible:
+		for c in panel_body.get_children():
+			if c is Button:
+				(c as Button).pressed.emit()
+				return
+		return
+	match near.get("kind", ""):
+		"bess":
+			meet_bess()
+		"door":
+			at_door()
+		"vent":
+			enter_vent()
+		"drop":
+			_out_of_vent()
+		"unlock":
+			open_door()
+
+
+# ---------- each frame ----------
+
+func _input_vector() -> Vector2:
+	if move_in != Vector2.ZERO:
+		return move_in
+	var v := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	if Input.is_key_pressed(KEY_A):
+		v.x -= 1
+	if Input.is_key_pressed(KEY_D):
+		v.x += 1
+	if Input.is_key_pressed(KEY_W):
+		v.y -= 1
+	if Input.is_key_pressed(KEY_S):
+		v.y += 1
+	if stick and stick.value.length() > 0.1:
+		v = stick.value
+	return v.limit_length(1.0)
+
+
+func _blocked(p: Vector3) -> bool:
+	match where:
+		"tunnel":
+			return absf(p.x - TUNNEL.x) > 0.35 or p.z > TUNNEL.z or p.z < TUNNEL.z - TUNNEL_LEN + 0.4
+		"inside":
+			return Vector2(p.x - DOME.x, p.z - DOME.z).length() > DOME_R - 1.0
+	if Vector2(p.x - DOME.x, p.z - DOME.z).length() < DOME_R + 0.4:
+		return true            # outside: the dome's wall
+	return absf(p.x) > 34.0 or p.z > 30.0 or p.z < -40.0
+
+
+func _process(delta: float) -> void:
+	clock += delta
+	var v := _input_vector() if not panel.visible and not bag.shown else Vector2.ZERO
+	var speed := WALK * (0.45 if where == "tunnel" else 1.0)     # a crawl in the vent
+	var step := Vector3(v.x, 0, v.y) * speed * delta
+	if step.length() > 0.0:
+		for s in [step, Vector3(step.x, 0, 0), Vector3(0, 0, step.z)]:
+			if not _blocked(pos + s):
+				pos += s
+				break
+		facing = lerp_angle(facing, atan2(-v.x, -v.y), clampf(delta * 10.0, 0, 1))
+	me.position = pos
+	me.rotation.y = facing
+	me.visible = where != "tunnel"            # in the vent: your own eyes
+	_play(me_anim, "run" if v.length() > 0.05 else "work", 0.55 * v.length() if v.length() > 0.05 else 0.0)
+	_bess(delta)
+	door_open = move_toward(door_open, 1.0 if stage == "opened" else 0.0, delta)
+	var pn := door.get_node("Panel") as Node3D
+	pn.position.x = door_open * 1.7
+	for l in lights:        # the inside lights stutter (horror while the Grime holds the station)
+		(l as OmniLight3D).light_energy = (0.15 if fmod(clock * 7.3 + l.position.x, 3.0) < 0.4 else 1.1) if where == "inside" or stage == "opened" else 0.0
+	var dark := where == "inside"       # inside, the sun can't reach: only the stuttering lights
+	sun.visible = not dark
+	world_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if dark else Environment.AMBIENT_SOURCE_SKY
+	world_env.ambient_light_color = Color(0.05, 0.05, 0.08)
+	world_env.ambient_light_energy = 0.5 if dark else 0.6
+	world_env.fog_enabled = not dark
+	_minimap()
+	near = _find_near()
+	prompt.text = _prompt_text()
+	say_time = maxf(0.0, say_time - delta)
+	say_label.visible = say_time > 0.0
+	_place_cam(false)
+
+
+func _bess(delta: float) -> void:
+	var goal := bess_pos
+	match stage:
+		"meet":           # she runs to you from her camp
+			goal = pos + (bess_pos - pos).normalized() * 2.0 if pos.distance_to(bess_pos) > 2.2 else bess_pos
+			if pos.distance_to(bess_pos) < 18.0 and pos.distance_to(bess_pos) > 2.2:
+				bess_pos = bess_pos.move_toward(goal, delta * 3.0)
+		"to_door":        # she keeps close behind you
+			if pos.distance_to(bess_pos) > 2.0:
+				bess_pos = bess_pos.move_toward(pos, delta * 3.0)
+		"at_door", "vent", "inside":
+			bess_pos = bess_pos.move_toward(DOOR + Vector3(-1.4, 0, 1.8), delta * 2.0)
+		"opened":
+			bess_pos = bess_pos.move_toward(DOOR + Vector3(0, 0, -1.6), delta * 1.6)
+	bess.position = bess_pos
+	var to := pos - bess_pos
+	bess.rotation.y = lerp_angle(bess.rotation.y, atan2(-to.x, -to.z), clampf(delta * 5.0, 0, 1))
+	_play(bess_anim, "work", 0.4)
+
+
+func _minimap() -> void:
+	var m := func(p: Vector3) -> Vector2: return Vector2(p.x / 36.0, (p.z + 6.0) / 34.0)
+	var marks: Array = [{"p": m.call(DOME), "c": Color("c8ccd6"), "r": 7.0}, {"p": m.call(CAMP), "c": Color("c77b2e"), "r": 3.0},
+		{"p": m.call(bess_pos), "c": Color("8c2f39"), "r": 3.0}]
+	marks.append({"p": m.call(pos if where != "tunnel" else VENT), "c": Color("ffd27a"), "r": 3.5})
+	chud.marks = marks
+
+
+func _place_cam(snap: bool) -> void:
+	var want: Vector3
+	var look: Vector3
+	match where:
+		"tunnel":         # first person, crawling
+			want = pos + Vector3(0, 0.55, 0)
+			look = want + Vector3(0, -0.05, -2.0)
+		"inside":         # close behind you, kept inside the dome's wall
+			want = pos + Vector3(0, 2.3, 2.6)
+			var off := Vector2(want.x - DOME.x, want.z - DOME.z)
+			if off.length() > DOME_R - 1.2:
+				off = off.normalized() * (DOME_R - 1.2)
+				want = Vector3(DOME.x + off.x, want.y, DOME.z + off.y)
+			look = pos + Vector3(0, 0.9, -1.5)
+		_:
+			want = pos + Vector3(0, 3.8, 6.4)
+			look = pos + Vector3(0, 0.9, -2.5)
+	cam.position = want if snap or where == "tunnel" else cam.position.lerp(want, 0.08)
+	cam.look_at(look, Vector3.UP)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_START:
+				bag.toggle()
+			JOY_BUTTON_A:
+				_act()
+		return
+	if not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown):
+		bag.toggle()
+		return
+	if bag.shown:
+		return
+	match e.keycode:
+		KEY_SHIFT, KEY_ENTER, KEY_KP_ENTER:
+			_act()
+		KEY_ESCAPE:
+			if panel.visible:
+				close_panel()

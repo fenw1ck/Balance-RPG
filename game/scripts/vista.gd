@@ -344,4 +344,4 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not done:
 		skip()
 	else:
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		get_tree().change_scene_to_file("res://scenes/station.tscn")   # Bess Friend's camp, by the station

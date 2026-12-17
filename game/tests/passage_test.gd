@@ -52,6 +52,15 @@ func _initialize():
 	Expedition.outfit_all()
 	ok(Expedition.ready() and Expedition.hp() >= 300, "outfitted and trained: ready (%d HP packed)" % Expedition.hp())
 	ok(Expedition.minutes() == 4, "the passage takes at least %d minutes (real time)" % Expedition.minutes())
+	# healing food (owner): faster than resting; eaten from the bag
+	ok(Economy.heal("Pemmican") == 30 and Economy.heal("Trail cake") == 40 and Economy.heal("Salve") == 50, "pemmican, Trail cake and Salve heal")
+	var gs := GameState.g()
+	gs.health = 40.0
+	gs.uses.give("Pemmican", "Food", 1)
+	var hud := CrystalHud.new()
+	hud._ate("Pemmican")
+	ok(gs.health == 70.0 and gs.uses.count("Pemmican") == 0, "eaten from the bag: +30 HP")
+	hud.free()
 	# Ken's beaver mitts (owner): one in a dog house in each yard; both back to Ken, +30, and they're yours
 	var k0 := Kennel.ken
 	var m0 := Expedition.count("Beaver mitts")

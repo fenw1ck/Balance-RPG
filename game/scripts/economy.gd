@@ -62,6 +62,15 @@ static func price(item: String, sk: Skills) -> int:
 	return base
 
 
+## HP an item restores when eaten or used (owner, 16 Dec 2026): the trail food and remedies of the summer
+## passage (data/expedition.json), faster than resting.
+static func heal(item: String) -> int:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/expedition.json"))
+	if d is Dictionary and d["food"].has(item):
+		return int(d["food"][item]["hp"])
+	return 0
+
+
 static func energy(item: String) -> int:
 	var dish := item.trim_suffix(" (well cooked)")
 	for r in RECIPES:
