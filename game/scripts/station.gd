@@ -129,6 +129,7 @@ func _environment() -> void:
 	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	add_child(sun)
+	FlatteringLight.apply(self, env, sun)
 
 
 func _ground() -> void:
@@ -310,18 +311,9 @@ func _people() -> void:
 	me = mp.instantiate() if mp else Node3D.new()
 	add_child(me)
 	me_anim = _anim(me)
-	bess = mp.instantiate() if mp else Node3D.new()
+	bess = CastMember.make("bess_friend")  # Bess from her approved design (red kuspuk, cream trim, copper braid)
 	add_child(bess)
-	bess_anim = _anim(bess)
-	for c in bess.find_children("*", "MeshInstance3D", true, false):   # Bess: a deep red kuspuk, cream trim
-		var mi := c as MeshInstance3D
-		for s in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(s)
-			var nm := m.resource_name if m else ""
-			if nm == "kuspuk":
-				mi.set_surface_override_material(s, _flat(Color("8c2f39")))
-			elif nm == "kuspuk_trim":
-				mi.set_surface_override_material(s, _flat(Color("efe3c8")))
+	bess_anim = (bess as CastMember).player
 	var bl := Label3D.new()
 	bl.text = "Bess Friend"
 	bl.font_size = 40
@@ -673,7 +665,7 @@ func _bess(delta: float) -> void:
 	bess.position = bess_pos
 	var to := pos - bess_pos
 	bess.rotation.y = lerp_angle(bess.rotation.y, atan2(-to.x, -to.z), clampf(delta * 5.0, 0, 1))
-	_play(bess_anim, "work", 0.4)
+	_play(bess_anim, "work", 1.0)
 
 
 func _minimap() -> void:

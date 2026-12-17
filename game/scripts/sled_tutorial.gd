@@ -178,6 +178,7 @@ func _environment() -> void:
 	we.environment = env
 	add_child(we)
 	sun.shadow_enabled = true
+	FlatteringLight.apply(self, env, sun, 1.0, true)
 	sun.directional_shadow_max_distance = 55.0   # performance: shadows only near the team (16 Dec 2026)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)

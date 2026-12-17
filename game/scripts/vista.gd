@@ -89,6 +89,7 @@ func _sky() -> void:
 	sun.rotation_degrees = Vector3(-28, -70, 0)
 	sun.light_energy = 1.1
 	add_child(sun)
+	FlatteringLight.apply(self, env, sun)
 
 
 func _land() -> void:

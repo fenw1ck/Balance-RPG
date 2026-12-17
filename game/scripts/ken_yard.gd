@@ -399,6 +399,7 @@ func _environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 45.0
 	add_child(sun)
+	FlatteringLight.apply(self, e, sun)
 
 
 func _flat(c: Color) -> StandardMaterial3D:
@@ -639,18 +640,9 @@ func _people() -> void:
 	me = mp.instantiate() if mp else Node3D.new()
 	add_child(me)
 	me_anim = _anim(me)
-	ken = mp.instantiate() if mp else Node3D.new()
+	ken = CastMember.make("ken_nell")      # Ken from his approved design (green kuspuk, tan trim, ponytail)
 	add_child(ken)
-	ken_anim = _anim(ken)
-	for c in ken.find_children("*", "MeshInstance3D", true, false):   # Ken: a green kuspuk, tan trim
-		var mi := c as MeshInstance3D
-		for s in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(s)
-			var nm := m.resource_name if m else ""
-			if nm == "kuspuk":
-				mi.set_surface_override_material(s, _flat(Color("3e6b3a")))
-			elif nm == "kuspuk_trim":
-				mi.set_surface_override_material(s, _flat(Color("c9a26b")))
+	ken_anim = (ken as CastMember).player
 	var kl := Label3D.new()
 	kl.text = "Ken"
 	kl.font_size = 40
@@ -1200,7 +1192,7 @@ func _ken(delta: float) -> void:
 	var talking := pos.distance_to(ken_pos) < 2.6
 	if ken_wait > 0.0 or talking:
 		ken_wait -= delta
-		_play(ken_anim, "work", 0.4)
+		_play(ken_anim, "talk" if talking else "work", 1.0)
 		if talking:      # Ken turns to the player
 			ken.rotation.y = lerp_angle(ken.rotation.y, atan2(-(pos.x - ken_pos.x), -(pos.z - ken_pos.z)), clampf(delta * 5.0, 0, 1))
 	else:
@@ -1211,7 +1203,7 @@ func _ken(delta: float) -> void:
 		else:
 			ken_pos += to.normalized() * minf(KEN_WALK * delta, to.length())
 			ken.rotation.y = lerp_angle(ken.rotation.y, atan2(-to.x, -to.z), clampf(delta * 6.0, 0, 1))
-			_play(ken_anim, "run", 0.32)
+			_play(ken_anim, "walk", KEN_WALK / 1.3)     # the walk cycle covers about 1.3 m a second
 	ken.position = ken_pos
 	# Ridge, very old, follows Ken: a stiff, slow walk, then down in the snow when Ken stops
 	if ridge.is_empty():
