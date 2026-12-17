@@ -43,8 +43,10 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
 1. **Testing tools.** A tester mode in Settings: every prerequisite met (money, a trained and outfitted
    team, quests at the right step) and the rings open for fast travel, for testing only. The Practice tab
    gets a trash icon to hide a chunk once it is tested (and a way to show them again).
-2. **The Research Station, part one** (React and fight; horror while the Grime holds it; docs/story.md,
-   world.md): Bess Friend's camp after the vista, her story, the first door and the vents, her food for HP.
+2. **The Research Station, part two** (React and fight; horror while the Grime holds it; docs/story.md,
+   world.md): part one is built (Bess's camp, her story, her food, the vent, the first door). Next: the
+   labs' research and the cure's recipe ("down and dirty"), its ingredients, the first Grime-touched
+   fight ("We're trying to help you!" "Stop squirming!"), degriming a person (+30 with Bess).
 3. **The Capital built out, and Crystal Clarity:** the city as docs/world.md has it, people as human
    figures with faces (in place of a jacket and legs), Carrie Drop (her lines and what she loves are in
    docs/story.md) sending you north to Crystal.

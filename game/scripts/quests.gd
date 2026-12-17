@@ -45,10 +45,16 @@ const QUESTS := {
 		["Talk to Chance Encounter at the booth to the summer passage", "talk:Chance Encounter"],
 		["Outfit for the passage: a sled you built, trained dogs, food or medicine, winter gear", "outfitted"],
 		["Cross the summer passage", "crossed"]]},
+	# Retake the Research Station (the quests map: across the summer passage; React and fight; owner,
+	# 16 Dec 2026: Bess Friend; docs/story.md). Part one: her camp and the first door.
+	"Retake the Research Station": {"title": "Retake the Research Station", "main": true, "steps": [
+		["Meet Bess Friend at her camp by the station", "talk:Bess Friend"],
+		["Climb through the vent and open the first door for Bess", "door:1"],
+		["Find the labs' research: they were working on a cure (to come)", "labs"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
-	"Retake the Research Station", "Research the Grime", "Find the source",
+ "Research the Grime", "Find the source",
 	"Reopen the portals (codes, rings, power, a test object first)"]
 
 var step := {}      # quest -> index of the current step; absent: not started; -1: done
