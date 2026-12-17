@@ -145,6 +145,7 @@ static func build_sled() -> String:
 		add(it, -int(need[it]))
 	sled_built = true
 	save()
+	GameState.g().quests.event("sled_built")
 	return ""
 
 
@@ -213,6 +214,8 @@ static func next_step() -> String:
 static func outfit_all() -> void:
 	var d := data()
 	sled_built = true
+	for it in data()["sled"]:
+		add(it, maxi(0, int(data()["sled"][it]) - count(it)) if it in ["Ash runners", "Steel brake claw"] else 0)
 	add("Dried salmon", maxi(0, int(ceil(float(d["hp_needed"]) / float(d["food"]["Dried salmon"]["hp"]))) - count("Dried salmon")))
 	for it in d["gear_self"]:
 		add(it, maxi(0, 1 - count(it)))

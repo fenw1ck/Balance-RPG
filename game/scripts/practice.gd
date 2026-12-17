@@ -33,6 +33,11 @@ const ENTRIES := [
 		["passage:run", "The passage itself (the Steps and the Gorge, Ken along)"],
 		["passage:vista", "The far side: the vista of the eastern continent's north"],
 	]],
+	["Towns on the roads", [
+		["town:Cotyledon", "Cotyledon: hanging gardens and fields"],
+		["town:Acorn", "Acorn: the great tree; Doug Fir sells ash runners"],
+		["town:Ruby", "Ruby: inside the cone; Al Loy forges the brake claw"],
+	]],
 	["The Research Station", [
 		["station:camp", "Bess Friend's camp: she runs to you, her story"],
 		["station:vent", "The first door: the vent, the dark dome, the door opened for Bess"],
@@ -87,6 +92,9 @@ static func start(tree: SceneTree, m: String) -> void:
 		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
 	elif m == "passage:booth":
 		tree.change_scene_to_file("res://scenes/ken_yard.tscn")
+	elif m.begins_with("town:"):          # straight into a town on the roads (main world)
+		GameState.g().arrive = m
+		tree.change_scene_to_file("res://scenes/main.tscn")
 	elif m.begins_with("station"):
 		tree.change_scene_to_file("res://scenes/station.tscn")
 	elif m == "passage:vista":

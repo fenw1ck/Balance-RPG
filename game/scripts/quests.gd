@@ -47,6 +47,11 @@ const QUESTS := {
 		["Cross the summer passage", "crossed"]]},
 	# Retake the Research Station (the quests map: across the summer passage; React and fight; owner,
 	# 16 Dec 2026: Bess Friend; docs/story.md). Part one: her camp and the first door.
+	# Crystal's supplies send you to Acorn and Ruby (owner, 16 and 17 Dec 2026; scripts/supplies.gd)
+	"Supplies from Acorn and Ruby": {"title": "Supplies from Acorn and Ruby", "main": true, "steps": [
+		["Buy ash runners from Doug Fir, Acorn's carpenter (by the great tree's roots)", "bought:Ash runners"],
+		["Have Al Loy, Ruby's smith, forge a steel brake claw (inside the cone)", "bought:Steel brake claw"],
+		["Build the sled at Ken's workbench", "sled_built"]]},
 	"Retake the Research Station": {"title": "Retake the Research Station", "main": true, "steps": [
 		["Meet Bess Friend at her camp by the station", "talk:Bess Friend"],
 		["Climb through the vent and open the first door for Bess", "door:1"],

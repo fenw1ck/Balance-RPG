@@ -700,6 +700,13 @@ const TOWN_ROADS := {
 
 
 static func town(name: String, seed: int, exits: Array) -> ChunkData:
+	match name:          # the towns built from their notes (owner, 17 Dec 2026; docs/world.md, Buildings)
+		"Cotyledon":
+			return cotyledon(seed, exits)
+		"Acorn":
+			return acorn(seed, exits)
+		"Ruby":
+			return ruby(seed, exits)
 	var c := wild(seed, false)
 	c.piece = "town: " + name
 	c.things.clear()
@@ -727,6 +734,141 @@ static func town(name: String, seed: int, exits: Array) -> ChunkData:
 	if name == "Crystal":
 		c.add("way", PATH_X + 4, PATH_Y + 2, 1, 1, 2.0, 0, "the way into Crystal")
 	return c
+
+
+## Cotyledon (docs/world.md): the classic farm town; hanging gardens: planted roofs, window boxes at every
+## window, vines down every wall, so no house looks like a basic home. Fields round the square.
+static func cotyledon(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Cotyledon"
+	c.things.clear()
+	for d in exits:
+		c.path_to_middle(d)
+	for y in range(PATH_Y - 3, PATH_Y + 4):
+		for x in range(PATH_X - 5, PATH_X + 6):
+			c.setv(x, y, "path")
+	for f in [[2, 2, 9, 6], [2, 24, 10, 6], [N - 9, 24, 7, 6]]:     # the fields
+		for y in range(f[1], f[1] + f[3]):
+			for x in range(f[0], f[0] + f[2]):
+				if c.tiles[y][x] != "path":
+					c.setv(x, y, "field")
+					if (x + y) % 2 == 0:
+						c.add("bedplant", x, y, 1, 1, 0.7, 0, "wheat")
+						c.things[-1]["colour"] = Color("d8b44a")
+	var homes := [[PATH_X - 12, PATH_Y - 9, "Cotyledon home"], [PATH_X + 8, PATH_Y - 9, "Cotyledon home"], [PATH_X - 12, PATH_Y + 5, "the seed store"],
+		[PATH_X + 8, PATH_Y + 5, "Cotyledon home"], [PATH_X - 3, PATH_Y - 11, "the dairy"]]
+	for h in homes:
+		var x: int = clampi(h[0], 1, N - 6)
+		var y: int = clampi(h[1], 1, N - 5)
+		if _clear_of(c, x, y, 5, 4, "path"):
+			c.add("house", x, y, 5, 4, 4.0, 0, h[2], true)
+			c.things[-1]["style"] = "cotyledon"
+	c.add("fence", 2, 8, 9, 1, 1.0, 0, "fence")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Cotyledon. Roads: %s" % TOWN_ROADS["Cotyledon"])
+	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.8, 0, "a farmer of Cotyledon")
+	return c
+
+
+## Acorn (docs/world.md): treehouses and ziplines in the old-growth forest on its peninsula. The great tree:
+## spiral stairs round the trunk rise through a hatch to a railed platform round it, the canopy houses on
+## the platform; the ground-floor homes have their doors in the great roots. Doug Fir, the carpenter,
+## bends ash runners by the roots (Crystal's supplies).
+static func acorn(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Acorn"
+	c.things.clear()
+	for d in exits:
+		c.path_to_middle(d)
+	for y in range(PATH_Y - 2, PATH_Y + 3):
+		for x in range(PATH_X - 4, PATH_X + 5):
+			c.setv(x, y, "path")
+	c.add("bigtree", PATH_X - 12, PATH_Y - 6, 5, 5, 15.0, 0, "Acorn's great tree", true)
+	for k in 26:                          # the old-growth forest round the town
+		var tx := (k * 11 + seed) % (N - 2) + 1
+		var ty := (k * 7 + seed / 3) % (N - 2) + 1
+		if absi(tx - PATH_X) < 3 or absi(ty - PATH_Y) < 3 or (tx < PATH_X - 5 and tx > PATH_X - 15 and ty > PATH_Y - 9 and ty < PATH_Y + 2):
+			continue
+		c.add("tree", tx, ty, 1, 1, 12.0 + (k % 4) * 2.0, 0, "old-growth fir", true)
+	c.add("crate", PATH_X - 6, PATH_Y + 2, 1, 1, 0.9, 0, "steam box and bending form")
+	c.add("npc", PATH_X - 5, PATH_Y + 3, 1, 1, 1.8, 0, "Doug Fir")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Acorn. Roads: %s" % TOWN_ROADS["Acorn"])
+	return c
+
+
+## Ruby (docs/world.md): inside a blown-out volcanic cone. Homes on ledges round the inner walls, lava
+## tubes as slides from higher ledges to lower ones (three open to everyone), stalactites and stalagmites,
+## the mine mouth at the bottom. Al Loy, the smith, forges by the hot spring (Crystal's supplies).
+static func ruby(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Ruby"
+	c.things.clear()
+	var mid := Vector2(PATH_X, PATH_Y)
+	for y in N:
+		for x in N:
+			var r := Vector2(x, y).distance_to(mid)
+			if r < 13.5:
+				c.setv(x, y, "cave")            # the cone's floor: dark ash
+			elif r < 15.5:
+				c.setv(x, y, "lane", 1)          # the ledges round the inner wall
+	for d in exits:                      # the roads cut through the ledges at floor level
+		var p := edge_point(d)
+		var m := Vector2i(PATH_X, PATH_Y)
+		while p != m:
+			c.setv(p.x, p.y, "path", 0)
+			p += Vector2i(signi(m.x - p.x), 0) if p.x != m.x else Vector2i(0, signi(m.y - p.y))
+		c.setv(m.x, m.y, "path", 0)
+	for k in 4:                          # stairs up to the ledges
+		var a := 0.4 + k * PI / 2
+		var sp := Vector2(PATH_X, PATH_Y) + Vector2(cos(a), sin(a)) * 13.6
+		var sx := clampi(int(sp.x), 1, N - 2)
+		var sy := clampi(int(sp.y), 1, N - 2)
+		var dir := Vector2i(signi(int(round(cos(a)))), signi(int(round(sin(a)))))
+		if dir == Vector2i.ZERO:
+			dir = Vector2i(1, 0)
+		if c.tiles[sy][sx] == "cave":
+			c.stair(sx, sy, dir)
+	for k in 40:                         # the cone's wall, broken where the roads come in
+		var a := TAU * k / 40.0
+		var p := mid + Vector2(cos(a), sin(a)) * 16.5
+		var x := clampi(int(p.x), 0, N - 2)
+		var y := clampi(int(p.y), 0, N - 2)
+		if absi(x - PATH_X) <= 1 or c.tiles[y][x] == "path":
+			continue
+		var south := sin(a) > 0.2                # the near side kept low, so the view into the cone stays open
+		c.add("cliff", x, y, 1, 1, (1.2 if south else 5.5) + 1.2 * sin(k * 1.7) * (0.3 if south else 1.0), 1, "the cone's wall")
+	var spots := [[0.6, "ledge home"], [1.3, "the bunkhouse"], [2.3, "ledge home"], [3.6, "ledge home"], [4.4, "the forge"], [5.4, "ledge home"]]
+	for sp in spots:
+		var p: Vector2 = mid + Vector2(cos(sp[0]), sin(sp[0])) * 14.0
+		var x := clampi(int(p.x) - 1, 1, N - 4)
+		var y := clampi(int(p.y) - 1, 1, N - 4)
+		if _clear_of(c, x, y, 3, 3, "path"):
+			c.add("house", x, y, 3, 3, 3.0, 1, sp[1], true)
+			c.things[-1]["style"] = "ruby"
+	for k in 3:                          # the lava tubes: three open to everyone
+		var a := 0.95 + k * 1.6
+		var p: Vector2 = mid + Vector2(cos(a), sin(a)) * 15.6
+		c.add("tube", clampi(int(p.x), 1, N - 2), clampi(int(p.y), 1, N - 2), 1, 1, 2.0, 1, "a lava tube slide (open to everyone)")
+		c.things[-1]["blocks"] = false
+	for k in 9:                          # stalagmites on the floor
+		var a := k * 0.7 + 0.3
+		var p: Vector2 = mid + Vector2(cos(a), sin(a)) * (6.0 + (k % 3) * 2.0)
+		var x := int(p.x)
+		var y := int(p.y)
+		if c.tiles[y][x] == "cave":
+			c.add("rock", x, y, 1, 1, 1.2 + (k % 3) * 0.6, 0, "stalagmite")
+	c.add("ladder", PATH_X - 3, PATH_Y - 5, 2, 1, 2.2, 0, "the old mine")
+	c.add("crate", PATH_X + 4, PATH_Y + 2, 1, 1, 0.8, 0, "anvil")
+	c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.75, 0, "Al Loy")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Ruby. Roads: %s" % TOWN_ROADS["Ruby"])
+	return c
+
+
+static func _clear_of(c: ChunkData, x: int, y: int, w: int, d: int, tile: String) -> bool:
+	for yy in range(y, y + d):
+		for xx in range(x, x + w):
+			if yy < 0 or yy >= N or xx < 0 or xx >= N or c.tiles[yy][xx] == tile:
+				return false
+	return true
 
 
 ## The road's end for now: the Capital's outer wall across the way, with its gate (the city itself is

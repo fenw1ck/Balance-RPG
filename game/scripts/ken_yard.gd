@@ -290,8 +290,14 @@ func build_sled() -> String:
 		sfx.stream = load("res://assets/sounds/building/carpentry.wav")
 		sfx.play()
 		bench_sled.visible = true
-		say("You lash the birch poles together with rawhide: a sled, light and flexible. Next: train the dogs.")
+		say("You lash the birch poles to the ash runners with rawhide and bolt on the steel brake claw: a sled, light and flexible. Next: train the dogs.")
 	else:
+		if why.contains("Ash runners") or why.contains("Steel brake claw"):
+			var q: Quests = GameState.g().quests
+			var st := q.start(Supplies.QUEST)
+			why += " Ken: \"Crystal's got no hardwood and no forge. Ash runners from Acorn, a brake claw from Ruby.\""
+			if st != "":
+				why += " " + st
 		say(why)
 	return why
 
