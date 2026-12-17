@@ -109,8 +109,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. ✅ The alpaca and the moose rigged and animated (idle, walk, graze; the alpaca's scamper; the moose's rolling high-stepping walk, lying down onto its wrists), in the vista and on the trail (16 Dec). The owner's moose videos are to be checked against.
-2. ✅ Getting there by land (16 Dec): the Capital's square, and roads as the world map draws them to Cotyledon and Acorn, and to Ruby and Crystal (an arch into Ken's yard); each town a square for now.
-3. ✅ (part) Performance in the 3D north (16 Dec): measured (tests/frame_probe_3d.gd): scripts about 4 ms; the cost is drawing. SceneBudget trims built-in shapes, shadows from small and flat things, the sun's shadow reach, and draws small far things only to 90 m. Ken's yard 870 → 627 draw calls and 370,000 → 131,000 triangles; the station 463 → 209 and 232,000 → 61,000; the trail 327 → 285. Still to do: G1's 2D swaps (groups, Theme, CanvasModulate, Y-sort) and fewer draw calls for the dogs in Ken's yard.
-4. The human figure's body and gear in the stylized look, a more natural posture, and **face attempt 4** (the owner's notes in docs/characters.md: bulging, squinty eyes, thin lips, the hairline, sunken cheeks), with a sheet of face terms to point at.
-5. ✅ The Research Station, part two (17 Dec): the labs, the ingredients, the tier I tonic, the grimed workers and their barnacles, degriming. Next there: the workers' names and lines, the other domes.
+1. The rest of the main cast in the game as the new figures: Lee and Bud on the waterfront, Ida next door in Good Road, Carrie in the Capital; the kuspuk skirt's last bit of thigh in a stride (more thigh follow).
+2. The Research Station, part three: the grimed workers' names and lines, Bess's words at the door, the other domes, and tiers II and III of the cure.
+3. Crystal's supplies that send you to Acorn and Ruby (the roads are built; each town is still a square).
+4. Performance: G1's 2D swaps (groups, Theme, CanvasModulate, Y-sort) and fewer draw calls for the dogs in Ken's yard.
+5. Final checks and approvals (always last): the people sheet, the alpaca and moose against the owner's videos, the labs' numbers.
