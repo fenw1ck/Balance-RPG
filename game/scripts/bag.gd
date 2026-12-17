@@ -233,6 +233,9 @@ func _build() -> void:
 			var e := Economy.energy(it.n)
 			if e > 0:
 				led.append(["Eat", "+%d energy" % e])
+			var hh := Economy.heal(it.n)
+			if hh > 0:
+				led.append(["Eat" if it.n != "Salve" else "Use", "+%d HP (faster than resting)" % hh])
 			if Economy.is_fish(it.n):
 				led.append(["Cook", "at a fire or the stew pot: grilled fish, fish stew"])
 			var pr := Economy.price(it.n, skills)
@@ -307,7 +310,7 @@ func _build() -> void:
 	for a in ["Eat", "Give", "Drop", "Track"]:
 		var b := Button.new()
 		b.text = a
-		b.disabled = not (a == "Eat" and Economy.energy(it.n) > 0 and uses and uses.count(it.n) > 0)
+		b.disabled = not (a == "Eat" and (Economy.energy(it.n) > 0 or Economy.heal(it.n) > 0) and uses and uses.count(it.n) > 0)
 		if a == "Eat":
 			b.pressed.connect(func(): ate.emit(it.n); _build())
 		acts.add_child(b)

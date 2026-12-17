@@ -320,7 +320,7 @@ The main quest's way out of Crystal, in order:
    rerun (Quick Learner x1.5). A dog's level (0 to 10) is its training and its affinity together, a fifth of
    their sum. The passage asks every dog of your team of eight (chosen at the counter) at level 4. Levels
    show at the counter and on your dogs' signs. The team's training on a run is its dogs' own.
-3. **Food or medicine** restoring 300 HP: dried salmon (+20 HP) or seal-oil salve (+50).
+3. **Food or medicine** restoring 300 HP: dried salmon (+20 HP), pemmican (+30), Trail cake (+40, docs/skills.md) or Salve (+50, Remedies › Salve). Eaten from the bag anywhere, faster than the slow healing of resting in Ken's yard.
 4. **Winter gear for yourself:** mukluks, beaver mitts, a fur hat.
 5. **Winter gear for the team:** booties (a set of four) and a coat for each of the eight.
 6. **The booth.** Not ready: the barrier stays down and the booth lists what is missing. Ready: Ken comes

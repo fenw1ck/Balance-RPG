@@ -50,6 +50,20 @@ Character sheet: [https\://docs.google.com/spreadsheets/d/17j5an0GFx2M19wtz3LC0B
 
 Conversations wait for this: each person's personality and their place in the quests come first, then what they say.
 
+## Carrie Drop, the Capital's grocer (owner, 16 Dec 2026)
+
+Crystal Clarity's giver (the quests map): busy and connected, she sends you north. To build with the
+Capital (roadmap A3), with people as human figures whose faces show.
+
+- On a discount: "Fell off the back of a truck."
+- Meeting you: "You aren't lost, are ya?"
+- On the explosion: "The Capital isn't some big organized thing- we all saw the flash. We all had broken
+  windows- I heard even out in Acorn they got broken windows. But no one is running this thing- no one
+  knows. Best bet, go to Crystal, hope someone crossed who knows. We're all just guessing on this side of
+  the world."
+- **What she loves:** hanging potted plants from Cotyledon. +30 friendship apiece, up to 12 pots in all
+  (some may not be hanging).
+
 ## Retaking the Research Station: Bess Friend (owner, 16 Dec 2026; data/bess.json)
 
 After the summer passage's vista, **Bess Friend**, the vet just assigned to the Research Station and its

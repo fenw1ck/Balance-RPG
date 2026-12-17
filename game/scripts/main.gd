@@ -258,6 +258,7 @@ func _ready() -> void:
 	bag.ate.connect(func(item):
 		uses.give(item, "", -1)
 		energy_bar.value += Economy.energy(item)
+		health_bar.value = minf(100.0, health_bar.value + Economy.heal(item))
 		_say("Ate the %s: +%d energy" % [item.to_lower(), Economy.energy(item)]))
 	add_child(saves)
 	add_child(talk)

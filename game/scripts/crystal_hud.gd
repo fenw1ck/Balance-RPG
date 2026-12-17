@@ -17,6 +17,7 @@ var bag: Bag = null
 var bag_btn := Button.new()
 var map_btn := Button.new()
 signal map_pressed
+signal ate(item: String)
 
 
 static func below_map() -> float:
@@ -77,6 +78,17 @@ func attach_bag(b: Bag) -> void:
 	bag.skills = g.skills
 	bag.quests = g.quests
 	bag.people = g.people
+	if not bag.ate.is_connected(_ate):
+		bag.ate.connect(_ate)
+
+
+## Eating from the bag in Crystal: the item used, health and energy up (Balance's one state).
+func _ate(item: String) -> void:
+	var g := GameState.g()
+	g.uses.give(item, "", -1)
+	g.health = minf(100.0, g.health + Economy.heal(item))
+	g.energy = minf(100.0, g.energy + Economy.energy(item))
+	ate.emit(item)
 
 
 func toggle_bag() -> void:

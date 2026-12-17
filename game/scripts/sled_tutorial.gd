@@ -1336,6 +1336,9 @@ func _ui() -> void:
 	add_child(ui)
 	ui.add_child(chud)               # Balance's layout (owner): minimap, health and energy
 	chud.attach_bag(bag)
+	chud.ate.connect(func(item):     # eaten on the trail: the musher's health now (it is Balance's health)
+		course.health["musher"] = mini(100, int(course.health["musher"]) + Economy.heal(item))
+		course.say("You eat the %s (+%d HP)." % [item.to_lower(), Economy.heal(item)]))
 	for l in [log_label, status]:
 		l.add_theme_color_override("font_color", Color("fff6e8"))
 		l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.85))
