@@ -1977,10 +1977,11 @@ func _build_sound() -> void:
 	if not whimper_voices.is_empty():
 		sfx["whimper"] = whimper_voices[0]
 	for n in ["runner_hiss", "panting", "panting_rest", "screaming"]:
-		var pl := AudioStreamPlayer3D.new()
+		# owner (16 Dec 2026): the passage's "erererer" was the screaming through the browser's positional
+		# audio; the team is always beside the camera, so its loops play unpositioned
+		var pl := AudioStreamPlayer.new()
 		pl.name = n
 		pl.stream = sfx.get(n)
-		pl.unit_size = 8.0
 		pl.volume_db = -80.0
 		add_child(pl)
 		loops[n] = pl
@@ -2028,24 +2029,44 @@ func _cry(key: String, n: String, i: int, every: float, db := 0.0) -> void:
 	_sfx(n, _dog_at(i), _dog_pitch(i), db, dogs[i]["node"])
 
 
+var sounds_paused := false
+var decel := 0.0
+var slow_hold := 0.0
+var loop_starts := {}          # how often each loop started (tests: a loop must not stutter)
+var loop_quiet := {}           # seconds each loop has been silent
+
+
+## A loop at a level (0 to 1). Owner (16 Dec 2026, the passage's "erererer"): a loop is never cut and
+## restarted from its first moment as the level comes and goes; it fades, and stops only after a quiet second.
 func _loop(n: String, at: Vector3, level: float, pitch := 1.0) -> void:
-	var pl: AudioStreamPlayer3D = loops.get(n)
+	var pl: AudioStreamPlayer = loops.get(n)
 	if pl == null or pl.stream == null:
 		return
-	pl.global_position = at
-	pl.pitch_scale = pitch
-	pl.volume_db = linear_to_db(maxf(level, 0.0001)) if GameSettings.sound else -80.0
-	if level > 0.001 and not pl.playing:
-		pl.play()
-	elif level <= 0.001 and pl.playing:
-		pl.stop()
+	if absf(pl.pitch_scale - pitch) > 0.02:       # set only on a real change (no per-frame updates)
+		pl.pitch_scale = pitch
+	var dt := get_process_delta_time()
+	var want := linear_to_db(maxf(level, 0.0001)) if GameSettings.sound and level > 0.001 else -80.0
+	var vol := move_toward(pl.volume_db, want, dt * 120.0)      # a quick fade, no click
+	if absf(vol - pl.volume_db) > 0.25 or (want <= -80.0 and vol != pl.volume_db):
+		pl.volume_db = vol
+	if level > 0.001:
+		loop_quiet[n] = 0.0
+		if not pl.playing:
+			pl.play()
+			loop_starts[n] = int(loop_starts.get(n, 0)) + 1
+	elif pl.playing:
+		loop_quiet[n] = float(loop_quiet.get(n, 0.0)) + dt
+		if loop_quiet[n] > 1.0:
+			pl.stop()
 
 
 func _sound(delta: float) -> void:
 	if dogs.size() < 8 or sled == null:
 		return
-	for pl in loops.values() + voices:    # time stops in the bag, and so do the sounds
-		(pl as AudioStreamPlayer3D).stream_paused = bag.shown
+	if bag.shown != sounds_paused:      # time stops in the bag, and so do the sounds. Set only when the bag
+		sounds_paused = bag.shown       # opens or closes: set every frame, the browser restarts each sound
+		for pl in loops.values() + voices:   # from its start (the passage's "erererer", 16 Dec 2026)
+			pl.stream_paused = bag.shown
 	if bag.shown:
 		return
 	var v := course.speed
@@ -2061,8 +2082,12 @@ func _sound(delta: float) -> void:
 	_loop("runner_hiss", sled.global_position, 0.15 + 0.6 * hiss if v > 0.3 else 0.0, 0.8 + 0.35 * hiss)
 	# owner (16 Dec 2026): hard and fast while running; steady and slower while the brakes slow the team;
 	# and coming to a stop is not steady: it rises, then falls away to nothing (a one-shot)
-	var slowing: bool = v > 0.3 and (course.braking or course.teeth or v < last_v - delta * 0.35)
+	# slowing is judged over a moment, not frame by frame (hills make the speed rise and fall every frame)
+	decel = lerpf(decel, (last_v - v) / maxf(delta, 0.001), clampf(delta * 3.0, 0.0, 1.0))
 	last_v = v
+	var slow_now: bool = v > 0.3 and (course.braking or course.teeth or decel > 0.6)
+	slow_hold = 0.8 if slow_now else maxf(0.0, slow_hold - delta)
+	var slowing: bool = v > 0.3 and slow_hold > 0.0
 	pant = move_toward(pant, 1.0 if v > 1.5 else 0.0, delta * (0.3 if v > 1.5 else 0.08))
 	var awake := 0.0 if course.sleeping else 1.0
 	if v < 0.3 and was_running and pant > 0.35 and not course.sleeping:

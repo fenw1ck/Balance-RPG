@@ -53,6 +53,7 @@ func _process(_d):
 	ok(cr != null and JSON.stringify(cr).contains("be-steele") and JSON.stringify(cr).contains("Mixkit"), "the credits list the recordings")
 	_run(0.5)
 	ok(s.loops["screaming"].playing, "the hooked-up team screams to go")
+	ok(int(s.loop_starts.get("screaming", 0)) == 1 and s.sounds_paused == false, "the screaming plays through: started once, not set again every frame (the passage's buzz)")
 	ok(s.dogs[6]["ears"].want == "ears_focused", "a waiting leader's ears are forward (%s)" % s.dogs[6]["ears"].want)
 	c.command("snow_hook")
 	c.command("hike")

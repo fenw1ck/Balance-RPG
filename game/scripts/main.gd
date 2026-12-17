@@ -302,7 +302,8 @@ func _ready() -> void:
 
 ## Options in the page address (web) or after -- on the command line, for sharing a view and for
 ## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300,
-## view=3d (the 3D test scene), view=crystal (the dogsledding tutorial), view=kens (Ken's dog yard; ken=40 to be friends).
+## view=3d (the 3D test scene), view=crystal (the dogsledding tutorial), view=kens (Ken's dog yard; ken=40 to be friends),
+## practice=<entry> (any entry of the bag's Practice tab, e.g. practice=passage:run).
 func _apply_link_options() -> bool:
 	var q := ""
 	if OS.has_feature("web"):
@@ -331,6 +332,8 @@ func _apply_link_options() -> bool:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
 	if o.get("view", "") == "crystal":  # Crystal's dogsledding tutorial (scripts/sled_tutorial.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/sled_tutorial.tscn")
+	if o.has("practice"):  # practice=passage:run: straight to any entry of the bag's Practice tab (testing)
+		Practice.start.call_deferred(get_tree(), String(o.practice).uri_decode())
 	if o.get("view", "") == "kens":  # Ken's home, shop and dog yard in Crystal (scripts/ken_yard.gd)
 		if o.has("ken"):            # ken=40: friends with Ken already, to see his team (testing)
 			Kennel.ensure_loaded()
