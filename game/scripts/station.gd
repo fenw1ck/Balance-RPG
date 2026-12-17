@@ -56,6 +56,13 @@ var grime_tick := 0.0
 var skitter: Node3D                 # something glimpsed in the ducts
 var skitter_t := -1.0
 var my_barnacles: Array = []
+const GH := Vector3(-20, 0, -18)    # the greenhouse: the second dome, joined to the first by a corridor
+const GH_R := 6.0
+var gh_door: Node3D
+var gh_door_open := 0.0
+var gh_dir := Vector3.ZERO
+var gh_a := Vector3.ZERO            # the corridor: from the first dome's wall to the greenhouse's
+var gh_b := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -68,6 +75,7 @@ func _ready() -> void:
 	_first_dome()
 	add_child(labs)
 	labs.setup(self, DOME)
+	_greenhouse()
 	_tunnel()
 	_camp()
 	_people()
@@ -187,7 +195,7 @@ func _domes() -> void:
 	var others := [Vector3(-20, 0, -18), Vector3(18, 0, -22), Vector3(-6, 0, -36), Vector3(26, 0, -6), Vector3(-30, 0, -2)]
 	for k in others.size():
 		var rk := 6.0 - k * 0.4
-		_dome(others[k], rk)
+		_dome(others[k], rk, k == 0)          # the greenhouse is hollow: you go in (part three)
 		solids.append([others[k], rk])
 		var a: Vector3 = DOME
 		var b: Vector3 = others[k]
@@ -204,16 +212,64 @@ func _domes() -> void:
 		var gp := Vector3(randf_range(-28, 28), 0.02, randf_range(-34, -4))
 		if gp.distance_to(DOME) < DOME_R + 0.5:
 			continue
-		var gr := MeshInstance3D.new()
+		var rad := randf_range(0.4, 1.6)
+		patches.append([gp, rad])
+	_patch_mesh(patches, Color(0.38, 0.16, 0.44))
+
+
+## The Grime's purple stains as one flat mesh (one draw call for them all).
+func _patch_mesh(list: Array, col: Color) -> void:
+	var parts: Array = []
+	for pt in list:
 		var cm := CylinderMesh.new()
-		cm.top_radius = randf_range(0.4, 1.6)
-		cm.bottom_radius = cm.top_radius
+		cm.top_radius = float(pt[1])
+		cm.bottom_radius = float(pt[1])
 		cm.height = 0.02
-		gr.mesh = cm
-		gr.position = gp
-		gr.material_override = _flat(Color(0.38, 0.16, 0.44))
-		add_child(gr)
-		patches.append([gp, cm.top_radius])
+		cm.radial_segments = 24
+		cm.rings = 1
+		parts.append([cm, Transform3D(Basis(), pt[0]), col])
+	var mi := MeshInstance3D.new()
+	mi.mesh = StationLabs.merged(parts)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## The greenhouse (part three): a floor, the corridor's inside, its door in the first dome's wall (locked:
+## the code comes from a cured worker), and what grows inside (StationLabs.setup_greenhouse).
+func _greenhouse() -> void:
+	gh_dir = (GH - DOME).normalized()
+	gh_a = DOME + gh_dir * DOME_R
+	gh_b = GH - gh_dir * GH_R
+	var fl := _box(Vector3(10, 0.05, 10), GH + Vector3(0, 0.02, 0), Color("3f5a3a"))
+	fl.name = "GreenhouseFloor"
+	var cf := _box(Vector3(2.0, 0.05, gh_a.distance_to(gh_b) + 1.2), (gh_a + gh_b) / 2.0 + Vector3(0, 0.03, 0), Color("4a4d55"))
+	cf.name = "CorridorFloor"
+	cf.look_at_from_position(cf.position, gh_b + Vector3(0, 0.03, 0), Vector3.UP)
+	gh_door = Node3D.new()
+	gh_door.position = DOME + gh_dir * (DOME_R - 0.6)
+	gh_door.look_at_from_position(gh_door.position, GH, Vector3.UP)
+	add_child(gh_door)
+	var pnl := _box(Vector3(1.6, 2.2, 0.25), Vector3(0, 1.1, 0), Color("4f7a5a"), gh_door)
+	pnl.name = "Panel"
+	var kp := _box(Vector3(0.25, 0.35, 0.06), Vector3(1.05, 1.3, 0.2), Color("ffb030"), gh_door, true)
+	kp.name = "Keypad"
+	labs.setup_greenhouse(GH, GH_R)
+
+
+## Where the player is inside: the first dome, the corridor (once open) or the greenhouse.
+func _inside_at(p: Vector3) -> bool:
+	if Vector2(p.x - DOME.x, p.z - DOME.z).length() < DOME_R - 1.0:
+		return true
+	if labs.gh_open:
+		if Vector2(p.x - GH.x, p.z - GH.z).length() < GH_R - 1.0:
+			return true
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(gh_a.x, gh_a.z) - Vector2(gh_dir.x, gh_dir.z) * 1.2, Vector2(gh_b.x, gh_b.z) + Vector2(gh_dir.x, gh_dir.z) * 1.2)
+		if q.distance_to(Vector2(p.x, p.z)) < 0.9:
+			return true
+	return false
 
 
 func _first_dome() -> void:
@@ -239,18 +295,12 @@ func _first_dome() -> void:
 		_box(Vector3(2.6, 1.0, 0.9), b, Color("6a6e78"))
 	var chair := _box(Vector3(0.5, 0.9, 0.5), Vector3(1.6, 0.25, -10.5), Color("2f3340"))
 	chair.rotation.z = PI / 2
+	var inside_patches: Array = []
 	for k in 9:
 		var gp := DOME + Vector3(randf_range(-5, 5), 0.06, randf_range(-5, 4))
-		var gr := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = randf_range(0.3, 1.1)
-		cm.bottom_radius = cm.top_radius
-		cm.height = 0.02
-		gr.mesh = cm
-		gr.position = gp
-		gr.material_override = _flat(Color(0.42, 0.14, 0.48))
-		add_child(gr)
-		patches.append([gp, cm.top_radius])
+		inside_patches.append([gp, randf_range(0.3, 1.1)])
+	_patch_mesh(inside_patches, Color(0.42, 0.14, 0.48))
+	patches += inside_patches
 	for at in [DOME + Vector3(-3, 3.8, -2), DOME + Vector3(3, 3.8, 1)]:
 		var l := OmniLight3D.new()
 		l.position = at
@@ -583,6 +633,18 @@ func _out_of_vent() -> void:
 	say("You drop out of the vent into the first dome. The lights stutter. Purple stains the floor.")
 
 
+## The greenhouse door (part three): the code from a cured worker; +10 friendship with Bess (a door).
+func _open_greenhouse() -> void:
+	if GameState.uses().count("Greenhouse code") == 0:
+		return
+	labs.gh_open = true
+	var g := GameState.g()
+	var p: People = g.people
+	p.friendship["Bess Friend"] = clampi(int(p.friendship.get("Bess Friend", 0)) + int(lines.get("door_friendship", 10)), 0, 100)
+	g.quests.event("door:2")
+	say("1-2-0-9. The keypad blinks green and the door hisses open on a corridor; at its end, purple grow lights. Bess squeezes your arm (+10 friendship with Bess).")
+
+
 ## The door, from the inside: Bess comes in. +10 friendship a door (owner).
 func open_door() -> void:
 	stage = "opened"
@@ -614,6 +676,9 @@ func _find_near() -> Dictionary:
 			if stage == "inside" and pos.distance_to(DOOR + Vector3(0, 0, -1.0)) < 2.2:
 				return {"kind": "unlock"}
 	if stage == "opened":          # part two: the labs, the tundra's ingredients, the grimed people
+		if where == "inside" and not labs.gh_open and pos.distance_to(gh_door.position) < 2.0:
+			var code := GameState.uses().count("Greenhouse code") > 0
+			return {"kind": "gh_door", "text": "[Shift] key in the code, and open the greenhouse for Bess" if code else "The greenhouse door: a keypad, and no code. Someone who worked here will know it."}
 		return labs.near(pos, where == "inside")
 	return {}
 
@@ -657,9 +722,13 @@ func _act() -> void:
 			_out_of_vent()
 		"unlock":
 			open_door()
+		"gh_door":
+			_open_greenhouse()
 		var k:
-			if String(k).begins_with("lab_"):
+			if String(k).begins_with("lab_") or String(k).begins_with("gh_"):
 				labs.act(k, pos)
+				if k == "lab_cure" and GameState.uses().count("Greenhouse code") == 0:
+					GameState.uses().give("Greenhouse code", "Key items", 1)     # the first cured worker knows it
 
 
 # ---------- each frame ----------
@@ -688,7 +757,7 @@ func _blocked(p: Vector3) -> bool:
 		"inside":
 			if stage == "opened" and absf(p.x - DOOR.x) < 0.9 and p.z > DOOR.z - 1.6:
 				return false   # through the open door
-			return Vector2(p.x - DOME.x, p.z - DOME.z).length() > DOME_R - 1.0
+			return not _inside_at(p)
 	if stage == "opened" and absf(p.x - DOOR.x) < 0.9 and p.z < DOOR.z + 1.2 and p.z > DOOR.z - 1.6:
 		return false           # the open doorway
 	if Vector2(p.x - DOME.x, p.z - DOME.z).length() < DOME_R + 0.4:
@@ -723,7 +792,7 @@ func _process(delta: float) -> void:
 		if move_in == Vector2.ZERO and raw.y < 0.3:    # the camera swings round behind you as you go
 			cam_yaw = lerp_angle(cam_yaw, facing, clampf(delta * 1.6, 0, 1))
 	if stage == "opened":            # in or out through the open door
-		var in_dome := Vector2(pos.x - DOME.x, pos.z - DOME.z).length() < DOME_R - 0.5
+		var in_dome := Vector2(pos.x - DOME.x, pos.z - DOME.z).length() < DOME_R - 0.5 or _inside_at(pos)
 		where = "inside" if in_dome else "outside"
 	me.position = pos
 	me.rotation.y = facing
@@ -734,6 +803,8 @@ func _process(delta: float) -> void:
 	_grime(delta)
 	_skitter(delta)
 	door_open = move_toward(door_open, 1.0 if stage == "opened" else 0.0, delta)
+	gh_door_open = move_toward(gh_door_open, 1.0 if labs.gh_open else 0.0, delta)
+	(gh_door.get_node("Panel") as Node3D).position.x = gh_door_open * 1.7
 	var pn := door.get_node("Panel") as Node3D
 	pn.position.x = door_open * 1.7
 	for l in lights:        # the inside lights stutter (horror while the Grime holds the station)

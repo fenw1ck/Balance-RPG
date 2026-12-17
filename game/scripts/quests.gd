@@ -58,7 +58,12 @@ const QUESTS := {
 		["Find the labs' research: they were working on a cure", "labs"],
 		["Gather the cure's ingredients: dandelion root, blueberries, a horseshoe crab, eggs", "ingredients"],
 		["Mix the Grime tonic at the lab bench", "mixed"],
-		["Break a grimed worker's barnacles and give them the tonic", "degrime"]]},
+		["Break a grimed worker's barnacles and give them the tonic", "degrime"],
+		["Open the greenhouse for Bess (a cured worker knows the code)", "door:2"],
+		["Read Rose's notes over the greenhouse bench: a better cure", "recipe2"],
+		["Gather honey, willow bark, garlic and kelp in the greenhouse; eggs from the lab", "ingredients2"],
+		["Mix the Grime draught (tier II) at the greenhouse bench", "draught"],
+		["Free Rose Bush and give her the draught", "degrime:2"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
@@ -226,6 +231,10 @@ func talk(person: String) -> Array:
 					["Bud Early", "Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
 					[["Thank you, Bud", "kit"]]]
 			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], []]
+		"Carrie Drop":     # the Capital's grocer (owner, 16 Dec 2026; docs/story.md): she sends you north
+			return [[["Carrie Drop", "You aren't lost, are ya?"],
+				["Carrie Drop", "The Capital isn't some big organized thing- we all saw the flash. We all had broken windows- I heard even out in Acorn they got broken windows."],
+				["Carrie Drop", "But no one is running this thing- no one knows. Best bet, go to Crystal, hope someone crossed who knows. We're all just guessing on this side of the world."]], []]
 		"Ida Knot":
 			return [[["Ida Knot", "Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?"]], []]
 		"Bon Chance":

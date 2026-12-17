@@ -142,3 +142,18 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
 - The domes are solid, not only the first.
 - The purple Grime patches hurt to touch; below 25% of maximum HP you take the Grime and barnacles start to
   grow on you.
+
+## The Research Station, part three (17 Dec 2026; scripts/station_labs.gd)
+
+- **The station's people, by name (proposed):** Tess Tube and Pete Moss in the lab, Rose Bush in the greenhouse.
+  Grimed, each mutters a line ("Out... out of my lab...", "It itches... it itches under my skin...", "The
+  bees... somebody see to the bees..."); the first time one strikes you, Bess pleads (the owner's line: "You're
+  my friend- remember? Don't do this."). Each strike on the barnacles brings one of Bess's fight lines (the
+  owner's: "We're trying to help you!", "Stop squirming!"). Cured, they thank you; Tess gives the greenhouse
+  code (1-2-0-9, Jen's birthday).
+- **The greenhouse:** the second dome, by the corridor from the first; its door has a keypad (+10 friendship
+  with Bess when you open it). Inside, under purple grow lights: garlic beds, willow cuttings, a hive, kelp in
+  a tank, and Rose's bench with her notes, the tier II recipe.
+- **The Grime draught (tier II):** honey, willow bark, garlic, kelp and eggs, tested on the horseshoe crab
+  (kept); 90% health for a season (28 days). Tier III (sphagnum, Penicillium, charcoal, colostrum) needs things
+  from far towns: to come.

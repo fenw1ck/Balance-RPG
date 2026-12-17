@@ -42,6 +42,9 @@ func _initialize():
 	for k in 4:
 		Expedition.buy("Rawhide lashing")
 	ok(Expedition.count("Rawhide lashing") == 4 and Kennel.money == 80, "lashing from Ken's counter")
+	ok(Expedition.build_sled().contains("Ash runners"), "and the runners and brake claw from Acorn and Ruby (Crystal has no hardwood or forge)")
+	Expedition.add("Ash runners", 2)          # bought from Doug Fir and Al Loy (tests/towns_test.gd)
+	Expedition.add("Steel brake claw", 1)
 	ok(Expedition.build_sled() == "" and Expedition.sled_built and Expedition.count("Birch poles") == 0, "the sled built")
 	ok(Expedition.next_step().begins_with("Train the dogs"), "next: train the dogs")
 	ok(Expedition.buy("Mukluks") == "" and Expedition.buy("Beaver mitts") != "", "mukluks bought; then the money runs out")

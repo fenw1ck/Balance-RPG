@@ -278,6 +278,14 @@ func _draw_shapes() -> void:
 				draw_line(b + Vector2(dx * 0.4, 0), b + Vector2(dx, -tall * (0.75 + 0.05 * (k % 3))), Color("4f7a3a"), 1.4)
 				draw_circle(b + Vector2(dx, -tall * (0.8 + 0.06 * (k % 3))), 2.2 + data.get("tier", 0) * 0.5, col)
 			draw_circle(b + Vector2(0, -2), 5.0, Color("4a6e36"))
+		"npc" when person_sprite(data.name) != null and not data.get("pajamas", false):
+			# the main cast as their new figures (owner, 17 Dec 2026): a sprite rendered from the 3D build
+			var tx: Texture2D = person_sprite(data.name)
+			var k: float = data.h * Iso.LH * 1.08 / tx.get_height()
+			var at := P(x + 0.5, y + 0.5, h0)
+			draw_set_transform(at - Vector2(tx.get_width() / 2.0, tx.get_height() - 4.0) * k, 0.0, Vector2(k, k))
+			draw_texture(tx, Vector2.ZERO)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"npc":  # each person their own colour; nightclothes, pale and striped, the night of the explosion
 			var col: Color = PEOPLE_COL.get(data.name, Color("b9a98a"))
 			if data.get("pajamas", false):
@@ -365,6 +373,17 @@ func _great_tree(x: float, y: float, w: float, d: float, h0: float, h1: float) -
 		draw_colored_polygon(PackedVector2Array([hb + Vector2(-18, -20), hb + Vector2(18, -20), hb + Vector2(0, -34)]), Color("6a4030"))
 		draw_rect(Rect2(hb.x - 4, hb.y - 12, 8, 12), Color("3a2416"))
 
+
+
+static var _sprites := {}
+
+
+## A person's sprite (Art-Assets engine/people/sprites.py), or null when they have none yet.
+static func person_sprite(n: String) -> Texture2D:
+	if not _sprites.has(n):
+		var path := "res://assets/people/sprites/%s.png" % n.to_lower().replace(" ", "_").replace("'", "")
+		_sprites[n] = load(path) if ResourceLoader.exists(path) else null
+	return _sprites[n]
 
 
 const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),

@@ -72,6 +72,7 @@ var sfx := AudioStreamPlayer.new()
 
 func _ready() -> void:
 	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
+	SceneBudget.instance_repeats.call_deferred(self)   # the spruces round the yard: one draw call per part
 	Kennel.ensure_loaded()
 	Kennel.talked = false
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/alaskan_husky.json"))
@@ -159,6 +160,7 @@ func _passage_props() -> void:
 	var brush := _box(Vector3(0.6, 0.06, 0.06), Vector3(0, 0.35, -1.3), Color("8a5a32"), os)   # the brushbow
 	brush.rotation.x = -0.6
 	old_crack = _box(Vector3(0.07, 0.52, 0.07), Vector3(0.28, 0.3, 0.6), Color("5a3a20"), os)  # the cracked one
+	old_crack.name = "OldCrack"        # named: the script turns it (SceneBudget merges only unnamed shapes)
 	old_crack.rotation.z = 0.0 if Kennel.sled_repaired else 0.35
 	os.scale = Vector3.ONE * 1.4
 	var sign := Label3D.new()
@@ -177,6 +179,7 @@ func _passage_props() -> void:
 		for z in [-0.35, 0.35]:
 			_box(Vector3(0.1, 0.9, 0.1), Vector3(x, 0.45, z), Color("6e4a2c"), b)
 	bench_sled = _box(Vector3(0.5, 0.1, 2.0), Vector3(0, 1.05, 0), Color("d8c49a"), b)
+	bench_sled.name = "BenchSled"      # named: shown once the sled is built
 	bench_sled.rotation.y = PI / 2
 	bench_sled.visible = Expedition.sled_built
 

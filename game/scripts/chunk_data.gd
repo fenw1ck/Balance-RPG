@@ -733,6 +733,9 @@ static func town(name: String, seed: int, exits: Array) -> ChunkData:
 	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.8, 0, "a townsperson of %s" % name)
 	if name == "Crystal":
 		c.add("way", PATH_X + 4, PATH_Y + 2, 1, 1, 2.0, 0, "the way into Crystal")
+	if name == "Capital":        # Carrie Drop at her grocery stall in the square (owner: she sends you north)
+		c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.7, 0, "Carrie Drop")
+		c.add("crate", PATH_X + 4, PATH_Y + 3, 1, 1, 0.8, 0, "Carrie's grocery stall")
 	return c
 
 
