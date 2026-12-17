@@ -122,6 +122,12 @@ func _process(_d):
 	ok(s.bag.shown and s.bag.uses == GameState.g().uses, "I opens Balance's bag in Ken's yard")
 	s._unhandled_input(ik)
 	ok(not s.bag.shown, "and closes it")
+	var st := InputEventJoypadButton.new()
+	st.button_index = JOY_BUTTON_START
+	st.pressed = true
+	s._unhandled_input(st)
+	ok(s.bag.shown, "a controller: Start opens the bag")
+	s._unhandled_input(st)
 	ok(s.chud.bag_btn.text == "Bag" and s.chud.bag_btn.offset_left == CrystalHud.BAG_AT.position.x, "the Bag button where the main world has it")
 	# the gate, shut
 	s.pos = Vector3(0, 0, -10.0)

@@ -39,3 +39,24 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
 - The player has a **health bar** and **gets tired** (an energy bar, as in Stardew Valley).
 - A chunk may use **two or more height levels, probably no more than five**.
 - **Interiors are separate views**, as in Stardew Valley: entering a house loads its inside.
+
+
+## Grime on people: barnacles, and the cure (owner, 16 Dec 2026)
+
+- **How it looks:** Grime grows on a body as barnacles: columns with hollow centres, pointing skyward, in
+  clusters (the owner's reference: barnacles on a sea turtle's shell).
+- **Armour:** a contaminated person can't be damaged until their barnacles are destroyed. Destroying the
+  barnacles does not cure them; only the cure does.
+- **Ripping them off** hurts: HP lost for each barnacle torn away (on a person you're helping, or yourself).
+- **The cure** comes in three tiers, easier to harder, for lighter to heavier contamination. Proposed, for the
+  owner to edit (ingredients chosen for a real healing property, and to span the skill tree):
+
+| Tier | Name (proposed) | Ingredients | Skills it crosses | Cures |
+|---|---|---|---|---|
+| I | Grime tonic ("down and dirty") | dandelion root, blueberries, a horseshoe crab, eggs (to test on) | foraging, farming, fishing, ranching | light Grime: a few barnacles |
+| II | Grime draught | honey, willow bark, garlic, kelp; with a horseshoe crab and eggs | beekeeping, arborist, farming, fishing | heavier Grime |
+| III | Grime antidote (Remedies › Grime antidote, docs/skills.md) | sphagnum moss, Penicillium mould (an aged cheese rind), activated charcoal, colostrum; with a horseshoe crab and eggs | foraging, fermenting and curing, fuel (the charcoal clamp), ranching | the worst Grime, the station's longest-held |
+
+Other candidates with a real healing property: yarrow (stops bleeding), spruce resin (antiseptic salve),
+calendula (skin healing), ginger (anti-inflammatory), sea salt (cleaning wounds), fish oil (omega-3),
+silver (antimicrobial; mining and jewellery).

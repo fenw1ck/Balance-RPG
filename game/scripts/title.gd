@@ -17,6 +17,9 @@ var first := LineEdit.new()
 var family := LineEdit.new()
 var cape := 0
 var swatches: Array = []
+var look := Appearance.default_look()      # the character creator (owner, 16 Dec 2026)
+var preview_model: Node3D = null
+var preview_vp: SubViewport = null
 
 
 func _ready() -> void:
@@ -70,6 +73,90 @@ func show_title(latest: String) -> void:
 	_centre.call_deferred(menu, 0.62)
 
 
+## The character creator's rows: each part of the face, and the colours (docs/characters.md).
+func _look_rows(parent: Control) -> void:
+	for f in ["hairline", "style", "chin", "mouth"]:
+		var row := HBoxContainer.new()
+		var l := Label.new()
+		l.text = {"hairline": "Hairline", "style": "Hair", "chin": "Chin", "mouth": "Mouth"}[f]
+		l.custom_minimum_size = Vector2(80, 0)
+		row.add_child(l)
+		var ob := OptionButton.new()
+		ob.name = "Look " + f
+		var opts: Array = Appearance.OPTIONS[f]
+		for o in opts:
+			ob.add_item(Appearance.label(f, o))
+		ob.select(maxi(0, opts.find(look[f])))
+		ob.item_selected.connect(func(k): look[f] = opts[k]; _restyle())
+		row.add_child(ob)
+		parent.add_child(row)
+	for c in [["skin", "Skin", Appearance.SKIN], ["hair", "Hair colour", Appearance.HAIR], ["eyes", "Eyes", Appearance.EYES], ["lips", "Lips", Appearance.LIPS]]:
+		var row := HBoxContainer.new()
+		var l := Label.new()
+		l.text = c[1]
+		l.custom_minimum_size = Vector2(80, 0)
+		row.add_child(l)
+		var key: String = c[0]
+		var cols: Array = c[2]
+		for i in cols.size():
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(26, 26)
+			b.name = "Swatch %s %d" % [key, i]
+			var st := StyleBoxFlat.new()
+			st.bg_color = cols[i]
+			st.set_border_width_all(3 if int(look[key]) == i else 0)
+			st.border_color = Color("fff3d6")
+			for nm in ["normal", "hover", "pressed"]:
+				b.add_theme_stylebox_override(nm, st)
+			b.pressed.connect(func(): look[key] = i; _build_form())
+			row.add_child(b)
+		parent.add_child(row)
+
+
+## The preview: your figure in its own little 3D world, turning slowly, the face close.
+func _preview() -> Control:
+	var box := SubViewportContainer.new()
+	box.custom_minimum_size = Vector2(300, 380)
+	box.stretch = true
+	preview_vp = SubViewport.new()
+	preview_vp.own_world_3d = true
+	preview_vp.transparent_bg = true
+	box.add_child(preview_vp)
+	var cam := Camera3D.new()
+	cam.fov = 30
+	cam.transform = Transform3D(Basis(), Vector3(0, 1.56, -1.15)).looking_at(Vector3(0, 1.54, 0), Vector3.UP)
+	preview_vp.add_child(cam)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-30, 160, 0)
+	preview_vp.add_child(sun)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.75, 0.78, 0.85)
+	env.environment.ambient_light_energy = 0.7
+	preview_vp.add_child(env)
+	var packed = load(Appearance.MODEL)
+	preview_model = packed.instantiate() if packed else Node3D.new()
+	preview_vp.add_child(preview_model)
+	for a in preview_model.find_children("*", "AnimationPlayer", true, false):
+		var ap := a as AnimationPlayer
+		if ap.has_animation("idle"):
+			ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+			ap.play("idle")
+	_restyle()
+	return box
+
+
+func _restyle() -> void:
+	if preview_model:
+		Appearance.apply(preview_model, look)
+
+
+func _process(delta: float) -> void:
+	if preview_model and is_instance_valid(preview_model) and form.visible:
+		preview_model.rotation.y = sin(Time.get_ticks_msec() / 1800.0) * 0.6     # turning, to see the profile
+
+
 func _centre(c: Control, at_y: float) -> void:
 	c.reset_size()
 	var vs := get_viewport().get_visible_rect().size
@@ -89,11 +176,17 @@ func _build_form() -> void:
 	for c in form.get_children():
 		if c != first and c != family:
 			c.queue_free()
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 24)
+	form.add_child(cols)
+	var left := VBoxContainer.new()
+	cols.add_child(left)
+	cols.add_child(_preview())
 	var h := Label.new()
 	h.text = "Who are you?"
 	h.add_theme_font_size_override("font_size", 22)
 	h.add_theme_color_override("font_color", Color("ffd27a"))
-	form.add_child(h)
+	left.add_child(h)
 	first.placeholder_text = "first name"
 	first.text = "Wren"
 	family.placeholder_text = "family name"
@@ -102,10 +195,11 @@ func _build_form() -> void:
 		e.custom_minimum_size = Vector2(280, 40)
 		if e.get_parent():
 			e.get_parent().remove_child(e)
-		form.add_child(e)
+		left.add_child(e)
+	_look_rows(left)
 	var l := Label.new()
 	l.text = "Your cape's colour (patches will show your skills)"
-	form.add_child(l)
+	left.add_child(l)
 	var row := HBoxContainer.new()
 	swatches = []
 	for i in CAPES.size():
@@ -119,8 +213,9 @@ func _build_form() -> void:
 			b.add_theme_stylebox_override(nm, st)
 		b.pressed.connect(func(): cape = i; _build_form())
 		row.add_child(b)
-	form.add_child(row)
-	_button(form, "Begin", func():
+	left.add_child(row)
+	_button(left, "Begin", func():
 		visible = false
+		GameState.g().look = look.duplicate()
 		new_game.emit(first.text.strip_edges() if first.text.strip_edges() != "" else "Wren", family.text.strip_edges(), CAPES[cape]))
 	_centre.call_deferred(form, 0.6)

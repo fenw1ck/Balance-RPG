@@ -29,6 +29,8 @@ ask the owner rather than guess.
 | The eight mechanics (timing bar, trace and tie, sequence, balance and carry, search, navigate, build, React and fight) | docs/mechanics.md |
 | Design pillars, lore, Grime's rules, Coldspot and allies | docs/rules.md |
 | Crystal, the dogsled minigame, the passage, Ken, litters, untangling, knots | docs/dogsledding.md |
+| People's bodies and faces, the character creator, the human rig | docs/characters.md |
+| Grime on people (barnacles), the cure's tiers | docs/mechanics.md |
 | Art: style per category, the art pipeline, town buildings' looks | the Art Assets project doc (art-process-plan.md) and Art-Assets |
 
 **Known gaps (decided in chat, not recorded):** the trail-food talk (pemmican and the names to avoid as
@@ -47,14 +49,18 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
    world.md): part one is built (Bess's camp, her story, her food, the vent, the first door). Next: the
    labs' research and the cure's recipe ("down and dirty"), its ingredients, the first Grime-touched
    fight ("We're trying to help you!" "Stop squirming!"), degriming a person (+30 with Bess).
-3. **The Capital built out, and Crystal Clarity:** the city as docs/world.md has it, people as human
+3. **The human figure** (owner, 16 Dec 2026; docs/characters.md): a rigged human body for everyone (the
+   Research Station's people, the Grime's barnacled, the Capital's crowds), faces built from parts, and a
+   character creator for the player's own look.
+4. **The Capital built out, and Crystal Clarity:** the city as docs/world.md has it, people as human
    figures with faces (in place of a jacket and legs), Carrie Drop (her lines and what she loves are in
    docs/story.md) sending you north to Crystal.
-4. **Healing food:** trail food and remedies that heal faster, added to Ken's yard's slow healing (from
+5. **Healing food:** trail food and remedies that heal faster, added to Ken's yard's slow healing (from
    docs/skills.md: Trail cake, Salve; and pemmican). Their names and amounts: see Known gaps.
-5. **Getting there by land:** Good Road → the mended road → Cotyledon → the Capital → Crystal, so the
-   whole first third plays as one game. Each town has a ring as its arrival point.
-6. **Fast travel, earned at the finale** (owner, 16 Dec 2026): it opens once you reach the source of the
+6. **Getting there by land:** Good Road → the mended road → Cotyledon → the Capital → Crystal, so the
+   whole first third plays as one game; and the roads to Acorn and Ruby, because Crystal's supplies force
+   the trip there (owner, 16 Dec 2026). Each town has a ring as its arrival point.
+7. **Fast travel, earned at the finale** (owner, 16 Dec 2026): it opens once you reach the source of the
    Grime and fix the broken ring, find each portal's location notation so it opens safely, and mitigate
    the Grime that portal use makes. Until then it is a tester's tool.
 
@@ -101,3 +107,8 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
 - 16 Dec 2026: the dogsled minigame, Crystal and the summer passage (dogsledding.md): the tutorial and expert
   courses, hook-up, the tangle as rings round circles, knots by hand, Ken and his yard, the passage's
   outfitting and the vista; Crystal joined to Balance (one bag, money and health; the same layout).
+
+## Final checks (low priority; owner, 16 Dec 2026)
+
+- **Approve the animal builds:** the alpaca and the moose were cleared at the shape check (16 Dec 2026);
+  a last look once they are rigged, animated and in the game.

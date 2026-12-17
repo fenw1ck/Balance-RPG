@@ -41,7 +41,10 @@ func _process(_d):
 	ok(s.pos.distance_to(s.bess_pos) < 18.0, "Bess comes running from her camp")
 	_walk_to(s.bess_pos + Vector3(0, 0, 1.5))
 	ok(s.near.get("kind", "") == "bess", "beside her: Shift to talk")
-	s._act()
+	var pa := InputEventJoypadButton.new()
+	pa.button_index = JOY_BUTTON_A
+	pa.pressed = true
+	s._unhandled_input(pa)          # a controller: A does it
 	ok(s.panel.visible and _texts().contains("You've got to help me! They're sick- we have to get inside."), "her first words (the owner's)")
 	(s.panel_body.get_node("WhatHappened") as Button).pressed.emit()
 	ok(_texts().contains("excited looks a lot like scared"), "her story (the owner's words)")
