@@ -2030,6 +2030,7 @@ func _cry(key: String, n: String, i: int, every: float, db := 0.0) -> void:
 
 
 var sounds_paused := false
+var snd_dt := 0.016
 var decel := 0.0
 var slow_hold := 0.0
 var loop_starts := {}          # how often each loop started (tests: a loop must not stutter)
@@ -2044,7 +2045,7 @@ func _loop(n: String, at: Vector3, level: float, pitch := 1.0) -> void:
 		return
 	if absf(pl.pitch_scale - pitch) > 0.02:       # set only on a real change (no per-frame updates)
 		pl.pitch_scale = pitch
-	var dt := get_process_delta_time()
+	var dt := snd_dt
 	var want := linear_to_db(maxf(level, 0.0001)) if GameSettings.sound and level > 0.001 else -80.0
 	var vol := move_toward(pl.volume_db, want, dt * 120.0)      # a quick fade, no click
 	if absf(vol - pl.volume_db) > 0.25 or (want <= -80.0 and vol != pl.volume_db):
@@ -2061,6 +2062,7 @@ func _loop(n: String, at: Vector3, level: float, pitch := 1.0) -> void:
 
 
 func _sound(delta: float) -> void:
+	snd_dt = delta
 	if dogs.size() < 8 or sled == null:
 		return
 	if bag.shown != sounds_paused:      # time stops in the bag, and so do the sounds. Set only when the bag

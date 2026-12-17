@@ -19,6 +19,12 @@ func _initialize():
 	root.add_child(s)
 
 
+## Heard: playing and not faded out (loops fade rather than cut, so the browser never restarts them).
+func _audible(n: String) -> bool:
+	var pl = s.loops[n]
+	return pl.playing and pl.volume_db > -40.0
+
+
 func _run(sec: float) -> void:
 	for i in int(sec * 10):
 		s.course.step(0.1)
@@ -64,11 +70,11 @@ func _process(_d):
 	ok(s.loops["panting"].playing, "the team pants")
 	ok(s.comic.log.has("shhhhhh") or s.comic.log.has("sssshhh"), "the runners' hiss written out")
 	ok(s.comic.log.any(func(w): return w.begins_with("YIP") or w.begins_with("YAP") or w.begins_with("AROO") or w.begins_with("WOO")), "the screaming written out at hook-up")
-	ok(not s.loops["screaming"].playing, "no screaming once running")
-	ok(not s.loops["panting_rest"].playing, "running: the hard panting, not the slowing")
+	ok(not _audible("screaming"), "no screaming once running")
+	ok(not _audible("panting_rest"), "running: the hard panting, not the slowing")
 	c.braking = true
 	_run(0.5)
-	ok(s.loops["panting_rest"].playing and not s.loops["panting"].playing, "on the brakes: the slowing panting")
+	ok(_audible("panting_rest") and not _audible("panting"), "on the brakes: the slowing panting (the running pant fades out)")
 	c.braking = false
 	var log0: int = s.sfx_log.size()
 	c.speed = 0.0
