@@ -586,13 +586,10 @@ func _obstacles() -> void:
 				node.add_child(ice)
 			"moose":  # a moose beside the trail
 				node.position = p + side * 4.5
-				var brown := _flat(Color("4b3527"))
-				_box(node, Vector3(0.9, 1.0, 2.3), Vector3(0, 1.75, 0), brown)
-				for lx in [-0.3, 0.3]:
-					for lz in [-0.85, 0.85]:
-						_box(node, Vector3(0.18, 1.3, 0.18), Vector3(lx, 0.65, lz), brown)
-				_box(node, Vector3(0.45, 0.5, 0.9), Vector3(0, 2.2, -1.45), brown)
-				_box(node, Vector3(1.4, 0.12, 0.45), Vector3(0, 2.55, -1.2), _flat(Color("c9b48a")))
+				var moose := RiggedAnimal.make("moose")     # the rigged moose (Art-Assets engine/animals/ungulate.py)
+				moose.rotation.y = randf_range(-0.6, 0.6)
+				node.add_child(moose)
+				moose.act("graze")
 		add_child(node)
 		props[seg] = node
 

@@ -51,3 +51,14 @@ hips, an adventurous stance. Rejected: the first figure ("old Lego figures") and
   wider hips and an adventurer's stance as a body option.
 - **Built (17:40):** Art-Assets `engine/people/head_sdf.py` (the sculpted head) and `hair_locks.py` (the
   locks).
+
+## Owner's notes on attempt 3 (16 Dec 2026, 17:41), for face attempt 4 (roadmap step 4)
+
+- The body shape is liked, but its posture is stiff and unnatural.
+- The face and hair are still far off: the eyes bulge and look squinty; the lips are thin; the hairline is
+  still funky; the proportions are wrong, and the cheeks may sink in too much.
+- The owner is unsure how to give usable feedback and asked whether there are terms they could use. For
+  attempt 4, Claude brings a short sheet of face terms with pictures (for example: the eye's opening and
+  tilt, iris size, lid crease, brow height and arch, cheek fullness, the jaw's angle and taper, the chin's
+  length, the nose's bridge, tip and width, the lips' fullness and cupid's bow, the face's thirds) so the
+  owner can point at each, plus side-by-side variants to choose from.

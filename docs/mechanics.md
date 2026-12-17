@@ -62,7 +62,7 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   healing), willow bark (salicin, the source of aspirin), garlic (allicin, antimicrobial), kelp (alginate,
   wound dressings), sphagnum moss (antiseptic dressing), Penicillium mould (the first antibiotic), activated
   charcoal (absorbs toxins), colostrum (antibodies), yarrow (stops bleeding), spruce resin (antiseptic
-  salve). Yarrow and spruce resin are approved but not yet in a tier. All are on the item art list
+  salve). Yarrow and spruce resin join the spares as regular HP ingredients (owner, 17:41). All are on the item art list
   (Art-Assets `art/items/LIST.md`).
-- **The spares** (calendula, ginger, sea salt, fish oil, silver) make **regular HP potions** rather than
+- **The spares** (calendula, ginger, sea salt, fish oil, silver, yarrow, spruce resin) make **regular HP potions** rather than
   Grime cures, or **plant versions of the cure**.

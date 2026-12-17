@@ -108,8 +108,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The alpaca and the moose rigged and animated (walk, the alpaca's scamper and grazing), into the vista and the trail.
+1. ✅ The alpaca and the moose rigged and animated (idle, walk, graze; the alpaca's scamper; the moose's rolling high-stepping walk, lying down onto its wrists), in the vista and on the trail (16 Dec). The owner's moose videos are to be checked against.
 2. Getting there by land: Good Road, the mended road, Cotyledon, the Capital, Crystal; and Acorn and Ruby, which Crystal's supplies send you to.
 3. Performance in the browser (slow frames break sound and play): the plan's stages G0 and G1.
-4. The human figure's body and gear in the stylized look (after the owner sees these faces).
+4. The human figure's body and gear in the stylized look, a more natural posture, and **face attempt 4** (the owner's notes in docs/characters.md: bulging, squinty eyes, thin lips, the hairline, sunken cheeks), with a sheet of face terms to point at.
 5. The Research Station, part two: barnacled Grime on the people, the labs, the tier I cure, degriming.
