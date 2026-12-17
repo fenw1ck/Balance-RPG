@@ -105,3 +105,6 @@ in the game's own light, with the face terms sheet.
   the front and a little to one side, about 40 degrees up; a cool, soft fill from the sky so shadows on faces
   stay light; a rim light from behind to lift the silhouette; soft shadow edges; filmic tone mapping, a
   gentle glow and light colour grading. Faces get their own key light in talk and in the creator.
+- **Ida Knot** (owner, 16 Dec 2026, 21:36): the large build with curls, freckles, a mustard tree-of-life
+  turtleneck and a work apron (Art-Assets `art/people/concepts/main_cast.png`). Bud Early is a man: short
+  curls, a close beard, the green tree-of-life sweater.
