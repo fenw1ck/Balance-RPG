@@ -106,7 +106,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The alpaca and the moose in Art-Assets from the owner's photos, one rig for both (in progress).
+1. The alpaca and the moose: the shared rig, a walk, the alpaca's scamper and grazing, the moose's walk; then into the vista and the trail (after the owner's shape check, Art-Assets PR #63).
 2. The Research Station, part two: the labs, the cure's recipe and its ingredients, the first fight, degriming a person.
 3. The Capital built out: human figures with faces, Carrie Drop, Crystal Clarity.
 4. Getting there by land: Good Road, the mended road, Cotyledon, the Capital, Crystal, each town's ring as its arrival point.
