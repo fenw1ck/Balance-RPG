@@ -47,6 +47,11 @@ func _process(_d):
 		ok(m.day == 7 and g.uses.count("Mukluks") == 1 and g.money == 40, "by a ring: the day comes back; the bag and money stay live")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.path("travel_test")))
 		# the map: a built town's ring offers fast travel
+		GameSettings.tester = false
+		var wm0 = m.worldmap
+		wm0.offer("Crystal")
+		ok(wm0.ask_label.text.contains("dark") and not (wm0.ask.find_child("Yes", true, false) as Button).visible, "a real game: the rings are dark until the finale (owner)")
+		GameSettings.tester = true
 		var wm = m.worldmap
 		wm.visible = true
 		wm.canvas.size = Vector2(1280, 720)
@@ -64,7 +69,8 @@ func _process(_d):
 		ok(y.pos.distance_to(y.RING) < 3.0 and GameState.g().arrive == "", "arrived out of Crystal's ring")
 		y.pos = y.RING + Vector3(0, 0, 1.0)
 		y._process(0.016)
-		ok(y.near.get("kind", "") == "ring", "at the ring, Shift opens the map")
+		ok(y.near.get("kind", "") == "ring", "at the ring, Shift opens the map (tester mode)")
+		GameSettings.tester = false
 		print("travel: %d failed" % fails.size())
 		quit(1 if fails.size() > 0 else 0)
 	return false

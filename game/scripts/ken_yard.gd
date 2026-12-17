@@ -941,7 +941,7 @@ func _prompt_text() -> String:
 		"mitt":
 			return "[Shift] look in the dog house"
 		"ring":
-			return "[Shift] Crystal's ring: fast travel (the map)"
+			return "[Shift] Crystal's ring: fast travel (tester mode)" if GameSettings.tester else "Crystal's ring, dark: it wakes when the portals do"
 		"old_sled":
 			return "[Shift] take the sled out for the first run" if Kennel.sled_repaired else "[Shift] repair Ken's old brushbow sled (%d of 3)" % repair_step
 		"bench":
@@ -977,7 +977,11 @@ func _act() -> void:
 		"old_sled":
 			old_sled()
 		"ring":
-			open_map()
+			GameSettings.ensure_loaded()
+			if GameSettings.tester:
+				open_map()
+			else:
+				say("Crystal's ring is dark. It wakes when the portals do.")
 		"bench":
 			build_sled()
 		"birch":

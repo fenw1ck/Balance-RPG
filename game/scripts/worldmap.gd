@@ -194,8 +194,17 @@ func click(p: Vector2) -> String:
 
 
 func offer(name: String) -> void:
+	GameSettings.ensure_loaded()
 	ask_city = name
-	ask_label.text = "Fast travel to %s?\nYou arrive at its ring." % name
+	var yes := ask.find_child("Yes", true, false) as Button
+	if not GameSettings.tester:     # owner: fast travel is earned at the finale (the broken ring, the codes, the Grime)
+		ask_label.text = "%s's ring is dark.\nThe rings wake when the portals do." % name
+		if yes:
+			yes.visible = false
+	else:
+		ask_label.text = "Fast travel to %s?\nYou arrive at its ring. (Tester mode)" % name
+		if yes:
+			yes.visible = true
 	ask.visible = true
 
 

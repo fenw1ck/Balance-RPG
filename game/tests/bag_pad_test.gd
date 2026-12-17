@@ -51,6 +51,36 @@ func _process(_d):
 		b.char_where = "best"
 		b.char_city = "Research Station"
 		ok(b.character_rows().any(func(c): return c["name"] == "Jen Errator"), "by where they would thrive: Jen at the Research Station")
+		# Practice: the trash hides a tested chunk; it can be shown again (owner)
+		GameSettings.hidden = {}
+		b.tab = "Practice"
+		b.show_hidden = false
+		b._build()
+		var tr: Button = b.body.find_child("Trash tangle_leg", true, false)
+		ok(tr != null, "each Practice entry has a trash button")
+		if tr:
+			tr.pressed.emit()
+		var live: Array = b.body.get_children().filter(func(n): return not n.is_queued_for_deletion())
+		var still: Array = []
+		for n in live:
+			still += n.find_children("Try tangle_leg", "", true, false)
+		ok(GameSettings.hidden.has("tangle:leg") and still.is_empty(), "trashed: hidden from the list")
+		b.show_hidden = true
+		b._build()
+		var backs: Array = []
+		for n in b.body.get_children().filter(func(n): return not n.is_queued_for_deletion()):
+			backs += n.find_children("Trash tangle_leg", "", true, false)
+		var back: Button = backs[0] if not backs.is_empty() else null
+		if back:
+			back.pressed.emit()
+		ok(not GameSettings.hidden.has("tangle:leg"), "and shown again")
+		# tester mode: every prerequisite met
+		Kennel.path = "user://kennel_tester_test.cfg"
+		Expedition.path = "user://passage_tester_test.cfg"
+		Kennel.reset(1)
+		Expedition.reset()
+		Practice.meet_prerequisites()
+		ok(Kennel.dogs.size() == 5 and Kennel.sled_repaired and Kennel.team.size() == 8 and Expedition.ready(), "tester mode: dogs bought, sled repaired, a trained team, outfitted: ready for the passage")
 		print("bag pad: %d failed" % fails.size())
 		quit(1 if fails.size() > 0 else 0)
 	return false
