@@ -27,10 +27,20 @@ var west := -1
 var road_damage_on := false
 var damage_fixed := {}  # damage index -> true
 var east := 1
+## The roads beyond the Capital (owner, 16 Dec 2026: getting there by land; Crystal's supplies send you to
+## Acorn and Ruby): each as the world map draws it (assets/worldmap/routes.json), placed with the same
+## scale as the first road, so the game's land matches the map.
+const ONWARD := [["Capital", "Cotyledon"], ["Cotyledon", "Acorn"], ["Capital", "Ruby"], ["Ruby", "Crystal"]]
+var towns := {}        # town name -> its chunk
+var routes := {}       # "A to B" -> its chunks in walking order
+var south := ROWS + 2  # the furthest chunk row in use
+var _map0 := Vector2.ZERO   # the first road's start on the map, and chunks per map unit
+var _per := 0.0
 
 
 func _init() -> void:
 	_build_road()
+	_build_onward()
 
 
 ## Lay the road chunk by chunk: it follows the shape of the Good Road to Capital road on the world map
@@ -53,6 +63,8 @@ func _build_road() -> void:
 		var y1: float = pts[pts.size() - 1][1]
 		var x0: float = pts[0][0]
 		var per: float = float(ROWS) / absf(y0 - y1)  # chunks per map unit, the same both ways
+		_map0 = Vector2(x0, y0)
+		_per = per
 		for row in range(2, ROWS + 2):
 			var my := y0 + (y1 - y0) * float(row - 2) / float(ROWS - 1)
 			var mx: float = pts[0][0]
@@ -92,6 +104,112 @@ func _lay(c: Vector2i, entry: Vector2i, exit: Vector2i, piece: String, i: int) -
 	road_list.append(c)
 	west = mini(west, c.x - 1)
 	east = maxi(east, c.x + 1)
+
+
+## A map point's chunk, on the first road's scale (Good Road's start at row 2).
+func map_chunk(mx: float, my: float) -> Vector2i:
+	return Vector2i(int(round((mx - _map0.x) * _per)), int(round(2.0 + (_map0.y - my) * _per)))
+
+
+func _build_onward() -> void:
+	if _per <= 0.0:
+		return
+	var gate: Vector2i = road_list[road_list.size() - 1]
+	road[gate].out = S                       # the gate now opens onto the city
+	towns["Capital"] = gate + S              # the Capital's square (the city itself is roadmap step 3)
+	var f := FileAccess.get_file_as_string("res://assets/worldmap/routes.json")
+	var data = JSON.parse_string(f) if f != "" else null
+	if data == null:
+		return
+	for pair in ONWARD:
+		var pts: Array = []
+		for r in data.get("roads", []):
+			if r.a == pair[0] and r.b == pair[1]:
+				pts = r.pts.duplicate()
+			elif r.a == pair[1] and r.b == pair[0]:
+				pts = r.pts.duplicate()
+				pts.reverse()
+		if pts.is_empty():
+			continue
+		_onward(pair[0], pair[1], pts)
+	for t in towns.values():               # wild land round each town, past what the view can see
+		south = maxi(south, t.y + 3)
+		west = mini(west, t.x - 3)
+		east = maxi(east, t.x + 3)
+
+
+## Lay one road from town a along the map's line to town b, chunk by chunk (each step to a side
+## neighbour, never onto a chunk already used), with b's square at its end.
+func _onward(a: String, b: String, pts: Array) -> void:
+	var cells: Array = [towns[a]]
+	var cur: Vector2i = towns[a]
+	var used := func(c: Vector2i) -> bool: return road.has(c) or towns.values().has(c) or cells.has(c)
+	var last := map_chunk(pts[pts.size() - 1][0], pts[pts.size() - 1][1])
+	while used.call(last) and last != cur:
+		last += Vector2i(0, 1)
+	for k in pts.size():
+		var want := map_chunk(pts[k][0], pts[k][1]) if k < pts.size() - 1 else last
+		if want != last and used.call(want):
+			continue                         # a waypoint on a chunk in use: aim for the next one
+		var guard := 0
+		var most := absi(want.x - cur.x) + absi(want.y - cur.y) + 6
+		while cur != want and guard < most:
+			guard += 1
+			var dx := signi(want.x - cur.x)
+			var dy := signi(want.y - cur.y)
+			var tries: Array = []
+			if absi(want.x - cur.x) >= absi(want.y - cur.y):
+				tries = [Vector2i(dx, 0), Vector2i(0, dy)]
+			else:
+				tries = [Vector2i(0, dy), Vector2i(dx, 0)]
+			tries += [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]
+			var moved := false
+			for d in tries:
+				if d == Vector2i.ZERO:
+					continue
+				var n: Vector2i = cur + d
+				if n == last or not used.call(n):
+					cells.append(n)
+					cur = n
+					moved = true
+					break
+			if not moved:
+				break
+	if cur != last:
+		return
+	towns[b] = last
+	var name := "%s to %s" % [a, b]
+	routes[name] = cells
+	var straight := 0
+	for i in range(1, cells.size() - 1):
+		var c: Vector2i = cells[i]
+		var entry: Vector2i = cells[i - 1] - c
+		var exit: Vector2i = cells[i + 1] - c
+		var piece := "bend"
+		if entry == NORTH and exit == S:
+			piece = MORE[straight % MORE.size()]
+			straight += 1
+		road[c] = {"in": entry, "out": exit, "piece": piece, "i": -1, "route": name}
+		west = mini(west, c.x - 1)
+		east = maxi(east, c.x + 1)
+		south = maxi(south, c.y + 1)
+
+
+## The roads leaving a town's square (the directions out of its chunk).
+func town_exits(c: Vector2i) -> Array:
+	var out: Array = []
+	for d in [NORTH, S, E, W]:
+		var n: Vector2i = c + d
+		if road.has(n) and (road[n].in == -d or road[n].out == -d):
+			out.append(d)
+	return out
+
+
+func town_at(c: Vector2i) -> String:
+	for t in towns:
+		if towns[t] == c:
+			return t
+	return ""
 
 
 ## How far along the road to the Capital a tile is, 0 at Good Road to 1 at the gate (for the map).
@@ -135,7 +253,7 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.mine_level(ml)
 	if ml < 0:
 		return ChunkData.solid_rock()
-	if c.x < west or c.x > east or c.y < 0 or c.y > ROWS + 2:
+	if c.x < west or c.x > east or c.y < 0 or c.y > south + 1:
 		return null
 	if c == Vector2i(0, 0):
 		return ChunkData.good_road_waterfront()
@@ -143,6 +261,9 @@ func layout(c: Vector2i) -> ChunkData:
 		return ChunkData.good_road_inland()
 	if c == Vector2i(1, 1):
 		return ChunkData.buds_farm()
+	var tn := town_at(c)
+	if tn != "":
+		return ChunkData.town(tn, c.x * 104729 + c.y * 7919, town_exits(c))
 	if road.has(c):
 		var r: Dictionary = road[c]
 		if r.piece == "capital gate":

@@ -687,6 +687,48 @@ static func buds_farm() -> ChunkData:
 	return c
 
 
+## A town's square where roads meet (owner, 16 Dec 2026: getting there by land). Each town's own look is
+## still to build (docs/world.md has them); for now a square of paving, houses round it, a signpost
+## naming the roads, a townsperson, and in Crystal the way into Ken's yard and the town.
+const TOWN_ROADS := {
+	"Capital": "Good Road (south), Cotyledon (west), Ruby and Crystal (north)",
+	"Cotyledon": "the Capital (east), Acorn (north)",
+	"Acorn": "Cotyledon (south)",
+	"Ruby": "the Capital (south), Crystal (north)",
+	"Crystal": "Ruby (south); the summer passage beyond the town",
+}
+
+
+static func town(name: String, seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: " + name
+	c.things.clear()
+	for d in exits:
+		c.path_to_middle(d)
+	for y in range(PATH_Y - 4, PATH_Y + 5):
+		for x in range(PATH_X - 6, PATH_X + 7):
+			c.setv(x, y, "path")
+	var spots := [[PATH_X - 12, PATH_Y - 9], [PATH_X + 8, PATH_Y - 9], [PATH_X - 12, PATH_Y + 6], [PATH_X + 8, PATH_Y + 6],
+		[PATH_X - 4, PATH_Y - 10], [PATH_X - 4, PATH_Y + 7]]
+	var k := 0
+	for sp in spots:
+		var x: int = clampi(sp[0], 1, N - 5)
+		var y: int = clampi(sp[1], 1, N - 4)
+		var clear := true
+		for yy in range(y, y + 3):
+			for xx in range(x, x + 4):
+				if c.tiles[yy][xx] == "path":
+					clear = false
+		if clear:
+			c.add("house", x, y, 4, 3, 5.0, 0, "%s home %d" % [name, k + 1], true)
+			k += 1
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: %s. Roads: %s" % [name, TOWN_ROADS.get(name, "")])
+	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.8, 0, "a townsperson of %s" % name)
+	if name == "Crystal":
+		c.add("way", PATH_X + 4, PATH_Y + 2, 1, 1, 2.0, 0, "the way into Crystal")
+	return c
+
+
 ## The road's end for now: the Capital's outer wall across the way, with its gate (the city itself is
 ## still to build). The road comes in from the north.
 static func capital_gate(entry: Vector2i) -> ChunkData:

@@ -13,8 +13,7 @@ var t := 0.0
 var done := false
 var cam := Camera3D.new()
 var alpaca := Node3D.new()
-var neck := Node3D.new()
-var legs: Array = []
+var beast: RiggedAnimal
 var bars: Array = []
 var fade := ColorRect.new()
 var caption := Label.new()
@@ -56,6 +55,7 @@ static func ground_colour(x: float, z: float, y: float) -> Color:
 
 
 func _ready() -> void:
+	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
 	_sky()
 	_land()
 	_station()
@@ -192,33 +192,13 @@ func _ellipsoid(r: Vector3, at: Vector3, c: Color, parent: Node3D) -> MeshInstan
 
 
 func _alpaca() -> void:
-	# owner's photos: a shorn tan-brown body, a long neck, a small head under a fluffy topknot,
-	# short spear ears, legs left fluffy, a puff of a tail
-	var coat := Color("a7703f")
-	var fluff := Color("b98250")
+	# the rigged alpaca (Art-Assets engine/animals/ungulate.py, from the owner's photos): a shorn body, a long
+	# neck, a fluffy topknot, fleece left on the legs; it grazes, looks up, and scampers
 	add_child(alpaca)
-	_ellipsoid(Vector3(0.62, 0.36, 0.3), Vector3(0, 1.05, 0), coat, alpaca)          # body (x: nose-ward)
-	_ellipsoid(Vector3(0.16, 0.2, 0.17), Vector3(-0.62, 1.15, 0), fluff, alpaca)       # the tail's puff
-	neck.position = Vector3(0.48, 1.2, 0)
-	alpaca.add_child(neck)
-	var nk := _ellipsoid(Vector3(0.11, 0.42, 0.11), Vector3(0, 0.38, 0), coat, neck)
-	nk.rotation.z = -0.18
-	var head := Node3D.new()
-	head.position = Vector3(0.1, 0.8, 0)
-	neck.add_child(head)
-	_ellipsoid(Vector3(0.2, 0.11, 0.1), Vector3(0.1, 0, 0), coat, head)
-	_ellipsoid(Vector3(0.07, 0.06, 0.07), Vector3(0.27, -0.02, 0), Color("4a2f20"), head)   # muzzle
-	_ellipsoid(Vector3(0.15, 0.13, 0.15), Vector3(0.02, 0.12, 0), fluff, head)            # the topknot
-	for s in [-1, 1]:
-		var ear := _ellipsoid(Vector3(0.03, 0.09, 0.03), Vector3(-0.04, 0.22, 0.06 * s), coat, head)
-		ear.rotation.x = -0.25 * s
-	for lp in [Vector3(0.4, 0.8, 0.17), Vector3(0.4, 0.8, -0.17), Vector3(-0.4, 0.8, 0.17), Vector3(-0.4, 0.8, -0.17)]:
-		var pivot := Node3D.new()
-		pivot.position = lp
-		alpaca.add_child(pivot)
-		_ellipsoid(Vector3(0.1, 0.42, 0.1), Vector3(0, -0.38, 0), fluff, pivot)       # fluffy legs
-		_ellipsoid(Vector3(0.07, 0.05, 0.08), Vector3(0.03, -0.78, 0), Color("3a2a20"), pivot)
-		legs.append(pivot)
+	beast = RiggedAnimal.make("alpaca")
+	beast.rotation.y = -PI / 2          # the model faces -Z; the cut scene steers it along +X
+	alpaca.add_child(beast)
+	beast.act("graze")
 	graze_at = Vector3(KNOLL.x + 2.0, 0, KNOLL.z - 16.0)
 	flee_to = Vector3(KNOLL.x + 1.0, 0, KNOLL.z + 1.0)       # up the knoll and away over its top
 
@@ -279,19 +259,19 @@ func advance(dt: float) -> void:
 	var p := graze_at.lerp(flee_to, run)
 	var bound := 0.0
 	if t > 9.0 and t < 12.8:
-		bound = absf(sin(t * 11.0)) * 0.25
+		bound = absf(sin(t * 4.0 * PI)) * 0.12      # in step with the scamper (two bounds a second)
 	alpaca.position = _ground(p) + Vector3(0, bound, 0)
 	var dir := flee_to - graze_at
 	var face := atan2(-dir.z, dir.x) if t > 8.6 else 0.7
 	alpaca.rotation.y = face
 	alpaca.rotation.z = 0.2 * run * (1.0 - run) * 4.0          # leaning into the climb
-	var lift := _ease(7.8, 8.6, t)
-	neck.rotation.z = lerpf(-2.5 + 0.08 * sin(t * 2.3), 0.15, lift)   # head down in the grass, then up
-	for k in legs.size():
-		var swing := 0.0
-		if t > 9.0 and t < 12.8:
-			swing = 0.7 * sin(t * 11.0 + (0.0 if k < 2 else PI))   # a bounding gait: fronts, then hinds
-		(legs[k] as Node3D).rotation.z = swing
+	if t > 9.0 and t < 12.8:
+		beast.act("scamper", 1.1)        # a bounding run up the knoll
+	elif t > 7.8:
+		beast.act("idle")                # head up: it has heard something
+	else:
+		beast.act("graze")
+	beast.step(dt)
 	alpaca.visible = t < 13.2
 	# the camera: the range to the north, across to the prairie, down to the alpaca, then the reveal
 	var eye := Vector3(-30, h(-30, 0) + 4.0, 2)

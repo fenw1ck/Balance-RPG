@@ -71,6 +71,7 @@ var sfx := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
 	Kennel.ensure_loaded()
 	Kennel.talked = false
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/alaskan_husky.json"))

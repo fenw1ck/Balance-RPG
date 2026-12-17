@@ -28,8 +28,8 @@ func _initialize():
 	ok(vis["style_curls"].visible and not vis["style_bob"].visible, "the style chosen: curls")
 	var head: MeshInstance3D = vis["head"]
 	ok(head.get_blend_shape_value(head.find_blend_shape_by_name("chin_square")) == 1.0 and head.get_blend_shape_value(head.find_blend_shape_by_name("chin_v")) == 0.0, "a square chin (a blend shape)")
-	var lip: MeshInstance3D = vis["lip_upper"]
-	ok(lip.get_blend_shape_value(lip.find_blend_shape_by_name("lips_wide")) == 1.0, "a wide mouth")
+	var lip: MeshInstance3D = vis["lip_mouth"]
+	ok(lip.get_blend_shape_value(lip.find_blend_shape_by_name("lips_wide")) == 1.0 and head.get_blend_shape_value(head.find_blend_shape_by_name("lips_wide")) == 1.0, "a wide mouth (lips and the skin round them)")
 	var skin_ok := false
 	for s in head.mesh.get_surface_count():
 		var mt := head.get_surface_override_material(s) as BaseMaterial3D

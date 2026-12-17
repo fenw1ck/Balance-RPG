@@ -30,3 +30,59 @@ be shared and retargeted. Built in Art-Assets (engine/people).
   colour beside a turning preview; the look is kept in Balance's state and its saves.
 - **Next:** the Research Station's people and Bess as human figures; the barnacled Grime on them; the
   Capital's crowds with faces.
+
+## The look: stylized heroes (owner, 16 Dec 2026, 17:09)
+
+The owner's references (kept out of the repos) are a classic RPG's romanticized, good-looking adventurers
+and stylized 3D character sheets: a boy with sculpted chunky hair, gloves, belts, pouches and boots, the
+face large enough to read its expression; a girl with long sculpted hair, a scarf and straps, wide in the
+hips, an adventurous stance. Rejected: the first figure ("old Lego figures") and the second, realistic one
+(gaunt, a villain's bones).
+
+- **Faces:** heroic, not villainous: soft bones under rounded flesh; big, wide, sweet eyes with large irises;
+  a small soft nose whose bridge rises between the eyes; small shaped lips; bold brows set well above the
+  eyes; ears joined to the head along their front edge, the back and top standing out.
+- **The head** is larger than life (1.2 times), so the face reads; the silhouette should be recognisable
+  without colour.
+- **Hair:** sculpted locks (clumps), not smooth caps: short swept forward and to the side; bob and long
+  falling past the face, parted off it; curls framing the face and stopping above the jaw (never under the
+  chin); bun and ponytail swept back. The bangs hairline adds a fringe of locks.
+- **Next for the figure:** the body and gear in the same style (gloves, belts, pouches, boots, a scarf);
+  wider hips and an adventurer's stance as a body option.
+- **Built (17:40):** Art-Assets `engine/people/head_sdf.py` (the sculpted head) and `hair_locks.py` (the
+  locks).
+
+## Owner's notes on attempt 3 (16 Dec 2026, 17:41), for face attempt 4 (roadmap step 4)
+
+- The body shape is liked, but its posture is stiff and unnatural.
+- The face and hair are still far off: the eyes bulge and look squinty; the lips are thin; the hairline is
+  still funky; the proportions are wrong, and the cheeks may sink in too much.
+- The owner is unsure how to give usable feedback and asked whether there are terms they could use. For
+  attempt 4, Claude brings a short sheet of face terms with pictures (for example: the eye's opening and
+  tilt, iris size, lid crease, brow height and arch, cheek fullness, the jaw's angle and taper, the chin's
+  length, the nose's bridge, tip and width, the lips' fullness and cupid's bow, the face's thirds) so the
+  owner can point at each, plus side-by-side variants to choose from.
+
+## How polished stylized games make their people, and what we change (owner, 16 Dec 2026, 18:24 to 18:37)
+
+The owner's references: Coral Island (Unreal Engine; Disney-style characters, a 2D portrait for each and a
+3D model of that art) and Disney Dreamlight Valley (Unity; a more standard beautiful look). What they share,
+and what our first three attempts lacked:
+
+| They | We did |
+|---|---|
+| A character designer draws each person first (turnarounds, expressions); the 3D model is made to match the drawing | Shapes from proportions in code, judged only after rendering |
+| Sculpted in a sculpting tool, then retopologised: clean quads with loops round the eyes and mouth, subdivision surfaces, smooth shading | Metaballs and distance fields turned into triangles by marching cubes, then decimated |
+| The face's detail is painted: eyes (iris, highlight, lashes), brows, lips, blush and soft shading live in a hand-painted texture | Every feature is geometry with one flat colour |
+| Big, simple hair shapes with a painted strand texture and a sheen | Many tubes of one colour |
+| Flattering stylized light: warm key, cool fill, rim light, soft shadows on faces, colour grading | Grey studio renders in Cycles, then Godot's defaults |
+
+The dogs worked better because they had two of these: smooth shading and hand-painted texture (the fur
+strokes in the UV map).
+
+**For attempt 4 (proposed):** (1) concept first: a 2D turnaround and face sheet the owner approves before any
+3D; (2) a clean quad base mesh with UVs and edge loops, subdivided, either built in Blender by modelling or
+started from an openly licensed stylized base mesh (the owner to decide); (3) the face painted into a
+texture like the dogs' fur, with the parts (hairline, brows, lips, eyes) as texture layers and the chin and
+mouth as blend shapes; (4) a Godot character shader: a soft light ramp, rim light and warm shadow; (5) review
+in the game's own light, with the face terms sheet.

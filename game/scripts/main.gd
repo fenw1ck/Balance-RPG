@@ -720,6 +720,13 @@ func _find_target() -> void:
 				target = t
 				act = {"the old mine": "Enter the mine", "the ladder down": "Climb down", "the ladder up": "Climb up", "the lift": "Take the lift"}[d.name]
 				break
+	if act == "":  # a way into a town's own scene (Crystal)
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind == "way" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.0:
+				target = t
+				act = "Go into Crystal"
+				break
 	if act == "":  # the broken road
 		for t in things:
 			var d: Dictionary = t.data
@@ -890,6 +897,9 @@ func _use() -> void:
 		return
 	if use_btn.text == "Talk":
 		_talk(target)
+		return
+	if use_btn.text == "Go into Crystal":
+		_into_town("Crystal")
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
@@ -1515,6 +1525,22 @@ func _fast_travel(city: String) -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/ken_yard.tscn")
 
 
+## Reaching a town by land (owner, 16 Dec 2026): the map clears round it and you are told where you are.
+func _town_reached() -> void:
+	var tn := world.town_at(world.chunk_of(player.cell().x, player.cell().y))
+	if tn != "" and not worldmap.seen.has(tn):
+		worldmap.seen.append(tn)
+		_say("You reach %s." % ("the Capital" if tn == "Capital" else tn))
+
+
+## Crystal by land: through the town and into Ken's yard (the dogsledding north).
+func _into_town(tn: String) -> void:
+	Save.write(self, "auto")
+	Game.arrive = tn
+	if tn == "Crystal":
+		get_tree().change_scene_to_file.call_deferred("res://scenes/ken_yard.tscn")
+
+
 func _arrive_by_ring() -> void:
 	var d := Save.read("auto")
 	if not d.is_empty():
@@ -1937,6 +1963,7 @@ func _clock(delta: float) -> void:
 
 func _on_moved() -> void:
 	_load_around()
+	_town_reached()
 	cam.position = Iso.to_screen(player.pos.x, player.pos.y, player.height())
 	# Draw order: the player goes after every thing it stands in front of, before the rest.
 	var pr := Rect2(player.pos - Vector2(0.01, 0.01), Vector2(0.02, 0.02))

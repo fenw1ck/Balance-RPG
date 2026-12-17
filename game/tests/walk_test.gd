@@ -55,7 +55,11 @@ func _process(_d):
 		if not ch.standable(pin.x, pin.y):
 			joined = false
 			print("  blocked entry at ", cc, " ", r.piece)
-		if r.out != Vector2i.ZERO:
+		if r.out != Vector2i.ZERO and k + 1 == w.road_list.size():
+			if w.towns.get("Capital") != cc + r.out:      # the gate opens onto the Capital's square
+				joined = false
+				print("  the gate leads nowhere at ", cc)
+		elif r.out != Vector2i.ZERO:
 			var nxt: Vector2i = w.road_list[k + 1]
 			if nxt != cc + r.out or w.road[nxt].in != -r.out:
 				joined = false

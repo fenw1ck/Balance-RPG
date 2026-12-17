@@ -188,6 +188,11 @@ func _draw_shapes() -> void:
 					draw_line(b + Vector2(0, -50), b + Vector2(0, -90), Color("c8b89a"), 1.5)
 					for k in 4:
 						draw_line(b + Vector2(-12 + k * 8, 0), b + Vector2(-12 + k * 8, -50), Color("6a6a70"), 1.0)
+		"way":  # a way into a town's own scene: a painted wooden arch over the path (Crystal's bright colours)
+			for fx in [x - 0.3, x + 1.3]:
+				draw_line(P(fx, y + 0.5, h0), P(fx, y + 0.5, h0 + 2.4), Color("c0392b"), 5.0)
+			draw_line(P(x - 0.5, y + 0.5, h0 + 2.4), P(x + 1.5, y + 0.5, h0 + 2.4), Color("2e6f9e"), 7.0)
+			draw_line(P(x - 0.2, y + 0.5, h0 + 2.15), P(x + 1.2, y + 0.5, h0 + 2.15), Color("f4d35e"), 3.0)
 		"damage":  # the broken road
 			var b := P(x + 0.5, y + 0.5, h0)
 			match int(data.dmg):

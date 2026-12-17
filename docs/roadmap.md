@@ -51,7 +51,9 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
    fight ("We're trying to help you!" "Stop squirming!"), degriming a person (+30 with Bess).
 3. **The human figure** (owner, 16 Dec 2026; docs/characters.md): a rigged human body for everyone (the
    Research Station's people, the Grime's barnacled, the Capital's crowds), faces built from parts, and a
-   character creator for the player's own look.
+   character creator for the player's own look. Built 16 Dec (attempt 3: stylized heroes). Next with the body and gear: **face attempt 4** from the
+   owner's notes (docs/characters.md: bulging, squinty eyes; thin lips; the hairline; the cheeks; a stiff
+   posture), with a sheet of face terms for the owner to point at.
 4. **The Capital built out, and Crystal Clarity:** the city as docs/world.md has it, people as human
    figures with faces (in place of a jacket and legs), Carrie Drop (her lines and what she loves are in
    docs/story.md) sending you north to Crystal.

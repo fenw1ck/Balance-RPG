@@ -44,6 +44,13 @@ Three continents that look like cayenne peppers are joined by the northern ice c
 
 - Lee Starbeard, never "Starboard" (he has a bushy salt-and-pepper beard).
 - Research Station, never "Research Center" or other variations.
+- **The roads by land (owner, 16 Dec 2026; built):** past the Capital's gate is its square, where the roads
+  meet. From it the roads run as the world map draws them (assets/worldmap/routes.json), on the first road's
+  scale: west to Cotyledon and on north to Acorn on its peninsula, and north to Ruby and on to Crystal, whose
+  supplies send you to Acorn and Ruby. Each town has a square for now (paving, houses, a signpost naming its
+  roads, a townsperson); in Crystal an arch leads into Ken's yard. The towns' own looks (above) are still to
+  build. Lengths in chunks: Capital to Cotyledon 78, Cotyledon to Acorn 152, Capital to Ruby 53, Ruby to
+  Crystal 54 (World, scripts/world.gd; tests/roads_test.gd).
 - **The rings (owner, 16 Dec 2026):** every town has a ring in it, a fast travel point. Click a built town on the world map and, when you say yes, you arrive at its ring. Built so far: Good Road (by the waterfront) and Crystal (by Ken's yard).
 - Taiga, never "Tiaga".
 - A city's people count is raised to match the Characters tab when more characters live there.
