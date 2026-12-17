@@ -36,6 +36,7 @@ const ENTRIES := [
 	["The Research Station", [
 		["station:camp", "Bess Friend's camp: she runs to you, her story"],
 		["station:vent", "The first door: the vent, the dark dome, the door opened for Bess"],
+		["station:labs", "The labs: Jen's research, the cure, the grimed workers and their barnacles"],
 	]],
 ]
 

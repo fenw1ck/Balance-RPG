@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the files in `docs/` only for the part your work touches.
 
-Updated: 15 Dec 2026 (playable in the browser at https://fenw1ck.github.io/Balance-RPG/play/)
+Updated: 17 Dec 2026 (playable in the browser at https://fenw1ck.github.io/Balance-RPG/play/)
 
 ## Goal
 
@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 17 Dec 2026: Ken and Bess in the game as the new figures (the cast's animations: talk, work, walk), the flattering light in every 3D scene and the creator; the character creator on the new figures (male and female, three builds, seven hair styles and bald, beards, Good Road and Crystal outfits, ten skin tones, hair, eye, clothes and trouser colours). The Research Station, part two: the labs, Jen's research, the four ingredients, the Grime tonic (tier I), two grimed workers with barnacle armour, degriming (+30 Bess). Aprons on top again, a lighter eye seam, a warmer skin range.
 - 16 Dec 2026 (7 pm): the face rebuilt twice: a sculpted head (cranium, jaw, cheekbones, the nose bridge between the eyes, lids, shaped lips, ears), then restyled to the owner's references: stylized heroes with soft bones, big sweet eyes, bold brows, a larger head, and hair as sculpted locks. The cure recorded by completeness (I: a week, 80% HP; II: a season, 90%; III: permanent, 100%); the ten ingredients approved and on the item art list; the spares make HP potions or plant cures.
 - 16 Dec 2026 (6 pm): the owner's decisions recorded (the cure: dandelion root, blueberries, a horseshoe crab, eggs; three tiers proposed; Grime as barnacles that armour a person and hurt to rip off; roads to Acorn and Ruby; a final check on the animal builds). The human figure (Art-Assets engine/people): one rigged body for everyone, a face from parts, and the character creator on the New game form.
 - 16 Dec 2026 (5 pm): the passage's buzz found and fixed (the bag's pause was set on every sound every frame; in the browser that restarts each sound, so one slice repeated: measured in a browser build and in the owner's recording). The roadmap graded A, B and C with a where-the-decisions-are index and a known gap (the trail-food talk). Tester mode in Settings (every prerequisite met; the rings open only for testers, dark until the finale otherwise); Practice's trash icon; `?practice=<entry>` links. Healing food from the bag (dried salmon, pemmican, Trail cake, Salve). Carrie Drop recorded. The Research Station, part one: Bess's camp, her story, her pemmican, the vent, the dark dome, the first door (+10).
@@ -112,4 +113,4 @@ Claude lists these five at the end of every progress report (rule from the first
 2. ✅ Getting there by land (16 Dec): the Capital's square, and roads as the world map draws them to Cotyledon and Acorn, and to Ruby and Crystal (an arch into Ken's yard); each town a square for now.
 3. ✅ (part) Performance in the 3D north (16 Dec): measured (tests/frame_probe_3d.gd): scripts about 4 ms; the cost is drawing. SceneBudget trims built-in shapes, shadows from small and flat things, the sun's shadow reach, and draws small far things only to 90 m. Ken's yard 870 → 627 draw calls and 370,000 → 131,000 triangles; the station 463 → 209 and 232,000 → 61,000; the trail 327 → 285. Still to do: G1's 2D swaps (groups, Theme, CanvasModulate, Y-sort) and fewer draw calls for the dogs in Ken's yard.
 4. The human figure's body and gear in the stylized look, a more natural posture, and **face attempt 4** (the owner's notes in docs/characters.md: bulging, squinty eyes, thin lips, the hairline, sunken cheeks), with a sheet of face terms to point at.
-5. The Research Station, part two: barnacled Grime on the people, the labs, the tier I cure, degriming.
+5. ✅ The Research Station, part two (17 Dec): the labs, the ingredients, the tier I tonic, the grimed workers and their barnacles, degriming. Next there: the workers' names and lines, the other domes.

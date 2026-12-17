@@ -50,7 +50,10 @@ const QUESTS := {
 	"Retake the Research Station": {"title": "Retake the Research Station", "main": true, "steps": [
 		["Meet Bess Friend at her camp by the station", "talk:Bess Friend"],
 		["Climb through the vent and open the first door for Bess", "door:1"],
-		["Find the labs' research: they were working on a cure (to come)", "labs"]]},
+		["Find the labs' research: they were working on a cure", "labs"],
+		["Gather the cure's ingredients: dandelion root, blueberries, a horseshoe crab, eggs", "ingredients"],
+		["Mix the Grime tonic at the lab bench", "mixed"],
+		["Break a grimed worker's barnacles and give them the tonic", "degrime"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",

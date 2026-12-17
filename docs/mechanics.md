@@ -58,6 +58,10 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
 | III | Grime antidote (Remedies › Grime antidote, docs/skills.md) | sphagnum moss, Penicillium mould (an aged cheese rind), activated charcoal, colostrum; with a horseshoe crab and eggs | foraging, fermenting and curing, fuel (the charcoal clamp), ranching | permanent: a complete cure | 100% |
 
   When a tier I or II cure runs out, the Grime comes back.
+- **Built so far (17 Dec 2026; scripts/station_labs.gd):** the tier I tonic at the Research Station's lab
+  bench; the crab tests and is kept, the other three are used. Numbers to tune: a worker wears 8 barnacle
+  clusters, one breaks per strike; a grimed blow is -6 HP with a 35% chance of a barnacle on you; ripping one
+  off yourself is -5 HP; a cured worker comes back at 80% health until day + 7.
 - **The ten ingredients** (approved, each with a real healing property): honey (antibacterial, wound
   healing), willow bark (salicin, the source of aspirin), garlic (allicin, antimicrobial), kelp (alginate,
   wound dressings), sphagnum moss (antiseptic dressing), Penicillium mould (the first antibiotic), activated
