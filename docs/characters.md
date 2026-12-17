@@ -86,3 +86,22 @@ started from an openly licensed stylized base mesh (the owner to decide); (3) th
 texture like the dogs' fur, with the parts (hairline, brows, lips, eyes) as texture layers and the chin and
 mouth as blend shapes; (4) a Godot character shader: a soft light ramp, rim light and warm shadow; (5) review
 in the game's own light, with the face terms sheet.
+
+## Decided (owner, 16 Dec 2026, 20:48)
+
+- **The 3D base:** adapt an openly licensed stylized base mesh rather than build one. Chosen: Quaternius's
+  Universal Base Characters (CC0; male and female; about 13,000 triangles; a humanoid rig that works with
+  Godot and the Universal Animation Library). To fetch: the free Standard download from itch.io.
+- **2D first:** the designs are drawn and approved before 3D (Art-Assets `engine/people/concept.py`,
+  `art/people/concepts/`). Up to ten people a sheet, at least two.
+- **Bodies:** male and female, thin, medium and large.
+- **Hair:** braided, curly, straight, pixie, bun, ponytail, spiked.
+- **The main quest people first:** Lee Starbeard, Bud Early, Carrie Drop, Ken Nell, Bess Friend.
+- **Clothes follow the town, with local variety:** Good Road wears thick turtleneck sweaters and pea coats;
+  Crystal wears kuspuks. People in a town differ by colour, by an apron, overalls, waders or a hat, or by
+  another design or cut of the same thing. Sweater patterns are knit charts drawn as UV drawings that wrap
+  onto the sweater: the tree of life on one (Bud), a moose on another (Lee).
+- **The game's own light, made as flattering as possible** (step 5 of the process): a warm key light from
+  the front and a little to one side, about 40 degrees up; a cool, soft fill from the sky so shadows on faces
+  stay light; a rim light from behind to lift the silhouette; soft shadow edges; filmic tone mapping, a
+  gentle glow and light colour grading. Faces get their own key light in talk and in the creator.
