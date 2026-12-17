@@ -41,7 +41,7 @@ static func apply(model: Node, look: Dictionary) -> void:
 		if n == "head":
 			_shape(m, "chin_square", 1.0 if lk["chin"] == "square" else 0.0)
 			_shape(m, "chin_v", 1.0 if lk["chin"] == "v" else 0.0)
-		if n.begins_with("lip_"):
+		if n == "head" or n.begins_with("lip_"):   # the head's skin wraps the lips, so it changes too
 			_shape(m, "lips_full", 1.0 if lk["mouth"] == "full" else 0.0)
 			_shape(m, "lips_wide", 1.0 if lk["mouth"] == "wide" else 0.0)
 		for s in m.mesh.get_surface_count():

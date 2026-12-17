@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 16 Dec 2026 (7 pm): the face rebuilt twice: a sculpted head (cranium, jaw, cheekbones, the nose bridge between the eyes, lids, shaped lips, ears), then restyled to the owner's references: stylized heroes with soft bones, big sweet eyes, bold brows, a larger head, and hair as sculpted locks. The cure recorded by completeness (I: a week, 80% HP; II: a season, 90%; III: permanent, 100%); the ten ingredients approved and on the item art list; the spares make HP potions or plant cures.
 - 16 Dec 2026 (6 pm): the owner's decisions recorded (the cure: dandelion root, blueberries, a horseshoe crab, eggs; three tiers proposed; Grime as barnacles that armour a person and hurt to rip off; roads to Acorn and Ruby; a final check on the animal builds). The human figure (Art-Assets engine/people): one rigged body for everyone, a face from parts, and the character creator on the New game form.
 - 16 Dec 2026 (5 pm): the passage's buzz found and fixed (the bag's pause was set on every sound every frame; in the browser that restarts each sound, so one slice repeated: measured in a browser build and in the owner's recording). The roadmap graded A, B and C with a where-the-decisions-are index and a known gap (the trail-food talk). Tester mode in Settings (every prerequisite met; the rings open only for testers, dark until the finale otherwise); Practice's trash icon; `?practice=<entry>` links. Healing food from the bag (dried salmon, pemmican, Trail cake, Salve). Carrie Drop recorded. The Research Station, part one: Bess's camp, her story, her pemmican, the vent, the dark dome, the first door (+10).
 - 16 Dec 2026 (3:30 pm): the owner's answers. Ken's dogs cost Balance's money (earned on the way, or earn a little more: the race against the Grime); Practice gives a tester's purse. Balance's save slots keep Crystal. The rings: every town has one, a fast travel point; click a built town on the world map, say yes, and arrive at its ring (Good Road by the waterfront, Crystal by Ken's yard; the Map button and M in Crystal too); coming back by a ring brings the world back as you left it with the bag and money as they are. The title page's Crystal entry is gone (testing is the bag's Practice tab). world.md: the dogsled is preferred to walking; about level 30 comes from getting there.
@@ -107,8 +108,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The Research Station, part two: the people as human figures with barnacled Grime (armour until the barnacles are destroyed; ripping them off costs HP), the labs, the tier I cure (dandelion root, blueberries, a horseshoe crab, eggs), degriming a person.
-2. The alpaca and the moose rigged and animated (walk, the alpaca's scamper and grazing), into the vista and the trail.
-3. The Capital built out: crowds as human figures with faces, Carrie Drop, Crystal Clarity.
-4. Getting there by land: Good Road, the mended road, Cotyledon, the Capital, Crystal; and Acorn and Ruby, which Crystal's supplies send you to.
-5. Performance in the browser (slow frames break sound and play): the plan's stages G0 and G1.
+1. The alpaca and the moose rigged and animated (walk, the alpaca's scamper and grazing), into the vista and the trail.
+2. Getting there by land: Good Road, the mended road, Cotyledon, the Capital, Crystal; and Acorn and Ruby, which Crystal's supplies send you to.
+3. Performance in the browser (slow frames break sound and play): the plan's stages G0 and G1.
+4. The human figure's body and gear in the stylized look (after the owner sees these faces).
+5. The Research Station, part two: barnacled Grime on the people, the labs, the tier I cure, degriming.

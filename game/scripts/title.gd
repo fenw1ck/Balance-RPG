@@ -124,7 +124,7 @@ func _preview() -> Control:
 	box.add_child(preview_vp)
 	var cam := Camera3D.new()
 	cam.fov = 30
-	cam.transform = Transform3D(Basis(), Vector3(0, 1.56, -1.15)).looking_at(Vector3(0, 1.54, 0), Vector3.UP)
+	cam.transform = Transform3D(Basis(), Vector3(0, 1.58, -1.3)).looking_at(Vector3(0, 1.56, 0), Vector3.UP)
 	preview_vp.add_child(cam)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-30, 160, 0)

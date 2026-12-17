@@ -30,3 +30,24 @@ be shared and retargeted. Built in Art-Assets (engine/people).
   colour beside a turning preview; the look is kept in Balance's state and its saves.
 - **Next:** the Research Station's people and Bess as human figures; the barnacled Grime on them; the
   Capital's crowds with faces.
+
+## The look: stylized heroes (owner, 16 Dec 2026, 17:09)
+
+The owner's references (kept out of the repos) are a classic RPG's romanticized, good-looking adventurers
+and stylized 3D character sheets: a boy with sculpted chunky hair, gloves, belts, pouches and boots, the
+face large enough to read its expression; a girl with long sculpted hair, a scarf and straps, wide in the
+hips, an adventurous stance. Rejected: the first figure ("old Lego figures") and the second, realistic one
+(gaunt, a villain's bones).
+
+- **Faces:** heroic, not villainous: soft bones under rounded flesh; big, wide, sweet eyes with large irises;
+  a small soft nose whose bridge rises between the eyes; small shaped lips; bold brows set well above the
+  eyes; ears joined to the head along their front edge, the back and top standing out.
+- **The head** is larger than life (1.2 times), so the face reads; the silhouette should be recognisable
+  without colour.
+- **Hair:** sculpted locks (clumps), not smooth caps: short swept forward and to the side; bob and long
+  falling past the face, parted off it; curls framing the face and stopping above the jaw (never under the
+  chin); bun and ponytail swept back. The bangs hairline adds a fringe of locks.
+- **Next for the figure:** the body and gear in the same style (gloves, belts, pouches, boots, a scarf);
+  wider hips and an adventurer's stance as a body option.
+- **Built (17:40):** Art-Assets `engine/people/head_sdf.py` (the sculpted head) and `hair_locks.py` (the
+  locks).

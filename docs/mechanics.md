@@ -48,15 +48,21 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
 - **Armour:** a contaminated person can't be damaged until their barnacles are destroyed. Destroying the
   barnacles does not cure them; only the cure does.
 - **Ripping them off** hurts: HP lost for each barnacle torn away (on a person you're helping, or yourself).
-- **The cure** comes in three tiers, easier to harder, for lighter to heavier contamination. Proposed, for the
-  owner to edit (ingredients chosen for a real healing property, and to span the skill tree):
+- **The cure** comes in three tiers (owner, 16 Dec 2026, 16:52). The tiers differ in **how complete the cure
+  is**, not in how bad the Grime is: every tier works on any amount of Grime.
 
-| Tier | Name (proposed) | Ingredients | Skills it crosses | Cures |
-|---|---|---|---|---|
-| I | Grime tonic ("down and dirty") | dandelion root, blueberries, a horseshoe crab, eggs (to test on) | foraging, farming, fishing, ranching | light Grime: a few barnacles |
-| II | Grime draught | honey, willow bark, garlic, kelp; with a horseshoe crab and eggs | beekeeping, arborist, farming, fishing | heavier Grime |
-| III | Grime antidote (Remedies › Grime antidote, docs/skills.md) | sphagnum moss, Penicillium mould (an aged cheese rind), activated charcoal, colostrum; with a horseshoe crab and eggs | foraging, fermenting and curing, fuel (the charcoal clamp), ranching | the worst Grime, the station's longest-held |
+| Tier | Name | Ingredients | Skills it crosses | How long it lasts | HP back |
+|---|---|---|---|---|---|
+| I | Grime tonic ("down and dirty") | dandelion root, blueberries, a horseshoe crab, eggs (to test on) | foraging, farming, fishing, ranching | a week | 80% |
+| II | Grime draught | honey, willow bark, garlic, kelp; with a horseshoe crab and eggs | beekeeping, arborist, farming, fishing | a season, from the day it was given | 90% |
+| III | Grime antidote (Remedies › Grime antidote, docs/skills.md) | sphagnum moss, Penicillium mould (an aged cheese rind), activated charcoal, colostrum; with a horseshoe crab and eggs | foraging, fermenting and curing, fuel (the charcoal clamp), ranching | permanent: a complete cure | 100% |
 
-Other candidates with a real healing property: yarrow (stops bleeding), spruce resin (antiseptic salve),
-calendula (skin healing), ginger (anti-inflammatory), sea salt (cleaning wounds), fish oil (omega-3),
-silver (antimicrobial; mining and jewellery).
+  When a tier I or II cure runs out, the Grime comes back.
+- **The ten ingredients** (approved, each with a real healing property): honey (antibacterial, wound
+  healing), willow bark (salicin, the source of aspirin), garlic (allicin, antimicrobial), kelp (alginate,
+  wound dressings), sphagnum moss (antiseptic dressing), Penicillium mould (the first antibiotic), activated
+  charcoal (absorbs toxins), colostrum (antibodies), yarrow (stops bleeding), spruce resin (antiseptic
+  salve). Yarrow and spruce resin are approved but not yet in a tier. All are on the item art list
+  (Art-Assets `art/items/LIST.md`).
+- **The spares** (calendula, ginger, sea salt, fish oil, silver) make **regular HP potions** rather than
+  Grime cures, or **plant versions of the cure**.
