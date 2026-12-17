@@ -73,6 +73,7 @@ jobs:
           $G --headless --path game -s tests/donut_test.gd
           $G --headless --path game -s tests/travel_test.gd
           $G --headless --path game -s tests/station_test.gd
+          $G --headless --path game -s tests/people_test.gd
           mkdir -p play
           printf '{"commit": "%s", "built": "%s"}\n' "${GITHUB_SHA::7}" "$(date -u '+%d %b %Y %H:%M UTC')" > game/data/build.json
           $G --headless --path game --export-release "Web" ../play/index.html

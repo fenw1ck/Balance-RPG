@@ -91,6 +91,11 @@ camped. Her plan: get to the labs and find their research; they were working on 
   skitters in the ducts: the swarm sound kept for enemies), drop into the dark dome (stuttering lights,
   Grime on the floor) and unlock the door from inside: +10 friendship with Bess. Her words at the door are
   marked "(her words to come)" for the owner. Next: the labs' research, the cure's recipe, and the fights.
+- **The cure (owner, 16 Dec 2026):** the recipe the labs were working on, "down and dirty", is dandelion
+  root, blueberries, a horseshoe crab and eggs to test it on (loosely after vaccines: horseshoe crab blood
+  tests them, and eggs go into making them; blueberries for antioxidants, dandelion for energy). It crosses
+  foraging, farming, fishing and ranching. Three tiers of the Grime cure, easier to harder: proposed in
+  docs/mechanics.md (Grime and its cure) for the owner to edit.
 - **Her lines:** "It is down and dirty, but this recipe will work in a pinch- we can improve it once we have
   the team back." "We found the recipe, but don't have the ingredients!" "You're my friend- remember? Don't
   do this." (to a grimed friend; the owner remembered this line from earlier work under someone else; it is

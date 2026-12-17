@@ -45,7 +45,7 @@ static func pack(g: Node) -> Dictionary:
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
 		"place": g.place_name(), "play_time": g.play_time, "weather": Weather.say(g.day).split(",")[0],
 		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack(), "name": [g.quests.PLAYER, g.family_name], "cape": g.player.cape.to_html(), "people": g.people.pack(), "mine_reached": g.mine_reached,
-		"crystal": {"kennel": Kennel.pack(), "passage": Expedition.pack(), "tangles": Donut.solved}}
+		"look": GameState.g().look, "crystal": {"kennel": Kennel.pack(), "passage": Expedition.pack(), "tangles": Donut.solved}}
 
 
 ## live: false when arriving back by a ring (fast travel): the world comes back (the day, the place, the
@@ -57,6 +57,8 @@ static func unpack(g: Node, d: Dictionary, live := true) -> void:
 	if not live:
 		_unpack_world(g, d)
 		return
+	if d.has("look"):
+		GameState.g().look = d.look
 	if d.has("crystal"):        # Crystal's kennel, the passage and the tangles solved
 		Kennel.unpack(d.crystal.get("kennel", {}))
 		Expedition.unpack(d.crystal.get("passage", {}))
