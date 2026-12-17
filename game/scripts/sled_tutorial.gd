@@ -61,6 +61,7 @@ var cam_pos := Vector3.ZERO
 
 
 func _ready() -> void:
+	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
 	practice = Practice.take()     # opened from the bag's Practice tab (owner): set up that part
 	SledCourse.load_course("steps_and_gorge" if practice in ["sled:expert", "passage:run"] else "crystal_tutorial")
 	course.events = true         # calm-running events (a dog crabbing) in play
@@ -591,6 +592,7 @@ func _obstacles() -> void:
 				node.add_child(moose)
 				moose.act("graze")
 		add_child(node)
+		SceneBudget.apply(node)
 		props[seg] = node
 
 

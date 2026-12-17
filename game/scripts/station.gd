@@ -51,6 +51,7 @@ var sun: DirectionalLight3D
 
 
 func _ready() -> void:
+	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
 	practice_mode = Practice.take() if Practice.mode.begins_with("station") else ""
 	lines = JSON.parse_string(FileAccess.get_file_as_string("res://data/bess.json"))
 	_environment()

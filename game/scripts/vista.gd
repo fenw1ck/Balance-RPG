@@ -55,6 +55,7 @@ static func ground_colour(x: float, z: float, y: float) -> Color:
 
 
 func _ready() -> void:
+	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
 	_sky()
 	_land()
 	_station()
