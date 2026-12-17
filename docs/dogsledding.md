@@ -267,8 +267,11 @@ given by Chance Encounter at the booth; the far side ends on the Research Statio
 (about ten domes joined by corridors on the ground), and Retake the Research Station is React and fight,
 Dead Space horror while the Grime holds it.
 
-Still separate: Ken's dog money (Kennel.money) from Balance's money, and Crystal's own saves (kennel.cfg,
-expedition.cfg) from Balance's save slots.
+The dogs are paid for in Balance's money (owner): what you earned on the way, or go and earn a little more;
+paying for dogs and then training them is part of the race against the Grime (the bag's Practice tab gives a
+tester's purse). Balance's save slots keep Crystal (the kennel, the passage, the tangles solved). Crystal is
+reached by its ring (fast travel from the world map); the title page's Crystal entry is gone, because the
+bag's Practice tab opens every part of it for testing.
 
 ## Untangling: rings round circles (owner, 16 Dec 2026; scripts/donut.gd, donut_view.gd)
 

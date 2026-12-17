@@ -8,7 +8,7 @@ extends RefCounted
 ## Saved to user://kennel.cfg.
 
 const PRICE := 120
-const START_MONEY := PRICE * 5         # owner: enough for five dogs, so the game moves along
+const START_MONEY := PRICE * 5         # Practice's purse: enough for five dogs (testing only)
 const FRIENDS := 40                    # friendship with Ken (0-100, ten a heart) that opens his back yard
 const NEW_COURSE := 10                 # owner: friendship with Ken +10 for a new course run
 const RERUN := 5                       # and +5 for a course run again
@@ -29,7 +29,13 @@ const TRAITS := {
 
 static var path := "user://kennel.cfg"
 static var loaded := false
-static var money := START_MONEY
+## Balance's money (owner, 16 Dec 2026): the dogs are paid for with what you earned on the way, or go
+## and earn a little more; paying for dogs, then training them, is part of the race against the Grime.
+static var money: int:
+	get:
+		return GameState.g().money
+	set(v):
+		GameState.g().money = v
 static var dogs: Array = []            # the player's: {name, litter, coat, traits, affinity}
 static var for_sale: Array = []        # Ken's five: {litter, coat, traits, affinity, sold, name}
 static var ken := 0                    # friendship with Ken
@@ -66,7 +72,6 @@ static func ensure_loaded() -> void:
 	if c.load(path) != OK:
 		reset()
 		return
-	money = int(c.get_value("kennel", "money", START_MONEY))
 	dogs = c.get_value("kennel", "dogs", [])
 	for_sale = c.get_value("kennel", "for_sale", [])
 	ken = int(c.get_value("kennel", "ken", 0))
@@ -84,7 +89,6 @@ static func ensure_loaded() -> void:
 
 static func save() -> void:
 	var c := ConfigFile.new()
-	c.set_value("kennel", "money", money)
 	c.set_value("kennel", "dogs", dogs)
 	c.set_value("kennel", "for_sale", for_sale)
 	c.set_value("kennel", "ken", ken)
@@ -102,7 +106,6 @@ static func save() -> void:
 ## A new game: the starting money, no dogs, Ken's five for sale.
 static func reset(seed := 1) -> void:
 	loaded = true
-	money = START_MONEY
 	dogs = []
 	ken = 0
 	training = 40
@@ -244,6 +247,30 @@ static func return_mitts() -> bool:
 	Expedition.save()
 	save()
 	return true
+
+
+## Crystal's kennel in Balance's save slots (Save.pack): everything but the money (that is Balance's).
+static func pack() -> Dictionary:
+	return {"dogs": dogs, "for_sale": for_sale, "ken": ken, "training": training, "affinity": affinity,
+		"trained": trained, "runs": runs, "team": team, "mitts": mitts, "mitts_back": mitts_back,
+		"sled_repaired": sled_repaired}
+
+
+static func unpack(d: Dictionary) -> void:
+	loaded = true
+	dogs = d.get("dogs", [])
+	for_sale = d.get("for_sale", [])
+	ken = int(d.get("ken", 0))
+	training = int(d.get("training", 40))
+	affinity = d.get("affinity", {})
+	trained = d.get("trained", {})
+	runs = d.get("runs", {})
+	team = d.get("team", [])
+	mitts = d.get("mitts", {})
+	mitts_back = bool(d.get("mitts_back", false))
+	sled_repaired = bool(d.get("sled_repaired", false))
+	if for_sale.size() != 5:
+		_stock(1)
 
 
 static func hearts() -> int:

@@ -60,6 +60,8 @@ const BENCH := Vector3(13.6, 0, 3.0)
 const BOOTH := Vector3(19, 0, 15)
 const MITT_HOUSES := {"sales": Vector3(4, 0, 4.1 + 0.9), "yard": Vector3(0, 0, -24.9 + 0.9)}   # at their doors
 const OLD_SLED := Vector3(-4.6, 0, 2.6)        # Ken's old brushbow sled, by his house
+const RING := Vector3(-14, 0, 14)              # Crystal's ring (owner: every town has one, a fast travel point)
+var worldmap := preload("res://scripts/worldmap.gd").new()
 var repair_step := 0
 var birches: Array = []        # the birch trunks by the road, poles to cut (the passage's sled)
 var bench_sled: MeshInstance3D
@@ -82,6 +84,7 @@ func _ready() -> void:
 	_circles()
 	_people()
 	_passage_props()
+	_ring()
 	add_child(sfx)
 	Expedition.ensure_loaded()
 	chains.mesh = chain_mesh
@@ -94,6 +97,12 @@ func _ready() -> void:
 	cam.fov = 60
 	_ui()
 	_place_cam(true)
+	var g := GameState.g()
+	if g.arrive == "Crystal":               # fast travel: out of Crystal's ring
+		g.arrive = ""
+		pos = RING + Vector3(0, 0, 2.2)
+		_place_cam(true)
+		say("You step out of Crystal's ring.")
 	if practice_mode == "passage:booth":    # Practice: outfitted, at the booth, ready to leave
 		Expedition.outfit_all()
 		if Kennel.team.size() != 8:
@@ -187,7 +196,46 @@ func _yard_map() -> void:
 	chud.lines = [[PackedVector2Array([m.call(Vector3(-18, 0, FENCE_Z)), m.call(Vector3(18, 0, FENCE_Z))]), Color("7a5236")]]
 
 
+func _ring() -> void:
+	var r := MeshInstance3D.new()          # a standing stone ring
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.25
+	tm.outer_radius = 1.6
+	tm.rings = 32
+	r.mesh = tm
+	r.rotation.x = PI / 2.0
+	r.position = RING + Vector3(0, 1.6, 0)
+	r.material_override = _flat(Color("8c8a86"))
+	add_child(r)
+	var l := Label3D.new()
+	l.text = "Crystal's ring"
+	l.font_size = 40
+	l.outline_size = 10
+	l.pixel_size = 0.009
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = RING + Vector3(0, 3.6, 0)
+	add_child(l)
+
+
+func open_map() -> void:
+	worldmap.seen = ["Good Road", "Crystal"]
+	worldmap.visible = true
+	worldmap.open(GameState.g().day)
+
+
+## The world map's fast travel: another town's ring (Good Road: the main world, as you left it).
+func _fast_travel(city: String) -> void:
+	if city == "Crystal":
+		pos = RING + Vector3(0, 0, 2.2)
+		say("You step out of Crystal's ring.")
+		return
+	GameState.g().arrive = city
+	get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
+
+
 func _passage_near() -> Dictionary:
+	if pos.distance_to(RING) < 2.6:
+		return {"kind": "ring"}
 	for w in MITT_HOUSES:
 		if pos.distance_to(MITT_HOUSES[w]) < 0.9 and not Kennel.mitts.get(w, false) and not Kennel.mitts_back:
 			return {"kind": "mitt", "w": w}
@@ -636,6 +684,10 @@ func _ui() -> void:
 	layer.add_child(chud)            # Balance's layout (owner): minimap, health and energy, the Bag
 	add_child(bag)
 	chud.attach_bag(bag)
+	add_child(worldmap)
+	worldmap.visible = false
+	worldmap.travel.connect(_fast_travel)
+	chud.map_pressed.connect(open_map)
 	for l in [prompt, hud, say_label]:
 		l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.2, 0.9))
 		l.add_theme_constant_override("outline_size", 6)
@@ -888,6 +940,8 @@ func _prompt_text() -> String:
 			return "[Shift] the booth: the summer passage"
 		"mitt":
 			return "[Shift] look in the dog house"
+		"ring":
+			return "[Shift] Crystal's ring: fast travel (the map)"
 		"old_sled":
 			return "[Shift] take the sled out for the first run" if Kennel.sled_repaired else "[Shift] repair Ken's old brushbow sled (%d of 3)" % repair_step
 		"bench":
@@ -922,6 +976,8 @@ func _act() -> void:
 				say("Under the straw: a beaver-fur mitt, chewed at the cuff. %s" % ("That's the pair. Ken will want them." if both else "Only the one."))
 		"old_sled":
 			old_sled()
+		"ring":
+			open_map()
 		"bench":
 			build_sled()
 		"birch":
@@ -1088,7 +1144,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	gate_open = move_toward(gate_open, 1.0 if Kennel.friends() else 0.0, delta)
 	gate.rotation.y = -gate_open * 1.7
-	var v := _input_vector() if not panel.visible and not bag.shown else Vector2.ZERO
+	var v := _input_vector() if not panel.visible and not bag.shown and not worldmap.visible else Vector2.ZERO
 	var step := Vector3(v.x, 0, v.y) * WALK * delta
 	if step.length() > 0.0:
 		for s in [step, Vector3(step.x, 0, 0), Vector3(0, 0, step.z)]:   # slide along walls
@@ -1228,6 +1284,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		bag.toggle()
 		return
 	if not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if worldmap.visible and (e.keycode == KEY_ESCAPE or e.keycode == KEY_M):
+		worldmap.visible = false
+		return
+	if naming < 0 and e.keycode == KEY_M and not bag.shown:
+		open_map()
 		return
 	if naming < 0 and (e.keycode == KEY_I or e.keycode == KEY_TAB or (e.keycode == KEY_ESCAPE and bag.shown)):
 		bag.toggle()                  # the bag, as in the main world: I or Tab, Esc closes

@@ -7,6 +7,7 @@ extends Control
 
 const MAP := Vector2(133, 71)        # the main world's minimap size (minimap.gd: 2 x 24 x 2.6 + 8)
 const BAG_AT := Rect2(-92, -80, 72, 48)   # where the main world's Bag button is (main.gd's bar box)
+const MAP_AT := Rect2(-170, -80, 72, 48)  # and its Map button, beside it
 
 var map := Control.new()
 var marks: Array = []          # [{p: Vector2 -1..1, c: Color, r: float}], the player's last
@@ -14,6 +15,8 @@ var lines: Array = []          # [[PackedVector2Array -1..1, Color]] (a trail, a
 var bars: Array = []
 var bag: Bag = null
 var bag_btn := Button.new()
+var map_btn := Button.new()
+signal map_pressed
 
 
 static func below_map() -> float:
@@ -52,6 +55,18 @@ func _init(with_bag := true) -> void:
 		bag_btn.offset_bottom = BAG_AT.end.y
 		bag_btn.pressed.connect(toggle_bag)
 		add_child(bag_btn)
+		map_btn.text = "Map"          # the world map: click a town's ring to fast travel (owner)
+		map_btn.focus_mode = Control.FOCUS_NONE
+		map_btn.anchor_left = 1.0
+		map_btn.anchor_right = 1.0
+		map_btn.anchor_top = 1.0
+		map_btn.anchor_bottom = 1.0
+		map_btn.offset_left = MAP_AT.position.x
+		map_btn.offset_top = MAP_AT.position.y
+		map_btn.offset_right = MAP_AT.end.x
+		map_btn.offset_bottom = MAP_AT.end.y
+		map_btn.pressed.connect(func(): map_pressed.emit())
+		add_child(map_btn)
 
 
 ## The bag: the same one as the main world's (it lives on the scene, above the HUD).

@@ -21,6 +21,14 @@ var today := 0
 var here := 0.0  # how far along the road to the Capital the player is (0 to 1)
 var surveyed := false  # Navigation › Survey: the road you have walked is drawn in
 var seen := ["Good Road"]  # towns the player has been to (the fog clears around them)
+## Fast travel (owner, 16 Dec 2026): every town has a ring in it. Click a built town on the map and, when
+## you say yes, you arrive at its ring. Built so far: Good Road (the main world) and Crystal (Ken's yard).
+const BUILT := ["Good Road", "Crystal"]
+signal travel(city: String)
+var press_at = null
+var ask := PanelContainer.new()
+var ask_label := Label.new()
+var ask_city := ""
 
 
 func _ready() -> void:
@@ -49,6 +57,27 @@ func _ready() -> void:
 	routes = JSON.parse_string(FileAccess.get_file_as_string("res://assets/worldmap/routes.json"))
 	towns = JSON.parse_string(FileAccess.get_file_as_string("res://assets/worldmap/towns.json"))
 	grime_src = (load("res://assets/worldmap/grime.png") as Texture2D).get_image()
+	ask.set_anchors_preset(Control.PRESET_CENTER)
+	ask.position = Vector2(-170, -60)
+	ask.visible = false
+	var col := VBoxContainer.new()
+	ask.add_child(col)
+	ask_label.add_theme_font_size_override("font_size", 18)
+	col.add_child(ask_label)
+	var row := HBoxContainer.new()
+	col.add_child(row)
+	for yes in [true, false]:
+		var b := Button.new()
+		b.text = "Yes, travel" if yes else "No"
+		b.name = "Yes" if yes else "No"
+		b.custom_minimum_size = Vector2(120, 44)
+		b.pressed.connect(func():
+			ask.visible = false
+			if yes:
+				visible = false
+				travel.emit(ask_city))
+		row.add_child(b)
+	add_child(ask)
 
 
 func open(day: int, along := 0.0) -> void:
@@ -104,7 +133,9 @@ func _draw_map() -> void:
 		var hit = towns.grime_days.get(name)
 		var col := Color("c050d0") if hit != null and hit <= today else Color("fff3d6")
 		canvas.draw_circle(p, (6 if known else 4) / s, col)
-		canvas.draw_string(font, p + Vector2(7, -5) / s, name if known else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 / s) + 1, Color.WHITE)
+		if BUILT.has(name):           # its ring: a fast travel point
+			canvas.draw_arc(p, 10 / s, 0, TAU, 24, Color("ffd27a"), 2 / s)
+		canvas.draw_string(font, p + Vector2(7, -5) / s, name if known or BUILT.has(name) else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 / s) + 1, Color.WHITE)
 	if surveyed and here > 0.0:  # the stretch of road you have walked, surveyed
 		var sp := PackedVector2Array()
 		for k in 41:
@@ -136,12 +167,36 @@ func _input_map(e: InputEvent) -> void:
 			_zoom(0.8, e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			drag_from = e.position if e.pressed else null
+			if e.pressed:
+				press_at = e.position
+			elif press_at != null and (e.position - press_at).length() < 6.0:
+				click(e.position)       # a click, not a drag: a town's ring?
+				press_at = null
 	elif e is InputEventMouseMotion and drag_from != null:
 		center -= (e.position - drag_from) / _view().get_scale().x
 		drag_from = e.position
 		canvas.queue_redraw()
 	elif e is InputEventMagnifyGesture:
 		_zoom(e.factor, e.position)
+
+
+## A click on the map at screen point p: a built town asks whether to fast travel to its ring.
+func click(p: Vector2) -> String:
+	var tr := _view()
+	for name in BUILT:
+		if not towns.cities.has(name):
+			continue
+		var at: Vector2 = tr * to_px(towns.cities[name][0], towns.cities[name][1])
+		if at.distance_to(p) < 18.0:
+			offer(name)
+			return name
+	return ""
+
+
+func offer(name: String) -> void:
+	ask_city = name
+	ask_label.text = "Fast travel to %s?\nYou arrive at its ring." % name
+	ask.visible = true
 
 
 ## The point a fraction t of the way along the Good Road to Capital road, in map pixels.

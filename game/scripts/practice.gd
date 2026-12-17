@@ -38,6 +38,9 @@ const ENTRIES := [
 
 static func start(tree: SceneTree, m: String) -> void:
 	mode = m
+	if m.begins_with("ken") or m.begins_with("passage"):     # testing only: a purse for five dogs
+		Kennel.ensure_loaded()
+		Kennel.money = maxi(Kennel.money, Kennel.START_MONEY)
 	if m.begins_with("ken"):
 		if m == "ken:friends":
 			Kennel.ensure_loaded()

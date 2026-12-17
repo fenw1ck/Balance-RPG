@@ -244,6 +244,11 @@ func _ready() -> void:
 	_hud()
 	add_child(worldmap)
 	worldmap.visible = false
+	worldmap.travel.connect(_fast_travel)
+	ring.draw.connect(_draw_ring)
+	ring.position = Iso.to_screen(RING.x, RING.y, 0.0)
+	add_child(ring)
+	move_child(ring, get_children().find(grounds) + 1)
 	add_child(bag)
 	bag.uses = uses
 	bag.skills = skills
@@ -261,6 +266,10 @@ func _ready() -> void:
 	saves.save_slot.connect(func(slot): _say("Saved to slot " + slot if Save.write(self, slot, shot) else "Could not save"))
 	var placed := _apply_link_options()
 	var in_game := get_tree().current_scene == self
+	if Game.arrive == "Good Road" and in_game:     # fast travel: back by Good Road's ring, the day where it was
+		Game.arrive = ""
+		_arrive_by_ring()
+		return
 	var newest := Save.newest() if in_game and not placed else ""
 	if story:  # story=1: a new game from the explosion, even with other link options (x, y still place you)
 		var keep := player.pos
@@ -1474,6 +1483,46 @@ func _exit_tree() -> void:
 	if energy_bar:              # carried to Crystal and back
 		Game.energy = energy_bar.value
 		Game.health = health_bar.value
+	Game.day = day
+
+
+# ---- the rings (owner, 16 Dec 2026): every town has one, a fast travel point ----
+const RING := Vector2(11.5, 18.5)      # Good Road's ring, by the waterfront
+var ring := Node2D.new()
+
+
+func _draw_ring() -> void:
+	# a standing stone ring, seen in the iso view: a gold-lit ellipse on the ground and its arch
+	ring.draw_arc(Vector2(0, 0), 26.0, 0, TAU, 40, Color(0.55, 0.52, 0.5), 5.0)
+	ring.draw_arc(Vector2(0, -2), 22.0, 0, TAU, 40, Color(1.0, 0.85, 0.45, 0.5), 2.0)
+
+
+## Fast travel from the world map: Good Road's ring here, or another town (the world kept in the autosave).
+func _fast_travel(city: String) -> void:
+	if city == "Good Road":
+		player.pos = RING + Vector2(1.0, 1.0)
+		player._place()
+		_on_moved()
+		_say("You step out of Good Road's ring.")
+		return
+	Save.write(self, "auto")
+	Game.arrive = city
+	if city == "Crystal":
+		get_tree().change_scene_to_file.call_deferred("res://scenes/ken_yard.tscn")
+
+
+func _arrive_by_ring() -> void:
+	var d := Save.read("auto")
+	if not d.is_empty():
+		Save.unpack(self, d, false)      # the world as you left it; the bag, money and Crystal stay live
+	day = Game.day if Game.day > day else day
+	player.pos = RING + Vector2(1.0, 1.0)
+	player._place()
+	_apply_skills()
+	_load_around(true)
+	_weather_morning.call_deferred()
+	_on_moved()
+	_say("You step out of Good Road's ring.")
 
 
 func _new_game() -> void:
