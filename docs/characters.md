@@ -62,3 +62,27 @@ hips, an adventurous stance. Rejected: the first figure ("old Lego figures") and
   tilt, iris size, lid crease, brow height and arch, cheek fullness, the jaw's angle and taper, the chin's
   length, the nose's bridge, tip and width, the lips' fullness and cupid's bow, the face's thirds) so the
   owner can point at each, plus side-by-side variants to choose from.
+
+## How polished stylized games make their people, and what we change (owner, 16 Dec 2026, 18:24 to 18:37)
+
+The owner's references: Coral Island (Unreal Engine; Disney-style characters, a 2D portrait for each and a
+3D model of that art) and Disney Dreamlight Valley (Unity; a more standard beautiful look). What they share,
+and what our first three attempts lacked:
+
+| They | We did |
+|---|---|
+| A character designer draws each person first (turnarounds, expressions); the 3D model is made to match the drawing | Shapes from proportions in code, judged only after rendering |
+| Sculpted in a sculpting tool, then retopologised: clean quads with loops round the eyes and mouth, subdivision surfaces, smooth shading | Metaballs and distance fields turned into triangles by marching cubes, then decimated |
+| The face's detail is painted: eyes (iris, highlight, lashes), brows, lips, blush and soft shading live in a hand-painted texture | Every feature is geometry with one flat colour |
+| Big, simple hair shapes with a painted strand texture and a sheen | Many tubes of one colour |
+| Flattering stylized light: warm key, cool fill, rim light, soft shadows on faces, colour grading | Grey studio renders in Cycles, then Godot's defaults |
+
+The dogs worked better because they had two of these: smooth shading and hand-painted texture (the fur
+strokes in the UV map).
+
+**For attempt 4 (proposed):** (1) concept first: a 2D turnaround and face sheet the owner approves before any
+3D; (2) a clean quad base mesh with UVs and edge loops, subdivided, either built in Blender by modelling or
+started from an openly licensed stylized base mesh (the owner to decide); (3) the face painted into a
+texture like the dogs' fur, with the parts (hairline, brows, lips, eyes) as texture layers and the chin and
+mouth as blend shapes; (4) a Godot character shader: a soft light ramp, rim light and warm shadow; (5) review
+in the game's own light, with the face terms sheet.
