@@ -50,6 +50,10 @@ var uses: PlantUse = Game.uses  # plant actions: forage, harvest, cut, plant, ar
 var use_btn := Button.new()
 var sample_btn := Button.new()
 var seed_btn := Button.new()  # which seed to plant (tap to change)
+var tool_btn := Button.new()  # which fishing tool: rod, net or trap (tap to change)
+var fish_tool := "rod"
+var fish_game := FishGame.new()   # the fishing minigame (owner, 17 Dec 2026)
+var traps := {}                   # "x,y" -> the day a trap was set there
 var toast := Label.new()
 var toast_t := 0.0
 var energy_bar: ProgressBar
@@ -738,6 +742,13 @@ func _find_target() -> void:
 				target = t
 				act = "Go into Crystal"
 				break
+	if act == "":  # the rides: Ruby's lava tubes, Acorn's zip line
+		for t in things:
+			var d: Dictionary = t.data
+			if d.kind in ["tube", "zipline"] and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.7:
+				target = t
+				act = "Slide down" if d.kind == "tube" else "Zip line"
+				break
 	if act == "":  # the broken road
 		for t in things:
 			var d: Dictionary = t.data
@@ -773,14 +784,24 @@ func _find_target() -> void:
 			elif d.kind == "crate" and d.name == "anvil" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.2:
 				target = t
 				act = "Forge"
-	if act == "" and fish.is_empty() and (uses.count("Fishing rod") > 0 or skills.has("Edges", "Ice saw")):
+	var tools := _fish_tools()
+	tool_btn.visible = false
+	if act == "" and fish.is_empty() and not fish_game.visible and (not tools.is_empty() or skills.has("Edges", "Ice saw")):
 		var sp := Fishing.spot(world, player.cell())
 		if not sp.is_empty():
 			target = sp
 			if day % 112 / 28 == 3:  # winter: the water is frozen; with an ice saw, cut blocks for the ice boxes
 				act = "Cut ice" if skills.has("Edges", "Ice saw") else ""
-			elif uses.count("Fishing rod") > 0:
-				act = "Fish"
+			elif not tools.is_empty():
+				if not fish_tool in tools:
+					fish_tool = tools[0]
+				var key := "%d,%d" % [sp.at.x, sp.at.y]
+				if traps.has(key):
+					act = "Check trap" if day > int(traps[key]) else ""
+				else:
+					act = {"rod": "Fish", "net": "Net", "trap": "Set trap"}[fish_tool]
+				tool_btn.visible = tools.size() > 1
+				tool_btn.text = "%s ▸" % fish_tool.capitalize()
 	if not fish.is_empty():
 		act = "Strike!" if fish.state == "bite" else "Reel in"
 	seed_btn.visible = target is Vector2i and uses.seeds_in_bag().size() > 1
@@ -934,10 +955,23 @@ func _use() -> void:
 	if use_btn.text == "Forge":
 		_open_forge_menu()
 		return
-	if use_btn.text == "Fish":  # cast: a timing bar; a good cast reaches better water
-		fish = {"state": "cast", "spot": target}
-		bar_mode = "cast"
-		bar.start(int(Time.get_ticks_msec()))
+	if use_btn.text in ["Fish", "Net", "Check trap"]:   # the minigame (scripts/fish_game.gd)
+		var sp: Dictionary = target
+		var tl := "trap" if use_btn.text == "Check trap" else ("net" if use_btn.text == "Net" else "rod")
+		if tl == "trap":
+			traps.erase("%d,%d" % [sp.at.x, sp.at.y])
+		fish_game.start(sp.water, tl, Fishing.tier(uses, tl), day, fmod(minutes / 60.0, 24.0), sp.get("boat", false),
+			func(): return get_viewport().get_canvas_transform() * Iso.to_screen(sp.at.x + 0.5, sp.at.y + 0.5, -0.1))
+		use_btn.visible = false
+		return
+	if use_btn.text in ["Slide down", "Zip line"]:
+		_ride(target.data)
+		return
+	if use_btn.text == "Set trap":
+		var sp: Dictionary = target
+		traps["%d,%d" % [sp.at.x, sp.at.y]] = day
+		_say("Trap set: check it tomorrow")
+		_find_target()
 		return
 	if not fish.is_empty():
 		_fish_press()
@@ -1220,6 +1254,60 @@ func _cooked(r: Array, well: bool) -> void:
 	_find_target()
 
 
+## A ride (owner: Ruby's lava tubes are slides, Acorn has zip lines): carried to where it lands.
+func _ride(d: Dictionary) -> void:
+	var go: Array = d.get("go", [0, 0])
+	var from := player.pos
+	var to := Vector2(d.x + 0.5 + go[0], d.y + 0.5 + go[1])
+	use_btn.visible = false
+	var tw := create_tween()
+	tw.tween_method(func(v: Vector2):
+		player.pos = v
+		player._place()
+		_on_moved(), from, to, 0.6 + from.distance_to(to) * 0.06).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func():
+		_say("Wheee!" if d.kind == "tube" else "You fly over the forest on the zip line")
+		_find_target())
+
+
+## The fishing tools in the bag (rod, net, trap), each at its best tier.
+func _fish_tools() -> Array:
+	var out: Array = []
+	for tl in ["rod", "net", "trap"]:
+		if Fishing.tier(uses, tl) >= 0:
+			out.append(tl)
+	return out
+
+
+## What the minigame brought up (FishGame.finished).
+func _fish_done(r: Dictionary) -> void:
+	match r.get("kind", ""):
+		"fish":
+			uses.give(r.name, "Fish", 1)
+			_quest("fished")
+			var lv := skills.gain("Reading animals", 3)
+			if lv != "":
+				_say(lv)
+		"trash":
+			uses.give(r.name, "Materials", 1)
+		"chest":
+			var coins := 20 + fish_rng.randi() % 60
+			money += coins
+			_say("A treasure chest: $ %d inside" % coins)
+		"geode":
+			uses.give("Geode", "Treasures", 1)
+		"snapped":
+			_say("The line snapped")
+		"missed":
+			_say("It got away")
+		"early":
+			_say("Too soon: you reel in an empty line")
+		"none":
+			_say("Nothing biting here with this")
+	energy_bar.value -= 0.5
+	_find_target()
+
+
 func _fish_press() -> void:
 	if fish.state == "bite":  # struck in time: now reel it in
 		fish.state = "reel"
@@ -1345,7 +1433,7 @@ func _hud() -> void:
 	bar_box.position = Vector2(-470, -80)
 	bar_box.alignment = BoxContainer.ALIGNMENT_END
 	bar_box.size = Vector2(450, 48)
-	for b in [seed_btn, sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
+	for b in [tool_btn, seed_btn, sample_btn, use_btn]:  # Use names the action (Forage, Harvest, Chop, Plant ...)
 		b.custom_minimum_size = Vector2(110, 48)
 		b.visible = false
 		bar_box.add_child(b)
@@ -1353,6 +1441,13 @@ func _hud() -> void:
 	use_btn.add_theme_color_override("font_color", Color("ffd27a"))
 	use_btn.pressed.connect(_use)
 	seed_btn.pressed.connect(func(): uses.next_seed(); _find_target())
+	tool_btn.pressed.connect(func():
+		var ts := _fish_tools()
+		if not ts.is_empty():
+			fish_tool = ts[(ts.find(fish_tool) + 1) % ts.size()]
+		_find_target())
+	root.add_child(fish_game)
+	fish_game.finished.connect(_fish_done)
 	sample_btn.pressed.connect(_sample)
 	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast.position = Vector2(-200, 70)
@@ -1536,6 +1631,14 @@ func _fast_travel(city: String) -> void:
 		player._place()
 		_on_moved()
 		_say("You step out of Good Road's ring.")
+		return
+	if world.towns.has(city) and city != "Crystal":    # the towns on the roads: their own ring
+		var tc: Vector2i = world.towns[city]
+		player.pos = Vector2(tc.x * N + ChunkData.RING_AT.x + 1.5, tc.y * N + ChunkData.RING_AT.y + 2.5)
+		player._place()
+		_load_around(true)
+		_on_moved()
+		_say("You step out of %s's ring." % city)
 		return
 	Save.write(self, "auto")
 	Game.arrive = city
@@ -1986,6 +2089,12 @@ func _clock(delta: float) -> void:
 func _on_moved() -> void:
 	_load_around()
 	_town_reached()
+	for t in things_layer.get_children():   # people with sprites show their back when you're behind them
+		if t is Thing and t.data.kind == "npc" and absf(t.data.x - player.pos.x) + absf(t.data.y - player.pos.y) < 14.0:
+			var behind: bool = player.pos.x + player.pos.y < float(t.data.x + t.data.y) - 0.5
+			if bool(t.data.get("back", false)) != behind:
+				t.data["back"] = behind
+				t.queue_redraw()
 	cam.position = Iso.to_screen(player.pos.x, player.pos.y, player.height())
 	# Draw order: the player goes after every thing it stands in front of, before the rest.
 	var pr := Rect2(player.pos - Vector2(0.01, 0.01), Vector2(0.02, 0.02))

@@ -11,6 +11,13 @@ const WORK := [
 	["Iron axe", "Axe", 250, 90, 5, "", "a birch falls one stroke sooner", ["Iron ore", 3]],
 	["Iron watering can", "Watering can", 200, 70, 3, "", "waters two more crops in a row", ["Iron ore", 2]],
 	["Starmetal axe", "Iron axe", 900, 400, 8, "Fire and heat › White heat", "a birch falls in one stroke", ["Starmetal", 2]],
+	# fishing tools and their upgrades (owner, 17 Dec 2026): the harder fish need the better tool
+	["Ash rod", "Fishing rod", 150, 60, 2, "", "reaches lingcod, coho, grayling, pike and yelloweye", ["Iron ore", 1]],
+	["Steel-guide rod", "Ash rod", 400, 160, 4, "", "reaches halibut and king salmon", ["Iron ore", 2]],
+	["Dip net", "", 60, 20, 1, "", "scoops herring and eulachon", ["Iron ore", 1]],
+	["Cast net", "Dip net", 220, 90, 2, "", "reaches sockeye", ["Iron ore", 1]],
+	["Fish trap", "", 80, 30, 1, "", "set it, check it a day later: sculpin and burbot", ["Iron ore", 1]],
+	["Crab pot", "Fish trap", 180, 70, 2, "", "Dungeness crab", ["Iron ore", 1]],
 ]
 const AXES := {"Axe": 0, "Iron axe": 1, "Starmetal axe": 2}
 const CANS := {"Watering can": 1, "Iron watering can": 3}

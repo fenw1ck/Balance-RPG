@@ -63,6 +63,20 @@ var gh_door_open := 0.0
 var gh_dir := Vector3.ZERO
 var gh_a := Vector3.ZERO            # the corridor: from the first dome's wall to the greenhouse's
 var gh_b := Vector3.ZERO
+## Part four (owner's step, 17 Dec 2026): more of the station opens, each room's door unlocked by what a
+## cured worker knows. The greenhouse (Jess Talkinn's code), the galley (Pete Moss's key; Juan Daysoon),
+## the hangar (Juan's code; Ben Lookin and his plane). Curing Ben starts Liberate Bird (docs/story.md).
+const ROOMS := [
+	{"id": "greenhouse", "at": Vector3(-20, 0, -18), "r": 6.0, "key": "Greenhouse code", "door": "4f7a5a", "floor": "3f5a3a", "event": "door:2",
+		"open": "1-2-0-9. The keypad blinks green and the door hisses open on a corridor; at its end, purple grow lights."},
+	{"id": "hangar", "at": Vector3(18, 0, -22), "r": 5.6, "key": "Hangar code", "door": "4a5a7a", "floor": "50545c", "event": "door:hangar",
+		"open": "Juan's code: the hangar door grinds up. Inside, a bush plane, its wings furred with purple."},
+	{"id": "galley", "at": Vector3(-6, 0, -36), "r": 5.2, "key": "Galley key", "door": "7a5a3a", "floor": "5a4a3a", "event": "door:galley",
+		"open": "Pete's key turns. The galley: tables, a cold stove, and a pantry that smells of bread gone hard."},
+]
+## Who knows what, once cured: the key to the next room.
+const KNOWS := {"Jess Talkinn": "Greenhouse code", "Pete Moss": "Galley key", "Juan Daysoon": "Hangar code"}
+var rooms := {}                    # id -> {door: Node3D, dir, a, b, open: float}
 
 
 func _ready() -> void:
@@ -195,7 +209,7 @@ func _domes() -> void:
 	var others := [Vector3(-20, 0, -18), Vector3(18, 0, -22), Vector3(-6, 0, -36), Vector3(26, 0, -6), Vector3(-30, 0, -2)]
 	for k in others.size():
 		var rk := 6.0 - k * 0.4
-		_dome(others[k], rk, k == 0)          # the greenhouse is hollow: you go in (part three)
+		_dome(others[k], rk, k < 3)           # the greenhouse, the hangar and the galley are hollow: you go in
 		solids.append([others[k], rk])
 		var a: Vector3 = DOME
 		var b: Vector3 = others[k]
@@ -237,36 +251,50 @@ func _patch_mesh(list: Array, col: Color) -> void:
 	add_child(mi)
 
 
-## The greenhouse (part three): a floor, the corridor's inside, its door in the first dome's wall (locked:
-## the code comes from a cured worker), and what grows inside (StationLabs.setup_greenhouse).
+## The rooms off the first dome: each a floor, the corridor's inside, a locked door in the first dome's wall
+## (StationLabs fills them: the greenhouse's beds and tank, the galley, the hangar's plane).
 func _greenhouse() -> void:
-	gh_dir = (GH - DOME).normalized()
-	gh_a = DOME + gh_dir * DOME_R
-	gh_b = GH - gh_dir * GH_R
-	var fl := _box(Vector3(10, 0.05, 10), GH + Vector3(0, 0.02, 0), Color("3f5a3a"))
-	fl.name = "GreenhouseFloor"
-	var cf := _box(Vector3(2.0, 0.05, gh_a.distance_to(gh_b) + 1.2), (gh_a + gh_b) / 2.0 + Vector3(0, 0.03, 0), Color("4a4d55"))
-	cf.name = "CorridorFloor"
-	cf.look_at_from_position(cf.position, gh_b + Vector3(0, 0.03, 0), Vector3.UP)
-	gh_door = Node3D.new()
-	gh_door.position = DOME + gh_dir * (DOME_R - 0.6)
-	gh_door.look_at_from_position(gh_door.position, GH, Vector3.UP)
-	add_child(gh_door)
-	var pnl := _box(Vector3(1.6, 2.2, 0.25), Vector3(0, 1.1, 0), Color("4f7a5a"), gh_door)
-	pnl.name = "Panel"
-	var kp := _box(Vector3(0.25, 0.35, 0.06), Vector3(1.05, 1.3, 0.2), Color("ffb030"), gh_door, true)
-	kp.name = "Keypad"
+	for rm in ROOMS:
+		var at: Vector3 = rm.at
+		var dirv := (at - DOME).normalized()
+		var a := DOME + dirv * DOME_R
+		var b := at - dirv * float(rm.r)
+		var fl := _box(Vector3(rm.r * 1.7, 0.05, rm.r * 1.7), at + Vector3(0, 0.02, 0), Color(rm.floor))
+		fl.name = "Floor_" + rm.id
+		var cf := _box(Vector3(2.0, 0.05, a.distance_to(b) + 1.2), (a + b) / 2.0 + Vector3(0, 0.03, 0), Color("4a4d55"))
+		cf.name = "Corridor_" + rm.id
+		cf.look_at_from_position(cf.position, b + Vector3(0, 0.03, 0), Vector3.UP)
+		var dr := Node3D.new()
+		dr.position = DOME + dirv * (DOME_R - 0.6)
+		dr.look_at_from_position(dr.position, at, Vector3.UP)
+		add_child(dr)
+		var pnl := _box(Vector3(1.6, 2.2, 0.25), Vector3(0, 1.1, 0), Color(rm.door), dr)
+		pnl.name = "Panel"
+		var kp := _box(Vector3(0.25, 0.35, 0.06), Vector3(1.05, 1.3, 0.2), Color("ffb030"), dr, true)
+		kp.name = "Keypad"
+		rooms[rm.id] = {"door": dr, "dir": dirv, "a": a, "b": b, "open": 0.0, "room": rm, "unlocked": false}
+	gh_door = rooms["greenhouse"].door
+	gh_dir = rooms["greenhouse"].dir
+	gh_a = rooms["greenhouse"].a
+	gh_b = rooms["greenhouse"].b
 	labs.setup_greenhouse(GH, GH_R)
+	labs.setup_galley(ROOMS[2].at)
+	labs.setup_hangar(ROOMS[1].at)
 
 
-## Where the player is inside: the first dome, the corridor (once open) or the greenhouse.
+## Where the player is inside: the first dome, or an open room and its corridor.
 func _inside_at(p: Vector3) -> bool:
 	if Vector2(p.x - DOME.x, p.z - DOME.z).length() < DOME_R - 1.0:
 		return true
-	if labs.gh_open:
-		if Vector2(p.x - GH.x, p.z - GH.z).length() < GH_R - 1.0:
+	for id in rooms:
+		var rm: Dictionary = rooms[id]
+		if not rm.unlocked:
+			continue
+		var at: Vector3 = rm.room.at
+		if Vector2(p.x - at.x, p.z - at.z).length() < float(rm.room.r) - 1.0:
 			return true
-		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(gh_a.x, gh_a.z) - Vector2(gh_dir.x, gh_dir.z) * 1.2, Vector2(gh_b.x, gh_b.z) + Vector2(gh_dir.x, gh_dir.z) * 1.2)
+		var d2 := Vector2(rm.dir.x, rm.dir.z)
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(rm.a.x, rm.a.z) - d2 * 1.2, Vector2(rm.b.x, rm.b.z) + d2 * 1.2)
 		if q.distance_to(Vector2(p.x, p.z)) < 0.9:
 			return true
 	return false
@@ -633,16 +661,45 @@ func _out_of_vent() -> void:
 	say("You drop out of the vent into the first dome. The lights stutter. Purple stains the floor.")
 
 
-## The greenhouse door (part three): the code from a cured worker; +10 friendship with Bess (a door).
-func _open_greenhouse() -> void:
-	if GameState.uses().count("Greenhouse code") == 0:
+## A night at Bess's camp (the greenhouse grows by days: the owner, "the user needs to work for it").
+func rest() -> void:
+	var g := GameState.g()
+	g.day += 1
+	g.health = minf(100.0, g.health + 40.0)
+	g.energy = 100.0
+	labs.night()
+	say("You sleep by Bess's fire. Morning: day %d (+40 HP, rested)." % g.day)
+
+
+## A room's door (parts three and four): what a cured worker knows opens it; +10 friendship with Bess a door.
+func open_room(id: String) -> void:
+	var rm: Dictionary = rooms[id]
+	if rm.unlocked or GameState.uses().count(rm.room.key) == 0:
 		return
-	labs.gh_open = true
+	rm.unlocked = true
+	if id == "greenhouse":
+		labs.gh_open = true
 	var g := GameState.g()
 	var p: People = g.people
 	p.friendship["Bess Friend"] = clampi(int(p.friendship.get("Bess Friend", 0)) + int(lines.get("door_friendship", 10)), 0, 100)
-	g.quests.event("door:2")
-	say("1-2-0-9. The keypad blinks green and the door hisses open on a corridor; at its end, purple grow lights. Bess squeezes your arm (+10 friendship with Bess).")
+	g.quests.event(rm.room.event)
+	say(rm.room.open + " Bess squeezes your arm (+10 friendship with Bess).")
+
+
+func _open_greenhouse() -> void:
+	open_room("greenhouse")
+
+
+## Someone cured: what they know (the next room's key), and Ben's errand (Liberate Bird).
+func on_cured(who: String) -> void:
+	if KNOWS.has(who) and GameState.uses().count(KNOWS[who]) == 0:
+		GameState.uses().give(KNOWS[who], "Key items", 1)
+	if who == "Ben Lookin":
+		var q: Quests = GameState.g().quests
+		var st := q.start("Liberate Bird")
+		pages("Ben Lookin", ["\"Jen flew to Bird when the Grime came. Bird's the source, or near it, and she never came back.\"",
+			"\"Bird's choked with it. Liberate Bird, and the griffins there will carry you anywhere: no more summer passage.\"",
+			"\"You'll want willow bark, kelp and garlic. You'll find them on the way.\"" + ("  " + st if st != "" else "")], "I'll go", close_panel)
 
 
 ## The door, from the inside: Bess comes in. +10 friendship a door (owner).
@@ -676,9 +733,14 @@ func _find_near() -> Dictionary:
 			if stage == "inside" and pos.distance_to(DOOR + Vector3(0, 0, -1.0)) < 2.2:
 				return {"kind": "unlock"}
 	if stage == "opened":          # part two: the labs, the tundra's ingredients, the grimed people
-		if where == "inside" and not labs.gh_open and pos.distance_to(gh_door.position) < 2.0:
-			var code := GameState.uses().count("Greenhouse code") > 0
-			return {"kind": "gh_door", "text": "[Shift] key in the code, and open the greenhouse for Bess" if code else "The greenhouse door: a keypad, and no code. Someone who worked here will know it."}
+		if where == "outside" and pos.distance_to(CAMP) < 3.0:
+			return {"kind": "rest", "text": "[Shift] rest at Bess's camp until morning (day %d)" % GameState.g().day}
+		if where == "inside":
+			for id in rooms:
+				var rm: Dictionary = rooms[id]
+				if not rm.unlocked and pos.distance_to(rm.door.position) < 2.0:
+					var has := GameState.uses().count(rm.room.key) > 0
+					return {"kind": "room:" + id, "text": ("[Shift] open the %s for Bess (%s)" % [id, String(rm.room.key).to_lower()]) if has else "The %s door: locked. Someone who worked here will know how to open it." % id}
 		return labs.near(pos, where == "inside")
 	return {}
 
@@ -722,13 +784,13 @@ func _act() -> void:
 			_out_of_vent()
 		"unlock":
 			open_door()
-		"gh_door":
-			_open_greenhouse()
+		"rest":
+			rest()
 		var k:
-			if String(k).begins_with("lab_") or String(k).begins_with("gh_"):
+			if String(k).begins_with("room:"):
+				open_room(String(k).trim_prefix("room:"))
+			elif String(k).begins_with("lab_") or String(k).begins_with("gh_"):
 				labs.act(k, pos)
-				if k == "lab_cure" and GameState.uses().count("Greenhouse code") == 0:
-					GameState.uses().give("Greenhouse code", "Key items", 1)     # the first cured worker knows it
 
 
 # ---------- each frame ----------
@@ -803,8 +865,10 @@ func _process(delta: float) -> void:
 	_grime(delta)
 	_skitter(delta)
 	door_open = move_toward(door_open, 1.0 if stage == "opened" else 0.0, delta)
-	gh_door_open = move_toward(gh_door_open, 1.0 if labs.gh_open else 0.0, delta)
-	(gh_door.get_node("Panel") as Node3D).position.x = gh_door_open * 1.7
+	for id in rooms:
+		var rm: Dictionary = rooms[id]
+		rm.open = move_toward(rm.open, 1.0 if rm.unlocked else 0.0, delta)
+		(rm.door.get_node("Panel") as Node3D).position.x = rm.open * 1.7
 	var pn := door.get_node("Panel") as Node3D
 	pn.position.x = door_open * 1.7
 	for l in lights:        # the inside lights stutter (horror while the Grime holds the station)

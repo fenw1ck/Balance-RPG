@@ -75,6 +75,7 @@ jobs:
           $G --headless --path game -s tests/station_test.gd
           $G --headless --path game -s tests/labs_test.gd
           $G --headless --path game -s tests/towns_test.gd
+          $G --headless --path game -s tests/fish_game_test.gd
           $G --headless --path game -s tests/people_test.gd
           $G --headless --path game -s tests/animals_test.gd
           $G --headless --path game -s tests/roads_test.gd

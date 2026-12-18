@@ -89,3 +89,11 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   button is pressed.
 - **The bag** has tabs (fish, cooking, clothes and so on). The Fish tab shows every fish to catch as a
   silhouette; caught fish are shown in full, and their info (where and when they bite) is uncovered.
+- **Built (17 Dec 2026; scripts/fish_game.gd, fishdex.gd, fishing.gd; tests/fish_game_test.gd):** the cast
+  meter fills while held and falls back if held past the top (perfect from 94%); nibbles dip the bobber with
+  deeper ripples before the bite; the bite vibrates phones and controllers and shows "!", with a second to
+  hook it; the reel bar is the cast bar's place, the band narrower for bigger fish and wider with a net;
+  the green bar fills at 0.28 a second on the band and drains at 0.22 off it. Tools: rod (Fishing rod, Ash
+  rod, Steel-guide rod), net (Dip net, Cast net), trap (Fish trap, Crab pot: set it, check it the next day),
+  forged at Ida's anvil; a Rod / Net / Trap button switches between them by the water. Fish added: eulachon
+  (net), Dungeness crab (crab pot). Proposed numbers, for the owner to tune.

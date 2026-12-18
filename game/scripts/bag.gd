@@ -154,6 +154,43 @@ func _first_focusable(n: Node) -> Control:
 	return null
 
 
+## Every fish to catch: a silhouette until caught; caught, in full, with where and when it bites and the
+## record size.
+func _fish_book() -> void:
+	_label("Fish book: %d of %d caught     Fishing proficiency %d" % [Fishdex.caught.size(), Fishing.FISH.size(), Fishdex.proficiency], Vector2(0, 44), GOLD, 14)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.position = Vector2(0, 70)
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	body.add_child(grid)
+	for f in Fishing.FISH:
+		var n: String = f[0]
+		var got := Fishdex.caught.has(n)
+		var cell := Control.new()
+		cell.custom_minimum_size = Vector2(160, 92)
+		cell.draw.connect(func():
+			cell.draw_rect(Rect2(Vector2.ZERO, cell.size), Color(1, 1, 1, 0.08 if got else 0.04))
+			Fishdex.draw(cell, Vector2(80, 30), 64.0, n, got))
+		var l := Label.new()
+		l.text = (n + ("   record %.2f kg" % float(Fishdex.caught[n].record))) if got else "???"
+		l.position = Vector2(4, 54)
+		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_color_override("font_color", GOLD if got else Color(1, 1, 1, 0.4))
+		cell.add_child(l)
+		if got:
+			var w := Label.new()
+			w.text = Fishdex.where_when(n)
+			w.position = Vector2(4, 70)
+			w.size = Vector2(156, 20)
+			w.clip_text = true
+			w.add_theme_font_size_override("font_size", 9)
+			w.add_theme_color_override("font_color", INK)
+			cell.add_child(w)
+			cell.tooltip_text = Fishdex.where_when(n)
+		grid.add_child(cell)
+
+
 func _process(_dt: float) -> void:
 	if shown:
 		var g := GameState.g()
@@ -247,6 +284,9 @@ func _build() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.pressed.connect(func(): sub = s; sel = -1; _build())
 		subs.add_child(b)
+	if sub == "Fish":            # the fish book (owner, 17 Dec 2026): silhouettes until caught
+		_fish_book()
+		return
 	var all := (items.duplicate() if extra.is_empty() else []) + extra
 	if uses:
 		for it in uses.bag:

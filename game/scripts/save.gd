@@ -45,7 +45,7 @@ static func pack(g: Node) -> Dictionary:
 		"skills": {"xp": g.skills.xp, "level": g.skills.level, "spent": g.skills.spent, "have": g.skills.have.keys()},
 		"place": g.place_name(), "play_time": g.play_time, "weather": Weather.say(g.day).split(",")[0],
 		"friends": g.friends.keys(), "walked": walked, "money": g.money, "shipping": g.shipping, "repaired": g.repaired.keys(), "iceboxes": g.iceboxes, "quests": g.quests.pack(), "name": [g.quests.PLAYER, g.family_name], "cape": g.player.cape.to_html(), "people": g.people.pack(), "mine_reached": g.mine_reached,
-		"look": GameState.g().look, "crystal": {"kennel": Kennel.pack(), "passage": Expedition.pack(), "tangles": Donut.solved}}
+		"look": GameState.g().look, "fishing": Fishdex.pack(), "traps": g.traps, "crystal": {"kennel": Kennel.pack(), "passage": Expedition.pack(), "tangles": Donut.solved}}
 
 
 ## live: false when arriving back by a ring (fast travel): the world comes back (the day, the place, the
@@ -106,6 +106,8 @@ static func unpack(g: Node, d: Dictionary, live := true) -> void:
 		g.family_name = d.name[1]
 	g.people.unpack(d.get("people", {}))
 	g.mine_reached = int(d.get("mine_reached", 0))
+	Fishdex.unpack(d.get("fishing", {}))
+	g.traps = d.get("traps", {}).duplicate()
 	if d.has("cape"):
 		g.player.cape = Color(d.cape)
 	g.iceboxes = d.get("iceboxes", {})
