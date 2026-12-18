@@ -143,7 +143,27 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
 - The purple Grime patches hurt to touch; below 25% of maximum HP you take the Grime and barnacles start to
   grow on you.
 
-## The Research Station, part three (17 Dec 2026; scripts/station_labs.gd)
+## The Research Station, part three, as the owner set it (17 Dec 2026, 15:18)
+
+- **The station's people come from the roster** (data/characters.json): Jess Talkinn, Ben Lookin, Juan
+  Daysoon and Leif Green, with Bess Friend. Added by the owner: **Pete Moss** (cutter, researcher) and
+  **Barry Busch** (researcher, farmer; not "Rose Bush": there is already a Rose Infell). Jen Errator is the
+  missing lead.
+- **The greenhouse gives tier I only.** It can be planted with the cure's ingredients, has a tank for growing
+  kelp and horseshoe crabs, and an empty hive that a queen and her colony can be brought to. Over time it
+  becomes a one-stop source for the cure's ingredients, with the lab bench a few rooms away to process them,
+  but the player has to work for it (planting, tending, waiting).
+- **Curing Ben Lookin** (pilot, animal handler, researcher, seafarer, from Bird) leads to the next quest: he
+  asks you to **liberate Bird from the Grime**. Tier II is found at Bird.
+- **Beekeeping** is first available on the eastern continent; the western continent believes the bees have
+  died out.
+- **Willow, kelp and garlic** are foraging tasks on the way to Bird.
+- **Bird opens griffin fast travel**, so the summer passage is no longer needed to cross between the
+  continents.
+- **Seafaring comes from Tidal**, which opens Pirate's Cove and another way of fast travel.
+
+## The Research Station, part three as first built (superseded above)
+
 
 - **The station's people, by name (proposed):** Tess Tube and Pete Moss in the lab, Rose Bush in the greenhouse.
   Grimed, each mutters a line ("Out... out of my lab...", "It itches... it itches under my skin...", "The

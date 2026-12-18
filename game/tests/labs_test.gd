@@ -50,10 +50,11 @@ func _process(_d):
 	var q: Quests = g.quests
 	var labs: StationLabs = s.labs
 	ok(s.stage == "opened" and s.where == "inside", "Practice › the labs: inside, the door open")
-	ok(labs.workers.size() == 3 and labs.workers.all(func(w): return w.barnacles.size() == StationLabs.BARNACLES), "three grimed workers (two in the lab, one in the greenhouse), %d barnacles each" % StationLabs.BARNACLES)
+	ok(labs.workers.size() == 4 and labs.workers.all(func(w): return w.barnacles.size() == StationLabs.BARNACLES), "four grimed workers (two in the lab, two in the greenhouse), %d barnacles each" % StationLabs.BARNACLES)
 	s.patches = []                                     # the HP sums here are the barnacles' own (Grime patches lie at random)
 	labs.workers[0].pos = Vector3(30, 0, 30)          # out of the way while you gather
 	labs.workers[1].pos = Vector3(31, 0, 30)
+	labs.workers[3].pos = Vector3(33, 0, 30)
 	_go(labs.spots["research"])
 	ok(_do("lab_research") and labs.research and q.step["Retake the Research Station"] == 3, "Jen's research: the recipe, the quest moves on")
 	_go(labs.spots["eggs"])
@@ -89,6 +90,7 @@ func _process(_d):
 			strikes += 1
 	ok(strikes == StationLabs.BARNACLES and w.state == "subdued" and w.hp == hp0, "every barnacle broken (%d strikes) before they can be hurt; still grimed" % strikes)
 	labs.workers[1].pos = Vector3(31, 0, 30)
+	labs.workers[3].pos = Vector3(33, 0, 30)
 	s._process(1.0 / 30.0)
 	var bess0 := int(g.people.friendship.get("Bess Friend", 0))
 	ok(_do("lab_cure") and w.state == "cured" and is_equal_approx(w.hp, StationLabs.WORKER_HP * 0.8), "the tonic cures: 80% of their health")
@@ -96,30 +98,41 @@ func _process(_d):
 	w.pos = Vector3(30, 0, 29)
 	_go(Vector3(0, 0, -9))                             # away from the benches
 	ok(_do("lab_rip") and labs.on_me == 0 and is_equal_approx(g.health, h - StationLabs.RIP), "ripping a barnacle off yourself costs %d HP" % StationLabs.RIP)
-	# part three: the greenhouse and the tier II cure
-	ok(g.uses.count("Greenhouse code") == 1 and labs.workers[0].name == "Tess Tube", "Tess Tube, cured, knows the greenhouse code")
+	# part three (the owner's design, 17 Dec 2026): the greenhouse grows tier I; you work for it
+	ok(g.uses.count("Greenhouse code") == 1 and labs.workers[0].name == "Jess Talkinn", "Jess Talkinn, cured, knows the greenhouse code")
 	_go(s.gh_door.position + (s.DOME - s.gh_door.position).normalized() * 1.0)
 	ok(_do("gh_door") and labs.gh_open, "the greenhouse opened for Bess")
 	_go(s.GH + Vector3(0, 0, 1.5))
 	ok(s.where == "inside" and s.pos.distance_to(s.GH) < 2.0, "through the corridor into the greenhouse")
-	var rose: Dictionary = labs.workers[2]
-	rose.pos = Vector3(40, 0, 40)
-	_go(labs.spots["gbench"])
-	ok(_do("gh_notes") and labs.recipe2, "Rose's notes: the tier II recipe")
-	for k in ["garlic", "willow", "hive", "kelp"]:
-		_go(labs.spots[k])
-		_do("gh_" + k)
-	ok(labs.has2(), "honey, willow bark, garlic and kelp (eggs and the crab from before)")
-	_go(labs.spots["gbench"])
-	ok(_do("gh_mix") and g.uses.count(StationLabs.DRAUGHT) == 1, "the Grime draught mixed")
-	rose.pos = s.pos + Vector3(0.9, 0, 0)
+	var barry: Dictionary = labs.workers[2]
+	var leif: Dictionary = labs.workers[3]
+	ok(barry.name == "Barry Busch" and leif.name == "Leif Green", "Barry Busch and Leif Green, grimed in the greenhouse")
+	leif.pos = Vector3(40, 0, 40)
 	for i in StationLabs.BARNACLES:
-		rose.pos = s.pos + Vector3(0.9, 0, 0)
+		barry.pos = s.pos + Vector3(0.9, 0, 0)
 		_do("lab_strike")
-	ok(rose.state == "subdued", "Rose Bush's barnacles broken")
-	rose.pos = s.pos + Vector3(0.9, 0, 0)
-	ok(_do("lab_cure") and rose.state == "cured" and is_equal_approx(rose.hp, StationLabs.WORKER_HP * 0.9) and int(rose.cured_until) == g.day + 28, "the draught: 90% health, for a season")
-	ok(q.is_done("Retake the Research Station") or int(q.step["Retake the Research Station"]) == -1, "the quest's steps done so far")
+	barry.pos = s.pos + Vector3(0.9, 0, 0)
+	ok(_do("lab_cure") and barry.state == "cured", "Barry freed with the second tonic")
+	barry.pos = Vector3(41, 0, 40)
+	g.uses.give("Dandelion root", "Food", 1)
+	_go(labs.spots["dandelion_bed"])
+	ok(_do("gh_plant:dandelion") and labs.beds["dandelion"].planted, "dandelion planted in the bed")
+	ok(_do("gh_water:dandelion") and labs.beds["dandelion"].watered == 1, "watered, day one")
+	s._process(1.0 / 30.0)
+	ok(String(s.near.get("text", "")).contains("watered today"), "once a day: rest for the night")
+	s.rest()
+	_go(labs.spots["dandelion_bed"])
+	ok(_do("gh_water:dandelion") and labs.beds["dandelion"].watered == 2, "watered, day two")
+	var d0: int = g.uses.count("Dandelion root")
+	ok(_do("gh_harvest:dandelion") and g.uses.count("Dandelion root") == d0 + 3, "harvested: three roots, and it grows back")
+	if g.uses.count("Horseshoe crab") == 0:
+		g.uses.give("Horseshoe crab", "Materials", 1)
+	_go(labs.spots["tank"])
+	ok(_do("gh_tank_in") and labs.tank.crabs == 1, "a horseshoe crab in the tank")
+	for i in StationLabs.CRAB_DAYS:
+		s.rest()
+	ok(labs.tank.crabs == 2, "the tank breeds them (%d)" % labs.tank.crabs)
+	ok(int(q.step["Retake the Research Station"]) == -1 or q.is_done("Retake the Research Station"), "the quest's steps done so far")
 	print("labs: %d failed" % fails.size())
 	quit(1 if fails.size() > 0 else 0)
 	return true

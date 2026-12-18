@@ -15,23 +15,29 @@ const WORKER_HP := 60.0
 const HIT := 6.0                  # a grimed person's blow
 const RIP := 5.0                  # the HP a barnacle costs to rip off yourself
 const SHAMBLE := 0.9
-## Part three (owner's step, 17 Dec 2026): the station's people by name, the greenhouse (the second dome)
-## and the tier II cure. The names and the workers' lines are proposed, for the owner to change; Bess's
-## fight lines are the owner's (data/bess.json).
+## Part three, as the owner set it (17 Dec 2026, 15:18): the station's people from the roster
+## (data/characters.json) and the owner's two additions, Pete Moss and Barry Busch. Their lines here are
+## proposed, for the owner to change; Bess's fight and plead lines are the owner's (data/bess.json).
 const PEOPLE := [
-	{"name": "Tess Tube", "look": {"body": "f_medium", "hair_style": "bun", "outfit": "goodroad", "skin": 6, "hair": 0, "eyes": 0, "clothes": 6, "trousers": 0},
-		"grimed": "Out... out of my lab...", "cured": "Bess? I'm so cold. The greenhouse door: the code is 1-2-0-9. Jen's birthday.", "where": "lab"},
+	{"name": "Jess Talkinn", "look": {"body": "f_medium", "hair_style": "braid", "outfit": "goodroad", "skin": 4, "hair": 2, "eyes": 3, "clothes": 6, "trousers": 0},
+		"grimed": "Sing... no... can't remember the words...", "cured": "Bess? Oh, Bess. The greenhouse door: 1-2-0-9. Jen's birthday. Barry and Leif are still in there.", "where": "lab"},
 	{"name": "Pete Moss", "look": {"body": "m_medium", "hair_style": "spiked", "beard": "short", "outfit": "goodroad", "skin": 2, "hair": 1, "eyes": 6, "clothes": 6, "trousers": 1},
 		"grimed": "It itches... it itches under my skin...", "cured": "My hands... they're mine again. Thank you.", "where": "lab"},
-	{"name": "Rose Bush", "look": {"body": "f_large", "hair_style": "curly", "outfit": "goodroad", "skin": 8, "hair": 3, "eyes": 2, "clothes": 4, "trousers": 2},
-		"grimed": "The bees... somebody see to the bees...", "cured": "You came back for us. Take what you need from the beds.", "where": "greenhouse"},
+	{"name": "Barry Busch", "look": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "outfit": "goodroad", "skin": 8, "hair": 0, "eyes": 2, "clothes": 4, "trousers": 2},
+		"grimed": "The beds... somebody water the beds...", "cured": "You came back for us. The beds will grow the cure, if you tend them.", "where": "greenhouse"},
+	{"name": "Leif Green", "look": {"body": "m_thin", "hair_style": "straight", "outfit": "goodroad", "skin": 3, "hair": 3, "eyes": 4, "clothes": 1, "trousers": 0},
+		"grimed": "The tank... the crabs need... cold water...", "cured": "The tank still runs. Give it time and it'll keep you in crabs.", "where": "greenhouse"},
 ]
-const TIER2 := ["Honey", "Willow bark", "Garlic", "Kelp", "Eggs"]
-const DRAUGHT := "Grime draught (tier II)"
+## The greenhouse grows tier I only (owner): beds for dandelion and blueberries, a tank for horseshoe crabs
+## and kelp, an empty hive for a queen and colony brought later. The player works for it: plant from the
+## bag, water once a day, rest at Bess's camp for the night; the lab bench is in the first dome.
+const BEDS := {"dandelion": {"item": "Dandelion root", "days": 2, "yield": 3}, "blueberries": {"item": "Blueberries", "days": 4, "yield": 3}}
+const CRAB_DAYS := 5            # a new horseshoe crab in the tank every five days
+var beds := {}                  # name -> {planted: bool, watered: int, last: day watered}
+var tank := {"crabs": 0, "since": 0, "kelp": false}
 var gh_centre := Vector3.ZERO      # the greenhouse (the second dome)
 var gh_r := 6.0
 var gh_open := false
-var recipe2 := false
 var bess_line := 0
 
 var st: Node3D                    # the station scene (its say, its player position)
@@ -69,20 +75,17 @@ func setup(station: Node3D, dome: Vector3) -> void:
 func setup_greenhouse(centre: Vector3, r: float) -> void:
 	gh_centre = centre
 	gh_r = r
-	spots["garlic"] = centre + Vector3(-2.5, 0, 1.5)
-	spots["willow"] = centre + Vector3(2.4, 0, 2.0)
-	spots["hive"] = centre + Vector3(-2.0, 0, -2.4)
-	spots["kelp"] = centre + Vector3(2.6, 0, -1.8)
-	spots["gbench"] = centre + Vector3(0, 0, -3.6)
-	for k in 6:
-		_patch(spots["garlic"] + Vector3((k % 3) * 0.8 - 0.8, 0, (k / 3) * 0.8), Color("efe6d8"))
-	for k in 3:
-		_box(Vector3(0.12, 1.6, 0.12), spots["willow"] + Vector3(k * 0.5 - 0.5, 0.8, 0), Color("7a6a48"))
-		_box(Vector3(0.6, 0.5, 0.5), spots["willow"] + Vector3(k * 0.5 - 0.5, 1.7, 0), Color("8aa85a"))
+	spots["dandelion_bed"] = centre + Vector3(-2.6, 0, 1.4)
+	spots["blueberries_bed"] = centre + Vector3(2.4, 0, 1.8)
+	spots["tank"] = centre + Vector3(2.6, 0, -1.8)
+	spots["hive"] = centre + Vector3(-2.2, 0, -2.4)
+	for b in ["dandelion_bed", "blueberries_bed"]:
+		_box(Vector3(2.4, 0.3, 1.4), spots[b] + Vector3(0, 0.15, 0), Color("5a4030"))   # raised beds, empty soil
+		_box(Vector3(2.2, 0.04, 1.2), spots[b] + Vector3(0, 0.31, 0), Color("3a2a20"))
+		beds[b.trim_suffix("_bed")] = {"planted": false, "watered": 0, "last": -1}
 	for k in 3:
 		_box(Vector3(0.55, 0.25, 0.45), spots["hive"] + Vector3(0, 0.15 + k * 0.26, 0), Color("e8e2d2"))
-	_tank(spots["kelp"])
-	_bench(spots["gbench"], Color("4a5560"), Color("c9a64a"))
+	_tank(spots["tank"])
 	var grow := OmniLight3D.new()           # the grow lights, still running
 	grow.position = centre + Vector3(0, 3.6, 0)
 	grow.omni_range = r + 1.0
@@ -90,6 +93,7 @@ func setup_greenhouse(centre: Vector3, r: float) -> void:
 	grow.light_energy = 0.9
 	add_child(grow)
 	_worker(centre + Vector3(0.5, 0, 0.5), 2)
+	_worker(centre + Vector3(-0.8, 0, -1.0), 3)
 
 
 func _box(size: Vector3, at: Vector3, col: Color) -> MeshInstance3D:
@@ -279,16 +283,16 @@ func near(p: Vector3, inside: bool) -> Dictionary:
 			return {"kind": "lab_strike", "text": "[Shift] strike a barnacle off %s (%d left)" % [g2.name, g2.barnacles.size()]}
 		var s2 := subdued_near(p)
 		if not s2.is_empty():
-			if bag().count(DRAUGHT) > 0 or bag().count(TONIC) > 0:
-				return {"kind": "lab_cure", "text": "[Shift] give %s the %s" % [s2.name, DRAUGHT if bag().count(DRAUGHT) > 0 else TONIC]}
+			if bag().count(TONIC) > 0:
+				return {"kind": "lab_cure", "text": "[Shift] give %s the Grime tonic" % s2.name}
 			return {"kind": "", "text": "The barnacles are off, but the Grime is still in %s: only the cure will help" % s2.name}
-		for k in [["garlic", "Garlic", "[Shift] pull garlic"], ["willow", "Willow bark", "[Shift] strip willow bark"], ["hive", "Honey", "[Shift] take honey from the hive"], ["kelp", "Kelp", "[Shift] take kelp from the tank"]]:
-			if p.distance_to(spots[k[0]]) < 1.6:
-				return {"kind": "gh_" + k[0], "text": k[2]}
-		if p.distance_to(spots["gbench"]) < 1.8:
-			if not recipe2:
-				return {"kind": "gh_notes", "text": "[Shift] read the notes pinned over the bench"}
-			return {"kind": "gh_mix", "text": "[Shift] mix the Grime draught" if has2() else "The greenhouse bench: %s" % missing2()}
+		for b in beds:
+			if p.distance_to(spots[b + "_bed"]) < 1.8:
+				return bed_prompt(b)
+		if p.distance_to(spots["tank"]) < 1.6:
+			return tank_prompt()
+		if p.distance_to(spots["hive"]) < 1.6:
+			return {"kind": "", "text": "An empty hive. A queen and her colony could live here, if someone brought them (the west thinks the bees died out)."}
 	if inside:
 		var g := grimed_near(p)
 		if not g.is_empty():
@@ -316,15 +320,40 @@ func near(p: Vector3, inside: bool) -> Dictionary:
 	return {}
 
 
-func has2() -> bool:
-	return TIER2.all(func(i): return bag().count(i) > 0) and bag().count("Horseshoe crab") > 0
+func day() -> int:
+	return GameState.g().day
 
 
-func missing2() -> String:
-	var m := TIER2.filter(func(i): return bag().count(i) == 0)
+func bed_prompt(b: String) -> Dictionary:
+	var bd: Dictionary = beds[b]
+	var it: String = BEDS[b].item
+	if not bd.planted:
+		if bag().count(it) > 0:
+			return {"kind": "gh_plant:" + b, "text": "[Shift] plant %s in the bed (one from the bag)" % it.to_lower()}
+		return {"kind": "", "text": "An empty bed. Plant %s here (from the tundra by the camp)." % it.to_lower()}
+	if bd.watered >= int(BEDS[b].days):
+		return {"kind": "gh_harvest:" + b, "text": "[Shift] harvest the %s" % it.to_lower()}
+	if bd.last == day():
+		return {"kind": "", "text": "The %s bed: watered today (%d of %d days). Rest at Bess's camp for the night." % [b, bd.watered, int(BEDS[b].days)]}
+	return {"kind": "gh_water:" + b, "text": "[Shift] water the %s bed (%d of %d days)" % [b, bd.watered, int(BEDS[b].days)]}
+
+
+func tank_prompt() -> Dictionary:
+	if tank.crabs == 0:
+		if bag().count("Horseshoe crab") > 0:
+			return {"kind": "gh_tank_in", "text": "[Shift] put the horseshoe crab in the tank (it breeds there)"}
+		return {"kind": "", "text": "A cold-water tank, empty: for horseshoe crabs and kelp."}
+	var t := "The tank: %d horseshoe crab%s%s" % [tank.crabs, "" if tank.crabs == 1 else "s", ", kelp growing" if tank.kelp else "; no kelp yet (a start from the coast)"]
 	if bag().count("Horseshoe crab") == 0:
-		m.append("Horseshoe crab")
-	return "still needs " + ", ".join(m) if not m.is_empty() else "ready"
+		return {"kind": "gh_tank_out", "text": "[Shift] lift a horseshoe crab out (%s)" % t}
+	return {"kind": "", "text": t}
+
+
+## A night passes (Bess's camp): the tank's crabs breed.
+func night() -> void:
+	if tank.crabs > 0 and day() - int(tank.since) >= CRAB_DAYS:
+		tank.crabs += 1
+		tank.since = day()
 
 
 func has_all() -> bool:
@@ -371,26 +400,35 @@ func act(kind: String, p: Vector3) -> void:
 			mixed += 1
 			q.event("mixed")
 			st.say("You grind, steep and test: the horseshoe crab's blood clears. One Grime tonic (tier I): it works for a week and brings a person back to 80% of their health.")
-		"gh_garlic", "gh_willow", "gh_hive", "gh_kelp":
-			var it: String = {"gh_garlic": "Garlic", "gh_willow": "Willow bark", "gh_hive": "Honey", "gh_kelp": "Kelp"}[kind]
-			bag().give(it, "Food" if it in ["Garlic", "Honey", "Kelp"] else "Materials", 2)
-			st.say("%s: two in the bag." % it)
-			if has2():
-				q.event("ingredients2")
-		"gh_notes":
-			recipe2 = true
-			bag().give("Cure recipe (tier II)", "Key items", 1)
-			q.event("recipe2")
-			st.say("Rose's notes over the bench: a better cure, \"for a season, not a week\": honey, willow bark, garlic and kelp, tested on the horseshoe crab, grown in eggs. Bess: \"This is it. This is what Jen was after.\"")
-		"gh_mix":
-			if not has2():
-				st.say("We found the recipe, but don't have the ingredients! (%s)" % missing2())
-				return
-			for i in TIER2:
-				bag().give(i, "", -1)
-			bag().give(DRAUGHT, "Key items", 1)
-			q.event("draught")
-			st.say("Honey to carry it, willow for the pain, garlic and kelp against the Grime; the crab's blood clears. One Grime draught (tier II): it holds for a season and brings a person back to 90% of their health.")
+		var gp when String(gp).begins_with("gh_plant:"):
+			var b := String(gp).trim_prefix("gh_plant:")
+			bag().give(BEDS[b].item, "", -1)
+			beds[b] = {"planted": true, "watered": 0, "last": -1}
+			q.event("planted")
+			st.say("You plant the %s in the bed. Water it each day; it's ready in %d days of watering." % [String(BEDS[b].item).to_lower(), int(BEDS[b].days)])
+		var gw when String(gw).begins_with("gh_water:"):
+			var b := String(gw).trim_prefix("gh_water:")
+			beds[b].watered += 1
+			beds[b].last = day()
+			st.say("Watered (%d of %d days)." % [beds[b].watered, int(BEDS[b].days)])
+		var gv when String(gv).begins_with("gh_harvest:"):
+			var b := String(gv).trim_prefix("gh_harvest:")
+			bag().give(BEDS[b].item, "Food", int(BEDS[b].yield))
+			beds[b].watered = 0                 # it grows back: tend it again
+			beds[b].last = day()
+			q.event("harvested")
+			st.say("%d %s from the bed. It will grow back if you keep tending it." % [int(BEDS[b].yield), String(BEDS[b].item).to_lower()])
+			_check(q)
+		"gh_tank_in":
+			bag().give("Horseshoe crab", "", -1)
+			tank.crabs = 1
+			tank.since = day()
+			st.say("The crab settles on the gravel. Given time, the tank will keep the station in crabs.")
+		"gh_tank_out":
+			tank.crabs -= 1
+			bag().give("Horseshoe crab", "Materials", 1)
+			st.say("You lift a horseshoe crab out.")
+			_check(q)
 		"lab_strike":
 			var w := grimed_near(p)
 			if w.is_empty():
@@ -407,18 +445,18 @@ func act(kind: String, p: Vector3) -> void:
 				st.say(cry + "A barnacle cracks off (%d left). While the barnacles armour them, they can't be hurt." % w.barnacles.size())
 		"lab_cure":
 			var w := subdued_near(p)
-			var two := bag().count(DRAUGHT) > 0
-			if w.is_empty() or (not two and bag().count(TONIC) == 0):
+			if w.is_empty() or bag().count(TONIC) == 0:
 				return
-			bag().give(DRAUGHT if two else TONIC, "", -1)
+			bag().give(TONIC, "", -1)
 			w.state = "cured"
-			w.hp = WORKER_HP * (0.9 if two else 0.8)
-			w["cured_until"] = g.day + (28 if two else 7)       # a season, or a week
+			w.hp = WORKER_HP * 0.8
+			w["cured_until"] = g.day + 7
 			var pp: People = g.people
 			pp.friendship["Bess Friend"] = clampi(int(pp.friendship.get("Bess Friend", 0)) + 30, 0, 100)
-			q.event("degrime:2" if two else "degrime")
-			st.say("You tip the %s to %s's lips. The Grime eases out of their skin (%d%% health; it holds for %s). %s: \"%s\" (+30 friendship with Bess)" % [
-				"draught" if two else "tonic", w.name, 90 if two else 80, "a season" if two else "a week", w.name, w.who.cured])
+			q.event("degrime")
+			if w.home == "greenhouse":
+				q.event("degrime:greenhouse")
+			st.say("You tip the tonic to %s's lips. The Grime eases out of their skin (80%% health; it holds for a week). %s: \"%s\" (+30 friendship with Bess)" % [w.name, w.name, w.who.cured])
 		"lab_rip":
 			if on_me > 0:
 				on_me -= 1
@@ -427,8 +465,6 @@ func act(kind: String, p: Vector3) -> void:
 
 
 func _check(q: Quests) -> void:
-	if recipe2 and has2():
-		q.event("ingredients2")
 	if has_all():
 		q.event("ingredients")
 		st.say("That's everything the recipe needs: to the lab bench.")

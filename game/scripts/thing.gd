@@ -388,7 +388,7 @@ static func person_sprite(n: String) -> Texture2D:
 
 const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
 	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a"),
-	"Doug Fir": Color("4f7a46"), "Al Loy": Color("8a4a30")}
+	"Walter Log": Color("4f7a46"), "Philip Tank": Color("8a4a30")}
 
 
 ## Buildings (10 Dec 2026). The south face is the gable end with the door; the east face has the

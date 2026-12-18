@@ -633,6 +633,16 @@ func _out_of_vent() -> void:
 	say("You drop out of the vent into the first dome. The lights stutter. Purple stains the floor.")
 
 
+## A night at Bess's camp (the greenhouse grows by days: the owner, "the user needs to work for it").
+func rest() -> void:
+	var g := GameState.g()
+	g.day += 1
+	g.health = minf(100.0, g.health + 40.0)
+	g.energy = 100.0
+	labs.night()
+	say("You sleep by Bess's fire. Morning: day %d (+40 HP, rested)." % g.day)
+
+
 ## The greenhouse door (part three): the code from a cured worker; +10 friendship with Bess (a door).
 func _open_greenhouse() -> void:
 	if GameState.uses().count("Greenhouse code") == 0:
@@ -676,6 +686,8 @@ func _find_near() -> Dictionary:
 			if stage == "inside" and pos.distance_to(DOOR + Vector3(0, 0, -1.0)) < 2.2:
 				return {"kind": "unlock"}
 	if stage == "opened":          # part two: the labs, the tundra's ingredients, the grimed people
+		if where == "outside" and pos.distance_to(CAMP) < 3.0:
+			return {"kind": "rest", "text": "[Shift] rest at Bess's camp until morning (day %d)" % GameState.g().day}
 		if where == "inside" and not labs.gh_open and pos.distance_to(gh_door.position) < 2.0:
 			var code := GameState.uses().count("Greenhouse code") > 0
 			return {"kind": "gh_door", "text": "[Shift] key in the code, and open the greenhouse for Bess" if code else "The greenhouse door: a keypad, and no code. Someone who worked here will know it."}
@@ -724,6 +736,8 @@ func _act() -> void:
 			open_door()
 		"gh_door":
 			_open_greenhouse()
+		"rest":
+			rest()
 		var k:
 			if String(k).begins_with("lab_") or String(k).begins_with("gh_"):
 				labs.act(k, pos)

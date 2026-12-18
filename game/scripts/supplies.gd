@@ -2,13 +2,14 @@ class_name Supplies
 ## Crystal's supplies send you to Acorn and Ruby (owner, 16 Dec 2026; 17 Dec 2026: built from each town's
 ## notes, docs/world.md). Crystal has spruce and birch but no hardwood and no forge: a sled that will last
 ## the passage wants steam-bent ash runners from Acorn's carpenter and a steel brake claw from Ruby's smith.
-## The people's names and the prices are proposed, for the owner to change.
+## The sellers are from the roster (data/characters.json): Walter Log, Acorn's carpenter; Philip Tank, Ruby's
+## miner and tinker (the roster has no blacksmith in Ruby). The prices are proposed.
 
 const SELLERS := {
-	"Doug Fir": {"town": "Acorn", "item": "Ash runners", "price": 45, "n": 2, "trade": "Acorn's carpenter",
+	"Walter Log": {"town": "Acorn", "item": "Ash runners", "price": 45, "n": 2, "trade": "Acorn's carpenter",
 		"lines": ["Runners for a dogsled? Ash, then: it bends without breaking, and it laughs at cold.",
 			"I steam them and bend them over the form by the great root. Two to a sled."]},
-	"Al Loy": {"town": "Ruby", "item": "Steel brake claw", "price": 60, "n": 1, "trade": "Ruby's smith",
+	"Philip Tank": {"town": "Ruby", "item": "Steel brake claw", "price": 60, "n": 1, "trade": "Ruby's miner and tinker",
 		"lines": ["A brake claw that bites ice? Steel, folded and quenched in the hot spring under the cone.",
 			"Mind the lava tubes on the way down. Three are safe; the rest, ask first."]},
 }

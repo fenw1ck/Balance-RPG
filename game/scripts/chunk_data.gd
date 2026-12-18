@@ -774,7 +774,7 @@ static func cotyledon(seed: int, exits: Array) -> ChunkData:
 
 ## Acorn (docs/world.md): treehouses and ziplines in the old-growth forest on its peninsula. The great tree:
 ## spiral stairs round the trunk rise through a hatch to a railed platform round it, the canopy houses on
-## the platform; the ground-floor homes have their doors in the great roots. Doug Fir, the carpenter,
+## the platform; the ground-floor homes have their doors in the great roots. Walter Log, the carpenter,
 ## bends ash runners by the roots (Crystal's supplies).
 static func acorn(seed: int, exits: Array) -> ChunkData:
 	var c := wild(seed, false)
@@ -793,14 +793,14 @@ static func acorn(seed: int, exits: Array) -> ChunkData:
 			continue
 		c.add("tree", tx, ty, 1, 1, 12.0 + (k % 4) * 2.0, 0, "old-growth fir", true)
 	c.add("crate", PATH_X - 6, PATH_Y + 2, 1, 1, 0.9, 0, "steam box and bending form")
-	c.add("npc", PATH_X - 5, PATH_Y + 3, 1, 1, 1.8, 0, "Doug Fir")
+	c.add("npc", PATH_X - 5, PATH_Y + 3, 1, 1, 1.8, 0, "Walter Log")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Acorn. Roads: %s" % TOWN_ROADS["Acorn"])
 	return c
 
 
 ## Ruby (docs/world.md): inside a blown-out volcanic cone. Homes on ledges round the inner walls, lava
 ## tubes as slides from higher ledges to lower ones (three open to everyone), stalactites and stalagmites,
-## the mine mouth at the bottom. Al Loy, the smith, forges by the hot spring (Crystal's supplies).
+## the mine mouth at the bottom. Philip Tank, the smith, forges by the hot spring (Crystal's supplies).
 static func ruby(seed: int, exits: Array) -> ChunkData:
 	var c := wild(seed, false)
 	c.piece = "town: Ruby"
@@ -830,15 +830,15 @@ static func ruby(seed: int, exits: Array) -> ChunkData:
 			dir = Vector2i(1, 0)
 		if c.tiles[sy][sx] == "cave":
 			c.stair(sx, sy, dir)
-	for k in 40:                         # the cone's wall, broken where the roads come in
-		var a := TAU * k / 40.0
-		var p := mid + Vector2(cos(a), sin(a)) * 16.5
-		var x := clampi(int(p.x), 0, N - 2)
-		var y := clampi(int(p.y), 0, N - 2)
-		if absi(x - PATH_X) <= 1 or c.tiles[y][x] == "path":
-			continue
-		var south := sin(a) > 0.2                # the near side kept low, so the view into the cone stays open
-		c.add("cliff", x, y, 1, 1, (1.2 if south else 5.5) + 1.2 * sin(k * 1.7) * (0.3 if south else 1.0), 1, "the cone's wall")
+	for y in N:                          # the cone's wall: an unbroken ring, low on the near (south) side so the
+		for x in N:                      # view stays open, rising to the far rim; broken only where the roads come in
+			var v := Vector2(x, y) - mid
+			var r := v.length()
+			if r < 15.6 or r >= 17.4 or c.tiles[y][x] == "path" or absi(x - PATH_X) <= 1:
+				continue
+			var north := -v.y / r            # 1 at the far rim, -1 at the near side
+			var h := 1.0 + 2.6 * (north + 1.0) + 0.5 * sin(x * 1.3 + y * 0.7)
+			c.add("cliff", x, y, 1, 1, h, 1, "the cone's wall")
 	var spots := [[0.6, "ledge home"], [1.3, "the bunkhouse"], [2.3, "ledge home"], [3.6, "ledge home"], [4.4, "the forge"], [5.4, "ledge home"]]
 	for sp in spots:
 		var p: Vector2 = mid + Vector2(cos(sp[0]), sin(sp[0])) * 14.0
@@ -861,7 +861,7 @@ static func ruby(seed: int, exits: Array) -> ChunkData:
 			c.add("rock", x, y, 1, 1, 1.2 + (k % 3) * 0.6, 0, "stalagmite")
 	c.add("ladder", PATH_X - 3, PATH_Y - 5, 2, 1, 2.2, 0, "the old mine")
 	c.add("crate", PATH_X + 4, PATH_Y + 2, 1, 1, 0.8, 0, "anvil")
-	c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.75, 0, "Al Loy")
+	c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.75, 0, "Philip Tank")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Ruby. Roads: %s" % TOWN_ROADS["Ruby"])
 	return c
 
