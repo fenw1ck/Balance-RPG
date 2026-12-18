@@ -9,7 +9,7 @@ extends RefCounted
 const BODIES := ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
 const OPTIONS := {
 	"body": BODIES,
-	"hair_style": ["straight", "braid", "pixie", "bun", "ponytail", "curly", "curly_short", "bald"],
+	"hair_style": ["straight", "braid", "pixie", "spiked", "bun", "ponytail", "curly", "curly_short", "bald"],
 	"beard": ["none", "short", "full"],
 	"outfit": ["goodroad", "crystal"],
 }
@@ -74,7 +74,7 @@ static func apply(model: Node, look: Dictionary) -> void:
 		elif n.begins_with("eyes"):
 			_eye(m, EYE_NAMES[clampi(int(lk["eyes"]), 0, EYE_NAMES.size() - 1)])
 		elif n.begins_with("hair_"):
-			m.visible = n.begins_with("hair_%s_" % lk["hair_style"]) and lk["hair_style"] != "bald"
+			m.visible = _style_of(n) == lk["hair_style"]       # the longest match: "curly" is not "curly_short"
 			tint = HAIR[clampi(int(lk["hair"]), 0, HAIR.size() - 1)]
 		elif n.begins_with("beard_"):
 			m.visible = male and n.begins_with("beard_%s_" % lk["beard"])
@@ -122,3 +122,11 @@ static func _eye(m: MeshInstance3D, colour: String) -> void:
 		var mat := base.duplicate() as BaseMaterial3D
 		mat.albedo_texture = tex
 		m.set_surface_override_material(s, mat)
+
+
+static func _style_of(n: String) -> String:
+	var best := ""
+	for st in OPTIONS["hair_style"]:
+		if n.begins_with("hair_%s_" % st) and st.length() > best.length():
+			best = st
+	return best

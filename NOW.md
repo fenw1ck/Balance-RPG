@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 17 Dec 2026 (afternoon): the owner's playtest fixed (quick eat with H or Eat, prompts to eat and to stop for hurt dogs, HP in the bag, Space steps off and runs with a stamina bar, the passage straight to the vista with "We made it! I see the station!", the station's talk in pages, the camera turning with you, solid domes, Grime patches that hurt and barnacle you below 25% HP, a short skitter glimpsed in the duct, barnacles as outward volcano cones). Tracked quests (up to three) opposite the minimap. Hair as silhouette (eight styles, bangs across the forehead, a V down the back, the bandana's pentagon). The main cast as sprites from their 3D builds in the iso world; Carrie in the Capital. Cotyledon, Acorn and Ruby built; Crystal's sled needs Acorn's ash runners and Ruby's brake claw. The station's part three: named workers, the greenhouse, the tier II draught. Fewer draw calls (station 1,028 to 187, Ken's yard 632 to 269). Fishing's minigame recorded for building.
 - 17 Dec 2026: Ken and Bess in the game as the new figures (the cast's animations: talk, work, walk), the flattering light in every 3D scene and the creator; the character creator on the new figures (male and female, three builds, seven hair styles and bald, beards, Good Road and Crystal outfits, ten skin tones, hair, eye, clothes and trouser colours). The Research Station, part two: the labs, Jen's research, the four ingredients, the Grime tonic (tier I), two grimed workers with barnacle armour, degriming (+30 Bess). Aprons on top again, a lighter eye seam, a warmer skin range.
 - 16 Dec 2026 (7 pm): the face rebuilt twice: a sculpted head (cranium, jaw, cheekbones, the nose bridge between the eyes, lids, shaped lips, ears), then restyled to the owner's references: stylized heroes with soft bones, big sweet eyes, bold brows, a larger head, and hair as sculpted locks. The cure recorded by completeness (I: a week, 80% HP; II: a season, 90%; III: permanent, 100%); the ten ingredients approved and on the item art list; the spares make HP potions or plant cures.
 - 16 Dec 2026 (6 pm): the owner's decisions recorded (the cure: dandelion root, blueberries, a horseshoe crab, eggs; three tiers proposed; Grime as barnacles that armour a person and hurt to rip off; roads to Acorn and Ruby; a final check on the animal builds). The human figure (Art-Assets engine/people): one rigged body for everyone, a face from parts, and the character creator on the New game form.
@@ -109,8 +110,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The rest of the main cast in the game as the new figures: Lee and Bud on the waterfront, Ida next door in Good Road, Carrie in the Capital; the kuspuk skirt's last bit of thigh in a stride (more thigh follow).
-2. The Research Station, part three: the grimed workers' names and lines, Bess's words at the door, the other domes, and tiers II and III of the cure.
-3. Crystal's supplies that send you to Acorn and Ruby (the roads are built; each town is still a square).
-4. Performance: G1's 2D swaps (groups, Theme, CanvasModulate, Y-sort) and fewer draw calls for the dogs in Ken's yard.
-5. Final checks and approvals (always last): the people sheet, the alpaca and moose against the owner's videos, the labs' numbers.
+1. Fishing, the minigame (owner, 17 Dec 2026; docs/mechanics.md): the hold-to-cast meter, the bite, reeling in the band, proficiency, tools and upgrades, the catch card, the bag's Fish tab.
+2. The kuspuk skirt's thigh in a stride (more thigh follow), and the sprites in more poses (walking, facing away).
+3. The Research Station, part four: the other domes, tier III, and Jen.
+4. The towns' rings and rides: fast travel to Cotyledon, Acorn and Ruby; Ruby's lava tubes and Acorn's zip lines as rides.
+5. Final checks and approvals (always last): the hair sheet, the people sheet, the alpaca and moose against the owner's videos, the labs' and supplies' numbers and names.

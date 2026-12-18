@@ -42,6 +42,9 @@ func _initialize():
 	for k in 4:
 		Expedition.buy("Rawhide lashing")
 	ok(Expedition.count("Rawhide lashing") == 4 and Kennel.money == 80, "lashing from Ken's counter")
+	ok(Expedition.build_sled().contains("Ash runners"), "and the runners and brake claw from Acorn and Ruby (Crystal has no hardwood or forge)")
+	Expedition.add("Ash runners", 2)          # bought from Doug Fir and Al Loy (tests/towns_test.gd)
+	Expedition.add("Steel brake claw", 1)
 	ok(Expedition.build_sled() == "" and Expedition.sled_built and Expedition.count("Birch poles") == 0, "the sled built")
 	ok(Expedition.next_step().begins_with("Train the dogs"), "next: train the dogs")
 	ok(Expedition.buy("Mukluks") == "" and Expedition.buy("Beaver mitts") != "", "mukluks bought; then the money runs out")
@@ -117,7 +120,7 @@ func _process(_d):
 		v.advance(11.0)
 		ok(v.alpaca.position.y > p0.y + 2.0, "it scampers up the slope (%.1f m higher)" % (v.alpaca.position.y - p0.y))
 		v.advance(10.0)
-		ok(v.done and not v.alpaca.visible and v.caption.text == "The Research Station", "the cut scene ends on the snowy slopes and the research station")
+		ok(v.done and not v.alpaca.visible and v.caption.text.contains("I see the station"), "the cut scene ends on the snowy slopes and the research station")
 		ok(Practice.ENTRIES.any(func(g): return g[0] == "The summer passage"), "the passage in the bag's Practice tab")
 		print("passage: %d failed" % fails.size())
 		quit(1 if fails.size() > 0 else 0)

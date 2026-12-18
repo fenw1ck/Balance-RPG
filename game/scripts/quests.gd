@@ -47,13 +47,23 @@ const QUESTS := {
 		["Cross the summer passage", "crossed"]]},
 	# Retake the Research Station (the quests map: across the summer passage; React and fight; owner,
 	# 16 Dec 2026: Bess Friend; docs/story.md). Part one: her camp and the first door.
+	# Crystal's supplies send you to Acorn and Ruby (owner, 16 and 17 Dec 2026; scripts/supplies.gd)
+	"Supplies from Acorn and Ruby": {"title": "Supplies from Acorn and Ruby", "main": true, "steps": [
+		["Buy ash runners from Doug Fir, Acorn's carpenter (by the great tree's roots)", "bought:Ash runners"],
+		["Have Al Loy, Ruby's smith, forge a steel brake claw (inside the cone)", "bought:Steel brake claw"],
+		["Build the sled at Ken's workbench", "sled_built"]]},
 	"Retake the Research Station": {"title": "Retake the Research Station", "main": true, "steps": [
 		["Meet Bess Friend at her camp by the station", "talk:Bess Friend"],
 		["Climb through the vent and open the first door for Bess", "door:1"],
 		["Find the labs' research: they were working on a cure", "labs"],
 		["Gather the cure's ingredients: dandelion root, blueberries, a horseshoe crab, eggs", "ingredients"],
 		["Mix the Grime tonic at the lab bench", "mixed"],
-		["Break a grimed worker's barnacles and give them the tonic", "degrime"]]},
+		["Break a grimed worker's barnacles and give them the tonic", "degrime"],
+		["Open the greenhouse for Bess (a cured worker knows the code)", "door:2"],
+		["Read Rose's notes over the greenhouse bench: a better cure", "recipe2"],
+		["Gather honey, willow bark, garlic and kelp in the greenhouse; eggs from the lab", "ingredients2"],
+		["Mix the Grime draught (tier II) at the greenhouse bench", "draught"],
+		["Free Rose Bush and give her the draught", "degrime:2"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
@@ -63,6 +73,8 @@ const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
 var step := {}      # quest -> index of the current step; absent: not started; -1: done
 var talked := {}    # people talked to during the current step
 var log_lines: Array = []
+var tracked: Array = []   # up to three quests shown on screen (owner, 17 Dec 2026)
+const TRACK_MAX := 3
 
 
 func start(q: String) -> String:
@@ -84,6 +96,30 @@ func is_done(q: String) -> bool:
 func current(q: String) -> String:
 	var i := int(step.get(q, -1))
 	return QUESTS[q].steps[i][0] if i >= 0 else ""
+
+
+## Track or untrack a quest; at most three. Returns false when three are already tracked.
+func track(q: String) -> bool:
+	if q in tracked:
+		tracked.erase(q)
+		return true
+	if tracked.size() >= TRACK_MAX:
+		return false
+	tracked.append(q)
+	return true
+
+
+## The tracked quests still going, as [title, step]; with none tracked, the main quest.
+func tracked_lines() -> Array:
+	var out: Array = []
+	for q in tracked:
+		if QUESTS.has(q) and step.has(q) and not is_done(q):
+			out.append([QUESTS[q].title, current(q)])
+	if out.is_empty():
+		for q in active():
+			if QUESTS[q].main:
+				return [[QUESTS[q].title, current(q)]]
+	return out
 
 
 ## The line under the minimap: the main quest's step first.
@@ -195,6 +231,10 @@ func talk(person: String) -> Array:
 					["Bud Early", "Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
 					[["Thank you, Bud", "kit"]]]
 			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], []]
+		"Carrie Drop":     # the Capital's grocer (owner, 16 Dec 2026; docs/story.md): she sends you north
+			return [[["Carrie Drop", "You aren't lost, are ya?"],
+				["Carrie Drop", "The Capital isn't some big organized thing- we all saw the flash. We all had broken windows- I heard even out in Acorn they got broken windows."],
+				["Carrie Drop", "But no one is running this thing- no one knows. Best bet, go to Crystal, hope someone crossed who knows. We're all just guessing on this side of the world."]], []]
 		"Ida Knot":
 			return [[["Ida Knot", "Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?"]], []]
 		"Bon Chance":
@@ -225,10 +265,13 @@ const LIKE_WHAT := [
 
 
 func pack() -> Dictionary:
-	return {"step": step}
+	return {"step": step, "tracked": tracked}
 
 
 func unpack(d: Dictionary) -> void:
 	step = {}
+	tracked = []
+	for q in d.get("tracked", []):
+		tracked.append(String(q))
 	for q in d.get("step", {}):
 		step[q] = int(d.step[q])

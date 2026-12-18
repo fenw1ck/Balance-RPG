@@ -70,3 +70,22 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   (Art-Assets `art/items/LIST.md`).
 - **The spares** (calendula, ginger, sea salt, fish oil, silver, yarrow, spruce resin) make **regular HP potions** rather than
   Grime cures, or **plant versions of the cure**.
+
+## Fishing, the minigame (owner, 17 Dec 2026, 12:45)
+
+- **The tutorial names the buttons** at every step.
+- **Cast:** press and hold; a meter fills; release. A perfect cast (released at the top) gives a bonus.
+- **Wait:** the bobber sits until a bite, shown by haptics and an exclamation mark; the bobber can dip and
+  send deeper ripples first. Fish shadows scatter.
+- **Reel:** keep the line inside a moving band (the same bar the cast used). A green progress bar fills while
+  the line is on the band and drains when it isn't; empty, the line snaps.
+- **Proficiency:** +5 Fishing for a perfect cast; +5 for any fish caught; +30 for a new species; +10 for a
+  record-size catch.
+- **What bites** depends on the place, the time of day, the season, and the tool's type and quality. The
+  tools are the net, the rod and the trap; each can be upgraded, and the harder fish can't be caught at all
+  until the upgrade that reaches them.
+- **Other catches:** 1 in 10 is trash, 1 in 15 a treasure chest, 1 in 15 a geode.
+- **The catch card:** the fish's picture and name are shown when it is caught, and time stops until any
+  button is pressed.
+- **The bag** has tabs (fish, cooking, clothes and so on). The Fish tab shows every fish to catch as a
+  silhouette; caught fish are shown in full, and their info (where and when they bite) is uncovered.

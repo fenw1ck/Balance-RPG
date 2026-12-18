@@ -267,6 +267,17 @@ func _ready() -> void:
 	saves.save_slot.connect(func(slot): _say("Saved to slot " + slot if Save.write(self, slot, shot) else "Could not save"))
 	var placed := _apply_link_options()
 	var in_game := get_tree().current_scene == self
+	if Game.arrive.begins_with("town:"):         # Practice: straight into a town on the roads
+		var tn := Game.arrive.trim_prefix("town:")
+		Game.arrive = ""
+		_give_kit(true)
+		var tc: Vector2i = world.towns.get(tn, Vector2i.ZERO)
+		player.pos = Vector2(tc.x * N + ChunkData.PATH_X + 0.5, tc.y * N + ChunkData.PATH_Y + 3.5)
+		player._place()
+		_load_around(true)
+		_on_moved()
+		_say("Practice: %s" % tn)
+		return
 	if Game.arrive == "Good Road" and in_game:     # fast travel: back by Good Road's ring, the day where it was
 		Game.arrive = ""
 		_arrive_by_ring()
@@ -785,6 +796,11 @@ func _talk(t) -> void:
 	if talk.open:
 		return
 	var who: String = t.data.name
+	if not Supplies.seller(who).is_empty():       # Acorn's carpenter, Ruby's smith (Crystal's supplies)
+		var st: Array = Supplies.talk(who)
+		talk.say(st[0], st[1])
+		_quest("talk:" + who)
+		return
 	var said: Array = quests.talk(who)
 	people.chat(who, day)
 	var ch: Array = said[1].duplicate()
@@ -1380,6 +1396,8 @@ func _hud() -> void:
 	quest_label.add_theme_color_override("font_color", Color("ffd27a"))
 	quest_label.add_theme_font_size_override("font_size", 13)
 	root.add_child(quest_label)
+	quest_label.visible = false        # the tracked quests show opposite the minimap now (QuestHud)
+	root.add_child(QuestHud.new(84.0))
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash.color = Color(1, 1, 1, 0)
@@ -1693,6 +1711,10 @@ func _chose(e: String) -> void:
 			_give_kit(false)
 			_say("Bud gives you his grandpa's axe, a watering can and a box of seeds")
 			_quest("talk:Bud Early")
+		var bp when String(bp).begins_with("buy:"):
+			var why := Supplies.buy(String(bp).trim_prefix("buy:"))
+			_say(why if why != "" else "Bought: the %s are in the passage pack" % String(Supplies.seller(String(bp).trim_prefix("buy:")).item).to_lower())
+			money = GameState.g().money
 		var gp when String(gp).begins_with("gift:"):
 			_gift_menu(String(gp).trim_prefix("gift:"))
 		"reputation":

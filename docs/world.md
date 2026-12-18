@@ -51,6 +51,17 @@ Three continents that look like cayenne peppers are joined by the northern ice c
   roads, a townsperson); in Crystal an arch leads into Ken's yard. The towns' own looks (above) are still to
   build. Lengths in chunks: Capital to Cotyledon 78, Cotyledon to Acorn 152, Capital to Ruby 53, Ruby to
   Crystal 54 (World, scripts/world.gd; tests/roads_test.gd).
+- **Cotyledon, Acorn and Ruby built from their notes (17 Dec 2026; scripts/chunk_data.gd, tests/towns_test.gd;
+  Practice › Towns on the roads):** Cotyledon's square with hanging-garden houses (planted roofs with flowers,
+  window boxes, vines down the walls) and wheat fields; Acorn's great tree in the old-growth forest (doors in
+  its buttress roots, spiral stairs to a railed platform with canopy houses, a crown above) and Doug Fir,
+  the carpenter; Ruby inside its blown-out cone (the wall low on the near side so the view stays open, homes
+  on the ledges with stairs up, three lava tubes open to everyone, stalagmites, the old mine's mouth at the
+  bottom) and Al Loy, the smith, at his anvil. Still to come: the zip lines, the tubes as rides, the rings.
+- **Crystal's supplies (17 Dec 2026; scripts/supplies.gd):** Crystal has no hardwood and no forge, so the sled
+  needs steam-bent ash runners from Doug Fir in Acorn (2, $45 each) and a steel brake claw from Al Loy in Ruby
+  ($60). Ken sends you there when the workbench finds them missing (the quest Supplies from Acorn and Ruby).
+  Names and prices proposed.
 - **The rings (owner, 16 Dec 2026):** every town has a ring in it, a fast travel point. Click a built town on the world map and, when you say yes, you arrive at its ring. Built so far: Good Road (by the waterfront) and Crystal (by Ken's yard).
 - Taiga, never "Tiaga".
 - A city's people count is raised to match the Characters tab when more characters live there.

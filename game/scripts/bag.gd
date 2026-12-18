@@ -52,6 +52,7 @@ var shown := false  # hides its Controls, not the layer: a hidden layer's Contro
 var body := Control.new()
 var tab_buttons: Array = []
 var pad_hint := Label.new()   # the bag on a controller (owner, 16 Dec 2026)
+var vitals := Label.new()     # HP and energy while the bag is open (owner, 17 Dec 2026: to see food work)
 
 
 func _ready() -> void:
@@ -87,6 +88,13 @@ func _ready() -> void:
 	close.position = Vector2(-62, 12)
 	close.pressed.connect(func(): _show(false))
 	root.add_child(close)
+	vitals.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	vitals.position = Vector2(-330, 22)
+	vitals.size = Vector2(260, 24)
+	vitals.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vitals.add_theme_font_size_override("font_size", 16)
+	vitals.add_theme_color_override("font_color", Color("ff9a8a"))
+	root.add_child(vitals)
 	body.position = Vector2(114, 14)
 	root.add_child(body)
 	_build()
@@ -146,6 +154,12 @@ func _first_focusable(n: Node) -> Control:
 	return null
 
 
+func _process(_dt: float) -> void:
+	if shown:
+		var g := GameState.g()
+		vitals.text = "HP %d / 100     Energy %d / 100" % [int(g.health), int(g.energy)]
+
+
 func _show(on: bool) -> void:
 	shown = on
 	bg.visible = on
@@ -177,12 +191,21 @@ func _build() -> void:
 		return
 	if tab == "Quests" and quests:
 		_label("Quests", Vector2(0, 0), GOLD, 22)
+		_label("Track up to three: they show on screen, opposite the minimap (%d tracked)" % quests.tracked.size(), Vector2(120, 6), Color(1, 0.95, 0.84, 0.6), 13)
 		var y := 44.0
 		for q in Quests.QUESTS:
 			if not quests.step.has(q):
 				continue
 			var done := quests.is_done(q)
 			_label(("✓ " if done else "• ") + Quests.QUESTS[q].title + ("  (main)" if Quests.QUESTS[q].main else ""), Vector2(0, y), GOLD if not done else Color(1, 0.95, 0.84, 0.5), 16)
+			if not done:      # the quest log (owner, 17 Dec 2026): up to three tracked, shown on screen
+				var tb := Button.new()
+				var on: bool = q in quests.tracked
+				tb.text = "Tracked ✓" if on else "Track"
+				tb.position = Vector2(560, y - 4)
+				tb.disabled = not on and quests.tracked.size() >= Quests.TRACK_MAX
+				tb.pressed.connect(func(): quests.track(q); _build())
+				body.add_child(tb)
 			y += 24
 			if not done:
 				_label("   " + quests.current(q), Vector2(0, y), INK, 14, 700)

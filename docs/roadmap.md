@@ -66,6 +66,13 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
    Grime and fix the broken ring, find each portal's location notation so it opens safely, and mitigate
    the Grime that portal use makes. Until then it is a tester's tool.
 
+8. **The quest log** (owner, 17 Dec 2026): a Quests tab in the bag; up to three tracked quests shown on
+   screen opposite the minimap.
+9. **Fishing, the minigame** (owner, 17 Dec 2026; docs/mechanics.md): hold-to-cast meter with a perfect
+   cast, the bite with haptics, reeling in the moving band with a green progress bar and a snapping line,
+   proficiency, tools (net, rod, trap) and their upgrades, trash, chests and geodes, the catch card, and the
+   bag's Fish tab of silhouettes.
+
 ## B: deepening what is built
 
 - **The alpaca and the moose** (Art-Assets, one rig for both, from the owner's photos): the vista's alpaca

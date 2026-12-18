@@ -133,8 +133,29 @@ func _draw_shapes() -> void:
 			_building(x, y, w, d, h0, h1)
 		"house" when data.get("style", "") == "netshed":
 			_netshed(x, y, w, d, h0, h1)
+		"house" when data.get("style", "") == "cotyledon":
+			_building(x, y, w, d, h0, h1)
+			_gardens(x, y, w, d, h0, h1)
 		"house" when data.has("style"):
 			_building(x, y, w, d, h0, h1)
+		"bigtree":
+			_great_tree(x, y, w, d, h0, h1)
+		"cliff":  # the volcanic cone's wall: dark rock in strata
+			_flat(right, Color("3e3634"))
+			_flat(left, Color("4e4442"))
+			_flat(top, Color("5e5450"))
+			for k in range(1, int(data.h / 1.2)):
+				draw_line(P(x, y + d, h0 + k * 1.2), P(x + w, y + d, h0 + k * 1.2 + 0.2), Color("2e2826"), 1.0)
+		"tube":  # a lava tube's mouth: a dark arch with the old glow round its lip
+			var b := P(x + 0.5, y + 0.5, h0)
+			_blob(b + Vector2(0, -14), 16, 14, Color("4a3a36"))
+			_blob(b + Vector2(0, -12), 11, 10, Color("120c0a"))
+			draw_arc(b + Vector2(0, -12), 12, PI, TAU, 16, Color("e0702a"), 2.5)
+		"rock" when data.name == "stalagmite":
+			var b := P(x + 0.5, y + 0.5, h0)
+			var tall: float = data.h * Iso.LH
+			draw_colored_polygon(PackedVector2Array([b + Vector2(-7, 0), b + Vector2(7, 0), b + Vector2(1, -tall), b + Vector2(-1, -tall)]), Color("5a504a"))
+			draw_line(b + Vector2(-2, -tall * 0.3), b + Vector2(0, -tall * 0.9), Color("7a6e66"), 1.5)
 		"house":
 			_poly(right, Color("5a4030"))
 			_poly(left, Color("4a3426"))
@@ -257,6 +278,14 @@ func _draw_shapes() -> void:
 				draw_line(b + Vector2(dx * 0.4, 0), b + Vector2(dx, -tall * (0.75 + 0.05 * (k % 3))), Color("4f7a3a"), 1.4)
 				draw_circle(b + Vector2(dx, -tall * (0.8 + 0.06 * (k % 3))), 2.2 + data.get("tier", 0) * 0.5, col)
 			draw_circle(b + Vector2(0, -2), 5.0, Color("4a6e36"))
+		"npc" when person_sprite(data.name) != null and not data.get("pajamas", false):
+			# the main cast as their new figures (owner, 17 Dec 2026): a sprite rendered from the 3D build
+			var tx: Texture2D = person_sprite(data.name)
+			var k: float = data.h * Iso.LH * 1.08 / tx.get_height()
+			var at := P(x + 0.5, y + 0.5, h0)
+			draw_set_transform(at - Vector2(tx.get_width() / 2.0, tx.get_height() - 4.0) * k, 0.0, Vector2(k, k))
+			draw_texture(tx, Vector2.ZERO)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"npc":  # each person their own colour; nightclothes, pale and striped, the night of the explosion
 			var col: Color = PEOPLE_COL.get(data.name, Color("b9a98a"))
 			if data.get("pajamas", false):
@@ -276,8 +305,90 @@ func _draw_shapes() -> void:
 			_poly(top, Color("8a6a46"))
 
 
+## Cotyledon's hanging gardens: grass and flowers on the roof, a box of flowers under every window,
+## vines hanging down the walls.
+func _gardens(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+	var rise: float = STYLE["cotyledon"].rise
+	var mx := x + w / 2.0
+	var flowers := [Color("e8584a"), Color("f2c84b"), Color("c86ad8"), Color("f4f0e8")]
+	for k in 14:                               # the planted roof's flowers and tufts
+		var u := _rnd(k + 900)
+		var v := _rnd(k + 950)
+		var side := 1.0 if k % 2 == 0 else -1.0
+		var at := P(mx + side * (w / 2.0) * (0.2 + 0.7 * u), y + d * v, h1 + rise * (0.75 - 0.6 * u))
+		draw_line(at, at + Vector2(0, -6), Color("4d6b33"), 1.5)
+		draw_circle(at + Vector2(0, -6), 2.2, flowers[k % flowers.size()])
+	for f in ([0.3, 0.72] if d >= 4 else [0.5]):  # window boxes on the east face
+		var cy: float = y + d * f
+		var z: float = h0 + 1.0
+		_flat([P(x + w + 0.15, cy - 0.5, z), P(x + w + 0.15, cy + 0.5, z), P(x + w + 0.15, cy + 0.5, z + 0.25), P(x + w + 0.15, cy - 0.5, z + 0.25)], Color("7a5634"))
+		for k in 4:
+			draw_circle(P(x + w + 0.15, cy - 0.38 + k * 0.25, z + 0.32), 2.4, flowers[(k + int(f * 10)) % flowers.size()])
+	for k in 7:                                # vines down the walls
+		var on_e := k % 2 == 0
+		var t := (k + 0.5) / 7.0
+		var a := P(x + w, y + d * t, h1) if on_e else P(x + w * t, y + d, h1)
+		var len := (h1 - h0) * Iso.LH * (0.45 + 0.4 * _rnd(k + 990))
+		draw_line(a, a + Vector2(0, len), Color("3f6a2c"), 2.0)
+		for j in 4:
+			draw_circle(a + Vector2((j % 2) * 3 - 1.5, len * (j + 1) / 5.0), 2.0, Color("5a8a3a"))
+
+
+## Acorn's great tree: a trunk wider than a house, its buttress roots with doors in them (the ground-floor
+## homes), spiral stairs round the trunk to a railed platform, the canopy houses on the platform.
+func _great_tree(x: float, y: float, w: float, d: float, h0: float, h1: float) -> void:
+	var cx := x + w / 2.0
+	var cy := y + d / 2.0
+	var b := P(cx, cy, h0)
+	var R := (P(x + w, y, h0).x - P(x, y + d, h0).x) * 0.22     # a trunk as wide as a small house
+	var tall: float = (h1 - h0) * Iso.LH
+	var bark := Color("6a4a32")
+	for k in 4:                                  # the buttress roots, a door in each
+		var a := PI * 0.25 + k * PI * 0.5
+		var tip := b + Vector2(cos(a) * R * 2.2, sin(a) * R * 1.1)
+		draw_colored_polygon(PackedVector2Array([b + Vector2(-R * 0.5, -R * 0.4), tip, b + Vector2(R * 0.5, -R * 0.4), b + Vector2(0, -R * 1.4)]), bark.darkened(0.1 + 0.05 * k))
+		if sin(a) > 0:                           # the doors that face us
+			var dc := b.lerp(tip, 0.55) + Vector2(0, -6)
+			_blob(dc + Vector2(0, -7), 5.5, 8, Color("3a2416"))
+			draw_circle(dc + Vector2(3, -5), 1.2, Color("d4a73a"))
+	draw_rect(Rect2(b.x - R * 0.6, b.y - tall * 0.62, R * 1.2, tall * 0.62), bark)
+	for k in 6:                                  # bark furrows
+		var fx := b.x - R * 0.5 + k * R * 0.2
+		draw_line(Vector2(fx, b.y), Vector2(fx + 2, b.y - tall * 0.6), bark.darkened(0.3), 1.2)
+	for k in 9:                                  # the spiral stairs round the trunk
+		var t := k / 9.0
+		var sx := b.x + sin(t * TAU * 1.5) * R * 0.75
+		var sy := b.y - tall * 0.55 * t
+		draw_line(Vector2(sx - 5, sy), Vector2(sx + 5, sy - 3), Color("c8a46a"), 3.0)
+	for k in 7:                                  # the crown above
+		var a := TAU * k / 7.0
+		_blob(Vector2(b.x + cos(a) * R * 2.0, b.y - tall * 0.82 + sin(a) * R * 0.6), R * 1.5, R * 1.0, Color("3f6a3a").darkened(0.12 if k > 3 else 0.0))
+	_blob(Vector2(b.x, b.y - tall * 0.9), R * 1.8, R * 1.2, Color("4a7a42"))
+	var py := b.y - tall * 0.58                  # the platform and its rail
+	_blob(Vector2(b.x, py), R * 2.6, R * 0.9, Color("a07848"))
+	draw_arc(Vector2(b.x, py - 6), R * 2.6, PI, TAU, 24, Color("e8d8b0"), 1.5)
+	for hx in [-1.6, 1.4]:                       # the canopy houses
+		var hb := Vector2(b.x + hx * R, py - 4)
+		draw_rect(Rect2(hb.x - 14, hb.y - 20, 28, 20), Color("b08a5a"))
+		draw_colored_polygon(PackedVector2Array([hb + Vector2(-18, -20), hb + Vector2(18, -20), hb + Vector2(0, -34)]), Color("6a4030"))
+		draw_rect(Rect2(hb.x - 4, hb.y - 12, 8, 12), Color("3a2416"))
+
+
+
+static var _sprites := {}
+
+
+## A person's sprite (Art-Assets engine/people/sprites.py), or null when they have none yet.
+static func person_sprite(n: String) -> Texture2D:
+	if not _sprites.has(n):
+		var path := "res://assets/people/sprites/%s.png" % n.to_lower().replace(" ", "_").replace("'", "")
+		_sprites[n] = load(path) if ResourceLoader.exists(path) else null
+	return _sprites[n]
+
+
 const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
-	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a")}
+	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a"),
+	"Doug Fir": Color("4f7a46"), "Al Loy": Color("8a4a30")}
 
 
 ## Buildings (10 Dec 2026). The south face is the gable end with the door; the east face has the
@@ -289,6 +400,12 @@ const STYLE := {
 		"trim": Color("f0e8d8"), "win": Vector2(0.9, 1.2), "rise": 1.8},
 	"barn": {"wall": Color("8a3a2a"), "board": Color("6e2c20"), "roof": Color("4a4440"), "edge": Color("2e2a28"),
 		"trim": Color("f0e8d8"), "win": Vector2(0.8, 0.8), "rise": 2.2},
+	# Cotyledon (docs/world.md): cream stucco under planted roofs, window boxes, vines down every wall
+	"cotyledon": {"wall": Color("e6dcc4"), "board": Color("d6ccb2"), "roof": Color("6f9a4a"), "edge": Color("4d6b33"),
+		"trim": Color("fff6e4"), "win": Vector2(0.8, 1.0), "rise": 1.4},
+	# Ruby: basalt homes on the cone's ledges, windows lit by forge and lava
+	"ruby": {"wall": Color("4a4040"), "board": Color("3a3232"), "roof": Color("5a4a44"), "edge": Color("2a2222"),
+		"trim": Color("a8743a"), "win": Vector2(0.6, 0.7), "rise": 0.8},
 }
 
 

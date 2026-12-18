@@ -132,3 +132,28 @@ Everyone in Good Road likes fish and fish dishes. Each also has one item from fa
 ## Quest flow (from the Miro board, 8 Dec 2026)
 
 The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening quest flow: Start (the explosion; Bud Early) → **Closer Look** (Lee Starbeard; unlocks fishing and Earning our Reputation) and **Budding Friendship** (Bud's farm; starter tools; the farm and ally mechanics). Budding Friendship opens **Seedlings** (fetch summer seed from Cotyledon), **New Bed** (your own western field; never enter the southern field, which opens Don't go South) and **Consistency** (water and harvest; reward Basic Irrigation and the quest Automation). **Earning our Reputation**: Lee pays $500 to go to the Capital and $500 to come back with news. **Dale Ease** (Fix the Wagon, with his ax) and cards for Bon Chance, Hank O'Hare, Ida Knot and Quinn Tuple, still empty. The full table is the Quests tab of the Balance RPG Sheet.
+
+## The Research Station, the owner's playtest (17 Dec 2026, 12:45)
+
+- The vent's creature sounds ran too long with nothing seen: shorter, and something glimpsed.
+- The view turns with you in the ducts, so the door can be seen.
+- Long talk comes in short pieces. At the door: "The door is locked! There must be another way in." Then
+  Bess, if spoken to: "There must be another way in."
+- The domes are solid, not only the first.
+- The purple Grime patches hurt to touch; below 25% of maximum HP you take the Grime and barnacles start to
+  grow on you.
+
+## The Research Station, part three (17 Dec 2026; scripts/station_labs.gd)
+
+- **The station's people, by name (proposed):** Tess Tube and Pete Moss in the lab, Rose Bush in the greenhouse.
+  Grimed, each mutters a line ("Out... out of my lab...", "It itches... it itches under my skin...", "The
+  bees... somebody see to the bees..."); the first time one strikes you, Bess pleads (the owner's line: "You're
+  my friend- remember? Don't do this."). Each strike on the barnacles brings one of Bess's fight lines (the
+  owner's: "We're trying to help you!", "Stop squirming!"). Cured, they thank you; Tess gives the greenhouse
+  code (1-2-0-9, Jen's birthday).
+- **The greenhouse:** the second dome, by the corridor from the first; its door has a keypad (+10 friendship
+  with Bess when you open it). Inside, under purple grow lights: garlic beds, willow cuttings, a hive, kelp in
+  a tank, and Rose's bench with her notes, the tier II recipe.
+- **The Grime draught (tier II):** honey, willow bark, garlic, kelp and eggs, tested on the horseshoe crab
+  (kept); 90% health for a season (28 days). Tier III (sphagnum, Penicillium, charcoal, colostrum) needs things
+  from far towns: to come.
