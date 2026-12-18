@@ -177,3 +177,14 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
 - **The Grime draught (tier II):** honey, willow bark, garlic, kelp and eggs, tested on the horseshoe crab
   (kept); 90% health for a season (28 days). Tier III (sphagnum, Penicillium, charcoal, colostrum) needs things
   from far towns: to come.
+
+## The Research Station, part four (17 Dec 2026; scripts/station.gd ROOMS, station_labs.gd)
+
+- **The rooms open one by one, each by what a cured worker knows:** Jess Talkinn gives the greenhouse code;
+  Pete Moss has the galley key (Juan Daysoon is grimed in the galley; its pantry is a second source of
+  eggs); Juan knows the hangar code (Ben Lookin is grimed beside his bush plane). Each door is +10 friendship
+  with Bess. The other two domes stay dark for now.
+- **Curing Ben Lookin** (his lines proposed): Jen flew to Bird when the Grime came and never came back; free
+  Bird and its griffins will carry you anywhere; willow bark, kelp and garlic are on the way. The quest
+  Liberate Bird begins (its later steps marked "to come").
+- **A night's rest** at Bess's camp: a new day (+40 HP); the greenhouse grows by days.

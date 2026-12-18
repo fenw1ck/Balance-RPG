@@ -57,7 +57,9 @@ Three continents that look like cayenne peppers are joined by the northern ice c
   its buttress roots, spiral stairs to a railed platform with canopy houses, a crown above) and Walter Log,
   the carpenter; Ruby inside its blown-out cone (the wall low on the near side so the view stays open, homes
   on the ledges with stairs up, three lava tubes open to everyone, stalagmites, the old mine's mouth at the
-  bottom) and Philip Tank at his anvil. Still to come: the zip lines, the tubes as rides, the rings.
+  bottom) and Philip Tank at his anvil. Rings and rides (17 Dec 2026): each of the three has a ring by its square (the map's fast travel arrives
+  there, tester-only until the finale); Ruby's three lava tubes slide you down to the cone's floor; Acorn has a
+  zip line from the great tree out over the forest. People seen from behind show their backs (back sprites).
 - **Crystal's supplies (17 Dec 2026; scripts/supplies.gd):** Crystal has no hardwood and no forge, so the sled
   needs steam-bent ash runners from Walter Log in Acorn (2, $45 each; the roster's Acorn carpenter) and a steel
   brake claw from Philip Tank in Ruby ($60; the roster has no blacksmith living in Ruby, so its miner and tinker

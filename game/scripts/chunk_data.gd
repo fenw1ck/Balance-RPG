@@ -769,6 +769,7 @@ static func cotyledon(seed: int, exits: Array) -> ChunkData:
 	c.add("fence", 2, 8, 9, 1, 1.0, 0, "fence")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Cotyledon. Roads: %s" % TOWN_ROADS["Cotyledon"])
 	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.8, 0, "a farmer of Cotyledon")
+	_ring(c, "Cotyledon")
 	return c
 
 
@@ -789,12 +790,20 @@ static func acorn(seed: int, exits: Array) -> ChunkData:
 	for k in 26:                          # the old-growth forest round the town
 		var tx := (k * 11 + seed) % (N - 2) + 1
 		var ty := (k * 7 + seed / 3) % (N - 2) + 1
+		if Vector2i(tx, ty).distance_to(Vector2i(PATH_X + 6, PATH_Y + 8)) < 2.5:
+			continue                      # the zip line's landing stays clear
 		if absi(tx - PATH_X) < 3 or absi(ty - PATH_Y) < 3 or (tx < PATH_X - 5 and tx > PATH_X - 15 and ty > PATH_Y - 9 and ty < PATH_Y + 2):
 			continue
 		c.add("tree", tx, ty, 1, 1, 12.0 + (k % 4) * 2.0, 0, "old-growth fir", true)
 	c.add("crate", PATH_X - 6, PATH_Y + 2, 1, 1, 0.9, 0, "steam box and bending form")
 	c.add("npc", PATH_X - 5, PATH_Y + 3, 1, 1, 1.8, 0, "Walter Log")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Acorn. Roads: %s" % TOWN_ROADS["Acorn"])
+	# a zip line from the great tree's platform out over the forest (a ride: the owner's "treehouses and
+	# ziplines"); "go" is where it lands, from its start
+	c.add("zipline", PATH_X - 8, PATH_Y - 2, 1, 1, 9.0, 0, "the zip line from the great tree")
+	c.things[-1]["go"] = [14, 10]              # lands at PATH_X + 6, PATH_Y + 8
+	c.things[-1]["blocks"] = false
+	_ring(c, "Acorn")
 	return c
 
 
@@ -850,8 +859,11 @@ static func ruby(seed: int, exits: Array) -> ChunkData:
 	for k in 3:                          # the lava tubes: three open to everyone
 		var a := 0.95 + k * 1.6
 		var p: Vector2 = mid + Vector2(cos(a), sin(a)) * 15.6
-		c.add("tube", clampi(int(p.x), 1, N - 2), clampi(int(p.y), 1, N - 2), 1, 1, 2.0, 1, "a lava tube slide (open to everyone)")
+		var tx := clampi(int(p.x), 1, N - 2)
+		var ty := clampi(int(p.y), 1, N - 2)
+		c.add("tube", tx, ty, 1, 1, 2.0, 1, "a lava tube slide (open to everyone)")
 		c.things[-1]["blocks"] = false
+		c.things[-1]["go"] = [PATH_X + 1 - tx, PATH_Y + 1 - ty]     # down to the cone's floor
 	for k in 9:                          # stalagmites on the floor
 		var a := k * 0.7 + 0.3
 		var p: Vector2 = mid + Vector2(cos(a), sin(a)) * (6.0 + (k % 3) * 2.0)
@@ -863,7 +875,17 @@ static func ruby(seed: int, exits: Array) -> ChunkData:
 	c.add("crate", PATH_X + 4, PATH_Y + 2, 1, 1, 0.8, 0, "anvil")
 	c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.75, 0, "Philip Tank")
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Ruby. Roads: %s" % TOWN_ROADS["Ruby"])
+	_ring(c, "Ruby")
 	return c
+
+
+## A town's ring (owner, 16 Dec 2026: every town has one; fast travel arrives there).
+const RING_AT := Vector2i(PATH_X - 5, PATH_Y - 1)
+
+
+static func _ring(c: ChunkData, name: String) -> void:
+	c.add("ring", RING_AT.x, RING_AT.y, 2, 2, 0.2, 0, "%s's ring" % name)
+	c.things[-1]["blocks"] = false
 
 
 static func _clear_of(c: ChunkData, x: int, y: int, w: int, d: int, tile: String) -> bool:

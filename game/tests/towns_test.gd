@@ -34,6 +34,19 @@ func _initialize():
 	ok(_has(ru, "cliff") > 20 and _has(ru, "tube") == 3, "Ruby: the cone's wall and three open lava tubes")
 	ok(_has(ru, "house", "", "ruby") >= 3 and _has(ru, "ladder", "the old mine") == 1 and _has(ru, "npc", "Philip Tank") == 1, "Ruby: ledge homes, the mine mouth, Philip Tank")
 	ok(ru.standable(ChunkData.PATH_X, 0) and ru.standable(ChunkData.PATH_X, ChunkData.PATH_Y), "Ruby: the road in reaches the floor")
+	# the rings and the rides
+	ok(_has(co, "ring") == 1 and _has(ac, "ring") == 1 and _has(ru, "ring") == 1, "a ring in each town (fast travel arrives there)")
+	var lands := true
+	for t in ru.things + ac.things:
+		if t.kind in ["tube", "zipline"]:
+			var go: Array = t.go
+			var c: ChunkData = ru if t.kind == "tube" else ac
+			if not c.standable(int(t.x + go[0]), int(t.y + go[1])):
+				print("  no landing: ", t.kind, " at ", t.x + go[0], ",", t.y + go[1], " tile ", c.tiles[int(t.y + go[1])][int(t.x + go[0])])
+				lands = false
+	ok(lands and _has(ac, "zipline") == 1, "the lava tubes and the zip line land on open ground")
+	var built: Array = load("res://scripts/worldmap.gd").BUILT
+	ok(built.has("Ruby") and built.has("Acorn") and built.has("Cotyledon"), "the map offers their rings")
 	# the supplies
 	var g = GameState.g()
 	Expedition.reset()

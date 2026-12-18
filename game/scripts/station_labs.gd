@@ -25,6 +25,10 @@ const PEOPLE := [
 		"grimed": "It itches... it itches under my skin...", "cured": "My hands... they're mine again. Thank you.", "where": "lab"},
 	{"name": "Barry Busch", "look": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "outfit": "goodroad", "skin": 8, "hair": 0, "eyes": 2, "clothes": 4, "trousers": 2},
 		"grimed": "The beds... somebody water the beds...", "cured": "You came back for us. The beds will grow the cure, if you tend them.", "where": "greenhouse"},
+	{"name": "Juan Daysoon", "look": {"body": "m_medium", "hair_style": "ponytail", "beard": "short", "outfit": "goodroad", "skin": 5, "hair": 0, "eyes": 1, "clothes": 3, "trousers": 1},
+		"grimed": "Bread... the bread's burning... no...", "cured": "The hangar code's 4-4-7-1. Ben never left his plane. Please.", "where": "galley"},
+	{"name": "Ben Lookin", "look": {"body": "m_large", "hair_style": "pixie", "beard": "full", "outfit": "goodroad", "skin": 7, "hair": 1, "eyes": 0, "clothes": 7, "trousers": 1},
+		"grimed": "Clear the prop... clear... the prop...", "cured": "Bess. You came. Listen: there's something you have to do.", "where": "hangar"},
 	{"name": "Leif Green", "look": {"body": "m_thin", "hair_style": "straight", "outfit": "goodroad", "skin": 3, "hair": 3, "eyes": 4, "clothes": 1, "trousers": 0},
 		"grimed": "The tank... the crabs need... cold water...", "cured": "The tank still runs. Give it time and it'll keep you in crabs.", "where": "greenhouse"},
 ]
@@ -56,7 +60,7 @@ func setup(station: Node3D, dome: Vector3) -> void:
 	spots = {
 		"research": dome + Vector3(-3.2, 0, -1.5),
 		"bench": dome + Vector3(3.2, 0, -1.5),
-		"eggs": dome + Vector3(-1.2, 0, -5.4),
+		"eggs": dome + Vector3(-3.8, 0, -3.4),      # clear of the galley's door
 		"crab": dome + Vector3(1.4, 0, -5.4),
 		"dandelion": Vector3(-1.5, 0, 9.0),
 		"blueberries": Vector3(9.0, 0, 8.5),
@@ -93,7 +97,43 @@ func setup_greenhouse(centre: Vector3, r: float) -> void:
 	grow.light_energy = 0.9
 	add_child(grow)
 	_worker(centre + Vector3(0.5, 0, 0.5), 2)
-	_worker(centre + Vector3(-0.8, 0, -1.0), 3)
+	_worker(centre + Vector3(-0.8, 0, -1.0), 5)
+
+
+## The galley (part four): tables, a cold stove, the pantry (eggs, a second source); Juan Daysoon, grimed.
+func setup_galley(centre: Vector3) -> void:
+	for k in 2:
+		_box(Vector3(2.4, 0.08, 0.9), centre + Vector3(-1.4 + k * 2.8, 0.78, 1.2), Color("8a6a4a"))
+		_box(Vector3(2.2, 0.45, 0.3), centre + Vector3(-1.4 + k * 2.8, 0.22, 1.9), Color("6a4a32"))
+	_box(Vector3(1.2, 0.9, 0.7), centre + Vector3(2.4, 0.45, -2.2), Color("2f3138"))      # the stove
+	spots["pantry"] = centre + Vector3(-2.6, 0, -2.0)
+	_box(Vector3(1.0, 1.6, 0.6), spots["pantry"] + Vector3(0, 0.8, 0), Color("7a5a3a"))
+	_lamp(centre, Color("ffd9a0"))
+	_worker(centre + Vector3(0.3, 0, -0.5), 3)
+
+
+## The hangar (part four): Ben Lookin's bush plane, grounded and furred with Grime; Ben, grimed, beside it.
+func setup_hangar(centre: Vector3) -> void:
+	var plane := centre + Vector3(0, 0, -0.6)
+	_box(Vector3(0.9, 0.9, 4.2), plane + Vector3(0, 1.0, 0), Color("d8d2c0"))            # the fuselage
+	_box(Vector3(7.0, 0.12, 1.2), plane + Vector3(0, 1.55, -0.4), Color("c8402a"))       # the wing
+	_box(Vector3(2.4, 0.1, 0.7), plane + Vector3(0, 1.2, 1.9), Color("c8402a"))          # the tailplane
+	_box(Vector3(0.1, 0.8, 0.6), plane + Vector3(0, 1.6, 1.9), Color("c8402a"))
+	_box(Vector3(1.4, 0.08, 0.12), plane + Vector3(0, 1.0, -2.2), Color("3a3a3a"))       # the propeller
+	for sd in [-1.0, 1.0]:
+		_box(Vector3(0.08, 0.6, 0.08), plane + Vector3(sd * 0.7, 0.3, -1.0), Color("3a3a3a"))
+	_lamp(centre, Color("cfe0ff"))
+	_worker(centre + Vector3(2.0, 0, 1.2), 4)
+
+
+## A dim work lamp still burning in a room (its people grimed, the power on).
+func _lamp(centre: Vector3, col: Color) -> void:
+	var l := OmniLight3D.new()
+	l.position = centre + Vector3(0, 3.4, 0.5)
+	l.omni_range = 8.0
+	l.light_color = col
+	l.light_energy = 1.4
+	add_child(l)
 
 
 func _box(size: Vector3, at: Vector3, col: Color) -> MeshInstance3D:
@@ -304,6 +344,8 @@ func near(p: Vector3, inside: bool) -> Dictionary:
 			return {"kind": "", "text": "The barnacles are off, but the Grime is still in them: only the cure will help"}
 		if p.distance_to(spots["research"]) < 1.8 and not research:
 			return {"kind": "lab_research", "text": "[Shift] read Jen's research"}
+		if spots.has("pantry") and p.distance_to(spots["pantry"]) < 1.6 and research:
+			return {"kind": "lab_eggs", "text": "[Shift] take eggs from the galley pantry"}
 		if p.distance_to(spots["eggs"]) < 1.6 and research:
 			return {"kind": "lab_eggs", "text": "[Shift] take eggs from the crate"}
 		if p.distance_to(spots["crab"]) < 1.6 and research and bag().count("Horseshoe crab") == 0:
@@ -456,6 +498,9 @@ func act(kind: String, p: Vector3) -> void:
 			q.event("degrime")
 			if w.home == "greenhouse":
 				q.event("degrime:greenhouse")
+			q.event("degrime:" + String(w.name))
+			if st.has_method("on_cured"):
+				st.on_cured(w.name)
 			st.say("You tip the tonic to %s's lips. The Grime eases out of their skin (80%% health; it holds for a week). %s: \"%s\" (+30 friendship with Bess)" % [w.name, w.name, w.who.cured])
 		"lab_rip":
 			if on_me > 0:

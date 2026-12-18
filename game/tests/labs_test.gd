@@ -50,7 +50,7 @@ func _process(_d):
 	var q: Quests = g.quests
 	var labs: StationLabs = s.labs
 	ok(s.stage == "opened" and s.where == "inside", "Practice › the labs: inside, the door open")
-	ok(labs.workers.size() == 4 and labs.workers.all(func(w): return w.barnacles.size() == StationLabs.BARNACLES), "four grimed workers (two in the lab, two in the greenhouse), %d barnacles each" % StationLabs.BARNACLES)
+	ok(labs.workers.size() == 6 and labs.workers.all(func(w): return w.barnacles.size() == StationLabs.BARNACLES), "six grimed workers (lab, greenhouse, galley, hangar), %d barnacles each" % StationLabs.BARNACLES)
 	s.patches = []                                     # the HP sums here are the barnacles' own (Grime patches lie at random)
 	labs.workers[0].pos = Vector3(30, 0, 30)          # out of the way while you gather
 	labs.workers[1].pos = Vector3(31, 0, 30)
@@ -101,7 +101,7 @@ func _process(_d):
 	# part three (the owner's design, 17 Dec 2026): the greenhouse grows tier I; you work for it
 	ok(g.uses.count("Greenhouse code") == 1 and labs.workers[0].name == "Jess Talkinn", "Jess Talkinn, cured, knows the greenhouse code")
 	_go(s.gh_door.position + (s.DOME - s.gh_door.position).normalized() * 1.0)
-	ok(_do("gh_door") and labs.gh_open, "the greenhouse opened for Bess")
+	ok(_do("room:greenhouse") and labs.gh_open, "the greenhouse opened for Bess")
 	_go(s.GH + Vector3(0, 0, 1.5))
 	ok(s.where == "inside" and s.pos.distance_to(s.GH) < 2.0, "through the corridor into the greenhouse")
 	var barry: Dictionary = labs.workers[2]
@@ -132,7 +132,46 @@ func _process(_d):
 	for i in StationLabs.CRAB_DAYS:
 		s.rest()
 	ok(labs.tank.crabs == 2, "the tank breeds them (%d)" % labs.tank.crabs)
-	ok(int(q.step["Retake the Research Station"]) == -1 or q.is_done("Retake the Research Station"), "the quest's steps done so far")
+	# part four: Pete's key opens the galley (Juan), Juan's code the hangar (Ben); Ben's errand: Bird
+	var by := {}
+	for wo in labs.workers:
+		by[wo.name] = wo
+	for who in ["Pete Moss", "Juan Daysoon", "Ben Lookin"]:
+		var wk: Dictionary = by[who]
+		if who == "Juan Daysoon":
+			_go(s.GH)                               # back along the greenhouse corridor
+			_go(s.gh_b)
+			_go(s.gh_a - s.gh_dir * 0.8)
+			_go(s.DOME + Vector3(0, 0, -3))
+			_go(s.rooms["galley"].door.position + (s.DOME - s.rooms["galley"].door.position).normalized() * 1.0)
+			ok(_do("room:galley") and s.rooms["galley"].unlocked, "Pete's key opens the galley")
+			var gd2: Dictionary = s.rooms["galley"]
+			_go(gd2.a)
+			_go(gd2.b)
+			_go(s.ROOMS[2].at + Vector3(0, 0, 1.0))
+		if who == "Ben Lookin":
+			var gd: Dictionary = s.rooms["galley"]
+			_go(s.ROOMS[2].at)                      # back along the galley corridor
+			_go(gd.b)
+			_go(gd.a - gd.dir * 0.8)
+			_go(s.DOME + Vector3(0, 0, -3))
+			_go(s.rooms["hangar"].door.position + (s.DOME - s.rooms["hangar"].door.position).normalized() * 1.0)
+			ok(_do("room:hangar") and s.rooms["hangar"].unlocked, "Juan's code opens the hangar")
+			var hd: Dictionary = s.rooms["hangar"]
+			_go(hd.a)
+			_go(hd.b)
+			_go(s.ROOMS[1].at + Vector3(-1.0, 0, 1.0))
+		for i in StationLabs.BARNACLES:
+			wk.pos = s.pos + Vector3(0.9, 0, 0)
+			_do("lab_strike")
+		g.uses.give(StationLabs.TONIC, "Key items", 1)
+		wk.pos = s.pos + Vector3(0.9, 0, 0)
+		ok(_do("lab_cure") and wk.state == "cured", "%s freed (%s)" % [who, s.where])
+		wk.pos = Vector3(50, 0, 50)
+		s.close_panel()
+	ok(g.uses.count("Galley key") == 1 and g.uses.count("Hangar code") == 1, "each cured worker knew the next room")
+	ok(q.step.has("Liberate Bird") and int(q.step["Retake the Research Station"]) == -1, "Ben Lookin's errand: Liberate Bird; the station retaken")
+
 	print("labs: %d failed" % fails.size())
 	quit(1 if fails.size() > 0 else 0)
 	return true

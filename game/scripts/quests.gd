@@ -62,7 +62,17 @@ const QUESTS := {
 		["Open the greenhouse for Bess (a cured worker knows the code)", "door:2"],
 		["Free Barry Busch or Leif Green in the greenhouse", "degrime:greenhouse"],
 		["Plant the greenhouse beds with the cure's ingredients", "planted"],
-		["Tend the beds (water each day, rest at Bess's camp) and harvest", "harvested"]]},
+		["Tend the beds (water each day, rest at Bess's camp) and harvest", "harvested"],
+		["Free Juan Daysoon in the galley (Pete Moss has the key)", "degrime:Juan Daysoon"],
+		["Free Ben Lookin in the hangar (Juan knows the code)", "degrime:Ben Lookin"]]},
+	# Ben Lookin's errand (owner, 17 Dec 2026): Bird holds tier II and the bees; it opens griffin travel
+	"Liberate Bird": {"title": "Liberate Bird", "main": true, "steps": [
+		["Forage willow bark on the way to Bird", "forage:Willow bark"],
+		["Forage kelp on the coast", "forage:Kelp"],
+		["Forage garlic", "forage:Garlic"],
+		["Reach Bird (to come)", "reach:Bird"],
+		["Find tier II of the cure, and Bird's beekeepers (to come)", "tier2"],
+		["Free Bird: its griffins carry you between the continents (to come)", "griffin"]]},
 }
 ## The rest of the main mission, in order (docs/story.md): shown as "to come" until built.
 const TO_COME := ["Go to the Capital", "The grocer's word: go to Crystal",
