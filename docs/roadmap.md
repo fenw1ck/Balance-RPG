@@ -73,6 +73,11 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
    proficiency, tools (net, rod, trap) and their upgrades, trash, chests and geodes, the catch card, and the
    bag's Fish tab of silhouettes.
 
+10. **Liberate Bird** (owner, 17 Dec 2026): cured Ben Lookin asks it; willow, kelp and garlic foraged on the way;
+    tier II of the cure and beekeeping found at Bird (the west thinks the bees died out); Bird opens griffin
+    fast travel between the continents.
+11. **Tidal's seafaring** (owner, 17 Dec 2026): opens Pirate's Cove and another way of fast travel.
+
 ## B: deepening what is built
 
 - **The alpaca and the moose** (Art-Assets, one rig for both, from the owner's photos): the vista's alpaca

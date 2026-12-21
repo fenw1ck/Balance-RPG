@@ -35,8 +35,8 @@ const ENTRIES := [
 	]],
 	["Towns on the roads", [
 		["town:Cotyledon", "Cotyledon: hanging gardens and fields"],
-		["town:Acorn", "Acorn: the great tree; Doug Fir sells ash runners"],
-		["town:Ruby", "Ruby: inside the cone; Al Loy forges the brake claw"],
+		["town:Acorn", "Acorn: the great tree; Walter Log sells ash runners"],
+		["town:Ruby", "Ruby: inside the cone; Philip Tank forges the brake claw"],
 	]],
 	["The Research Station", [
 		["station:camp", "Bess Friend's camp: she runs to you, her story"],

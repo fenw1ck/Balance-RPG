@@ -140,6 +140,19 @@ func _draw_shapes() -> void:
 			_building(x, y, w, d, h0, h1)
 		"bigtree":
 			_great_tree(x, y, w, d, h0, h1)
+		"ring":  # a town's standing ring (fast travel arrives here), as Good Road's
+			var c := P(x + 1.0, y + 1.0, h0)
+			draw_arc(c, 26.0, 0, TAU, 40, Color(0.55, 0.52, 0.5), 5.0)
+			draw_arc(c + Vector2(0, -2), 22.0, 0, TAU, 40, Color(1.0, 0.85, 0.45, 0.5), 2.0)
+		"zipline":  # a pole with a platform, the cable running out to where it lands
+			var zb := P(x + 0.5, y + 0.5, h0)
+			var zt := P(x + 0.5, y + 0.5, h0 + data.h)
+			draw_line(zb, zt, Color("6a4a32"), 4.0)
+			draw_rect(Rect2(zt + Vector2(-12, -2), Vector2(24, 5)), Color("a07848"))
+			var go: Array = data.get("go", [0, 0])
+			var end := P(x + 0.5 + go[0], y + 0.5 + go[1], h0 + 1.6)
+			draw_line(zt + Vector2(0, -6), end, Color(0.2, 0.2, 0.22), 1.5)
+			draw_line(end, end + Vector2(0, 26), Color("6a4a32"), 3.0)
 		"cliff":  # the volcanic cone's wall: dark rock in strata
 			_flat(right, Color("3e3634"))
 			_flat(left, Color("4e4442"))
@@ -281,6 +294,8 @@ func _draw_shapes() -> void:
 		"npc" when person_sprite(data.name) != null and not data.get("pajamas", false):
 			# the main cast as their new figures (owner, 17 Dec 2026): a sprite rendered from the 3D build
 			var tx: Texture2D = person_sprite(data.name)
+			if data.get("back", false) and person_sprite(data.name + "_back") != null:
+				tx = person_sprite(data.name + "_back")   # the player is behind them: their back
 			var k: float = data.h * Iso.LH * 1.08 / tx.get_height()
 			var at := P(x + 0.5, y + 0.5, h0)
 			draw_set_transform(at - Vector2(tx.get_width() / 2.0, tx.get_height() - 4.0) * k, 0.0, Vector2(k, k))
@@ -388,7 +403,7 @@ static func person_sprite(n: String) -> Texture2D:
 
 const PEOPLE_COL := {"Bud Early": Color("8a9a5a"), "Lee Starbeard": Color("5a6a8a"), "Bon Chance": Color("b05a3a"),
 	"Quinn Tuple": Color("9a6aa8"), "Ida Knot": Color("7a5a4a"), "Dale Ease": Color("c8a04a"), "Hank O'Hare": Color("a8783a"),
-	"Doug Fir": Color("4f7a46"), "Al Loy": Color("8a4a30")}
+	"Walter Log": Color("4f7a46"), "Philip Tank": Color("8a4a30")}
 
 
 ## Buildings (10 Dec 2026). The south face is the gable end with the door; the east face has the

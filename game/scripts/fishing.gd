@@ -28,7 +28,64 @@ const FISH := [
 	["Burbot", "river", [2, 3], "night", 1.5, "medium"],
 	["Northern pike", "pond", [0, 1, 2], "day", 2.5, "large"],
 	["Arctic char", "pond", [0, 1, 2, 3], "any", 2.0, "medium"],
+	["Eulachon", "river", [0], "any", 3.0, "small"],
+	["Dungeness crab", "sea", [0, 1, 2, 3], "any", 2.0, "medium"],
 ]
+
+## The minigame's fishing (owner, 17 Dec 2026; docs/mechanics.md): each fish wants a tool (rod, net or trap)
+## of at least a quality tier; the harder fish can't be caught at all until the upgrade that reaches them.
+## [tool, tier, colour for its picture]
+const NEEDS := {
+	"Pacific cod": ["rod", 0, "8a8468"], "Walleye pollock": ["rod", 0, "7f7a5c"], "Pacific herring": ["net", 0, "8fa8b8"],
+	"Black rockfish": ["rod", 0, "3a3a40"], "Great sculpin": ["trap", 0, "6a5a3a"], "Pacific halibut": ["rod", 2, "6a604a"],
+	"Lingcod": ["rod", 1, "6a7048"], "Yelloweye rockfish": ["rod", 1, "d8743a"], "King salmon": ["rod", 2, "9aa0a8"],
+	"Dolly Varden": ["rod", 0, "7a8a6a"], "Rainbow trout": ["rod", 0, "a88a7a"], "Arctic grayling": ["rod", 1, "7a7090"],
+	"Sockeye salmon": ["net", 1, "c8403a"], "Coho salmon": ["rod", 1, "a8b0b8"], "Burbot": ["trap", 0, "5a5030"],
+	"Northern pike": ["rod", 1, "6a7a40"], "Arctic char": ["rod", 0, "c86a4a"], "Eulachon": ["net", 0, "b8c0c8"],
+	"Dungeness crab": ["trap", 1, "b0603a"],
+}
+## The tools and their upgrades, lowest first (an item in the bag; the best one held counts).
+const TOOLS := {"rod": ["Fishing rod", "Ash rod", "Steel-guide rod"], "net": ["Dip net", "Cast net"], "trap": ["Fish trap", "Crab pot"]}
+const KG := {"small": [0.1, 0.6], "medium": [0.5, 3.0], "large": [2.0, 10.0], "huge": [8.0, 60.0]}
+const TRASH := ["Old boot", "Tangled line", "Driftwood"]
+
+
+## The best tier of a tool type in the bag, or -1 without one.
+static func tier(uses: PlantUse, tool: String) -> int:
+	var best := -1
+	for i in TOOLS[tool].size():
+		if uses.count(TOOLS[tool][i]) > 0:
+			best = i
+	return best
+
+
+static func info(n: String) -> Array:
+	for f in FISH:
+		if f[0] == n:
+			return f
+	return []
+
+
+## What comes up on a line: 1 in 10 trash, 1 in 15 a treasure chest, 1 in 15 a geode; otherwise a fish
+## the tool reaches (bite(), filtered by tool and tier), or "" when nothing here will take it.
+static func catch(water: String, day: int, hour: float, r: RandomNumberGenerator, good_cast: bool, tool: String, t: int, boat := false) -> Dictionary:
+	var x := r.randf()
+	if x < 1.0 / 10.0:
+		return {"kind": "trash", "name": TRASH[r.randi() % TRASH.size()]}
+	if x < 1.0 / 10.0 + 1.0 / 15.0:
+		return {"kind": "chest", "name": "Treasure chest"}
+	if x < 1.0 / 10.0 + 2.0 / 15.0:
+		return {"kind": "geode", "name": "Geode"}
+	for tries in 12:
+		var n := bite(water, day, hour, r, good_cast, boat)
+		if n == "":
+			return {}
+		var need: Array = NEEDS.get(n, ["rod", 0, "888888"])
+		if need[0] == tool and t >= int(need[1]):
+			var f := info(n)
+			var kg: Array = KG[f[5]]
+			return {"kind": "fish", "name": n, "kg": snappedf(r.randf_range(kg[0], kg[1]), 0.01)}
+	return {}
 
 
 ## Where a cast from `from` would land: out over open water, as far as the reach allows (the most
