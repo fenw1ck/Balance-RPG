@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://biphlojokc74m"
+path="res://.godot/imported/ken.dialogue-7446cff2f828f58d70e1bddcbe1a5327.tres"
+
+[deps]
+
+source_file="res://dialogue/ken.dialogue"
+dest_files=["res://.godot/imported/ken.dialogue-7446cff2f828f58d70e1bddcbe1a5327.tres"]
+
+[params]
+
+defaults=true

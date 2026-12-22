@@ -1,0 +1,53 @@
+# The main world in 3D
+
+Owner's decision (22 Dec 2026): the main world (Good Road, the roads, the towns) moves from 2D to 3D now. It is
+built from free kits rather than drawn by hand, given one look, and its views are blocked more of the time.
+
+## Decisions (22 Dec 2026)
+
+- **Free packs replace hand-built assets** in Balance: trees, rocks, buildings, props and wild animals. Euclid
+  (the botanical growth engine) stays for now.
+- **Our sled dogs stay ours** (the owner likes them). The moose stays too: no free pack has one. The free wolf
+  and fox become wild animals; the Husky and Shiba from the same pack are left out unless a pet dog is wanted.
+- **One look across packs:** every pack material uses `shaders/pack_toon.gdshader` (toon light, no shine) and is
+  pulled onto a per-biome two-tone palette (`scripts/pack_look.gd`). Animals and buildings keep their own
+  colours and take only the toon light.
+- **Block the long view:** close the horizon within about 40 to 80 m most of the time; open it only at chosen
+  reveals (the vista; the sea at the waterfront). The blocking mass is the 60 (dark, cool), the lit ground the
+  30, the people, paths and things to use the 10.
+- **Dialogue in Dialogue Manager files**, edited by the owner (see "Editing lines" below).
+- **Every source goes in the Credits tab** (`game/data/credits.json`).
+
+## Where it stands
+
+| Step | State |
+| --- | --- |
+| Free packs converted for the browser (Art-Assets `engine/packs/convert.py`) | Done: Quaternius nature and animals, KayKit houses, props and hills |
+| Shared toon finish and biome palettes | Done: arctic, station, temperate |
+| Views blocked in the 3D scenes | Done: spurs on the sled trail, backdrops at Ken's yard and the station |
+| Waterfront and inland chunks in 3D (Practice: "The main world in 3D") | First step: ground, houses, props, trees, backdrop, walking |
+| People in the 3D world | Markers with names for now; each gets a 3D build (CastMember) in turn |
+| Talking, quests, fishing, farming in 3D | Next: the 2D world's systems are shared code, called from the 3D scene |
+| Roads between towns, with switchbacks and spurs | Next |
+| Towns (Cotyledon, Acorn, Ruby, the Capital) in 3D | After the roads |
+| The 2D world retired | Last, once every chunk plays in 3D |
+
+## How a chunk becomes 3D
+
+`scripts/world3d.gd` reads the same `ChunkData` the 2D world draws. Tiles become ground at their level (0.7 m a
+level), with faces down to lower neighbours; sea and river tiles sit low and block. Houses become KayKit
+buildings sized to their footprint (by name: the grocery is the market, net sheds the lumber mill); props and
+crates are sized to their height; trees are Quaternius pines; plants use Euclid's models. The land sides close
+with `PackLook.ring` (rock and spruce) and KayKit hills; the sea side stays open.
+
+## Editing lines
+
+People's lines are plain text in `game/dialogue/`:
+
+- `game/dialogue/bess.dialogue`: Bess Friend.
+- `game/dialogue/ken.dialogue`: Ken Nell.
+
+Each block starts with a cue (`~ meet`), the moment the lines are said, then one line per speech
+(`Bess: You've got to help me!`), and ends with `=> END`. Change the text after the name; keep the cue names.
+Edit them on GitHub (open the file, then the pencil icon) or in Godot (the Dialogue tab, which the add-on adds).
+More people move over next: the quest talk in `scripts/quests.gd`, Carrie, and the station's people.

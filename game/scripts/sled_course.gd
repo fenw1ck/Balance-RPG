@@ -877,7 +877,7 @@ var praised := -1              # the dog last praised (-2: the whole team)
 var praise_next := {}          # a dog praised again too soon is only puzzled
 
 
-# ---- Ken's words (owner, 16 Dec 2026; data/ken.json): a man of few words, on the run as the trainer ----
+# ---- Ken's words (owner, 16 Dec 2026; dialogue/ken.dialogue): a man of few words, on the run as the trainer ----
 static var KEN := {}
 var ken_said := {}             # moment -> when he last spoke of it (he does not repeat himself)
 
@@ -885,7 +885,7 @@ var ken_said := {}             # moment -> when he last spoke of it (he does not
 func ken(moment: String, every := 40.0) -> void:
 	if KEN.is_empty():
 		var t := FileAccess.get_file_as_string("res://data/ken.json")
-		KEN = JSON.parse_string(t) if t != "" else {}
+		KEN = Lines.merge_into(JSON.parse_string(t) if t != "" else {}, "res://dialogue/ken.dialogue")
 	var lines: Array = KEN.get(moment, [])
 	if lines.is_empty() or (ken_said.has(moment) and clock < float(ken_said[moment]) + every):
 		return

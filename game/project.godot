@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Balance RPG: the first playable chunk (Good Road waterfront), isometric 2D.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -8,13 +13,17 @@ config_version=5
 config/name="Balance RPG"
 config/description="Open-world RPG where Magic is technology and always makes Grime. First test: the Good Road waterfront chunk."
 run/main_scene="res://scenes/main.tscn"
-config/icon="res://icon.png"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.png"
 
+[audio]
+
+driver/output_latency.web=150
 
 [autoload]
 
 Game="*res://scripts/game.gd"
+DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 
 [display]
 
@@ -24,17 +33,16 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 
-[input_devices]
+[editor_plugins]
 
-pointing/emulate_touch_from_mouse=false
-pointing/emulate_mouse_from_touch=true
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg")
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://dialogue/ken.dialogue", "res://dialogue/bess.dialogue")
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.086, 0.196, 0.31, 1)
-
-[audio]
-
-driver/output_latency.web=150

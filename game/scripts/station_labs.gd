@@ -17,7 +17,7 @@ const RIP := 5.0                  # the HP a barnacle costs to rip off yourself
 const SHAMBLE := 0.9
 ## Part three, as the owner set it (17 Dec 2026, 15:18): the station's people from the roster
 ## (data/characters.json) and the owner's two additions, Pete Moss and Barry Busch. Their lines here are
-## proposed, for the owner to change; Bess's fight and plead lines are the owner's (data/bess.json).
+## proposed, for the owner to change; Bess's fight and plead lines are the owner's (dialogue/bess.dialogue).
 const PEOPLE := [
 	{"name": "Jess Talkinn", "look": {"body": "f_medium", "hair_style": "braid", "outfit": "goodroad", "skin": 4, "hair": 2, "eyes": 3, "clothes": 6, "trousers": 0},
 		"grimed": "Sing... no... can't remember the words...", "cured": "Bess? Oh, Bess. The greenhouse door: 1-2-0-9. Jen's birthday. Barry and Leif are still in there.", "where": "lab"},

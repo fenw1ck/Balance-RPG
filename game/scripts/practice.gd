@@ -38,6 +38,10 @@ const ENTRIES := [
 		["town:Acorn", "Acorn: the great tree; Walter Log sells ash runners"],
 		["town:Ruby", "Ruby: inside the cone; Philip Tank forges the brake claw"],
 	]],
+	["The main world in 3D (first step)", [
+		["world3d:waterfront", "Good Road waterfront in 3D: the free kits, the land sides closed, the sea open"],
+		["world3d:inland", "Good Road inland in 3D"],
+	]],
 	["The Research Station", [
 		["station:camp", "Bess Friend's camp: she runs to you, her story"],
 		["station:vent", "The first door: the vent, the dark dome, the door opened for Bess"],
@@ -97,6 +101,8 @@ static func start(tree: SceneTree, m: String) -> void:
 		tree.change_scene_to_file("res://scenes/main.tscn")
 	elif m.begins_with("station"):
 		tree.change_scene_to_file("res://scenes/station.tscn")
+	elif m.begins_with("world3d"):
+		tree.change_scene_to_file("res://scenes/world3d.tscn")
 	elif m == "passage:vista":
 		tree.change_scene_to_file("res://scenes/vista.tscn")
 	else:

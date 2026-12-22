@@ -11,7 +11,7 @@ extends Node3D
 
 const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
 const MUSHER := "res://assets/props/musher.glb"
-const SPRUCE := "res://assets/props/spruce.glb"
+const SPRUCE := PackLook.PINES      # Quaternius pines (CC0), arctic finish (owner, 22 Dec 2026)
 const HOME := Vector3(-9, 0, -4)
 const SHOP := Vector3(9, 0, -4)
 const FENCE_Z := -12.0
@@ -83,6 +83,7 @@ func _ready() -> void:
 	_buildings()
 	_fence()
 	_trees()
+	_backdrop()
 	_circles()
 	_people()
 	_passage_props()
@@ -362,7 +363,7 @@ func at_booth() -> void:
 	ken_pos = BOOTH + Vector3(-1.2, 0, -2.0)
 	if int(q.step.get("Summer Passage", -1)) == 1:
 		q.event("outfitted")
-	var k: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json"))
+	var k: Dictionary = Lines.merge_into(JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json")), "res://dialogue/ken.dialogue")
 	_text("Ken", 20, Color("f3d27a"))
 	_text("\"%s\"" % k["passage"][0], 18)
 	var go := _button("Go on", func():
@@ -533,9 +534,6 @@ func _fence() -> void:
 
 
 func _trees() -> void:
-	var sp = load(SPRUCE)
-	if sp == null:
-		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for k in 34:
@@ -544,11 +542,17 @@ func _trees() -> void:
 		var tp := Vector3(cos(a) * r, 0, sin(a) * r * 0.9 - 6.0)
 		if absf(tp.x) < 23.0 and tp.z > -32.0:
 			continue          # round the edges: none in the yards or between the camera and them
-		var t: Node3D = sp.instantiate()
+		var t: Node3D = PackLook.piece(SPRUCE, k, "arctic")
 		t.position = tp
 		t.scale = Vector3.ONE * rng.randf_range(0.9, 1.5)
 		t.rotation.y = rng.randf() * TAU
 		add_child(t)
+
+
+## The view closed behind the yard (owner, 22 Dec 2026): a ridge of rock and spruce round the far side, lower
+## to the east and west, so the eye stays in the yard; the camera's side stays open.
+func _backdrop() -> void:
+	PackLook.ring(self, Vector3(0, 0, -6), 44.0, 54.0, PI * 1.05, PI * 1.95, "arctic", 7, 8.0, 15.0, 0.7)
 
 
 func _doghouse(at: Vector3, face: float) -> void:
@@ -1087,8 +1091,8 @@ func _ken_on(n: String) -> String:
 
 
 func talk_ken() -> void:
-	# owner: a man of few words, who prefers the company of his dogs (data/ken.json)
-	var k: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json"))
+	# owner: a man of few words, who prefers the company of his dogs (dialogue/ken.dialogue)
+	var k: Dictionary = Lines.merge_into(JSON.parse_string(FileAccess.get_file_as_string("res://data/ken.json")), "res://dialogue/ken.dialogue")
 	var first := Kennel.talk()
 	_clear_panel()
 	naming = -1
