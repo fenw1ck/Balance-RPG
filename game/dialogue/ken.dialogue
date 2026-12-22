@@ -1,0 +1,65 @@
+# Ken Nell's lines (the owner's words, 16 Dec 2026): a man of few words who prefers his dogs. Edit the
+# text after "Ken:"; a cue (~ name) is the moment he says them; keep the cue names.
+
+~ greeting
+Ken: Been a long time since anyone wanted to learn how to run dogs.
+=> END
+
+~ racket
+Ken: What's with all the racket.
+=> END
+
+~ nip
+Ken: Knock it off!
+=> END
+
+~ fight
+Ken: Good for nothing curs!
+Ken: Knock it off!
+=> END
+
+~ tangle
+Ken: There they go tying knots again.
+=> END
+
+~ cold
+Ken: What do you need 10 toes for?
+=> END
+
+~ fed_well
+Ken: Eating well, tonight!
+=> END
+
+~ names_question
+Ken: Do you know all their names?
+=> END
+
+~ names_answer
+Ken: Of course I know all their names.
+=> END
+
+~ yard
+Ken: Dogs for sale out front.
+Ken: Booties on the ice.
+Ken: Feed them right.
+=> END
+
+~ back_yard
+Ken: Mine are out back. Go on.
+=> END
+
+~ start
+Ken: LET'S GO!
+=> END
+
+~ passage
+Ken: It's too dangerous to go alone. You've barely started training. I'm coming with you.
+=> END
+
+~ mitts
+Ken: My old mitts. Keep them.
+=> END
+
+~ old_sled
+Ken: Sled's by the house. Fix it.
+=> END

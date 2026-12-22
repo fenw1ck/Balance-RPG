@@ -4,7 +4,14 @@ extends Node3D
 ## share one rig; their actions are idle, walk, graze, the alpaca's scamper, and the moose's lie_down (onto its
 ## wrists first, then the hind end) and lying. The moose walks with a rolling, high-stepping gait. Faces -Z.
 
-const MODELS := {"alpaca": "res://assets/animals/alpaca.glb", "moose": "res://assets/animals/moose.glb"}
+const MODELS := {"alpaca": "res://assets/packs/alpaca.glb", "moose": "res://assets/animals/moose.glb",
+	"wolf": "res://assets/packs/wolf.glb", "fox": "res://assets/packs/fox.glb", "deer": "res://assets/packs/deer.glb",
+	"stag": "res://assets/packs/stag.glb"}
+## Free pack animals (Quaternius Ultimate Animated Animals, CC0; owner, 22 Dec 2026: hand-built gives way to free
+## packs, our sled dogs and the moose stay ours). Their clips by our action names:
+const PACK_ACTIONS := {"idle": "Idle", "walk": "Walk", "graze": "Eating", "scamper": "Gallop", "run": "Gallop",
+	"attack": "Attack", "death": "Death", "jump": "Gallop_Jump"}
+var pack := false
 var player: AnimationPlayer
 var current := ""
 
@@ -14,7 +21,10 @@ static func make(kind: String) -> RiggedAnimal:
 	a.name = kind.capitalize()
 	var m: Node3D = load(MODELS[kind]).instantiate()
 	a.add_child(m)
-	for mi in m.find_children("*", "MeshInstance3D", true, false):   # the coat is painted in vertex colours
+	a.pack = (MODELS[kind] as String).begins_with("res://assets/packs/")
+	if a.pack:
+		PackLook.apply(m, "arctic", 0.0)      # the shared toon finish, their own colours
+	for mi in ([] if a.pack else m.find_children("*", "MeshInstance3D", true, false)):   # the coat is painted in vertex colours
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
 		for si in mesh.get_surface_count():
 			var bm := mesh.surface_get_material(si) as BaseMaterial3D
@@ -26,13 +36,15 @@ static func make(kind: String) -> RiggedAnimal:
 	if not aps.is_empty():
 		a.player = aps[0]
 		for n in a.player.get_animation_list():
-			if n != "lie_down":             # lying down happens once; then "lying" loops
+			if n != "lie_down" and n != "Death":             # lying down happens once; then "lying" loops
 				a.player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	return a
 
 
 ## Play an action (blending from the last); speed scales it.
 func act(action: String, speed := 1.0, blend := 0.25) -> void:
+	if pack:
+		action = PACK_ACTIONS.get(action, action)
 	if player == null or not player.has_animation(action):
 		return
 	if action != current or not player.is_playing():
@@ -40,6 +52,11 @@ func act(action: String, speed := 1.0, blend := 0.25) -> void:
 		current = action
 	else:
 		player.speed_scale = speed
+
+
+## Whether it can do an action (by our name).
+func can(action: String) -> bool:
+	return player != null and player.has_animation(PACK_ACTIONS.get(action, action) if pack else action)
 
 
 ## Step the animation without frames (tests and cut scenes stepped by hand).

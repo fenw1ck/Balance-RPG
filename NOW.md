@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the files in `docs/` only for the part your work touches.
 
-Updated: 17 Dec 2026 (playable in the browser at https://fenw1ck.github.io/Balance-RPG/play/)
+Updated: 22 Dec 2026 (playable in the browser at https://fenw1ck.github.io/Balance-RPG/play/)
 
 ## Goal
 
@@ -10,6 +10,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Rules
 
+- 22 Dec 2026: free assets instead of reinventing the wheel (owner). Hand-built trees, rocks and wild animals swapped for free CC0 packs (Quaternius nature and animals, KayKit houses, props and hills), converted for the browser in Art-Assets (`engine/packs/convert.py`); Euclid stays for now; our sled dogs and the moose stay ours. One look across packs: a shared toon finish with a palette per biome (`scripts/pack_look.gd`, `shaders/pack_toon.gdshader`). The long view blocked: rock-and-spruce spurs from alternate walls on the sled trail, a ridge behind Ken's yard, blue ice cliffs round the station (60-30-10: the dark mass against the lit ground). People's lines in Dialogue Manager files the owner edits (`game/dialogue/bess.dialogue`, `ken.dialogue`). The main world in 3D, first step: Good Road's waterfront and inland chunks built from the same chunk data (Practice, `?practice=world3d:waterfront`; plan in docs/world3d.md). Every source in the Credits tab. The Ecology sheet's fixes applied and eleven columns added.
 - 17 Dec 2026 (late afternoon): the station's people from the roster (Jess Talkinn, Pete Moss, Barry Busch, Leif Green, Juan Daysoon, Ben Lookin), the greenhouse a tier I farm (beds, a breeding tank, an empty hive), the galley and the hangar opened by what cured workers know, Ben's errand: Liberate Bird (tier II, bees, griffins). Fishing's minigame built (cast meter, bite, reel band, catch card, fish book, rod / net / trap and upgrades, trash, chests, geodes). Rings in Cotyledon, Acorn and Ruby; Ruby's lava tubes and Acorn's zip line ridden. Back sprites. Acorn's and Ruby's sellers from the roster (Walter Log, Philip Tank).
 - 17 Dec 2026 (afternoon): the owner's playtest fixed (quick eat with H or Eat, prompts to eat and to stop for hurt dogs, HP in the bag, Space steps off and runs with a stamina bar, the passage straight to the vista with "We made it! I see the station!", the station's talk in pages, the camera turning with you, solid domes, Grime patches that hurt and barnacle you below 25% HP, a short skitter glimpsed in the duct, barnacles as outward volcano cones). Tracked quests (up to three) opposite the minimap. Hair as silhouette (eight styles, bangs across the forehead, a V down the back, the bandana's pentagon). The main cast as sprites from their 3D builds in the iso world; Carrie in the Capital. Cotyledon, Acorn and Ruby built; Crystal's sled needs Acorn's ash runners and Ruby's brake claw. The station's part three: named workers, the greenhouse, the tier II draught. Fewer draw calls (station 1,028 to 187, Ken's yard 632 to 269). Fishing's minigame recorded for building.
 - 17 Dec 2026: Ken and Bess in the game as the new figures (the cast's animations: talk, work, walk), the flattering light in every 3D scene and the creator; the character creator on the new figures (male and female, three builds, seven hair styles and bald, beards, Good Road and Crystal outfits, ten skin tones, hair, eye, clothes and trouser colours). The Research Station, part two: the labs, Jen's research, the four ingredients, the Grime tonic (tier I), two grimed workers with barnacle armour, degriming (+30 Bess). Aprons on top again, a lighter eye seam, a warmer skin range.
@@ -84,6 +85,7 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 ## Decisions
 
+- 22 Dec 2026: free packs replace hand-built assets (not Euclid, not the sled dogs); the main world moves to 3D now; one palette and toon finish unify the packs; dialogue moves to Dialogue Manager files; every source is credited in the Credits tab (docs/world3d.md).
 - 10 Dec 2026: the whole road to the Capital is in the game (116 chunks following the map road, ending at the Capital's gate); Good Road's inland side and Bud's farm are places; a first 3D test scene (`?view=3d`) shows the art engine's willow and moss at true size.
 - 8 Dec 2026: one world, two views: a single world description (terrain, biomes, placements, chunks) read by both a 2D isometric view and, later, a 3D view.
 - 8 Dec 2026: isometric view first: 2:1 tiles, 1 tile = 1 m, fixed camera (rotation is on the wishlist), height levels like Stardew Valley (raised areas reached by stairs, front walls block walking up), time of day and weather.
@@ -111,8 +113,8 @@ An open-world RPG where Magic is technology and every use of it makes Grime. Pla
 
 Claude lists these five at the end of every progress report (rule from the first README).
 
-1. The main world in 3D, if the owner wants it now (it is still the 2D isometric view; the north is 3D): a plan for moving Good Road, the roads and the towns to the 3D view with the new figures.
+1. The main world in 3D, step two: talking, quests and the people's 3D builds in the 3D waterfront, then the mended road with switchbacks and spurs, and the towns (docs/world3d.md).
 2. Liberate Bird, the first steps: the route east to Bird, foraging willow bark, kelp and garlic on the way, and Bird itself (its notes in docs/world.md).
 3. The greenhouse's hive and kelp: bringing a queen and colony, and a kelp start, so the greenhouse becomes the one-stop source of the cure's ingredients.
 4. Fishing in the north (Crystal and the station's coast), and the fish book's pictures from the art engine.
-5. Final checks and approvals (always last): the hair and people sheets, the towns, the alpaca and moose against the owner's videos, and the proposed names, prices and numbers (labs, supplies, fishing).
+5. Final checks and approvals (always last): the new free packs and their palette (trail, Ken's yard, station, the 3D waterfront), the hair and people sheets, the towns, the moose against the owner's videos, and the proposed names, prices and numbers (labs, supplies, fishing).

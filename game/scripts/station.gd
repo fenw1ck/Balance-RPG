@@ -6,7 +6,7 @@ extends Node3D
 ## runs to you from her camp ("You've got to help me! They're sick- we have to get inside."), tells her
 ## story, gives you food for HP before the first door, and won't climb into the vents (she is
 ## claustrophobic). You climb through the vent, drop into the dark first dome, and unlock its door from the
-## inside for her: +10 friendship. Her lines are in data/bess.json.
+## inside for her: +10 friendship. Her lines are in dialogue/bess.dialogue (her numbers in data/bess.json).
 
 const DOG := "res://assets/animals/alaskan_husky-rigged.glb"
 const MUSHER := "res://assets/props/musher.glb"
@@ -82,9 +82,10 @@ var rooms := {}                    # id -> {door: Node3D, dir, a, b, open: float
 func _ready() -> void:
 	SceneBudget.apply.call_deferred(self)   # inside the browser's frame (scripts/scene_budget.gd)
 	practice_mode = Practice.take() if Practice.mode.begins_with("station") else ""
-	lines = JSON.parse_string(FileAccess.get_file_as_string("res://data/bess.json"))
+	lines = Lines.merge_into(JSON.parse_string(FileAccess.get_file_as_string("res://data/bess.json")), "res://dialogue/bess.dialogue")
 	_environment()
 	_ground()
+	_ridges()
 	_domes()
 	_first_dome()
 	add_child(labs)
@@ -187,6 +188,12 @@ func _ground() -> void:
 	t.position = Vector3(8, 0.01, 22)
 	t.material_override = _flat(Color("7c7a52"))
 	add_child(t)
+
+
+## Pressure ridges and ice cliffs round the station (owner, 22 Dec 2026: block the long view): a full ring,
+## low toward the camp in the south, so the station reads as a closed place on the ice.
+func _ridges() -> void:
+	PackLook.ring(self, Vector3(0, 0, -8), 56.0, 68.0, 0.0, TAU, "station", 11, 7.0, 16.0, 0.15, 0.35, PI * 0.5)
 
 
 func _dome(at: Vector3, r: float, hollow := false) -> MeshInstance3D:
@@ -568,7 +575,7 @@ func close_panel() -> void:
 
 # ---------- Bess, the door and the vent ----------
 
-## Bess runs up: her first words, then her story (data/bess.json, the owner's words).
+## Bess runs up: her first words, then her story (dialogue/bess.dialogue, the owner's words).
 func meet_bess() -> void:
 	_clear()
 	_text("Bess Friend", 22, Color("f3d27a"))

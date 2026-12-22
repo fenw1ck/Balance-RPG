@@ -1,0 +1,27 @@
+# Bess Friend's lines (the owner's words, 16 Dec 2026). Edit the text after "Bess:"; each line is one
+# speech, shown a page at a time. A cue (~ name) is the moment she says them; keep the cue names.
+
+~ meet
+Bess: You've got to help me! They're sick- we have to get inside.
+=> END
+
+~ story
+Bess: I was out for a run- looking for a northern passage. Gone for days. Jen showed up two nights before I left- she was scared, but we were happy for the company. We had a big party to welcome her and she was so intent on the work. I had a hangover and she convinced me to go trap some animals for testing. We already had specimens for other work, but now she needed all new animals. Well I gave her what I could find and then these dogs needed to stretch their legs a bit. I get too hot in those big boxes we all insist on building. Need some air. Everyone is always excited about their work around here- and excited looks a lot like scared. So I come back and barely step foot in the place when I can tell something's wrong. I don't have the supplies to cross the summer passage and the sled doesn't do grass, so I camped out. But I came up with a plan- we get to the labs, I think we can find their research. They were working on a cure.
+=> END
+
+~ recipe_found
+Bess: It is down and dirty, but this recipe will work in a pinch- we can improve it once we have the team back.
+=> END
+
+~ no_ingredients
+Bess: We found the recipe, but don't have the ingredients!
+=> END
+
+~ plead
+Bess: You're my friend- remember? Don't do this.
+=> END
+
+~ fight
+Bess: We're trying to help you!
+Bess: Stop squirming!
+=> END

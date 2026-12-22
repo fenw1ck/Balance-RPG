@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b7v0i1ey4dw8y"
+path="res://.godot/imported/bess.dialogue-ae381ce9ffd5328526c18508d77976ca.tres"
+
+[deps]
+
+source_file="res://dialogue/bess.dialogue"
+dest_files=["res://.godot/imported/bess.dialogue-ae381ce9ffd5328526c18508d77976ca.tres"]
+
+[params]
+
+defaults=true

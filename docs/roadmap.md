@@ -77,6 +77,10 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
     tier II of the cure and beekeeping found at Bird (the west thinks the bees died out); Bird opens griffin
     fast travel between the continents.
 11. **Tidal's seafaring** (owner, 17 Dec 2026): opens Pirate's Cove and another way of fast travel.
+12. **Free assets and the main world in 3D** (owner, 22 Dec 2026; docs/world3d.md): free packs in place of
+    hand-built art, one palette and toon finish, the long view blocked, dialogue in Dialogue Manager files.
+    Done: the packs, the finish, the blocking in the 3D scenes, Bess's and Ken's lines, the waterfront and
+    inland chunks in 3D. Next: talking and quests in 3D, the people's 3D builds, the roads and the towns.
 
 ## B: deepening what is built
 

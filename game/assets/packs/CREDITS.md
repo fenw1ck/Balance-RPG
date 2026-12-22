@@ -1,0 +1,13 @@
+# Free packs (CC0), made ready for Balance
+
+Converted in Art-Assets by `engine/packs/convert.py` (one GLB per group, variants side by side, textures cut to 512 px).
+Owner's decision, 22 Dec 2026: free packs take the place of hand-built trees, rocks, buildings, props and wild
+animals. Balance lists these in its Credits tab (`game/data/credits.json`).
+
+| Files | Pack | Author | Source | Licence |
+| --- | --- | --- | --- | --- |
+| pines, birches, dead_trees, rocks, bushes, grass | Ultimate Stylized Nature | Quaternius | quaternius.com (taken from the Godot repack github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature) | CC0 1.0 |
+| wolf, fox, deer, stag, alpaca | Ultimate Animated Animals | Quaternius | quaternius.com (mirror: github.com/Tekh-ops/Ultimate-Animated-Animals-July-2021) | CC0 1.0 |
+| houses, town_props, mountains | KayKit Medieval Hexagon Pack 1.0 | Kay Lousberg | github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 | CC0 1.0 |
+
+The same Quaternius animal pack has a Husky and a Shiba Inu: left out, since Balance keeps its own sled dogs.

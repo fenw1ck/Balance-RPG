@@ -1,5 +1,5 @@
 {
-  "note": "The Credits tab (bag, under Settings) reads this. Every sound or asset from outside the project goes here with its licence.",
+  "note": "The Credits tab (bag, under Settings) reads this. Every sound or asset from outside the project goes here with its licence. Sources for every free pack and add-on are listed here (owner, 22 Dec 2026).",
   "sections": [
     {
       "title": "Recorded sounds",
@@ -78,6 +78,51 @@
           "by": "Balance RPG",
           "where": "",
           "licence": ""
+        }
+      ]
+    },
+    {
+      "title": "3D models (free packs)",
+      "items": [
+        {
+          "what": "The people's bodies (every person starts from these)",
+          "work": "Universal Base Characters",
+          "by": "Quaternius",
+          "where": "quaternius.com",
+          "licence": "CC0 1.0 (public domain)"
+        },
+        {
+          "what": "The people's animations (walk, run, talk and the rest)",
+          "work": "Universal Animation Library",
+          "by": "Quaternius",
+          "where": "quaternius.com",
+          "licence": "CC0 1.0 (public domain)"
+        },
+        {
+          "what": "Pines, birches, dead trees, rocks and cliffs, bushes, grass",
+          "work": "Ultimate Stylized Nature",
+          "by": "Quaternius (Godot repack: Walter H. Palladino, github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature, MIT)",
+          "where": "quaternius.com",
+          "licence": "CC0 1.0 (public domain)"
+        },
+        {
+          "what": "The alpaca, wolf, fox, deer and stag",
+          "work": "Ultimate Animated Animals",
+          "by": "Quaternius",
+          "where": "quaternius.com",
+          "licence": "CC0 1.0 (public domain)"
+        }
+      ]
+    },
+    {
+      "title": "Add-ons",
+      "items": [
+        {
+          "what": "People's lines, written as plain dialogue files",
+          "work": "Dialogue Manager 4.3",
+          "by": "Nathan Hoad and contributors",
+          "where": "github.com/nathanhoad/godot_dialogue_manager",
+          "licence": "MIT"
         }
       ]
     },

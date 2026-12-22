@@ -29,8 +29,8 @@ const HARNESS_COLOUR := Color(0.75, 0.1, 0.1)
 const TEAM_COATS := [3, 7, 4, 5, 9, 2, 8, 0]   # heart pair nearest the sled (data/alaskan_husky.json)
 const HARNESS := [Color("b8262b"), Color("1f4fa0")]
 const SLED := "res://assets/props/sled.glb"          # Art-Assets engine/props/sledding.py
-const SPRUCE := "res://assets/props/spruce.glb"
-const BIRCH := "res://assets/props/birch.glb"
+const SPRUCE := PackLook.PINES      # Quaternius pines and birches (CC0), in the arctic finish (owner, 22 Dec 2026)
+const BIRCH := PackLook.BIRCHES
 const MUSHER := "res://assets/props/musher.glb"
 
 var course := SledCourse.new()
@@ -95,6 +95,7 @@ func _ready() -> void:
 	_snow()
 	_trails()
 	_forest()
+	_spurs()
 	_crystal()
 	_obstacles()
 	_hazard_props()
@@ -174,7 +175,7 @@ func _environment() -> void:
 	env.glow_bloom = 0.25
 	env.glow_hdr_threshold = 0.9
 	env.fog_enabled = true
-	env.fog_density = 0.004
+	env.fog_density = 0.006     # the far layer fades: the spurs close the view in steps (owner, 22 Dec 2026)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -336,7 +337,9 @@ func _near_trail(p: Vector3, r: float) -> bool:
 
 
 func _meshes(path: String) -> Array:
-	"""The meshes in a props glb, one per variant."""
+	"""The meshes in a props glb, one per variant (a free pack: in the arctic finish)."""
+	if path.begins_with("res://assets/packs/"):     # not the windswept pine (PineTree_4): it reads as a fallen tree
+		return PackLook.meshes(path, "arctic").filter(func(m): return m.resource_name != "PineTree_4")
 	var out := []
 	var packed = load(path)
 	if packed == null:
@@ -427,6 +430,66 @@ func _forest() -> void:
 				mmi.visibility_range_begin_margin = 6.0
 				mmi.visibility_range_end_margin = 6.0
 				add_child(mmi)
+
+
+# ---------- blocking the long view (owner, 22 Dec 2026) ----------
+# "buildings, mountains, cliffs block out the long view more of the time, like how the road switchbacks":
+# every SPUR_EVERY metres a spur of rock and spruce juts in from alternate valley walls, stopping short of
+# the trail, so the valley reads as a run of closed rooms. The 60 (dark spur) stands against the 30 (light
+# snow); the trail and the team are the 10. Rocks and pines: Quaternius (CC0) in the arctic finish.
+
+const SPUR_EVERY := 55.0
+var spurs: Array = []        # [{"z", "side", "reach", "rocks": [[centre, radius]]}]: where each spur stands
+
+
+func _spurs() -> void:
+	var rocks := PackLook.meshes(PackLook.ROCKS, "arctic")
+	var pines := _meshes(PackLook.PINES)
+	if rocks.is_empty() or pines.is_empty():
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = 22
+	var zend := SledCourse.z_end()
+	var side := 1.0
+	var z := -SPUR_EVERY * 0.6
+	var per := {}             # mesh -> [transforms]
+	while z > zend + 25.0:
+		var wall_x := side * (SledCourse.VALLEY_HALF + 8.0)
+		var x := wall_x
+		var reach := 0.0
+		var blocks := []
+		while absf(x) > 4.0 and not _near_trail(Vector3(x, 0, z), 7.0):
+			# a rock block, taller toward the wall, with spruce behind and between
+			var t := clampf(absf(x - wall_x) / SledCourse.VALLEY_HALF, 0.0, 1.0)
+			var h := lerpf(11.0, 5.0, t) * r.randf_range(0.85, 1.2)
+			var p := Vector3(x, SledCourse.ground(z) + _wall(x) - 0.5, z + r.randf_range(-3.0, 3.0))
+			if _near_trail(Vector3(p.x, 0, p.z), 3.0 + h * 0.45):   # the block's own width stays off the trail
+				break
+			blocks.append([p, h * 0.45])
+			var rk: Mesh = rocks[r.randi() % rocks.size()]
+			per[rk] = per.get(rk, []) + [Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(h * 0.9, h, h * 0.9)), p)]
+			for k in 2:
+				var tp := p + Vector3(r.randf_range(-2.5, 2.5), 0, r.randf_range(4.0, 9.0) * (1.0 if k == 0 else -1.0))
+				var pm: Mesh = pines[r.randi() % pines.size()]
+				per[pm] = per.get(pm, []) + [Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.3, 1.9)), tp)]
+			x -= side * 3.4
+			reach = absf(x - wall_x)
+		spurs.append({"z": z, "side": side, "reach": reach, "rocks": blocks})
+		side = -side
+		z -= SPUR_EVERY
+	for m in per:
+		var list: Array = per[m]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Spur"
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # big and far: the sun's 55 m covers the team
+		add_child(mmi)
 
 
 func _far_spruce() -> Mesh:
@@ -2307,9 +2370,8 @@ func _tree_spot(t: int) -> Vector3:
 
 func _tangle_view(on: bool) -> void:
 	if on and tangle_trees.is_empty():
-		var sp = load(SPRUCE)
 		for t in course.names.size() - 2:
-			var tr: Node3D = sp.instantiate() if sp else Node3D.new()
+			var tr: Node3D = PackLook.piece(SPRUCE, t, "arctic")
 			tr.scale = Vector3.ONE * 0.75
 			tr.name = "TangleTree%d" % t
 			add_child(tr)
