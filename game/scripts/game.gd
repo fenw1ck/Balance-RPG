@@ -30,3 +30,5 @@ func reset() -> void:
 	arrive = ""
 	look = Appearance.default_look()
 	wear = {"owned": [], "worn": {}}
+	Ecology.ensure_loaded()
+	Ecology.reset()

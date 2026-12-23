@@ -772,6 +772,78 @@
    "home": "Capital",
    "best": "Capital",
    "proposed": true
+  },
+  {
+   "name": "Herb Guardian",
+   "skills": "Farmer, Healer, Chef",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Barb Dwyer",
+   "skills": "Rancher, Blacksmith, Carpenter",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Hazel Nutt",
+   "skills": "Arborist, Grocer, Chef",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Polly Nator",
+   "skills": "Beekeeper, Farmer, Researcher",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Chuck Wagon",
+   "skills": "Chef, Rancher, Carpenter, Animal Handling",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Cy Lowe",
+   "skills": "Farmer, Grocer, Carpenter",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Rhoda Tiller",
+   "skills": "Farmer, Tinker, Blacksmith",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
+  },
+  {
+   "name": "Gemma Stoln",
+   "skills": "Jeweler, Tinker, Mine",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Rich Patron",
+   "skills": "Grocer, Bard, Researcher",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Otto Graf",
+   "skills": "Bard, Researcher, Tinker",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Ana Lyst",
+   "skills": "Researcher, Grocer",
+   "home": "Capital",
+   "best": "Capital"
+  },
+  {
+   "name": "Bart Ender",
+   "skills": "Chef, Bard, Grocer",
+   "home": "Capital",
+   "best": "Capital"
   }
  ]
 }

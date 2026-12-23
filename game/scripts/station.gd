@@ -672,6 +672,7 @@ func _out_of_vent() -> void:
 func rest() -> void:
 	var g := GameState.g()
 	g.day += 1
+	Ecology.step()
 	g.health = minf(100.0, g.health + 40.0)
 	g.energy = 100.0
 	labs.night()

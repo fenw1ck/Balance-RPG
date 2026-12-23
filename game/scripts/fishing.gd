@@ -126,7 +126,7 @@ static func bite(water: String, day: int, hour: float, r: RandomNumberGenerator,
 		if (f[3] == "day" and night) or (f[3] == "night" and not night):
 			continue
 		var big: bool = f[5] == "large" or f[5] == "huge"
-		var wt: float = f[4] * (1.6 if good_cast and big else 1.0) * (1.5 if boat and big else 1.0)
+		var wt: float = f[4] * (1.6 if good_cast and big else 1.0) * (1.5 if boat and big else 1.0) * Ecology.abundance(Ecology.here, f[0])
 		pool.append([f[0], wt])
 		total += wt
 	if pool.is_empty():

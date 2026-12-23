@@ -187,6 +187,11 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
 - **What the names make (owner, 22 Dec 2026):** Austin Tachin, ostentation; Bambi Lion, Bambi and a lion,
   prey and predator (and dandelion, nearly); Chey Bold, "chez bold", how bold in Americanized French; Erin
   Taut, errant thought; Kobe Usnote, copious notes; Pear Swell, pairs well (and a pear swelling as it ripens).
+- **Twelve new people (owner-approved, 23 Dec 2026):** Cotyledon: Herb Guardian (herb garden), Barb Dwyer
+  (barbed wire), Hazel Nutt (hazelnut), Polly Nator (pollinator), Chuck Wagon, Cy Lowe (silo), Rhoda Tiller
+  (rototiller). The Capital: Gemma Stoln (gem stolen), Rich Patron, Otto Graf (autograph), Ana Lyst (analyst),
+  Bart Ender (bartender). Each has 2 to 4 skills; their looks, jobs and gifts on the sheet are proposed.
+  Cotyledon now has 16 people and the Capital 33.
 - **The owner's fixes (22 Dec 2026, late):** repeated first names renamed (Kim Patient, Peeta Patter, Anya Side,
   Quincy Sandsholl); Quinn Tuple is male (his 3D look too); Billy Best removed (Pirate's Cove has 7).
 - **The roster filled (22 Dec 2026):** every row of the Characters tab now has an age, a look, a personality,

@@ -35,23 +35,25 @@ holds about a tenth of the step below. The sheet works it out from the web itsel
 The N Arctic in balance: 60 gray wolves, 300 moose, 600 caribou, 600 arctic hares, 6,000 feltleaf willow
 (units: one bush the player can harvest), 1,200 white spruce, 300 char in the streams.
 
-## How a change spreads: the owner's ratio, every week
+## How a change spreads: two loops (owner, 23 Dec 2026), built
 
-The owner's rule: **1 wolf more = 10 deer fewer = 100 more of what deer eat.** In proportions that is:
+The owner: a falling population breeds less, feeds its predators less and lets what it eats grow; a rising
+one breeds more and is preyed on more. So every day, for every wild species in every zone:
 
-- **Prey** move against their predators: prey target = baseline × (2 − predators now ÷ predators' baseline).
-  Half the wolves gone → prey aim for 1.5× their baseline. All the wolves gone → 2× (overpopulation).
-- **Plants** move against what eats them the same way: willow target = baseline × (2 − browsers now ÷
-  browsers' baseline). That is the owner's 10 deer = 100 browse.
-- **Hunger** (approved by the owner, 22 Dec 2026) stops a boom running away: an animal whose food drops below half its baseline can't keep its
-  numbers up (target × food ÷ half the food). That makes booms peak and settle instead of growing forever.
-- **Not instantly**: each in-game week every species moves a quarter of the way from where it is to its
-  target. Changes take a season to show and years to heal.
-- **Breeding back**: predators the player kills come back slowly, only in spring (5 weeks a year, each closing
-  a tenth of the gap). The player's mark on the world lasts.
+- **Reproduction:** births = rate × how many there are. Fewer parents, fewer young; more, more. The rate
+  comes from the lifespan (short lives turn over fast); predators (level 2.75 and up, not fish) breed at
+  0.35 of that, so a cull lasts.
+- **Hunger** (approved): births fall only when the food is below half its baseline, so booms peak and settle.
+- **Predator and prey:** deaths = rate × how many there are × (0.6 × predators against their baseline +
+  0.4 × crowding, how many there are against the baseline). More predators, more deaths; more of yourself,
+  more deaths. Anything nothing eats dies of age at the usual rate.
+- At the baseline, with its food and predators at theirs, births and deaths cancel exactly: a zone left
+  alone stays in balance (tested over a game year).
+- Food and predators each count equally: half of one predator and all of another is three quarters.
+- Gone is gone: under half an animal, the species is gone from that zone until something puts it back.
 
-When a species has several predators or several foods (the web's columns D and E), it adds them up: all
-its predators together against all their baselines, all its food together.
+The fixed lines (a quarter and double) are no longer what moves the world; columns K and M stay on the
+sheet only as markers (for the Codex later).
 
 ## Stream temperature: the cascade's last link
 
@@ -65,22 +67,28 @@ and anything with habitat "riverbank" or "stream bank"):
 
 The column L text for bank plants says so ("less shade on streams: warmer water, fewer fish").
 
-## The owner's example: kill 30 wolves in the N Arctic
+## The owner's example: kill 30 wolves in the N Arctic (the game's own numbers)
 
-Worked through with the rules above (week 4: 30 of the 60 wolves killed):
+From tests/ecology_test.gd, with every N Arctic species at work (wolves share the moose with grizzlies and
+wolverines; the willow feeds caribou and ptarmigan too):
 
-| week | wolves | moose | willow | water | char |
+| day | wolves | moose | willow | water | char |
 |---|---|---|---|---|---|
 | 0 | 60 | 300 | 6,000 | 10.0 °C | 300 |
-| 4 (30 killed) | 30 | 338 | 6,000 | 10.0 °C | 300 |
-| 8 | 30 | 414 | 4,900 | 11.3 °C | 281 |
-| 16 (spring breeding) | 42 | 400 | 3,850 | 13.6 °C | 185 |
-| 52 (one year) | 42 | 389 | 4,230 | 13.0 °C | 189 |
-| 104 (two years) | 50 | 352 | 4,950 | 11.7 °C | 235 |
+| 0 (30 killed) | 30 | 300 | 6,000 | 10.0 °C | 300 |
+| 112 (one year) | 38 | 373 | 5,493 | 11.3 °C | 291 |
+| 224 (two years) | 44 | 367 | 5,111 | 12.4 °C | 266 |
+| 336 (three years) | 50 | 348 | 5,082 | 12.6 °C | 242 |
 
-So: moose peak at about +40%, the willow along the streams falls by a third, the water warms by almost
-4 °C and the char drop by about 40%. It heals over about three years as the wolves breed back, unless the
-player keeps hunting.
+The cascade arrives in order: moose peak about 25% up in the first year, the willow is down 15% by the
+second, the water warms 2.6 °C and the char are down about 20% by the third, while the wolves breed back.
+The numbers to tune are at the top of scripts/ecology.gd (PREDATION, APEX_PACE, the rates, the water).
+
+## Zones on the map
+
+Each chunk takes its nearest town's zone. Good Road's S Arctic reaches less far than the others (a coastal
+strip), so the marsh fills the land between Good Road and the Capital and beside it, and the prairie the
+land between Good Road and Cotyledon (owner, 23 Dec 2026).
 
 ## What the player sees: encounters
 
@@ -103,13 +111,15 @@ The counts decide what appears, not a fixed list:
 - A later idea: the Codex shows each zone's balance as a bar per species, and the Towns tab shows the
   zone's health.
 
-## Building it (after approval)
+## Built (23 Dec 2026)
 
-1. An `Ecology` script that reads the sheet's Ecology tab (exported to `data/ecology.json` like
-   `characters.json`): name, zone, eaten by, eats, baseline, level, habitat, seasons, hours, rarity, art.
-2. Zone counts kept in the save; the weekly step runs when the player sleeps into a new week.
-3. The spawner uses the weights above; a test kills 30 wolves and checks the cascade.
-4. Practice entries to jump a zone to "30 wolves killed" and "two years later".
+1. scripts/ecology.gd reads data/ecology.json (exported from the sheet by tools/ecology_export.py).
+2. The counts are kept in the save; the step runs every game day (and at Bess's camp).
+3. Fishing's bites follow the fish left in the zone, and every catch takes one. The 2D map's rabbits, deer,
+   herons, frogs, gulls and ravens follow the species they stand for. In 3D, each zone's modelled animals
+   (huemul, guanaco and Darwin's fox round Good Road; moose, wolves and foxes in the north; deer and foxes
+   elsewhere) appear in clearings by the road, picked by rarity and how many are left.
+4. tests/ecology_test.gd: balance holds, the 30-wolf cascade, a hunted-out species never met, save and load.
 
 ## Art assets join their zone as they're finished (owner, 22 Dec 2026)
 
