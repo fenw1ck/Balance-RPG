@@ -140,8 +140,16 @@ asset found (exact, or broader: a model of the wider kind, such as "fish" or "mo
 the pack and model and AC its licence; only CC0 sources count. Sources found: Quaternius's Ultimate Animated
 Animals, Animated Fish, Animated Cute Fish, Ultimate Nature, Ultimate Crops and Ultimate Stylized Nature packs
 (CC0, quaternius.com; mirrored at github.com/trebeljahr/quaternius-showcase), Quaternius's Animal Pack Vol.2 (the
-eagle; on opengameart.org, which this workspace can't reach), and Kenney's Cube Pets (CC0, kenney.nl), which the owner
+eagle, from opengameart.org), and Kenney's Cube Pets (CC0, kenney.nl), which the owner
 counts as not made (22 Dec 2026: their blocky style doesn't fit). The species already in the game (its fish, crops, trees, moose, sled dogs, alpaca, greenhouse plants, the
 art engine's plants) were added to the tab with their places in the food web. Collected into
 assets/packs: dolphin, manta_ray, piranha and eagle (the eagle from Animal Pack Vol.2 once the owner allowed
 opengameart.org); the Ecology tab marks each "collected".
+
+## Ecosystems in play (proposed, 22 Dec 2026)
+
+The owner's cascade (fewer wolves, more moose, less underbrush, warmer streams, fewer fish) and the numbers
+for it are in docs/ecosystems.md: a baseline per species per zone from the rule of ten (Ecology tab, column
+AE, with the trophic level in AF), under- and overpopulation at a quarter and double (K and M, formulas),
+the owner's 1 : 10 : 100 ratio applied each week, stream temperature from the bank plants, and encounters
+weighted by how many are left. The Ecology tab's columns I to Q and T, X, Y, Z are now filled for every row.

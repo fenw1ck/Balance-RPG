@@ -13,6 +13,7 @@ var health := 100.0
 var energy := 80.0
 var day := 0                   # the calendar day, carried to Crystal and back (the world map's Grime)
 var arrive := ""
+var wear := {"owned": [], "worn": ""}     # clothes that do something (Wear): owned, and the one worn
 var look := Appearance.default_look()   # the player's own look (owner, 16 Dec 2026: the character creator)               # fast travel (owner): the town whose ring you arrive at, or ""
 
 
@@ -28,3 +29,4 @@ func reset() -> void:
 	day = 0
 	arrive = ""
 	look = Appearance.default_look()
+	wear = {"owned": [], "worn": ""}

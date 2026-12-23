@@ -125,7 +125,10 @@ Every town's buildings look different, so a player knows where they are from one
   high-ceilinged rooms of bioluminescence to match those clothes: beautiful rooms with special items of medium
   rarity to find.
 - **Cotyledon in 3D (owner, 22 Dec 2026):** stucco houses with the hanging gardens. Clothes: tunics with lots of
-  pockets (Cotyledon clothes give the wearer 10 extra item slots); overalls are the alternative.
+  pockets (Cotyledon clothes give the wearer 10 extra item slots); overalls are the alternative, and "the
+  pants will do the same thing as an extra pouch" (owner, 22 Dec 2026): 10 slots too. Built (scripts/wear.gd):
+  one outfit at a time, so 34 slots at most; bought from the farmer at Cotyledon's market ($ 80 each,
+  proposed); changed in the bag's Wear tab; kept in the save. The player's 3D model doesn't show them yet.
 - **The Capital in 3D (owner, 22 Dec 2026):** narrow streets up and down steep hills, bright doors and frames,
   ornamental metal bars on windows and doors, metal balconies upstairs (Spain). It holds a mix of the other
   towns' styles, but its own is part Edwardian, part flamenco, part kimono: Capital people dress fancier than
