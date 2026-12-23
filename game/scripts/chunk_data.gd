@@ -320,6 +320,12 @@ func place_wild(cpos: Vector2i) -> void:
 				air = false                                        # one bird circling over a chunk is plenty
 			var spot3: Vector2i = where[r.randi_range(0, where.size() - 1)]
 			wild3d.append([sp, spot3.x, spot3.y, "air" if air else "ground"])
+	var small := Ecology.critters(zone)        # and perhaps one insect by the road, at life size
+	if not small.is_empty() and dry.size() > 6 and r.randf() < 0.5:
+		var sp2 := Ecology.pick(zone, small, r)
+		if sp2 != "":
+			var spot4: Vector2i = dry[r.randi_range(0, dry.size() - 1)]
+			wild3d.append([sp2, spot4.x, spot4.y, "critter"])
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
@@ -744,6 +750,8 @@ static func town(name: String, seed: int, exits: Array) -> ChunkData:
 			return ruby(seed, exits)
 		"Capital":
 			return capital(seed, exits)
+		"Crystal":
+			return crystal(seed, exits)
 	var c := wild(seed, false)
 	c.piece = "town: " + name
 	c.things.clear()
@@ -773,6 +781,43 @@ static func town(name: String, seed: int, exits: Array) -> ChunkData:
 	if name == "Capital":        # Carrie Drop at her grocery stall in the square (owner: she sends you north)
 		c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.7, 0, "Carrie Drop")
 		c.add("crate", PATH_X + 4, PATH_Y + 3, 1, 1, 0.8, 0, "Carrie's grocery stall")
+	return c
+
+
+## Crystal (docs/world.md; owner, 10 Dec 2026): A-frame houses in bright Norwegian colours in a row along the
+## flood wall. The sea to the north, the wall's top (the quay) and a promenade, the row of A-frames on it, the
+## square in the middle and the arch into Ken's yard. Shown in 3D by Crystal3D.
+const CRYSTAL_QUAY := 6
+static func crystal(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Crystal"
+	c.things.clear()
+	for y in CRYSTAL_QUAY:
+		for x in N:
+			c.setv(x, y, "sea")
+	for y in range(CRYSTAL_QUAY, CRYSTAL_QUAY + 2):
+		for x in N:
+			c.setv(x, y, "stones")
+	for x in range(1, N - 1):
+		c.setv(x, CRYSTAL_QUAY + 2, "path")
+	for d in exits:
+		if d != Vector2i(0, -1):
+			c.path_to_middle(d)
+	for y in range(CRYSTAL_QUAY + 2, PATH_Y + 4):
+		for x in range(PATH_X - 1, PATH_X + 2):
+			c.setv(x, y, "path")
+	for y in range(PATH_Y - 3, PATH_Y + 4):
+		for x in range(PATH_X - 5, PATH_X + 6):
+			c.setv(x, y, "path")
+	var k := 0
+	for x in [1, 5, 9, 13, 26]:
+		c.add("house", x, CRYSTAL_QUAY + 3, 3, 4, 6.5, 0, "Crystal home %d" % (k + 1), true)
+		c.things[c.things.size() - 1]["style"] = "aframe"
+		k += 1
+	c.add("boat", 16, 2, 3, 1, 0.8, 0, "a boat moored by the flood wall")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Crystal. Roads: %s" % TOWN_ROADS.get("Crystal", ""))
+	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.8, 0, "a townsperson of Crystal")
+	c.add("way", PATH_X + 4, PATH_Y + 2, 1, 1, 2.0, 0, "the way into Crystal")
 	return c
 
 

@@ -28,8 +28,8 @@ func _process(_d):
 	ok(c.piece == "Good Road waterfront", "the waterfront chunk, from the same data as the 2D world")
 	var houses := c.things.filter(func(t): return t.kind == "house")
 	var ch0: Node = w.built[Vector2i(0, 0)]
-	var built := houses.filter(func(t): var nd: Node = ch0.get_node_or_null(NodePath(String(t.name).validate_node_name())); return nd is MeshInstance3D and (nd as MeshInstance3D).mesh != null)
-	ok(built.size() >= 3, "houses from the KayKit kit (%d of %d names found)" % [built.size(), houses.size()])
+	var built := houses.filter(func(t): var nd: Node = ch0.get_node_or_null(NodePath(String(t.name).validate_node_name())); return nd != null and nd.get_node_or_null("Walls") != null)
+	ok(built.size() >= 3, "Good Road's own homes and net sheds (GoodRoad3D; %d of %d names found)" % [built.size(), houses.size()])
 	var h: Dictionary = houses[2]                    # the grocery, at ground level
 	w.pos = Vector3(h.x - 0.5, 0, h.y + 1.5)
 	ok(not w.can_walk(Vector3(h.x + 0.5, 0, h.y + 1.5)), "a house blocks you")

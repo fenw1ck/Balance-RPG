@@ -148,6 +148,8 @@ Every town's buildings look different, so a player knows where they are from one
   market with Carrie Drop's stall, fountain, lamps, bunting) is just inside the north side; Ella Gant's mask
   shop is beside it; the museum and university stand on the high square to the south-west with Paige Turner,
   Alf Risco and Anita Dance. Shown 2.4 times taller in 3D so the hills are steep.
+- **The Capital's camera (owner, 23 Dec 2026):** drawn back further than in other towns; its tall houses stay
+  tall, which sets it apart.
 - **The Capital's secret society (owner, 22 Dec 2026):** they leave messages in other people's homes. At night,
   going to bed, you find a note the society has left in it; it must be read (time pauses) before you can sleep.
   The first one says "Dare you to leave a note for me." with a quest marker on the map at the house it means.
@@ -182,6 +184,11 @@ Every town's buildings look different, so a player knows where they are from one
   rooms. The feel is acrobatic and swift: the locals would rather climb the cliff face than use the tourist
   stairs, ladders and walkways. Clothes are made for a lot of wind: everyone wears goggles, on the head or over
   the eyes; waterproofs are common (too close to the ocean not to be wet), and so are climbing shoes.
+- **Crystal as built (23 Dec 2026; chunk_data.gd crystal()):** the sea to the north, the flood wall's top as a
+  quay and a promenade, five A-frames in a row on it, the square in the middle and the arch into Ken's yard.
+- **Bird, Tidal and Basket (23 Dec 2026):** built in 3D from their mock-ups (owner: "do all of them"), shown on
+  their own in Practice until the eastern continent is on the map. Basket's clothes are not noted yet: a
+  wide-brimmed hat and a long coat stand in (proposed).
 - **Bird:** ladders run to the top of the cliff and only one down to the waterline; paths on the outside of the cliff join neighbouring rooms, and the rooms join up inside. Nesting puffins and scraggly, bonsai-shaped plants are ornament on the cliff face, not its top.
 - **Your wagon:** one step fixed to the door, clear of the ground and the wheels; walls reaching higher, under a curved roof with depth; both wheels the same size; the far-side wheels show behind, joined to the near ones by axles; shafts fixed to the wagon.
 

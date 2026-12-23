@@ -153,7 +153,11 @@ folded or circles over the coast gliding (at most one flier per chunk). Bird fam
 silhouettes (Art-Assets research/subjects/birds/_birds.md): penguin, seabird, woodpecker so far.
 Mock-ups of the rest of the S Arctic (23 Dec 2026, Art-Assets art/animals/s_arctic_mockups): Weddell seal,
 krill, copepod (zooplankton), springtail, flightless midge, longhorn beetle, diatom (phytoplankton), guanaco,
-huemul, Magellanic woodpecker. Darwin's fox waits on the dog block-out reading a size.
+huemul, Magellanic woodpecker; Darwin's fox (23 Dec 2026, on the dog block-out, which now reads its size). The
+owner's review (23 Dec): krill widened, the copepod rebuilt with its five leg pairs and short tail, the diatoms
+as drums on a thread, the beetle recoloured from its photo. Rigged and in the game: the guanaco (replacing the
+alpaca stand-in), the longhorn beetle and the flightless midge (life size, one now and then by the road; they
+never take a larger animal's place).
 
 Art still to make, by zone (22 Dec 2026, from the Ecology tab): S Arctic 9 not made and 36 with a free
 asset found; Temperate Prairie 11 and 15; Marshland 16 and 12; Temperate Old Growth 8 and 22; Temperate

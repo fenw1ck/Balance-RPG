@@ -223,11 +223,14 @@ const STAND_FOR := {
 }
 ## Species with a 3D model in the game, and the model (RiggedAnimal): they appear in their zones' wild land,
 ## picked by how many are left (owner, 22 Dec 2026: each finished art asset joins its zone).
-const MODELS := {"Huemul": "deer", "Guanaco": "alpaca", "Darwin's fox": "fox", "Gray wolf": "wolf", "Moose": "moose",
+const MODELS := {"Huemul": "deer", "Guanaco": "guanaco", "Darwin's fox": "fox", "Gray wolf": "wolf", "Moose": "moose",
 	"Red fox": "fox", "Arctic fox": "fox", "Swift fox": "fox", "Pampas Deer": "deer", "white tail deer": "deer",
 	"red deer": "stag", "deer": "deer", "Penguin": "penguin", "Albatross": "albatross_standing", "Skua": "skua"}
 ## Where a modelled animal is placed: "shore" ones on the sand, the rest on open land.
 const PLACE := {"Penguin": "shore", "Skua": "shore", "Albatross": "shore"}
+## Small things at life size (insects): one may be met by the road in a chunk, as well as the bigger animals,
+## so they never take a larger animal's place. Model names are RiggedAnimal's.
+const CRITTERS := {"Longhorn beetle": "longhorn_beetle", "flightless midge": "flightless_midge"}
 ## Flyers: their flying model, and how often one is met in the air (circling over the coast) rather than standing.
 const FLYING := {"Albatross": ["albatross", 0.6], "Skua": ["skua_flying", 0.3]}
 
@@ -240,6 +243,12 @@ static func stand_in(kind: String, zone: String) -> float:
 
 static func place(name: String) -> String:
 	return PLACE.get(name, "land")
+
+
+## The modelled small creatures that live in a zone.
+static func critters(zone: String) -> Array:
+	ensure_loaded()
+	return CRITTERS.keys().filter(func(n): return species.get(zone, {}).has(n.to_lower()))
 
 
 ## The modelled species that live in a zone.
