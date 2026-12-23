@@ -857,13 +857,15 @@ func _talk(t) -> void:
 	if talk.open:
 		return
 	var who: String = t.data.name
-	if who == Wear.SELLER:                         # Cotyledon's clothes with pockets (Wear)
-		var wt: Array = Wear.talk()
+	if Wear.sells(who) and Supplies.seller(who).is_empty():   # Cotyledon's clothes with pockets (Wear)
+		var wt: Array = Wear.talk(who)
 		talk.say(wt[0], wt[1])
 		_quest("talk:" + who)
 		return
 	if not Supplies.seller(who).is_empty():       # Acorn's carpenter, Ruby's smith (Crystal's supplies)
 		var st: Array = Supplies.talk(who)
+		if Wear.sells(who):                        # Philip also sells Ruby's work clothes
+			st[1] = Wear.choices(who) + st[1]
 		talk.say(st[0], st[1])
 		_quest("talk:" + who)
 		return
@@ -1859,7 +1861,7 @@ func _chose(e: String) -> void:
 			var why := Wear.buy(item)
 			if why == "":
 				Wear.put_on(item)
-				why = "You put on the %s: 10 more bag slots" % item.to_lower()
+				why = "You put on the %s: %s" % [item.to_lower(), Wear.effect(item).trim_suffix(" when equipped")]
 			_say(why)
 			money = GameState.g().money
 		var wo when String(wo).begins_with("wear-on:"):

@@ -153,3 +153,6 @@ for it are in docs/ecosystems.md: a baseline per species per zone from the rule 
 AE, with the trophic level in AF), under- and overpopulation at a quarter and double (K and M, formulas),
 the owner's 1 : 10 : 100 ratio applied each week, stream temperature from the bank plants, and encounters
 weighted by how many are left. The Ecology tab's columns I to Q and T, X, Y, Z are now filled for every row.
+Merged on the Ecology tab (owner, 22 Dec 2026): reindeer into Caribou (one species; herded ones pull sleds),
+Antelope into Pronghorn. Hairy sawgill is a fish (Ancistrus dolichopterus, a bristlenose catfish); the
+delicate jelly fungus is Dacryopinax spathularia.

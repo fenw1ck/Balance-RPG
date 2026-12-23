@@ -423,7 +423,7 @@ const LOOKS := {
 	"Bud Early": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "skin": 4, "hair": 2, "eyes": 2, "clothes": 0, "trousers": 3},
 	"Lee Starbeard": {"body": "m_medium", "hair_style": "ponytail", "beard": "full", "skin": 2, "hair": 1, "eyes": 5, "clothes": 1, "trousers": 1},
 	"Bon Chance": {"body": "m_thin", "hair_style": "spiked", "beard": "short", "skin": 6, "hair": 0, "eyes": 1, "clothes": 3, "trousers": 0},
-	"Quinn Tuple": {"body": "f_thin", "hair_style": "bun", "beard": "none", "skin": 1, "hair": 4, "eyes": 4, "clothes": 4, "trousers": 4},
+	"Quinn Tuple": {"body": "m_thin", "hair_style": "bun", "beard": "none", "skin": 1, "hair": 4, "eyes": 4, "clothes": 4, "trousers": 4},
 	"Ida Knot": {"body": "f_large", "hair_style": "braid", "beard": "none", "skin": 5, "hair": 3, "eyes": 3, "clothes": 7, "trousers": 3},
 	"Dale Ease": {"body": "m_medium", "hair_style": "straight", "beard": "short", "skin": 3, "hair": 5, "eyes": 0, "clothes": 2, "trousers": 2},
 	"Hank O'Hare": {"body": "m_large", "hair_style": "curly", "beard": "none", "skin": 8, "hair": 0, "eyes": 1, "clothes": 6, "trousers": 1},

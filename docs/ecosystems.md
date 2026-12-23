@@ -26,7 +26,10 @@ holds about a tenth of the step below. The sheet works it out from the web itsel
   (under 30 cm) ×3, big (over 1.5 m) ×½; fish ×5 (water food chains are richer); trees ×0.2, shrubs ×1,
   grasses and ground cover ×5. Rounded to a friendly number (1, 1.5, 2, 3, 5, 6, 9 × a power of ten).
 - **Underpopulation** (column K) = a quarter of the baseline. **Overpopulation** (column M) = double. Both
-  are formulas on AE, so changing a baseline changes them.
+  are formulas on AE, so changing a baseline changes them. (Owner's question, 22 Dec 2026: why not even on
+  both sides? Proposed instead: three lines, even on a ratio scale: "too few" at half, "critical" at a
+  quarter (stops appearing; recovers only slowly, as small populations do), "too many" at double. Waiting
+  for the owner.)
 - Farmed crops and kept animals (dogs, alpacas) are **player-kept**: no wild count; the player sets them.
 
 The N Arctic in balance: 60 gray wolves, 300 moose, 600 caribou, 600 arctic hares, 6,000 feltleaf willow
@@ -40,7 +43,7 @@ The owner's rule: **1 wolf more = 10 deer fewer = 100 more of what deer eat.** I
   Half the wolves gone → prey aim for 1.5× their baseline. All the wolves gone → 2× (overpopulation).
 - **Plants** move against what eats them the same way: willow target = baseline × (2 − browsers now ÷
   browsers' baseline). That is the owner's 10 deer = 100 browse.
-- **Hunger** stops a boom running away: an animal whose food drops below half its baseline can't keep its
+- **Hunger** (approved by the owner, 22 Dec 2026) stops a boom running away: an animal whose food drops below half its baseline can't keep its
   numbers up (target × food ÷ half the food). That makes booms peak and settle instead of growing forever.
 - **Not instantly**: each in-game week every species moves a quarter of the way from where it is to its
   target. Changes take a season to show and years to heal.

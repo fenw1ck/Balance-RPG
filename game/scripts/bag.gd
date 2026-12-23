@@ -6,7 +6,7 @@ extends CanvasLayer
 ## closed the same way or with Esc. The three items are the wireframe's samples until items exist.
 
 const TOP := ["Bag", "Saves", "Wear", "Skills", "Characters", "Quests", "Codex", "Towns", "Map", "Practice", "Settings", "Credits"]
-const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Materials", "Treasures", "Key items"]
+const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Clothes", "Materials", "Treasures", "Key items"]
 const SLOTS := 24
 const GOLD := Color("ffd27a")
 const INK := Color("fff3d6")
@@ -320,6 +320,12 @@ func _build() -> void:
 				var appraised: bool = skills and skills.has("Bargaining and reading people", "Appraisal")
 				led.append(["Sell", ("$ %d each in the shipping chest at Bud's farm (paid overnight)" % pr) if appraised else "the shipping chest at Bud's farm (Appraisal shows the price)"])
 			all.append({"n": it.n, "t": it.t if it.t != "" else "Food", "q": "", "c": it.c, "ledger": led})
+	for item in Wear.state().owned:           # clothes that do something (Wear): hover says what, when equipped
+		var on := Wear.is_worn(item)
+		all.append({"n": item, "t": "Clothes", "q": "(worn)" if on else "", "c": 1, "tip": Wear.effect(item),
+			"ledger": [["When equipped", Wear.effect(item).trim_suffix(" when equipped")], ["What it is", String(Wear.CLOTHES[item].about)],
+				["Wearing", "yes" if on else "no (an outfit replaces the one you have on; a pouch goes with any outfit)"]],
+			"act": ["Take off" if on else "Equip", func(): Wear.take_off(String(Wear.CLOTHES[item].slot)) if on else Wear.put_on(item)]})
 	var shown := all.filter(func(it): return sub == "All" or it.t == sub)
 	if sel < 0 or sel >= shown.size():
 		sel = 0
@@ -358,6 +364,7 @@ func _build() -> void:
 			if k == sel:
 				b.add_theme_color_override("font_color", GOLD)
 				b.add_theme_color_override("font_hover_color", GOLD)
+			b.tooltip_text = it.get("tip", "")
 			b.pressed.connect(func(): sel = k; _build())
 		else:
 			b.disabled = true
@@ -408,21 +415,28 @@ static func slots() -> int:
 func _wear_tab() -> void:
 	_label("Wear", Vector2(0, 0), GOLD, 22)
 	var w: Dictionary = Wear.state()
-	var on: String = w.get("worn", "")
-	_label("Wearing: " + (on if on != "" else "your own clothes") + ("  (+%d bag slots)" % Wear.pockets() if Wear.pockets() > 0 else ""), Vector2(0, 40), INK, 16, 700)
-	var y := 80.0
-	for item in [""] + Array(w.owned):
-		var b := Button.new()
-		b.name = "Wear " + (item if item != "" else "own clothes")
-		b.text = ("✓ " if item == on else "") + (item if item != "" else "Your own clothes") + (("  (+%d slots)" % int(Wear.CLOTHES[item].pockets)) if item != "" else "")
-		b.custom_minimum_size = Vector2(320, 40)
-		b.position = Vector2(0, y)
-		b.pressed.connect(func(): Wear.put_on(item); _build())
-		body.add_child(b)
-		y += 48
+	_label("Bag slots: %d (rucksack %d + %d from what you wear)%s" % [slots(), SLOTS, Wear.pockets(), "  ·  Fire Resistance" if Wear.resists("fire") else ""], Vector2(0, 40), INK, 15, 700)
+	var y := 76.0
+	for place in Wear.SLOTS:
+		_label("Outfit (one at a time)" if place == "outfit" else "Pouch (worn with any outfit)", Vector2(0, y), GOLD, 15)
+		y += 26
+		var opts: Array = [""] + Array(w.owned).filter(func(i): return Wear.CLOTHES[i].slot == place)
+		for item in opts:
+			var b := Button.new()
+			b.name = "Wear " + (item if item != "" else ("own clothes" if place == "outfit" else "no pouch"))
+			var on: bool = Wear.worn(place) == item
+			b.text = ("✓ " if on else "") + (item if item != "" else ("Your own clothes" if place == "outfit" else "No pouch")) + (("  (" + Wear.effect(item).trim_suffix(" when equipped") + ")") if item != "" else "")
+			b.tooltip_text = Wear.effect(item)
+			b.custom_minimum_size = Vector2(420, 38)
+			b.position = Vector2(0, y)
+			b.pressed.connect(func(): Wear.take_off(place) if item == "" else Wear.put_on(item); _build())
+			body.add_child(b)
+			y += 44
+		y += 8
 	if w.owned.is_empty():
-		_label("Cotyledon's market sells tunics with lots of pockets and overalls with a bib pouch: each gives 10 more bag slots.", Vector2(0, y), Color(1, 0.95, 0.84, 0.6), 14, 640)
-	_label("Later: cape (with patches) · walking stick (speed) · hat · coat · boots · rings", Vector2(0, y + 50), Color(1, 0.95, 0.84, 0.5), 13, 640)
+		_label("Cotyledon's market sells tunics, overalls and belt pouches (each +10 bag slots); Philip Tank in Ruby sells work clothes with Fire Resistance.", Vector2(0, y), Color(1, 0.95, 0.84, 0.6), 14, 640)
+		y += 44
+	_label("Later: cape (with patches) · walking stick (speed) · hat · coat · boots · rings", Vector2(0, y + 10), Color(1, 0.95, 0.84, 0.5), 13, 640)
 
 
 static func build_text() -> String:
