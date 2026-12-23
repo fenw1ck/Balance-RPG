@@ -288,6 +288,12 @@ func layout(c: Vector2i) -> ChunkData:
 	if map_y(c.y) < 128.0 and mxc > 232.0 and mxc < 270.0:
 		return ChunkData.glacier()               # the summer passage's ice: crossed by dogsled, not on foot
 	var w := ChunkData.wild(c.x * 104729 + c.y * 7919)
+	for snowy in ["Crystal", "Research Station", "Coldspot"]:      # snow lies round the cold towns
+		if towns.has(snowy) and (c - towns[snowy]).length() < 2.5:
+			for ty in N:
+				for tx in N:
+					if w.tiles[ty][tx] == "grass":
+						w.setv(tx, ty, "snow")
 	if mxc > MAP_EAST:                 # the east: sea, coast and land as the world map draws them
 		return _from_map(c, w)
 	if c.y == 0:  # beside the waterfront: the same shore
