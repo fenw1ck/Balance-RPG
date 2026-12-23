@@ -2039,6 +2039,9 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	_clock(delta)
+	if Engine.get_process_frames() % 30 == 0:      # the zone you're in (Ecology): its fish, its animals
+		var pc := player.cell()
+		Ecology.here = world.zone_of(world.chunk_of(pc.x, pc.y))
 	# draw new ground a few patches a frame, nearest first, so walking never stalls
 	var t0 := Time.get_ticks_usec()
 	while build_queue.size() > 0 and Time.get_ticks_usec() - t0 < 6000:
@@ -2108,6 +2111,7 @@ func _clock(delta: float) -> void:
 	if minutes >= 26.0 * 60.0:  # 2 am: the day ends (as in Stardew Valley), the next starts at 6
 		minutes = 6.0 * 60.0
 		day += 1
+		Ecology.step()          # the ecosystems' day (docs/ecosystems.md)
 		uses.new_day(day)
 		_food_night()
 		if not shipping.is_empty():

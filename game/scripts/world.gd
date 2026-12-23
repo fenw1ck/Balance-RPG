@@ -283,6 +283,26 @@ func layout(c: Vector2i) -> ChunkData:
 	return w
 
 
+## How far each town's zone reaches against its neighbours' (owner, 23 Dec 2026): Good Road's S Arctic is a
+## narrow coastal strip; the marsh fills the land between Good Road and the Capital and beside it, and the
+## prairie the land between Good Road and Cotyledon.
+const ZONE_REACH := {"Good Road": 0.35}
+
+
+## The ecosystem zone a chunk belongs to: its nearest town's (Ecology.TOWN_ZONE), Good Road's reach short.
+func zone_of(c: Vector2i) -> String:
+	var best := "Good Road"
+	var at := towns.duplicate()
+	at["Good Road"] = road_list[0] if not road_list.is_empty() else Vector2i.ZERO   # the road starts at Good Road
+	var bd := INF
+	for t in at:
+		var d := Vector2(at[t] - c).length() / float(ZONE_REACH.get(t, 1.0))
+		if d < bd:
+			bd = d
+			best = t
+	return Ecology.zone_of_town(best)
+
+
 func chunk_of(x: int, y: int) -> Vector2i:
 	return Vector2i(floori(float(x) / N), floori(float(y) / N))
 
@@ -291,6 +311,7 @@ func get_chunk(c: Vector2i) -> ChunkData:
 	if not chunks.has(c):
 		chunks[c] = layout(c)
 		if chunks[c]:
+			chunks[c].zone = zone_of(c)
 			chunks[c].place_wild(c)
 			if road_damage_on and road.has(c) and int(road[c].i) < ChunkData.DAMAGE.size() and not damage_fixed.has(int(road[c].i)):
 				chunks[c].add_damage(int(road[c].i))

@@ -143,6 +143,7 @@ jobs:
           $G --headless --path game -s tests/ruby3d_test.gd
           $G --headless --path game -s tests/cotyledon3d_test.gd
           $G --headless --path game -s tests/wear_test.gd
+          $G --headless --path game -s tests/ecology_test.gd
 
   deploy:
     needs: build

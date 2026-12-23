@@ -601,8 +601,15 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mmi)
 	_forest(node, cd)
+	for a in cd.wild3d:          # the zone's modelled animals (Ecology): the art that's finished, in its zone
+		var m := RiggedAnimal.make(String(Ecology.MODELS[a[0]]))
+		m.name = String(a[0]).validate_node_name()
+		m.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
+		m.rotation.y = float(a[1] * 7 % 6)
+		node.add_child(m, true)
+		m.act("graze")
 	for a in cd.animals:
-		if String(a[0]) == "deer":
+		if String(a[0]) == "deer" and cd.wild3d.is_empty():
 			var d := RiggedAnimal.make("deer")
 			d.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
 			d.rotation.y = float(a[1] * 13 % 6)
@@ -629,6 +636,10 @@ func _forest(node: Node3D, cd: ChunkData) -> void:
 		for dy in range(-2, t.d + 2):
 			for dx in range(-2, t.w + 2):
 				keep[Vector2i(t.x + dx, t.y + dy)] = true
+	for a in cd.wild3d:          # a clearing round each animal
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				keep[Vector2i(int(a[1]) + dx, int(a[2]) + dy)] = true
 	var pines := PackLook.meshes(PackLook.PINES, biome).filter(func(m): return m.resource_name != "PineTree_4")
 	var birches := PackLook.meshes(PackLook.BIRCHES, biome)
 	var r := RandomNumberGenerator.new()

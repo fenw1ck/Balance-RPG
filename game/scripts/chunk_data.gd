@@ -234,6 +234,8 @@ func plant_bed(x0: int, y0: int, w: int, d: int, front: Vector2i, scheme: String
 ## or planned ground, on things, or right in front of trees. At most MAX_WILD clumps and 4 animals.
 var wild_plants: Array = []   # [tx, ty, flower index, stems], back to front
 var animals: Array = []       # [kind, tx, ty]
+var wild3d: Array = []        # [species, tx, ty]: modelled animals of the zone (Ecology), shown in 3D
+var zone := "S Arctic"        # the ecosystem zone (World.zone_of)
 const MAX_WILD := 70
 
 
@@ -278,25 +280,50 @@ func place_wild(cpos: Vector2i) -> void:
 	# animals where they belong: rabbits in dry meadow, deer by the woods, herons and frogs at the water,
 	# gulls on the shore, a raven anywhere
 	var trees := things.filter(func(t): return t.kind == "tree").size()
+	# (Ecology: each one's chance follows how many of the species it stands for are left in the zone)
 	var want: Array = []
+	var ab := func(k: String) -> float: return Ecology.stand_in(k, zone)
 	if dry.size() > 40:
 		for i in r.randi_range(0, 2):
-			want.append(["rabbit", dry])
-	if trees >= 8 and dry.size() > 40 and r.randf() < 0.5:
+			if r.randf() < ab.call("rabbit"):
+				want.append(["rabbit", dry])
+	if trees >= 8 and dry.size() > 40 and r.randf() < 0.5 * ab.call("deer"):
 		want.append(["deer", dry])
 	if wet > 0.8 and damp.size() > 4:
-		if r.randf() < 0.6:
+		if r.randf() < 0.6 * ab.call("heron"):
 			want.append(["heron", damp])
 		for i in r.randi_range(1, 2):
-			want.append(["frog", damp])
+			if r.randf() < ab.call("frog"):
+				want.append(["frog", damp])
 	if sandy.size() > 10:
 		for i in r.randi_range(1, 2):
-			want.append(["gull", sandy])
-	if r.randf() < 0.35 and dry.size() > 0:
+			if r.randf() < ab.call("gull"):
+				want.append(["gull", sandy])
+	if r.randf() < 0.35 * ab.call("raven") and dry.size() > 0:
 		want.append(["raven", dry])
+	# the zone's modelled animals (3D): up to two, picked by rarity and how many are left
+	var kinds := Ecology.modelled(zone)
+	var by_road := dry.filter(func(p): return _by_road(p, 4))    # where you can see them from the road (3D: woods elsewhere)
+	if not by_road.is_empty():
+		dry = by_road
+	if not kinds.is_empty() and dry.size() > 10:
+		for i in r.randi_range(0, 2):
+			var sp := Ecology.pick(zone, kinds, r)
+			if sp != "" and r.randf() < 0.6:
+				var spot3: Vector2i = dry[r.randi_range(0, dry.size() - 1)]
+				wild3d.append([sp, spot3.x, spot3.y])
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
+
+
+func _by_road(p: Vector2i, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var k := kind(p.x + dx, p.y + dy)
+			if k == "path" or k == "lane":
+				return true
+	return false
 
 
 ## Ore (10 Dec 2026): a few stained rocks on open ground in wild chunks (copper, iron, coal), a hidden

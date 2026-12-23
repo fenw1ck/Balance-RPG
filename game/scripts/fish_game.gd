@@ -240,6 +240,7 @@ func _land(ok: bool) -> void:
 			result = {"kind": "none"}
 	if result.get("kind", "") == "fish":
 		var lg := Fishdex.log_catch(result.name, result.kg)
+		Ecology.take(Ecology.here, result.name)     # one fewer in the water
 		result.merge(lg)
 	result["perfect"] = perfect
 	if result.get("kind", "") == "none":
