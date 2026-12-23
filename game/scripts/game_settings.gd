@@ -66,6 +66,7 @@ static var sound := true
 static var written_sounds := true   # sounds lettered on screen, graphic-novel style (owner)
 static var vibration := true        # a phone or controller buzz for a growl or a yelp
 static var rope_diagram := false    # the rope lies flat like a diagram, no gravity (owner: a Settings choice)
+static var view_3d := true          # owner (22 Dec 2026): the main world shown in 3D (the 2D view kept, a Settings choice)
 static var tester := false          # owner (16 Dec 2026): every prerequisite met, the rings open (testing only)
 static var hidden := {}              # Practice entries trashed once tested (owner): id -> true
 static var loaded := false
@@ -83,6 +84,7 @@ static func ensure_loaded() -> void:
 		vibration = bool(c.get_value("sound", "vibration", true))
 		rope_diagram = bool(c.get_value("controls", "rope_diagram", false))
 		tester = bool(c.get_value("testing", "tester", false))
+		view_3d = bool(c.get_value("view", "3d", true))
 		hidden = c.get_value("testing", "hidden", {})
 
 
@@ -94,5 +96,6 @@ static func save() -> void:
 	c.set_value("sound", "vibration", vibration)
 	c.set_value("controls", "rope_diagram", rope_diagram)
 	c.set_value("testing", "tester", tester)
+	c.set_value("view", "3d", view_3d)
 	c.set_value("testing", "hidden", hidden)
 	c.save(PATH)

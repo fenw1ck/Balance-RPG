@@ -1,10 +1,12 @@
 extends Node3D
-## The main world in 3D, first step (owner, 22 Dec 2026: "move the main world to 3D now"). A chunk of the
-## 2D world (scripts/chunk_data.gd, unchanged) is built in 3D from the free kits: the ground from its tiles
-## and levels, houses and props from KayKit's Medieval Hexagon Pack, trees and rocks from Quaternius, all
-## in the shared toon finish (scripts/pack_look.gd). Land sides close with hills and spruce (the long view
-## blocked); the sea stays open, the waterfront's reveal. Walk it from Practice ("world3d:<chunk>").
-## The 2D world still runs the game; docs/world3d.md lays out the move, step by step.
+## The main world in 3D (owner, 22 Dec 2026: "move the main world to 3D now"; "let's finish the 3D transfer").
+## The whole world of the 2D game (scripts/world.gd: Good Road, the road to the Capital, the towns, the roads
+## on to Cotyledon, Acorn, Ruby and Crystal) is built in 3D around you, a chunk at a time as you walk, from the
+## same data: the ground from its tiles and levels, houses and props from KayKit's Medieval Hexagon Pack,
+## trees and rocks from Quaternius, all in the shared toon finish (scripts/pack_look.gd). Walking follows
+## the 2D world's rules (World.can_step: stairs, water, anything solid). The world's edges are closed by hills
+## and spruce, a valley the road winds down (the long view blocked); the sea stays open, Good Road's reveal.
+## docs/world3d.md lays out the move, step by step.
 
 const TILE := 1.0              # metres per tile
 const LEVEL := 0.7             # metres per height level
@@ -22,7 +24,12 @@ const HOUSE_FOR := {"grocery": "building_market_blue", "net shed": "building_lum
 const PROP_FOR := {"firewood": "resource_lumber", "chest": "crate_B_big", "cauldron": "bucket_water",
 	"kindling": "resource_lumber", "campfire": "resource_stone", "iron-ax": "crate_A_small"}
 
-var chunk: ChunkData
+var world := World.new()     # the main scene hands its own world over when the game is played in 3D
+var embedded := false        # true inside the main game: it moves you, talks, saves; this only shows the world
+var chunk: ChunkData          # the chunk you are in
+var here := Vector2i(1 << 20, 0)
+var built := {}               # chunk -> its Node3D
+const KEEP := 1               # chunks built around you: 3 by 3
 var biome := "temperate"
 var me: Node3D
 var me_anim: AnimationPlayer
@@ -31,58 +38,136 @@ var facing := 0.0
 var cam: Camera3D
 var street: Node3D            # Phantom Camera (MIT): follows you, damped, from the land side
 var reveal: Node3D            # takes over on the pier: the open sea, the waterfront's chosen reveal
-const STREET_OFFSET := Vector3(0, 9.5, 11.5)
+const STREET_OFFSET := Vector3(0, 11.0, 8.5)      # steep enough that houses rarely stand between you and it
 var stick: Control = null
-var solid := {}                # Vector2i -> true: tiles you can't walk into
 var _pieces := {}              # pack path -> {name: Mesh}
 
 
 func _ready() -> void:
+	if embedded:                 # the main game's view (scripts/main.gd): it gives the place, the time and you
+		_light()
+		_sea()
+		_reveal_props()
+		stream(true)
+		_you()
+		return
 	var m := Practice.take()
 	var which := m.trim_prefix("world3d").trim_prefix(":")
-	chunk = ChunkData.good_road_waterfront() if which == "" or which == "waterfront" else ChunkData.good_road_inland()
-	build(chunk)
+	var start := Vector3(20.5, 0, 14.5)                          # the waterfront, by the net sheds
+	if which == "inland":
+		start = Vector3(16.5, 0, ChunkData.N + 18.5)
+	elif which.begins_with("town:"):
+		var c: Vector2i = world.towns.get(which.trim_prefix("town:"), Vector2i.ZERO)
+		start = Vector3(c.x * ChunkData.N + ChunkData.PATH_X + 0.5, 0, c.y * ChunkData.N + 16.5)
+	pos = start
 	_light()
-	_backdrop()
+	_sea()
+	_reveal_props()
+	stream(true)
 	_you()
 	_ui()
 
 
 # ---------- building a chunk ----------
 
-func build(c: ChunkData) -> void:
-	_ground(c)
-	for t in c.things:
-		_thing(t)
+## Build the chunks around you and let the far ones go (the 2D world's data, built in 3D).
+func stream(force := false) -> void:
+	var c := world.chunk_of(floori(pos.x / TILE), floori(pos.z / TILE))
+	if c == here and not force:
+		return
+	here = c
+	chunk = world.get_chunk(c)
+	var want := []
+	for dy in range(-KEEP, KEEP + 1):
+		for dx in range(-KEEP, KEEP + 1):
+			want.append(c + Vector2i(dx, dy))
+	for k in built.keys():
+		if not want.has(k):
+			built[k].queue_free()
+			built.erase(k)
+			for who in people.keys():
+				if not is_instance_valid(people[who]) or (people[who] as Node).is_queued_for_deletion():
+					people.erase(who)
+	queue = []
+	for k in want:
+		if not built.has(k) and world.get_chunk(k) != null:
+			if k == c or force:
+				built[k] = build_chunk(k)      # where you stand: at once
+			else:
+				queue.append(k)                # the rest a chunk a frame (no hitch as you cross)
+	world.forget_far(want + built.keys() + queue)
 
 
+var queue: Array = []
+
+
+## Build again what is around you (the main game changed the land: a crop planted, the road mended).
+func rebuild() -> void:
+	if not is_inside_tree():
+		return
+	for k in built.keys():
+		built[k].queue_free()
+	built.clear()
+	people.clear()
+	houses.clear()
+	stream(true)
+
+
+func build_next() -> void:
+	if queue.is_empty():
+		return
+	var k: Vector2i = queue.pop_front()
+	if not built.has(k) and world.get_chunk(k) != null:
+		built[k] = build_chunk(k)
+
+
+func build_all() -> void:
+	while not queue.is_empty():
+		build_next()
+
+
+func build_chunk(c: Vector2i) -> Node3D:
+	var cd: ChunkData = world.get_chunk(c)
+	var node := Node3D.new()
+	node.name = "Chunk_%d_%d" % [c.x, c.y]
+	node.position = Vector3(c.x * ChunkData.N, 0, c.y * ChunkData.N) * TILE
+	add_child(node)
+	_ground(node, c)
+	for t in cd.things:
+		_thing(node, c, cd, t)
+	_wild(node, cd)
+	_edges(node, c)
+	return node
+
+
+## Height in metres of a tile anywhere in the world.
 func height(x: int, y: int) -> float:
-	if x < 0 or y < 0 or x >= ChunkData.N or y >= ChunkData.N:
-		return 0.0
-	var k: String = chunk.tiles[y][x]
+	var k := world.kind(x, y)
 	if k == "sea" or k == "river":
 		return -0.35
-	return float(chunk.levels[y][x]) * LEVEL
+	return float(world.level(x, y)) * LEVEL
 
 
-func _ground(c: ChunkData) -> void:
+func _ground(node: Node3D, c: Vector2i) -> void:
 	# one quad per tile at its level, coloured by kind, and a face down to each lower neighbour (the
-	# lane's wall, the shore's edge); the sea is a sheet over the low tiles
+	# lane's wall, the shore's edge, a cliff); water sits low, under the sea sheet
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ox := c.x * ChunkData.N
+	var oy := c.y * ChunkData.N
 	for y in ChunkData.N:
 		for x in ChunkData.N:
-			var k: String = c.tiles[y][x]
-			var h := height(x, y)
+			var gx := ox + x
+			var gy := oy + y
+			var k := world.kind(gx, gy)
+			var h := height(gx, gy)
 			var col := Color(GROUND.get(k, "7fa35a"))
-			col = col.lerp(Color(GROUND["grass"]).darkened(0.1), 0.08 * float((x * 7 + y * 13) % 3))   # a little variety
+			col = col.lerp(Color(GROUND["grass"]).darkened(0.1), 0.08 * float((gx * 7 + gy * 13) % 3))   # a little variety
 			_quad(st, Vector3(x, h, y) * Vector3(TILE, 1, TILE), TILE, col)
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var nh := height(x + d.x, y + d.y)
+				var nh := height(gx + d.x, gy + d.y)
 				if nh < h - 0.01:
 					_wall(st, x, y, d, h, nh, col.darkened(0.25))
-			if c.tiles[y][x] in ["sea", "river"] or (c.things.any(func(t): return t.blocks and t.kind == "house" and x >= t.x and x < t.x + t.w and y >= t.y and y < t.y + t.d)):
-				solid[Vector2i(x, y)] = true
 	st.generate_normals()
 	var gm := MeshInstance3D.new()
 	gm.name = "Ground"
@@ -93,19 +178,29 @@ func _ground(c: ChunkData) -> void:
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	mat.roughness = 1.0
 	gm.material_override = mat
-	add_child(gm)
-	var sea := MeshInstance3D.new()          # the sea, out past the chunk too: the open side
+	node.add_child(gm)
+
+
+func _sea() -> void:
+	var sea := MeshInstance3D.new()          # the sea north of Good Road, far out: the open side
 	sea.name = "Sea"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(160, 70)
+	pm.size = Vector2(600, 260)
 	sea.mesh = pm
-	sea.position = Vector3(16, -0.15, -22)
+	sea.position = Vector3(16, -0.15, -110)
 	var sm := StandardMaterial3D.new()
 	sm.albedo_color = Color("3f7ea6")
-	sm.roughness = 0.15
-	sm.metallic_specular = 0.8
+	sm.roughness = 0.35
+	sm.metallic_specular = 0.4
 	sea.material_override = sm
 	add_child(sea)
+	var low := MeshInstance3D.new()          # under the rivers and fords inland too
+	var lp := PlaneMesh.new()
+	lp.size = Vector2(600, 6000)
+	low.mesh = lp
+	low.position = Vector3(16, -0.3, 2900)
+	low.material_override = sm
+	add_child(low)
 
 
 func _quad(st: SurfaceTool, at: Vector3, s: float, col: Color) -> void:
@@ -150,8 +245,8 @@ func piece(path: String, named: String) -> Mesh:
 	return _pieces[path].get(named)
 
 
-func _thing(t: Dictionary) -> void:
-	var at := Vector3((t.x + t.w * 0.5) * TILE, height(t.x, t.y), (t.y + t.d * 0.5) * TILE)
+func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
+	var at := Vector3((t.x + t.w * 0.5) * TILE, height(c.x * ChunkData.N + t.x, c.y * ChunkData.N + t.y), (t.y + t.d * 0.5) * TILE)
 	var node: Node3D = null
 	match t.kind:
 		"house":
@@ -161,6 +256,7 @@ func _thing(t: Dictionary) -> void:
 				if n.contains(key) or String(t.get("style", "")) == key:
 					which = HOUSE_FOR[key]
 			node = _fit(piece(PackLook.HOUSES, which), maxf(t.w, t.d) * TILE * 1.05, 0.0)
+			houses.append(node)
 			if t.get("damaged", false):
 				node.rotation = Vector3(0.04, 0.0, -0.05)     # sagging: the storm's damage (the 2D world patches it)
 		"tree":
@@ -184,13 +280,38 @@ func _thing(t: Dictionary) -> void:
 				node = load(path).instantiate()
 				node.scale = Vector3.ONE * float(t.h) / 1.5
 		"npc":
-			node = _npc(String(t.name), float(t.h))
+			node = _npc(String(t.name), float(t.h), cd.piece)
+		"rock":
+			node = _fit(PackLook.meshes(PackLook.ROCKS, biome)[(t.x * 3 + t.y) % 5], 0.0, float(t.h) * 1.4)
+		"bedplant":
+			node = _fit(PackLook.meshes(PackLook.BUSHES, biome)[(t.x + t.y) % 3], 0.0, maxf(float(t.h), 0.5))
+		"bigtree":            # Acorn's great tree
+			node = _fit(PackLook.meshes(PackLook.BIRCHES, biome)[1], 0.0, maxf(float(t.h), 24.0))
+		"cliff":              # Ruby's cone: dark rock in strata
+			node = _cliff(t)
+		"tube":               # a lava tube's mouth
+			node = _arch(Color("2a1e1a"), Color("c0582a"), 2.2)
+		"way":                # the way into a town's own scene: a painted arch over the path
+			node = _arch(Color("c8463a"), Color("f2c94c"), 3.0)
+		"ring":               # the town's standing ring (fast travel)
+			node = _ring()
+		"zipline":
+			node = _pole(6.0)
+		"ladder":
+			node = _fit(piece(PackLook.TOWN_PROPS, "ladder"), 0.0, 2.5)
+		"damage":             # the storm's damage on the road: a fallen log and stones across it
+			node = Node3D.new()
+			var lg := _fit(piece(PackLook.TOWN_PROPS, "resource_lumber"), 0.0, 0.8)
+			node.add_child(lg)
+			var stn := _fit(piece(PackLook.TOWN_PROPS, "resource_stone"), 0.0, 0.7)
+			stn.position = Vector3(1.2, 0, 0.6)
+			node.add_child(stn)
 	if node:
 		node.position = at
-		if t.kind in ["tree", "prop", "crate", "plant"]:      # houses face the lane; the rest turn at random
+		if t.kind in ["tree", "prop", "crate", "plant", "rock", "bedplant"]:      # houses face the lane; the rest turn at random
 			node.rotation.y = float((t.x * 31 + t.y * 17) % 628) * 0.01
 		node.name = String(t.name).validate_node_name()
-		add_child(node)
+		parent.add_child(node)
 
 
 ## A kit piece sized to the 2D thing: to a footprint width (m) or, if that's 0, to a height (m).
@@ -236,12 +357,162 @@ const LOOKS := {
 	"Hank O'Hare": {"body": "m_large", "hair_style": "curly", "beard": "none", "skin": 8, "hair": 0, "eyes": 1, "clothes": 6, "trousers": 1},
 }
 var people := {}               # name -> node, for talking
+var houses: Array = []         # house nodes: one that stands between the camera and you steps aside
 
 
-func _npc(who: String, h: float) -> Node3D:
+func _toon(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
+func _cliff(t: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	var rocks := PackLook.meshes(PackLook.ROCKS, "station")
+	for i in maxi(1, int(t.w)):
+		var r := _fit(rocks[i % rocks.size()], 0.0, maxf(float(t.h), 4.0))
+		r.position = Vector3((i - t.w * 0.5) * TILE, 0, 0)
+		r.rotation.y = i * 1.7
+		n.add_child(r)
+	return n
+
+
+func _arch(post: Color, lip: Color, h: float) -> Node3D:
+	var n := Node3D.new()
+	for x in [-1.0, 1.0]:
+		var p := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.3, h, 0.3)
+		p.mesh = bm
+		p.position = Vector3(x, h * 0.5, 0)
+		p.material_override = _toon(post)
+		n.add_child(p)
+	var top := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(2.6, 0.35, 0.4)
+	top.mesh = tm
+	top.position.y = h
+	top.material_override = _toon(lip)
+	n.add_child(top)
+	return n
+
+
+func _ring() -> Node3D:
+	var n := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.1
+	tm.outer_radius = 1.35
+	n.mesh = tm
+	n.rotation.x = PI * 0.5
+	n.position.y = 1.4
+	n.material_override = _toon(Color("b9a27a"))
+	var root := Node3D.new()
+	root.add_child(n)
+	return root
+
+
+func _pole(h: float) -> Node3D:
+	var n := Node3D.new()
+	var p := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.15
+	cm.bottom_radius = 0.2
+	cm.height = h
+	p.mesh = cm
+	p.position.y = h * 0.5
+	p.material_override = _toon(Color("6a5038"))
+	n.add_child(p)
+	return n
+
+
+## The wild: grass and bushes where the 2D world grows its wild plants (Nature), and its deer.
+func _wild(node: Node3D, cd: ChunkData) -> void:
+	var grass := PackLook.meshes(PackLook.GRASS, biome)
+	var bushes := PackLook.meshes(PackLook.BUSHES, biome)
+	if grass.is_empty():
+		return
+	var per := {}
+	for w in cd.wild_plants:
+		var m: Mesh = grass[int(w[2]) % grass.size()] if int(w[3]) < 4 else bushes[int(w[2]) % bushes.size()]
+		var p := Vector3(float(w[0]) + 0.5, 0, float(w[1]) + 0.5) * TILE
+		p.y = height(int(node.position.x / TILE) + int(w[0]), int(node.position.z / TILE) + int(w[1]))
+		per[m] = per.get(m, []) + [Transform3D(Basis(Vector3.UP, float(w[0] * 7 + w[1])).scaled(Vector3.ONE * (0.8 + 0.1 * float(w[3]))), p)]
+	for m in per:
+		var list: Array = per[m]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m
+		mm.instance_count = list.size()
+		for k in list.size():
+			mm.set_instance_transform(k, list[k])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(mmi)
+	_forest(node, cd)
+	for a in cd.animals:
+		if String(a[0]) == "deer":
+			var d := RiggedAnimal.make("deer")
+			d.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
+			d.rotation.y = float(a[1] * 13 % 6)
+			node.add_child(d)
+			d.act("graze")
+
+
+## Off the road the land is wooded (3D only, owner 22 Dec 2026: block the long view): spruce and birch on
+## open grass more than a few tiles from any path or building, so the road runs as a corridor through the
+## trees, turning out of sight. Towns and Good Road stay open. Trees are scenery: you walk the road.
+func _forest(node: Node3D, cd: ChunkData) -> void:
+	for open in ["Good Road", "Bud", "town:", "the Capital", "the mine", "rock"]:
+		if cd.piece.begins_with(open):
+			return
+	var keep := {}
+	for y in ChunkData.N:
+		for x in ChunkData.N:
+			var k := String(cd.tiles[y][x])
+			if k != "grass" and k != "rise":
+				for dy in range(-4, 5):
+					for dx in range(-4, 5):
+						keep[Vector2i(x + dx, y + dy)] = true
+	for t in cd.things:
+		for dy in range(-2, t.d + 2):
+			for dx in range(-2, t.w + 2):
+				keep[Vector2i(t.x + dx, t.y + dy)] = true
+	var pines := PackLook.meshes(PackLook.PINES, biome).filter(func(m): return m.resource_name != "PineTree_4")
+	var birches := PackLook.meshes(PackLook.BIRCHES, biome)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(node.name)
+	var per := {}
+	var ox := int(node.position.x / TILE)
+	var oy := int(node.position.z / TILE)
+	for y in range(1, ChunkData.N, 3):
+		for x in range(1, ChunkData.N, 3):
+			if keep.has(Vector2i(x, y)) or r.randf() < 0.25:
+				continue
+			var m: Mesh = (birches if sin((ox + x) * 0.07) * cos((oy + y) * 0.05) > 0.4 else pines)[r.randi() % 3]
+			var p := Vector3(x + r.randf_range(-1.0, 1.0), 0, y + r.randf_range(-1.0, 1.0)) * TILE
+			p.y = height(ox + x, oy + y)
+			per[m] = per.get(m, []) + [Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.2, 1.9)), p)]
+	for m in per:
+		var list: Array = per[m]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m
+		mm.instance_count = list.size()
+		for k in list.size():
+			mm.set_instance_transform(k, list[k])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Forest"
+		mmi.multimesh = mm
+		node.add_child(mmi)
+
+
+func _npc(who: String, h: float, piece_name: String) -> Node3D:
 	# the people stand where the 2D world puts them, when the story has them here (Quests.where)
 	var q: Quests = _quests()
-	if q and q.where(who) != chunk.piece:
+	if q and q.where(who) != piece_name:
 		return null
 	var look: Dictionary = Appearance.default_look()
 	look.merge(LOOKS.get(who, {}), true)
@@ -279,9 +550,12 @@ var talk_btn: Button
 
 func nearest_person(d := 2.4) -> String:
 	var best := ""
-	for who in people:
-		var n: Node3D = people[who]
-		var dist := Vector2(n.position.x - pos.x, n.position.z - pos.z).length()
+	for who in people.keys():
+		var n = people[who]
+		if not is_instance_valid(n) or not (n as Node3D).is_inside_tree() or n.is_queued_for_deletion():
+			people.erase(who)
+			continue
+		var dist := Vector2(n.global_position.x - pos.x, n.global_position.z - pos.z).length()
 		if dist < d:
 			d = dist
 			best = who
@@ -303,7 +577,7 @@ func talk_to(who: String) -> Array:
 			later = true
 	if later:
 		lines.append(["", "(What comes next plays in the 2D world for now: the boat, the farm, the road.)"])
-	people[who].look_at(Vector3(pos.x, people[who].position.y, pos.z), Vector3.UP)
+	people[who].look_at(Vector3(pos.x, people[who].global_position.y, pos.z), Vector3.UP)
 	talk.say(lines, ch)
 	q.event("talk:" + who)
 	return lines
@@ -322,6 +596,8 @@ func _chose(e: String) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if embedded:
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SHIFT, KEY_E, KEY_SPACE]:
 		if talk and talk.open:
 			return
@@ -334,8 +610,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 # ---------- the view: light, and the land sides closed ----------
 
 func _light() -> void:
-	var env := Environment.new()
-	var sky := ProceduralSkyMaterial.new()
+	env = Environment.new()
+	sky = ProceduralSkyMaterial.new()
 	sky.sky_top_color = Color("6f9fd6")
 	sky.sky_horizon_color = Color("cfe0ee")
 	var s := Sky.new()
@@ -347,11 +623,11 @@ func _light() -> void:
 	env.ambient_light_energy = 0.45          # the toon steps need a darker shade side to read
 	env.fog_enabled = true
 	env.fog_light_color = Color("b9cfe2")
-	env.fog_density = 0.005                  # the backdrop softens; the town stays clear
+	env.fog_density = 0.010                  # beyond the chunks around you the world fades: the next turn hidden
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	FlatteringLight.apply(self, env, sun, 1.0, true)    # the light every 3D scene shares
 	env.adjustment_saturation = 1.2
@@ -362,27 +638,69 @@ func _light() -> void:
 	add_child(sun)
 
 
-func _backdrop() -> void:
-	# owner (22 Dec 2026): block the long view. Hills (KayKit) and spruce close the land sides; the sea's
-	# side (north, low y) stays open as the waterfront's reveal. The 60: dark hills and spruce; the 30: the
-	# lit town and its ground; the 10: the people, the boat, the things to use.
-	var centre := Vector3(16, 0, 16)
-	PackLook.ring(self, centre, 26.0, 34.0, PI * 0.02, PI * 0.98, biome, 3, 6.0, 12.0, 0.9, 0.55, PI * 0.5)
-	var hills := ["hills_A", "hills_B", "hills_C", "mountain_A_grass", "mountain_B_grass"]
-	var r := RandomNumberGenerator.new()
-	r.seed = 9
-	for i in 9:
-		var a := lerpf(PI * -0.05, PI * 1.05, float(i) / 8.0)
-		var m := piece(PackLook.MOUNTAINS, hills[i % hills.size()])
-		if m == null:
+## The world's edges closed (owner, 22 Dec 2026: block the long view): where the world ends beside a chunk,
+## a wall of rock and spruce with hills behind runs along that side, so the road winds down a valley. The 60:
+## the dark hills and spruce; the 30: the lit ground; the 10: the people, the boats, the things to use.
+func _edges(node: Node3D, c: Vector2i) -> void:
+	var n := float(ChunkData.N) * TILE
+	var sides := {Vector2i(-1, 0): [Vector3(0, 0, 0), Vector3(0, 0, n), Vector3(-1, 0, 0)],
+		Vector2i(1, 0): [Vector3(n, 0, 0), Vector3(n, 0, n), Vector3(1, 0, 0)],
+		Vector2i(0, 1): [Vector3(0, 0, n), Vector3(n, 0, n), Vector3(0, 0, 1)]}
+	for d in sides:
+		var nb := c + (d as Vector2i)
+		if nb.x >= world.west and nb.x <= world.east and nb.y >= 0 and nb.y <= world.south + 1:
 			continue
-		var h := _mesh(m, r.randf_range(9.0, 13.0))
-		h.position = centre + Vector3(cos(a), 0, sin(a)) * r.randf_range(38.0, 44.0) - Vector3(0, 0.5, 0)
-		h.rotation.y = r.randf() * TAU
-		h.name = "Hill%d" % i
-		add_child(h)
-	# what the open side reveals (docs/story.md): far over the water, the far shore, and the glow where the
-	# explosion was, low on the horizon
+		var s0: Vector3 = sides[d][0]
+		var s1: Vector3 = sides[d][1]
+		var out: Vector3 = sides[d][2]
+		_wall_line(node, s0 + out * 3.0, s1 + out * 3.0, out, c.x * 7919 + c.y * 104729 + d.x * 13 + d.y)
+
+
+func _wall_line(node: Node3D, a: Vector3, b: Vector3, out: Vector3, seed: int) -> void:
+	var rocks := PackLook.meshes(PackLook.ROCKS, biome)
+	var trees := PackLook.meshes(PackLook.PINES, biome).filter(func(m): return m.resource_name != "PineTree_4")
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var per := {}
+	var steps := int(a.distance_to(b) / 3.0)
+	for i in steps:
+		var p := a.lerp(b, (float(i) + r.randf()) / steps) + out * r.randf_range(0.0, 4.0)
+		var h := r.randf_range(6.0, 12.0)
+		var m: Mesh = rocks[r.randi() % rocks.size()]
+		per[m] = per.get(m, []) + [Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(h, h, h)), p - Vector3(0, 0.4, 0))]
+		var tp := p - out * r.randf_range(1.5, 4.0)
+		var tm: Mesh = trees[r.randi() % trees.size()]
+		per[tm] = per.get(tm, []) + [Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(1.2, 1.8)), tp)]
+	var line := Node3D.new()
+	line.name = "Backdrop"
+	node.add_child(line)
+	for m in per:
+		var list: Array = per[m]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m
+		mm.instance_count = list.size()
+		for k in list.size():
+			mm.set_instance_transform(k, list[k])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		line.add_child(mmi)
+	var hills := ["hills_A", "hills_B", "hills_C", "mountain_A_grass", "mountain_B_grass"]
+	for k in 2:                                  # hills behind the wall
+		var hm := piece(PackLook.MOUNTAINS, hills[r.randi() % hills.size()])
+		if hm == null:
+			continue
+		var hl := _mesh(hm, r.randf_range(10.0, 14.0))
+		hl.position = a.lerp(b, 0.25 + 0.5 * k) + out * r.randf_range(14.0, 18.0) - Vector3(0, 0.5, 0)
+		hl.rotation.y = r.randf() * TAU
+		hl.name = "Hill%d" % k
+		line.add_child(hl)
+
+
+## What Good Road's open side reveals (docs/story.md): far over the water, the far shore, and the glow
+## where the explosion was, low on the horizon.
+func _reveal_props() -> void:
 	var far := _mesh(piece(PackLook.MOUNTAINS, "hills_B"), 30.0)
 	far.name = "FarShore"
 	far.position = Vector3(48, -1.5, -150)
@@ -420,7 +738,7 @@ func _you() -> void:
 			if me_anim.has_animation(k):
 				me_anim.get_animation(k).loop_mode = Animation.LOOP_LINEAR
 		break
-	pos = Vector3(20.5, height(20, 14), 14.5)      # on the path, by the net sheds, the sea ahead
+	pos.y = ground_at(pos)
 	facing = 0.0
 	cam = Camera3D.new()
 	cam.fov = 55
@@ -458,18 +776,30 @@ func _cameras() -> void:
 		tw.duration = 1.4
 
 
+func tile_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / TILE), floori(p.z / TILE))
+
+
 func on_pier() -> bool:
-	var t := Vector2i(floori(pos.x / TILE), floori(pos.z / TILE))
-	return t.x >= 0 and t.y >= 0 and t.x < ChunkData.N and t.y < ChunkData.N and String(chunk.tiles[t.y][t.x]) == "pier"
+	var t := tile_of(pos)
+	return world.kind(t.x, t.y) == "pier"
 
 
+## The ground's height under a point (the 2D world's height, stairs rising smoothly), in metres.
+func ground_at(p: Vector3) -> float:
+	return world.height_at(Vector2(p.x / TILE, p.z / TILE)) * LEVEL
+
+
+## Can you walk to p? The 2D world's rule: water and solid things block, levels change only on stairs.
 func can_walk(p: Vector3) -> bool:
-	var t := Vector2i(floori(p.x / TILE), floori(p.z / TILE))
-	if t.x < 0 or t.y < 0 or t.x >= ChunkData.N or t.y >= ChunkData.N or solid.has(t):
-		return false
-	var here := Vector2i(floori(pos.x / TILE), floori(pos.z / TILE))
-	var step := absf(height(t.x, t.y) - height(here.x, here.y))
-	return step < LEVEL * 0.6 or chunk.stairs.has(t) or chunk.stairs.has(here)
+	var a := tile_of(pos)
+	var b := tile_of(p)
+	if a == b:
+		return true
+	if absi(a.x - b.x) + absi(a.y - b.y) == 1:
+		return world.can_step(a, b)
+	return world.can_step(a, Vector2i(b.x, a.y)) and world.can_step(Vector2i(b.x, a.y), b) \
+		or world.can_step(a, Vector2i(a.x, b.y)) and world.can_step(Vector2i(a.x, b.y), b)
 
 
 func input_vector() -> Vector2:
@@ -495,11 +825,131 @@ func walk(v: Vector2, delta: float) -> void:
 				pos += s
 				break
 		facing = lerp_angle(facing, atan2(-v.x, -v.y), clampf(delta * 10.0, 0, 1))
-	var t := Vector2i(floori(pos.x / TILE), floori(pos.z / TILE))
-	pos.y = lerpf(pos.y, height(t.x, t.y), clampf(delta * 12.0, 0, 1))
+	pos.y = lerpf(pos.y, ground_at(pos), clampf(delta * 12.0, 0, 1))
+	stream()
+	build_next()
+
+
+## The main game moves you (tiles, its rules); the 3D view follows: where you are, which way you face, and
+## whether you are walking.
+func follow(tile_pos: Vector2, heading: Vector2, moving: bool, delta: float, boating := false) -> void:
+	pos = Vector3(tile_pos.x * TILE, 0, tile_pos.y * TILE)
+	pos.y = ground_at(pos)
+	_boat_ride(boating)
+	if heading.length() > 0.01:
+		facing = lerp_angle(facing, atan2(-heading.x, -heading.y), clampf(delta * 10.0, 0, 1))
+	if me_anim:
+		var n := "run" if moving else "work"
+		if me_anim.has_animation(n) and me_anim.assigned_animation != n:
+			me_anim.play(n, 0.25)
+		me_anim.speed_scale = 0.55 if moving else 0.0
+	stream()
+	build_next()
+	_place(false, delta)
+
+
+## Lee's boat (Closer Look): you and Lee in it, out on the water, while the main game rows it.
+var ride: Node3D
+
+
+func _boat_ride(on: bool) -> void:
+	if on and ride == null:
+		ride = Node3D.new()
+		ride.name = "LeesBoat"
+		var hull := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.5, 0.55, 3.8)
+		hull.mesh = bm
+		hull.material_override = _toon(Color("7a5236"))
+		ride.add_child(hull)
+		var lee := Appearance.make(_look_of("Lee Starbeard"))
+		lee.position = Vector3(0, 0.1, -1.0)
+		ride.add_child(lee)
+		add_child(ride)
+	elif not on and ride != null:
+		ride.queue_free()
+		ride = null
+	if ride:
+		ride.position = Vector3(pos.x, -0.05 + sin(Time.get_ticks_msec() / 600.0) * 0.05, pos.z)
+		ride.rotation.z = sin(Time.get_ticks_msec() / 900.0) * 0.04
+		pos.y = 0.15
+
+
+func _look_of(who: String) -> Dictionary:
+	var look: Dictionary = Appearance.default_look()
+	look.merge(LOOKS.get(who, {}), true)
+	look["outfit"] = "goodroad"
+	return look
+
+
+## The time of day on the 3D world (the main game's clock): night dark blue, dawn and dusk warm.
+var sun: DirectionalLight3D
+var env: Environment
+var sky: ProceduralSkyMaterial
+
+
+func set_hour(hr: float) -> void:
+	if sun == null:
+		return
+	var day := clampf(sin((hr - 6.0) / 12.0 * PI), -1.0, 1.0)      # 1 at noon, below 0 at night
+	var light := clampf(day * 1.4, 0.0, 1.0)
+	var warm := clampf(1.0 - absf(day) * 2.5, 0.0, 1.0) * float(day > -0.2)
+	sun.light_energy = lerpf(0.08, 0.85, light)
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY if day > 0.0 else DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # no sun disk at night
+	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(1.0, 0.95, 0.86), light).lerp(Color(1.0, 0.62, 0.38), warm * 0.7)
+	sky.sky_top_color = Color("0b1430").lerp(Color("6f9fd6"), light)
+	sky.sky_horizon_color = Color("1b2448").lerp(Color("cfe0ee"), light).lerp(Color("f2a46a"), warm * 0.6)
+	env.fog_light_color = sky.sky_horizon_color
+	env.ambient_light_energy = lerpf(0.18, 0.38, light)
+	env.fog_density = lerpf(0.016, 0.009, light)      # night closes in; the day sees a little further
+
+
+## A house between the camera and you is hidden while it blocks the view (a roof never hides you).
+func _unblock() -> void:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if c == null:
+		return
+	var eye := c.global_position
+	var you := pos + Vector3(0, 1.0, 0)
+	var keep := []
+	for h in houses:
+		if not is_instance_valid(h) or (h as Node).is_queued_for_deletion():
+			continue
+		keep.append(h)
+		var mi := h as MeshInstance3D
+		if mi.global_position.distance_to(pos) > 18.0:
+			mi.visible = true
+			continue
+		var box: AABB = mi.global_transform * mi.get_aabb()
+		mi.visible = not box.intersects_segment(eye, you)
+	houses = keep
+
+
+## Three camera distances, as the 2D zoom's three steps: far, normal, close.
+func set_zoom(i: int) -> void:
+	var k: float = [1.55, 1.0, 0.6][clampi(i, 0, 2)]
+	if street:
+		street.follow_offset = STREET_OFFSET * k
+
+
+func screen_to_tile(p: Vector2) -> Vector2:
+	var vp := get_viewport()
+	var c := vp.get_camera_3d()
+	if c == null:
+		return Vector2(pos.x, pos.z)
+	var o := c.project_ray_origin(p)
+	var d := c.project_ray_normal(p)
+	var t := 0.0
+	for i in 3:                               # the ground is not flat: refine on its height
+		var gy := ground_at(o + d * t) if t > 0.0 else pos.y
+		t = (gy - o.y) / d.y if absf(d.y) > 0.001 else 0.0
+	var hit := o + d * t
+	return Vector2(hit.x / TILE, hit.z / TILE)
 
 
 func _process(delta: float) -> void:
+	if embedded:
+		return
 	var v := input_vector() if not (talk and talk.open) else Vector2.ZERO
 	walk(v, delta)
 	if me_anim:
@@ -517,6 +967,7 @@ func _process(delta: float) -> void:
 func _place(snap: bool, delta: float) -> void:
 	me.position = pos
 	me.rotation.y = facing
+	_unblock()
 	if reveal:
 		reveal.priority = 20 if on_pier() else 0
 	if street:

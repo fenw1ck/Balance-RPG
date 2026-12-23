@@ -44,6 +44,12 @@ var skills: Skills = Game.skills  # techniques and skills (10 Dec 2026); Balance
 var friends := {}            # animals befriended (by where they live), kept when chunks unload
 var walked := {}             # chunks the player has walked (Navigation experience; Survey draws them)
 var heading := Vector2(0, 1)
+## The main world in 3D (owner, 22 Dec 2026: "let's finish the 3D transfer"). One world, two views (the
+## decision of 8 Dec): the game, its rules, quests, talk, bag and saves are the same; the 3D view
+## (scripts/world3d.gd, embedded) shows the world and you in 3D, built from the same chunks, and the 2D
+## drawing is hidden. Settings has the choice; ?view=2d in the address shows the 2D view.
+var view3d: Node3D = null
+var _last3d := Vector2.ZERO
 var last_pos := Vector2.ZERO
 var rain := CPUParticles2D.new()  # rain and snow, over the screen
 var uses: PlantUse = Game.uses  # plant actions: forage, harvest, cut, plant, archive (10 Dec 2026)
@@ -270,6 +276,9 @@ func _ready() -> void:
 	saves.load_slot.connect(_load_slot)
 	saves.save_slot.connect(func(slot): _say("Saved to slot " + slot if Save.write(self, slot, shot) else "Could not save"))
 	var placed := _apply_link_options()
+	GameSettings.ensure_loaded()
+	if GameSettings.view_3d and not link_2d and DisplayServer.get_name() != "headless":
+		set_view_3d(true)
 	var in_game := get_tree().current_scene == self
 	if Game.arrive.begins_with("town:"):         # Practice: straight into a town on the roads
 		var tn := Game.arrive.trim_prefix("town:")
@@ -320,6 +329,26 @@ func _ready() -> void:
 ## screenshots: ?x=22&y=45 (where to stand), time=21.5 (hour), zoom=0|1|2, map=1, grid=1, day=300,
 ## view=3d (the 3D test scene), view=crystal (the dogsledding tutorial), view=kens (Ken's dog yard; ken=40 to be friends),
 ## practice=<entry> (any entry of the bag's Practice tab, e.g. practice=passage:run).
+var link_2d := false
+
+
+## Show the world in 3D (on) or as the 2D drawing (off).
+func set_view_3d(on: bool) -> void:
+	if on and view3d == null:
+		view3d = preload("res://scenes/world3d.tscn").instantiate()
+		view3d.embedded = true
+		view3d.world = world                 # the same chunks, the same road damage and its repairs
+		view3d.name = "View3D"
+		view3d.pos = Vector3(player.pos.x, 0, player.pos.y)
+		add_child(view3d)
+	elif not on and view3d != null:
+		view3d.queue_free()
+		view3d = null
+	for layer in [grounds, wilds, fauna, things_layer, glow, boat_node, floor_glass, ring, bobber]:
+		if is_instance_valid(layer):
+			layer.visible = not on
+
+
 func _apply_link_options() -> bool:
 	var q := ""
 	if OS.has_feature("web"):
@@ -344,6 +373,7 @@ func _apply_link_options() -> bool:
 	stand_ins.set_zoom(ZOOMS[zoom_i])
 	if o.get("grid", "0") == "1":
 		show_grid = true
+	link_2d = o.get("view", "") == "2d"
 	if o.get("view", "") == "3d":  # the first 3D test scene (scripts/garden_3d.gd)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/garden_3d.tscn")
 	if o.get("view", "") == "crystal":  # Crystal's dogsledding tutorial (scripts/sled_tutorial.gd)
@@ -544,6 +574,8 @@ func _road_state() -> void:
 
 func _load_around(force := false) -> void:
 	_road_state()
+	if force and view3d:          # something changed on the land (a crop, a repair, a new day): the 3D view rebuilds
+		view3d.rebuild()
 	var pc := world.chunk_of(player.cell().x, player.cell().y)
 	var r := 2 if zoom_i == 0 else 1
 	var want: Array = []
@@ -1966,6 +1998,8 @@ func _zoom(d: int) -> void:
 	zoom_i = clampi(zoom_i + d, 0, ZOOMS.size() - 1)
 	cam.zoom = Vector2.ONE * ZOOMS[zoom_i]
 	stand_ins.set_zoom(ZOOMS[zoom_i])
+	if view3d:                    # in 3D the camera comes in close or draws back (the same three steps)
+		view3d.set_zoom(zoom_i)
 	_load_around()
 
 
@@ -2016,7 +2050,7 @@ func _process(delta: float) -> void:
 			if fmod(glint_t, 0.12) < delta:
 				floor_glass.queue_redraw()
 	var hr := fmod(minutes / 60.0, 24.0)
-	glow.visible = hr < 7.5 or hr > 19.0  # the glow defies the night (and still shows at first light)
+	glow.visible = (hr < 7.5 or hr > 19.0) and view3d == null  # the glow defies the night (the 3D view has its own)
 	play_time += delta
 	if toast_t > 0.0:
 		toast_t -= delta
@@ -2033,7 +2067,13 @@ func _process(delta: float) -> void:
 	k += Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	var v := stick_v if stick_v.length() > k.length() else k.limit_length(1.0)
-	player.step(screen_to_tile_dir(v), delta)
+	player.step(v if view3d else screen_to_tile_dir(v), delta)   # in 3D, up on the screen is up the map
+	if view3d:
+		boat_node.visible = false
+		floor_glass.visible = false
+		view3d.follow(player.pos, heading, player.pos.distance_to(_last3d) > 0.001 and boat_mode == "", delta, boat_mode != "")
+		view3d.set_hour(fmod(minutes / 60.0, 24.0))
+		_last3d = player.pos
 
 
 ## The day clock and the light: night is dark blue, dawn and dusk are warm.
@@ -2204,7 +2244,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom(-1)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			_tap(get_global_mouse_position())
+			if view3d:
+				_tap3d(e.position)
+			else:
+				_tap(get_global_mouse_position())
 	if e is InputEventMagnifyGesture:
 		_zoom(1 if e.factor > 1.0 else -1)
 	if e is InputEventScreenTouch:  # two fingers pinch to zoom
@@ -2239,6 +2282,26 @@ func _person_at(p: Vector2):
 			depth = d.x + d.y
 			hit = t
 	return hit
+
+
+## Tap to walk in the 3D view: the ground under the finger (or a person near it).
+func _tap3d(p: Vector2) -> void:
+	if talk.open:
+		return
+	var at: Vector2 = view3d.screen_to_tile(p)
+	for t in things:
+		var d: Dictionary = t.data
+		if d.kind == "npc" and Vector2(d.x + 0.5, d.y + 0.5).distance_to(at) < 1.3:
+			if player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < TALK_REACH:
+				_talk(t)
+			else:
+				pending_talk = t
+				player.walk_to(Vector2i(d.x, d.y + 1) if world.standable(d.x, d.y + 1) else Vector2i(d.x + 1, d.y))
+			return
+	var c := Vector2i(floori(at.x), floori(at.y))
+	if world.standable(c.x, c.y):
+		pending_talk = null
+		player.walk_to(c)
 
 
 ## Tap to walk: find the tile under the finger, trying the higher levels first.

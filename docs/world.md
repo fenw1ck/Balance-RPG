@@ -51,6 +51,12 @@ Three continents that look like cayenne peppers are joined by the northern ice c
   roads, a townsperson); in Crystal an arch leads into Ken's yard. The towns' own looks (above) are still to
   build. Lengths in chunks: Capital to Cotyledon 78, Cotyledon to Acorn 152, Capital to Ruby 53, Ruby to
   Crystal 54 (World, scripts/world.gd; tests/roads_test.gd).
+- **Acorn in 3D (owner, 22 Dec 2026; for its 3D build):** the houses are built in the canopy of the trees, joined
+  by rope bridges and zip lines, with platforms on the branches and around the main trunk; spiral staircases
+  (the owner likes them) climb the trunks. The root doors are root cellars: storage, shops, and growing
+  mushrooms where the dark helps. Lanterns hang from the smaller branches above the platforms and bridges.
+  Acorn's clothing: tree colours and high-vis colours, vines for straps, flower garlands in the hair that can
+  hold acorns or leaves as well as flowers and ribbons.
 - **Cotyledon, Acorn and Ruby built from their notes (17 Dec 2026; scripts/chunk_data.gd, tests/towns_test.gd;
   Practice › Towns on the roads):** Cotyledon's square with hanging-garden houses (planted roofs with flowers,
   window boxes, vines down the walls) and wheat fields; Acorn's great tree in the old-growth forest (doors in

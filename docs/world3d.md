@@ -29,9 +29,12 @@ built from free kits rather than drawn by hand, given one look, and its views ar
 | People in the 3D world | Done for Good Road: figures from the creator's kit, looks proposed (for the owner), where the story puts them |
 | Talking and quests in 3D | Talking done (the same lines and quest steps as the 2D world, Shift or the Talk button); the boat, the farm and the road scenes still play in 2D |
 | Fishing, farming in 3D | Next |
-| Roads between towns, with switchbacks and spurs | Next |
-| Towns (Cotyledon, Acorn, Ruby, the Capital) in 3D | After the roads |
-| The 2D world retired | Last, once every chunk plays in 3D |
+| The whole world in 3D, chunk by chunk as you walk (Good Road, the roads, the towns) | Done: built from scripts/world.gd's chunks; off the road the land is wooded, the world's edges walled with rock and hills |
+| The game itself in 3D | Done: the main game shows the world in 3D (main.gd's View3D); its rules, quests, talk, bag, saves and clock are the same; Settings has "The main world in 3D" (on), and ?view=2d shows the 2D view |
+| The opening night, Lee's boat, the day and night | In 3D: the night light and the glow, the boat with Lee in it, the clock's light |
+| What still draws in 2D only | Crops' growth stages, the fishing bobber, the chop timing marks (their screens and menus work) |
+| Towns in their own style (Acorn's canopy houses, Ruby's cone, Cotyledon's gardens, the Capital) | Next: their pieces are generic kit houses for now (the owner's Acorn notes are in docs/world.md) |
+| The 2D world retired | When nothing is left that only the 2D view shows |
 
 ## How a chunk becomes 3D
 

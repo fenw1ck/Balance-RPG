@@ -617,6 +617,18 @@ func _settings_tab() -> void:
 			Practice.meet_prerequisites())
 	tm.position = Vector2(560, 0)
 	body.add_child(tm)
+	var v3 := CheckBox.new()          # owner (22 Dec 2026): the main world in 3D; the 2D view stays a choice
+	v3.text = "The main world in 3D (off: the 2D view)"
+	v3.name = "View3D"
+	v3.button_pressed = GameSettings.view_3d
+	v3.position = Vector2(560, 80)
+	v3.toggled.connect(func(on):
+		GameSettings.view_3d = on
+		GameSettings.save()
+		var m = get_tree().current_scene
+		if m and m.has_method("set_view_3d"):
+			m.set_view_3d(on))
+	body.add_child(v3)
 	var rd := CheckBox.new()
 	rd.text = "Rope as a diagram (no gravity)"
 	rd.button_pressed = GameSettings.rope_diagram
