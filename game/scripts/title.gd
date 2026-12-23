@@ -70,6 +70,8 @@ func show_title(latest: String) -> void:
 	_button(menu, "New game", func(): menu.visible = false; form.visible = true; _build_form())
 	menu.visible = true
 	_button(menu, "Load game", func(): visible = false; load_game.emit())
+	# the main world's move to 3D, first step (owner, 22 Dec 2026): one click from the title page
+	_button(menu, "The main world in 3D", func(): visible = false; Practice.start(get_tree(), "world3d:waterfront"))
 	_centre.call_deferred(menu, 0.62)
 
 

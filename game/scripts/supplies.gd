@@ -6,14 +6,11 @@ class_name Supplies
 ## miner and tinker (the roster has no blacksmith in Ruby). The prices are proposed.
 
 const SELLERS := {
-	"Walter Log": {"town": "Acorn", "item": "Ash runners", "price": 45, "n": 2, "trade": "Acorn's carpenter",
-		"lines": ["Runners for a dogsled? Ash, then: it bends without breaking, and it laughs at cold.",
-			"I steam them and bend them over the form by the great root. Two to a sled."]},
-	"Philip Tank": {"town": "Ruby", "item": "Steel brake claw", "price": 60, "n": 1, "trade": "Ruby's miner and tinker",
-		"lines": ["A brake claw that bites ice? Steel, folded and quenched in the hot spring under the cone.",
-			"Mind the lava tubes on the way down. Three are safe; the rest, ask first."]},
+	"Walter Log": {"town": "Acorn", "item": "Ash runners", "price": 45, "n": 2, "trade": "Acorn's carpenter"},
+	"Philip Tank": {"town": "Ruby", "item": "Steel brake claw", "price": 60, "n": 1, "trade": "Ruby's miner and tinker"},
 }
 const QUEST := "Supplies from Acorn and Ruby"
+const WORDS := "res://dialogue/towns.dialogue"    # what they say (Dialogue Manager; owner, 22 Dec 2026)
 
 
 static func seller(who: String) -> Dictionary:
@@ -43,9 +40,7 @@ static func buy(who: String) -> String:
 ## The talk: [lines, choices] as Quests.talk gives them.
 static func talk(who: String) -> Array:
 	var s := seller(who)
-	var lines: Array = []
-	for l in s.lines:
-		lines.append([who, l])
+	var lines: Array = Lines.spoken(WORDS).get(who.to_lower().replace(" ", "_"), [])   # dialogue/towns.dialogue
 	Expedition.ensure_loaded()
 	var have := Expedition.count(s.item)
 	var ch: Array = []

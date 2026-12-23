@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dw2siodok78xr"
+path="res://.godot/imported/good_road.dialogue-353268172c6ca3526a4ed86d0ace5c74.tres"
+
+[deps]
+
+source_file="res://dialogue/good_road.dialogue"
+dest_files=["res://.godot/imported/good_road.dialogue-353268172c6ca3526a4ed86d0ace5c74.tres"]
+
+[params]
+
+defaults=true

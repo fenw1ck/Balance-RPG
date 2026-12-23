@@ -1,0 +1,126 @@
+# Good Road and the road to the Capital: what people say (moved from scripts/quests.gd, 22 Dec 2026).
+# Edit the words after each name. A cue (~ name) is the moment the lines are said: keep the cue names.
+# "You:" is the player; {{player}} is the player's first name. Choices (buttons) stay in the game's code.
+
+~ start_bud
+Bud Early: There you are! You had glass in your hair like confetti. Hold still, let me look... no, you'll live. Ha!
+Bud Early: Whole town's down here in their nightclothes. If you have a second, come to the farm. Not tonight! But soon. I've a few things you'll need, the way the world's going.
+=> END
+
+~ start_lee
+Lee Starbeard: Do you think they are ok? Whoever's out there.
+Lee Starbeard: I'm taking the boat out for a closer look. I'd be glad of a second pair of eyes.
+=> END
+
+~ start_ida
+Ida Knot: What could it be? It's... did I bank the forge? I banked the forge. I think. What was I saying?
+=> END
+
+~ start_bon
+Bon Chance: That looks disastrous! Mind you, I once sailed through a storm that lit the sky green for a week, so.
+Bon Chance: Oh the wind blew high and the sky burned white, heave away, me lads... no? Nobody?
+=> END
+
+~ start_quinn
+Quinn Tuple: My gran used to say a light in the north means a long winter. Never saw one this colour, though.
+Quinn Tuple: (humming a slow hauling song)
+=> END
+
+~ start_dale
+Dale Ease: Terrible business. Terrible. Somebody's going to need a great deal of rope and lamp oil by morning, mark me.
+Dale Ease: If you hear what it was, tell me first. Information's worth more than fish.
+=> END
+
+~ start_hank
+Hank O'Hare: Blew the shutters clean open and not a hair out of place. Thick hair is a wind-break, I always say.
+Hank O'Hare: I'll knit something warm for whoever turns up from over there. They'll be cold.
+=> END
+
+~ lee_boat_look
+Lee Starbeard: I still can't see what caused the explosion.
+=> END
+
+~ lee_boat_fix_road
+Lee Starbeard: We have to find out what happened. Maybe the Capital would know, but the road is in such bad shape, I don't think anyone could make it right now.
+=> END
+
+~ lee_boat_cast
+Lee Starbeard: Cast where it's open. Wait for the float to go under, then strike.
+=> END
+
+~ lee_boat_fish
+Lee Starbeard: Good fish. That's breakfast, anyway.
+=> END
+
+~ lee_reputation_offer
+Lee Starbeard: I've been thinking. Somebody has to go to the Capital and ask what happened. When the road's mended, that somebody could be you.
+Lee Starbeard: Five hundred to go, and five hundred more when you come back with news. It's honest pay for an honest errand.
+=> END
+
+~ lee_reputation_back
+Lee Starbeard: You're back. What did they say?
+You: The Capital's as much in the dark as we are. Nobody's come from over the water, and the gate wardens say the light's been seen from their walls too.
+Lee Starbeard: Then nobody's coming to help. We'll have to find out for ourselves. Here, as promised. You've earned it.
+=> END
+
+~ lee_road_first
+Lee Starbeard: The road first. Nothing gets to the Capital till it's mended. Bud has logs, Ida has tools.
+=> END
+
+~ lee_farewell
+Lee Starbeard: Fair winds, {{player}}.
+=> END
+
+~ bud_farm_tools
+Bud Early: There they are! Come in, come in. Now. Show me your tools.
+Bud Early: You don't even own an ax? {{player}}, c'mon, we aren't kids anymore.
+Bud Early: These were my grandpa's. They aren't the most modern or sturdy, but it is better than nothing.
+Bud Early: Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind.
+=> END
+
+~ bud_daily
+Bud Early: Busy hands, happy heart! How's the field coming?
+=> END
+
+~ carrie
+Carrie Drop: You aren't lost, are ya?
+Carrie Drop: The Capital isn't some big organized thing- we all saw the flash. We all had broken windows- I heard even out in Acorn they got broken windows.
+Carrie Drop: But no one is running this thing- no one knows. Best bet, go to Crystal, hope someone crossed who knows. We're all just guessing on this side of the world.
+=> END
+
+~ ida
+Ida Knot: Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?
+=> END
+
+~ bon
+Bon Chance: Best ice on the coast, cut by these very hands. Fifteen for a block, and I'm practically giving it away.
+=> END
+
+~ quinn
+Quinn Tuple: Work goes faster with a song. One, two, and pull...
+=> END
+
+~ dale
+Dale Ease: Ah, a person of enterprise! Anything you grow, I can move. For a modest consideration.
+=> END
+
+~ hank
+Hank O'Hare: Feel this wool. No, really, feel it. Almost as soft as my hair.
+=> END
+
+~ lee_deep_water
+Lee Starbeard: Not in this boat. Past the shelf the water goes deep and the currents run hard. Deep water wants charts, a lit coast and a bigger hull.
+Lee Starbeard: The lighthouses used to light the way. They've been dark for years. Light them again and the deep sea opens up. Not tonight, though.
+=> END
+
+~ lee_accepted
+Lee Starbeard: Nothing we can do about it from here. Might as well do some fishing.
+You: Oh. I, uh, didn't bring my fishing rod.
+Lee Starbeard: I always bring a spare. It was Gil Netter's, the second to last fisher in Good Road.
+=> END
+
+~ lee_like_what
+Lee Starbeard: A fisher's house fit to live in, for a start. Mine lets the sea in at every seam.
+Lee Starbeard: The road. Nothing comes in or goes out of Good Road while the road's broken. Fix it to Cotyledon and we can trade again.
+Lee Starbeard: And the empty homes: bring them up to snuff, and new people will come to fill them. The last fisher who left said it was the houses, and eating nothing but fish every day.
+=> END

@@ -11,3 +11,5 @@ animals. Balance lists these in its Credits tab (`game/data/credits.json`).
 | houses, town_props, mountains | KayKit Medieval Hexagon Pack 1.0 | Kay Lousberg | github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 | CC0 1.0 |
 
 The same Quaternius animal pack has a Husky and a Shiba Inu: left out, since Balance keeps its own sled dogs.
+
+Interface (assets/ui/kenney): Kenney's UI Pack, RPG Expansion (the Adventure pack), CC0 1.0, kenney.nl (copied from github.com/iwenzhou/kenney). Built into assets/ui/balance_theme.tres by tools/make_ui_theme.gd.

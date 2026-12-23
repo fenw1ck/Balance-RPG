@@ -182,95 +182,87 @@ func where(person: String) -> String:
 		"Dale Ease": "Good Road inland"}.get(person, "")
 
 
+## People's words live in dialogue/good_road.dialogue (Dialogue Manager; owner, 22 Dec 2026), where the owner
+## edits them; the choices and the story logic stay here. A cue's lines as [speaker, text]; "" is the player.
+const TALK := "res://dialogue/good_road.dialogue"
+
+
+static func cue_lines(cue: String) -> Array:
+	return (Lines.spoken(TALK).get(cue, []) as Array).map(func(l): return ["" if l[0] == "You" else l[0], l[1]])
+
+
+## A cue's lines with the player's name filled in.
+func said(cue: String) -> Array:
+	return cue_lines(cue).map(func(l): return [PLAYER if l[0] == "" else l[0], String(l[1]).replace("{{player}}", PLAYER)])
+
+
 ## What someone says now: [lines ([speaker, text]), choices ([label, event])].
 func talk(person: String) -> Array:
-	var P := PLAYER
 	if int(step.get("Start", -1)) >= 0:
 		match person:
 			"Bud Early":
-				return [[["Bud Early", "There you are! You had glass in your hair like confetti. Hold still, let me look... no, you'll live. Ha!"],
-					["Bud Early", "Whole town's down here in their nightclothes. If you have a second, come to the farm. Not tonight! But soon. I've a few things you'll need, the way the world's going."]], []]
+				return [said("start_bud"), []]
 			"Lee Starbeard":
-				return [[["Lee Starbeard", "Do you think they are ok? Whoever's out there."],
-					["Lee Starbeard", "I'm taking the boat out for a closer look. I'd be glad of a second pair of eyes."]],
+				return [said("start_lee"),
 					[["Go now", "gonow"], ["Check on the others first", ""]]]
 			"Ida Knot":
-				return [[["Ida Knot", "What could it be? It's... did I bank the forge? I banked the forge. I think. What was I saying?"]], []]
+				return [said("start_ida"), []]
 			"Bon Chance":
-				return [[["Bon Chance", "That looks disastrous! Mind you, I once sailed through a storm that lit the sky green for a week, so."],
-					["Bon Chance", "Oh the wind blew high and the sky burned white, heave away, me lads... no? Nobody?"]], []]
+				return [said("start_bon"), []]
 			"Quinn Tuple":
-				return [[["Quinn Tuple", "My gran used to say a light in the north means a long winter. Never saw one this colour, though."],
-					["Quinn Tuple", "(humming a slow hauling song)"]], []]
+				return [said("start_quinn"), []]
 			"Dale Ease":
-				return [[["Dale Ease", "Terrible business. Terrible. Somebody's going to need a great deal of rope and lamp oil by morning, mark me."],
-					["Dale Ease", "If you hear what it was, tell me first. Information's worth more than fish."]], []]
+				return [said("start_dale"), []]
 			"Hank O'Hare":
-				return [[["Hank O'Hare", "Blew the shutters clean open and not a hair out of place. Thick hair is a wind-break, I always say."],
-					["Hank O'Hare", "I'll knit something warm for whoever turns up from over there. They'll be cold."]], []]
+				return [said("start_hank"), []]
 	match person:
 		"Lee Starbeard":
 			var i := int(step.get("Closer Look", -1))
 			if i == 0:
-				return [[["Lee Starbeard", "I still can't see what caused the explosion."]],
+				return [said("lee_boat_look"),
 					[["Can we go closer?", "closer"], ["I think I see something...", "something"]]]
 			if i == 1:
-				return [[["Lee Starbeard", "We have to find out what happened. Maybe the Capital would know, but the road is in such bad shape, I don't think anyone could make it right now."]],
+				return [said("lee_boat_fix_road"),
 					[["Then we'll fix the road", "accept"]]]
 			if i == 2:
-				return [[["Lee Starbeard", "Cast where it's open. Wait for the float to go under, then strike."]], []]
+				return [said("lee_boat_cast"), []]
 			if i == 3:
-				return [[["Lee Starbeard", "Good fish. That's breakfast, anyway."]], [["Can we go back?", "back"]]]
+				return [said("lee_boat_fish"), [["Can we go back?", "back"]]]
 			if is_done("Closer Look") and not step.has("Earning our Reputation"):
-				return [[["Lee Starbeard", "I've been thinking. Somebody has to go to the Capital and ask what happened. When the road's mended, that somebody could be you."],
-					["Lee Starbeard", "Five hundred to go, and five hundred more when you come back with news. It's honest pay for an honest errand."]],
+				return [said("lee_reputation_offer"),
 					[["I'll go", "reputation"], ["Not yet", ""]]]
 			if int(step.get("Earning our Reputation", -1)) == 1:
-				return [[["Lee Starbeard", "You're back. What did they say?"],
-					[PLAYER, "The Capital's as much in the dark as we are. Nobody's come from over the water, and the gate wardens say the light's been seen from their walls too."],
-					["Lee Starbeard", "Then nobody's coming to help. We'll have to find out for ourselves. Here, as promised. You've earned it."]], []]
+				return [said("lee_reputation_back"), []]
 			if is_done("Closer Look") and not is_done("Fix the Road"):
-				return [[["Lee Starbeard", "The road first. Nothing gets to the Capital till it's mended. Bud has logs, Ida has tools."]], []]
-			return [[["Lee Starbeard", "Fair winds, %s." % P]], []]
+				return [said("lee_road_first"), []]
+			return [said("lee_farewell"), []]
 		"Bud Early":
 			if int(step.get("Budding Friendship", -1)) == 0:
-				return [[["Bud Early", "There they are! Come in, come in. Now. Show me your tools."],
-					["Bud Early", "You don't even own an ax? %s, c'mon, we aren't kids anymore." % P],
-					["Bud Early", "These were my grandpa's. They aren't the most modern or sturdy, but it is better than nothing."],
-					["Bud Early", "Axe, watering can, seeds. The western field's yours to work: west of the barn, past the fence. Not the southern one, mind."]],
+				return [said("bud_farm_tools"),
 					[["Thank you, Bud", "kit"]]]
-			return [[["Bud Early", "Busy hands, happy heart! How's the field coming?"]], []]
+			return [said("bud_daily"), []]
 		"Carrie Drop":     # the Capital's grocer (owner, 16 Dec 2026; docs/story.md): she sends you north
-			return [[["Carrie Drop", "You aren't lost, are ya?"],
-				["Carrie Drop", "The Capital isn't some big organized thing- we all saw the flash. We all had broken windows- I heard even out in Acorn they got broken windows."],
-				["Carrie Drop", "But no one is running this thing- no one knows. Best bet, go to Crystal, hope someone crossed who knows. We're all just guessing on this side of the world."]], []]
+			return [said("carrie"), []]
 		"Ida Knot":
-			return [[["Ida Knot", "Oh! You. Yes. The anvil. I'll make you something, if I can find my tongs. Where are my tongs?"]], []]
+			return [said("ida"), []]
 		"Bon Chance":
-			return [[["Bon Chance", "Best ice on the coast, cut by these very hands. Fifteen for a block, and I'm practically giving it away."]], []]
+			return [said("bon"), []]
 		"Quinn Tuple":
-			return [[["Quinn Tuple", "Work goes faster with a song. One, two, and pull..."]], []]
+			return [said("quinn"), []]
 		"Dale Ease":
-			return [[["Dale Ease", "Ah, a person of enterprise! Anything you grow, I can move. For a modest consideration."]], []]
+			return [said("dale"), []]
 		"Hank O'Hare":
-			return [[["Hank O'Hare", "Feel this wool. No, really, feel it. Almost as soft as my hair."]], []]
+			return [said("hank"), []]
 	return [[[person, "Hello."]], []]
 
 
 ## Closer Look, in the boat (owner, 10 Dec 2026).
-const CLOSER := [["Lee Starbeard", "Not in this boat. Past the shelf the water goes deep and the currents run hard. Deep water wants charts, a lit coast and a bigger hull."],
-	["Lee Starbeard", "The lighthouses used to light the way. They've been dark for years. Light them again and the deep sea opens up. Not tonight, though."]]
-const ACCEPTED := [["Lee Starbeard", "Nothing we can do about it from here. Might as well do some fishing."],
-	["", "Oh. I, uh, didn't bring my fishing rod."],
-	["Lee Starbeard", "I always bring a spare. It was Gil Netter's, the second to last fisher in Good Road."]]
+static var CLOSER: Array = cue_lines("lee_deep_water")    # dialogue/good_road.dialogue
+static var ACCEPTED: Array = cue_lines("lee_accepted")
 
 
 ## Lee's answer to "Like what?" (Main Story): the fisher's house, the road, the empty homes.
-const LIKE_WHAT := [
-	["Lee Starbeard", "A fisher's house fit to live in, for a start. Mine lets the sea in at every seam."],
-	["Lee Starbeard", "The road. Nothing comes in or goes out of Good Road while the road's broken. Fix it to Cotyledon and we can trade again."],
-	["Lee Starbeard", "And the empty homes: bring them up to snuff, and new people will come to fill them. The last fisher who left said it was the houses, and eating nothing but fish every day."],
-]
+static var LIKE_WHAT: Array = cue_lines("lee_like_what")    # dialogue/good_road.dialogue
 
 
 func pack() -> Dictionary:

@@ -1,0 +1,178 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/kenney/buttonLong_brown.png" id="1_wl7jj"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney/buttonLong_brown_pressed.png" id="2_pxiic"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney/panelInset_brown.png" id="3_jvjb5"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney/panel_brown.png" id="4_pjh5l"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hdp13"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_wl7jj")
+texture_margin_left = 12.0
+texture_margin_top = 10.0
+texture_margin_right = 12.0
+texture_margin_bottom = 14.0
+modulate_color = Color(0.7, 0.7, 0.7, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t2mot"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.8235294, 0.47843137, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wl7jj"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_wl7jj")
+texture_margin_left = 12.0
+texture_margin_top = 10.0
+texture_margin_right = 12.0
+texture_margin_bottom = 14.0
+modulate_color = Color(1.12, 1.08, 1, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pxiic"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("2_pxiic")
+texture_margin_left = 12.0
+texture_margin_top = 8.0
+texture_margin_right = 12.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_jvjb5"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_wl7jj")
+texture_margin_left = 12.0
+texture_margin_top = 10.0
+texture_margin_right = 12.0
+texture_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pjh5l"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+texture = ExtResource("3_jvjb5")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_2yo0v"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+texture = ExtResource("4_pjh5l")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+
+[resource]
+Button/colors/font_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+Button/colors/font_disabled_color = Color(0.7254902, 0.6627451, 0.5411765, 1)
+Button/colors/font_focus_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+Button/colors/font_hover_color = Color(1, 0.8235294, 0.47843137, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+Button/colors/font_outline_color = Color(0.12, 0.07, 0.03, 1)
+Button/colors/font_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+Button/constants/outline_size = 4
+Button/styles/disabled = SubResource("StyleBoxTexture_hdp13")
+Button/styles/focus = SubResource("StyleBoxFlat_t2mot")
+Button/styles/hover = SubResource("StyleBoxTexture_wl7jj")
+Button/styles/hover_pressed = SubResource("StyleBoxTexture_pxiic")
+Button/styles/normal = SubResource("StyleBoxTexture_jvjb5")
+Button/styles/pressed = SubResource("StyleBoxTexture_pxiic")
+CheckBox/colors/font_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+CheckBox/colors/font_disabled_color = Color(0.7254902, 0.6627451, 0.5411765, 1)
+CheckBox/colors/font_focus_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+CheckBox/colors/font_hover_color = Color(1, 0.8235294, 0.47843137, 1)
+CheckBox/colors/font_hover_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+CheckBox/colors/font_outline_color = Color(0.12, 0.07, 0.03, 1)
+CheckBox/colors/font_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+CheckBox/constants/outline_size = 4
+CheckBox/styles/disabled = SubResource("StyleBoxTexture_hdp13")
+CheckBox/styles/focus = SubResource("StyleBoxFlat_t2mot")
+CheckBox/styles/hover = SubResource("StyleBoxTexture_wl7jj")
+CheckBox/styles/hover_pressed = SubResource("StyleBoxTexture_pxiic")
+CheckBox/styles/normal = SubResource("StyleBoxTexture_jvjb5")
+CheckBox/styles/pressed = SubResource("StyleBoxTexture_pxiic")
+CheckButton/colors/font_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+CheckButton/colors/font_disabled_color = Color(0.7254902, 0.6627451, 0.5411765, 1)
+CheckButton/colors/font_focus_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+CheckButton/colors/font_hover_color = Color(1, 0.8235294, 0.47843137, 1)
+CheckButton/colors/font_hover_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+CheckButton/colors/font_outline_color = Color(0.12, 0.07, 0.03, 1)
+CheckButton/colors/font_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+CheckButton/constants/outline_size = 4
+CheckButton/styles/disabled = SubResource("StyleBoxTexture_hdp13")
+CheckButton/styles/focus = SubResource("StyleBoxFlat_t2mot")
+CheckButton/styles/hover = SubResource("StyleBoxTexture_wl7jj")
+CheckButton/styles/hover_pressed = SubResource("StyleBoxTexture_pxiic")
+CheckButton/styles/normal = SubResource("StyleBoxTexture_jvjb5")
+CheckButton/styles/pressed = SubResource("StyleBoxTexture_pxiic")
+ItemList/styles/panel = SubResource("StyleBoxTexture_pjh5l")
+LineEdit/colors/font_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+LineEdit/styles/focus = SubResource("StyleBoxFlat_t2mot")
+LineEdit/styles/normal = SubResource("StyleBoxTexture_pjh5l")
+MenuButton/colors/font_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+MenuButton/colors/font_disabled_color = Color(0.7254902, 0.6627451, 0.5411765, 1)
+MenuButton/colors/font_focus_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+MenuButton/colors/font_hover_color = Color(1, 0.8235294, 0.47843137, 1)
+MenuButton/colors/font_hover_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+MenuButton/colors/font_outline_color = Color(0.12, 0.07, 0.03, 1)
+MenuButton/colors/font_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+MenuButton/constants/outline_size = 4
+MenuButton/styles/disabled = SubResource("StyleBoxTexture_hdp13")
+MenuButton/styles/focus = SubResource("StyleBoxFlat_t2mot")
+MenuButton/styles/hover = SubResource("StyleBoxTexture_wl7jj")
+MenuButton/styles/hover_pressed = SubResource("StyleBoxTexture_pxiic")
+MenuButton/styles/normal = SubResource("StyleBoxTexture_jvjb5")
+MenuButton/styles/pressed = SubResource("StyleBoxTexture_pxiic")
+OptionButton/colors/font_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+OptionButton/colors/font_disabled_color = Color(0.7254902, 0.6627451, 0.5411765, 1)
+OptionButton/colors/font_focus_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+OptionButton/colors/font_hover_color = Color(1, 0.8235294, 0.47843137, 1)
+OptionButton/colors/font_hover_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+OptionButton/colors/font_outline_color = Color(0.12, 0.07, 0.03, 1)
+OptionButton/colors/font_pressed_color = Color(1, 0.8235294, 0.47843137, 1)
+OptionButton/constants/outline_size = 4
+OptionButton/styles/disabled = SubResource("StyleBoxTexture_hdp13")
+OptionButton/styles/focus = SubResource("StyleBoxFlat_t2mot")
+OptionButton/styles/hover = SubResource("StyleBoxTexture_wl7jj")
+OptionButton/styles/hover_pressed = SubResource("StyleBoxTexture_pxiic")
+OptionButton/styles/normal = SubResource("StyleBoxTexture_jvjb5")
+OptionButton/styles/pressed = SubResource("StyleBoxTexture_pxiic")
+Panel/styles/panel = SubResource("StyleBoxTexture_2yo0v")
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_2yo0v")
+PopupPanel/styles/panel = SubResource("StyleBoxTexture_2yo0v")
+TabBar/colors/font_hovered_color = Color(1, 0.8235294, 0.47843137, 1)
+TabBar/colors/font_selected_color = Color(1, 0.8235294, 0.47843137, 1)
+TabBar/colors/font_unselected_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+TabBar/styles/tab_hovered = SubResource("StyleBoxTexture_wl7jj")
+TabBar/styles/tab_selected = SubResource("StyleBoxTexture_jvjb5")
+TabBar/styles/tab_unselected = SubResource("StyleBoxTexture_hdp13")
+TabContainer/colors/font_hovered_color = Color(1, 0.8235294, 0.47843137, 1)
+TabContainer/colors/font_selected_color = Color(1, 0.8235294, 0.47843137, 1)
+TabContainer/colors/font_unselected_color = Color(0.9647059, 0.91764706, 0.8235294, 1)
+TabContainer/styles/panel = SubResource("StyleBoxTexture_pjh5l")
+TabContainer/styles/tab_hovered = SubResource("StyleBoxTexture_wl7jj")
+TabContainer/styles/tab_selected = SubResource("StyleBoxTexture_jvjb5")
+TabContainer/styles/tab_unselected = SubResource("StyleBoxTexture_hdp13")

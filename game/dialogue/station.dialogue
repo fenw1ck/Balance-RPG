@@ -1,0 +1,51 @@
+# The Research Station's people (names from the roster; their words proposed, for the owner to change).
+# Each person has two cues: what they mutter while the Grime holds them, and what they say once cured.
+# Edit the words after each name; keep the cue names.
+
+~ jess_talkinn_grimed
+Jess Talkinn: Sing... no... can't remember the words...
+=> END
+
+~ jess_talkinn_cured
+Jess Talkinn: Bess? Oh, Bess. The greenhouse door: 1-2-0-9. Jen's birthday. Barry and Leif are still in there.
+=> END
+
+~ pete_moss_grimed
+Pete Moss: It itches... it itches under my skin...
+=> END
+
+~ pete_moss_cured
+Pete Moss: My hands... they're mine again. Thank you.
+=> END
+
+~ barry_busch_grimed
+Barry Busch: The beds... somebody water the beds...
+=> END
+
+~ barry_busch_cured
+Barry Busch: You came back for us. The beds will grow the cure, if you tend them.
+=> END
+
+~ juan_daysoon_grimed
+Juan Daysoon: Bread... the bread's burning... no...
+=> END
+
+~ juan_daysoon_cured
+Juan Daysoon: The hangar code's 4-4-7-1. Ben never left his plane. Please.
+=> END
+
+~ ben_lookin_grimed
+Ben Lookin: Clear the prop... clear... the prop...
+=> END
+
+~ ben_lookin_cured
+Ben Lookin: Bess. You came. Listen: there's something you have to do.
+=> END
+
+~ leif_green_grimed
+Leif Green: The tank... the crabs need... cold water...
+=> END
+
+~ leif_green_cured
+Leif Green: The tank still runs. Give it time and it'll keep you in crabs.
+=> END
