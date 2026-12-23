@@ -1,6 +1,6 @@
 # Balance: Open World RPG
 
-**▶ [Play Balance RPG](https://fenw1ck.github.io/Balance-RPG/)** (bookmark this one: it opens the game directly; no install; the first load is about 45 MB, so give it a minute; on a phone, turn it sideways). On the title page, **The main world in 3D** opens the 3D Good Road, or go straight there: **[the main world in 3D](https://fenw1ck.github.io/Balance-RPG/?practice=world3d:waterfront)**. Keys: WASD or arrows to walk, click or tap the ground to walk there, mouse wheel or + and − to zoom, M for the map, G for the grid.
+**▶ [Play Balance RPG](https://fenw1ck.github.io/Balance-RPG/)** (bookmark this one: it opens the game directly; no install; the first load is about 45 MB, so give it a minute; on a phone, turn it sideways). The game is in 3D: New game or Continue on the title page (Settings in the bag can switch to the old 2D view). Keys: WASD or arrows to walk, click or tap the ground to walk there, mouse wheel or + and − to zoom, Esc or I for the bag (Saves is a tab in it), M for the map, F5 to save, G for the grid.
 
 
 An open-world RPG about balance: every improvement made with Magic (this world's technology) releases Grime, so the player keeps weighing conflicting needs: people, homes, ecosystems and species against pollution. Early draft: the design is being written down; no game code yet.

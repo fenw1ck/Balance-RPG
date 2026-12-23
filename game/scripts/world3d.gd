@@ -138,6 +138,8 @@ func build_chunk(c: Vector2i) -> Node3D:
 		_thing(node, c, cd, t)
 	_wild(node, cd)
 	_crops(node, c)
+	if cd.piece == "town: Acorn":       # the canopy town (owner's notes, 22 Dec 2026)
+		Acorn3D.build(self, node, c, cd)
 	_edges(node, c)
 	return node
 
@@ -250,6 +252,8 @@ func piece(path: String, named: String) -> Mesh:
 func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 	var at := Vector3((t.x + t.w * 0.5) * TILE, height(c.x * ChunkData.N + t.x, c.y * ChunkData.N + t.y), (t.y + t.d * 0.5) * TILE)
 	var node: Node3D = null
+	if t.kind == "tree" and cd.piece == "town: Acorn" and Acorn3D.is_deck_fir(cd, t):
+		return                            # a fir with a tree house: Acorn3D draws it, bare below and crowned above
 	match t.kind:
 		"house":
 			var n := String(t.name)
@@ -290,7 +294,10 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 		"bedplant":
 			node = _fit(PackLook.meshes(PackLook.BUSHES, biome)[(t.x + t.y) % 3], 0.0, 0.5)   # a low clump in its bed
 		"bigtree":            # Acorn's great tree
-			node = _fit(PackLook.meshes(PackLook.BIRCHES, biome)[1], 0.0, maxf(float(t.h), 24.0))
+			if cd.piece == "town: Acorn":
+				node = Acorn3D.great_tree(self, float(t.h))
+			else:
+				node = _fit(PackLook.meshes(PackLook.BIRCHES, biome)[1], 0.0, maxf(float(t.h), 24.0))
 		"cliff":              # Ruby's cone: dark rock in strata
 			node = _cliff(t)
 		"tube":               # a lava tube's mouth
@@ -300,6 +307,8 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 		"ring":               # the town's standing ring (fast travel)
 			node = _ring()
 		"zipline":
+			if cd.piece == "town: Acorn":     # drawn by Acorn3D from the great tree's upper platform
+				return
 			node = _pole(6.0)
 		"ladder":
 			node = _fit(piece(PackLook.TOWN_PROPS, "ladder"), 0.0, 2.5)
@@ -352,6 +361,7 @@ func _boat() -> Node3D:
 ## Good Road's people as figures from the character creator's kit. Their looks are proposed (the sheet has
 ## no looks yet), chosen to fit each one's work on the roster: for the owner to change.
 const LOOKS := {
+	"Walter Log": {"body": "m_medium", "hair_style": "curly_short", "beard": "short", "skin": 5, "hair": 3, "eyes": 4, "clothes": 0, "trousers": 3},   # proposed (22 Dec 2026)
 	"Bud Early": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "skin": 4, "hair": 2, "eyes": 2, "clothes": 0, "trousers": 3},
 	"Lee Starbeard": {"body": "m_medium", "hair_style": "ponytail", "beard": "full", "skin": 2, "hair": 1, "eyes": 5, "clothes": 1, "trousers": 1},
 	"Bon Chance": {"body": "m_thin", "hair_style": "spiked", "beard": "short", "skin": 6, "hair": 0, "eyes": 1, "clothes": 3, "trousers": 0},
@@ -593,13 +603,15 @@ func _forest(node: Node3D, cd: ChunkData) -> void:
 func _npc(who: String, h: float, piece_name: String) -> Node3D:
 	# the people stand where the 2D world puts them, when the story has them here (Quests.where)
 	var q: Quests = _quests()
-	if q and q.where(who) != piece_name:
+	if q and q.where(who) != "" and q.where(who) != piece_name:     # "": not one of the story's movers (Walter in Acorn)
 		return null
 	var look: Dictionary = Appearance.default_look()
 	look.merge(LOOKS.get(who, {}), true)
 	look["outfit"] = "goodroad"
 	var n := Node3D.new()
 	var fig := Appearance.make(look)
+	if piece_name == "town: Acorn":
+		Acorn3D.dress(fig, who.length())
 	fig.scale = Vector3.ONE * clampf(h / 1.75, 0.9, 1.1)
 	n.add_child(fig)
 	var l := Label3D.new()

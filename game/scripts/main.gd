@@ -271,6 +271,13 @@ func _ready() -> void:
 		health_bar.value = minf(100.0, health_bar.value + Economy.heal(item))
 		_say("Ate the %s: +%d energy" % [item.to_lower(), Economy.energy(item)]))
 	add_child(saves)
+	bag.open_saves.connect(func():
+		bag.toggle()
+		_open_saves())
+	saves.closed.connect(func():       # Back from the saves screen returns to the bag, where it was opened
+		if not bag.shown and not (title.is_inside_tree() and title.visible):
+			bag.tab = "Saves"
+			bag.toggle())
 	add_child(talk)
 	talk.chosen.connect(_chose)
 	saves.load_slot.connect(_load_slot)
@@ -1515,11 +1522,6 @@ func _hud() -> void:
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
 	root.add_child(bar)
-	var sv := Button.new()  # the Saves screen (Esc on a keyboard)
-	sv.text = "Saves"
-	sv.custom_minimum_size = Vector2(72, 48)
-	sv.pressed.connect(_open_saves)
-	bar_box.add_child(sv)
 	quest_label.position = Vector2(12, 12 + minimap.custom_minimum_size.y + 22)
 	quest_label.add_theme_color_override("font_color", Color("ffd27a"))
 	quest_label.add_theme_font_size_override("font_size", 13)
@@ -2228,11 +2230,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			_sample()
 		elif e.keycode == KEY_F5:
 			_say("Saved" if Save.write(self, "auto", get_viewport().get_texture().get_image()) else "Could not save")
-		elif e.keycode == KEY_ESCAPE and not bag.shown and not worldmap.visible:
-			if saves.shown:
-				saves.show_screen(false)
-			else:
-				_open_saves()
+		elif e.keycode == KEY_ESCAPE and saves.shown:      # Esc: back from the saves screen to the bag
+			saves.show_screen(false)
+			saves.closed.emit()
+		elif e.keycode == KEY_ESCAPE and not worldmap.visible:   # Esc opens the bag (owner, 22 Dec 2026); Saves is a tab in it
+			bag.toggle()
+			_quest("bag")
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():

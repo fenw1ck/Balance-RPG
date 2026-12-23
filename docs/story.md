@@ -160,6 +160,17 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
 - **Willow, kelp and garlic** are foraging tasks on the way to Bird.
 - **Bird opens griffin fast travel**, so the summer passage is no longer needed to cross between the
   continents.
+- **Liberate Bird, the owner's answers (22 Dec 2026):**
+  - **The flying creature is the griffin.** No other flying mount, and no planes or machines: only griffins.
+  - **Ben Lookin has a griffin, Swell.** Ben wants to fly you to Bird, but Swell was grimed later than Ben, went
+    home to Bird and was grimed there; Ben doesn't know where he is. So you walk to Bird, which is how the willow
+    bark, kelp and garlic foraging happens on the way.
+  - **Jen Errator** came to Bird and was infected. She joined the last people of Bird in trying to find a cure,
+    but they did not manage it before she went full Grime. Her griffin, **Solar**, is grimed too.
+  - **Cured, Jen first asks whether Solar is OK.** Then she wants to be caught up on what is happening and to go
+    back home to report, and to open the remaining places for griffin travel.
+  - **Griffin platforms** (the landing for griffin travel) cost 400 wood or 400 stone and 10 Iron Bar each, at
+    Ruby, Bird, the Research Station and Coldspot.
 - **Seafaring comes from Tidal**, which opens Pirate's Cove and another way of fast travel.
 
 ## The Research Station, part three as first built (superseded above)
@@ -182,7 +193,8 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
 
 - **The rooms open one by one, each by what a cured worker knows:** Jess Talkinn gives the greenhouse code;
   Pete Moss has the galley key (Juan Daysoon is grimed in the galley; its pantry is a second source of
-  eggs); Juan knows the hangar code (Ben Lookin is grimed beside his bush plane). Each door is +10 friendship
+  eggs); Juan knows the roost code (Ben Lookin is grimed beside his griffin Swell's empty stall; owner,
+  22 Dec 2026: no planes, only griffins). Each door is +10 friendship
   with Bess. The other two domes stay dark for now.
 - **Curing Ben Lookin** (his lines proposed): Jen flew to Bird when the Grime came and never came back; free
   Bird and its griffins will carry you anywhere; willow bark, kelp and garlic are on the way. The quest

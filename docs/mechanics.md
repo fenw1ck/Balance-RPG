@@ -97,3 +97,15 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   rod, Steel-guide rod), net (Dip net, Cast net), trap (Fish trap, Crab pot: set it, check it the next day),
   forged at Ida's anvil; a Rod / Net / Trap button switches between them by the water. Fish added: eulachon
   (net), Dungeness crab (crab pot). Proposed numbers, for the owner to tune.
+
+## Griffins (owner, 22 Dec 2026)
+
+- **The only flying creature, and the only way to fly** (no planes or machines). Pilot is the skill.
+- **Affinity works as it does for the dogs** (docs/dogsledding.md).
+- **HP:** a griffin starts at 200 HP (higher than a dog) and can rise to 500 HP by being ridden, fed slop
+  that is not rancid, groomed, given housing upgrades, or praised (one praise a day counts).
+- **Food:** griffins eat slop, with the same HP values as for the dogs.
+- **Named griffins:** Solar (Jen Errator's, grimed with her at Bird) and Swell (Ben Lookin's, grimed after Ben;
+  he flew home to Bird).
+- **Griffin platforms** open griffin travel to a place: 400 wood or 400 stone, plus 10 Iron Bar, at Ruby, Bird,
+  the Research Station and Coldspot. Cured Jen opens the remaining places for griffin travel.

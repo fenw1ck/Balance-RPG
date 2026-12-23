@@ -28,12 +28,12 @@ built from free kits rather than drawn by hand, given one look, and its views ar
 | Waterfront and inland chunks in 3D (Practice: "The main world in 3D") | First step: ground, houses, props, trees, backdrop, walking |
 | People in the 3D world | Done for Good Road: figures from the creator's kit, looks proposed (for the owner), where the story puts them |
 | Talking and quests in 3D | Talking done (the same lines and quest steps as the 2D world, Shift or the Talk button); the boat, the farm and the road scenes still play in 2D |
-| Fishing, farming in 3D | Next |
+| Fishing, farming in 3D | Done (22 Dec 2026): your crops stand at their stage (the art engine's crop pictures, facing the camera); the float sits where you cast and dips at a bite |
 | The whole world in 3D, chunk by chunk as you walk (Good Road, the roads, the towns) | Done: built from scripts/world.gd's chunks; off the road the land is wooded, the world's edges walled with rock and hills |
 | The game itself in 3D | Done: the main game shows the world in 3D (main.gd's View3D); its rules, quests, talk, bag, saves and clock are the same; Settings has "The main world in 3D" (on), and ?view=2d shows the 2D view |
 | The opening night, Lee's boat, the day and night | In 3D: the night light and the glow, the boat with Lee in it, the clock's light |
-| What still draws in 2D only | Crops' growth stages, the fishing bobber, the chop timing marks (their screens and menus work) |
-| Towns in their own style (Acorn's canopy houses, Ruby's cone, Cotyledon's gardens, the Capital) | Next: their pieces are generic kit houses for now (the owner's Acorn notes are in docs/world.md) |
+| What still draws in 2D only | The chop timing marks (their screens and menus work) |
+| Towns in their own style (Acorn's canopy houses, Ruby's cone, Cotyledon's gardens, the Capital) | Acorn done (22 Dec 2026; scripts/acorn3d.gd, from the owner's notes): the great tree with five root-cellar doors (mushrooms, stores, Walter's workshop, a seed and rope shop), a spiral stair to its railed platform with three canopy houses and an upper platform, firs with tree houses on bare old-growth trunks, rope bridges joining them all, lanterns on the small branches, the zip line from the upper platform; Acorn's people in tree and high-vis colours with vine straps and garlands. A picture for now: you walk the ground (climbing comes later). Next: Ruby's cone, Cotyledon's gardens, the Capital's walls, Crystal |
 | The 2D world retired | When nothing is left that only the 2D view shows |
 
 ## How a chunk becomes 3D
@@ -66,6 +66,6 @@ Choices (the buttons at the end of a talk) and the story's logic stay in the cod
 
 ## Where to play
 
-- https://fenw1ck.github.io/Balance-RPG/ opens the game (bookmark it); the title page has "The main world in 3D".
-- https://fenw1ck.github.io/Balance-RPG/?practice=world3d:waterfront goes straight into the 3D waterfront.
+- https://fenw1ck.github.io/Balance-RPG/ opens the game (bookmark it). New game and Continue are in 3D (22 Dec 2026); the title page's separate 3D button is gone, because that view (Practice › world3d) has no bag, saves or HUD. Esc opens the bag; Saves is a tab in it (owner, 22 Dec 2026).
+- https://fenw1ck.github.io/Balance-RPG/?practice=world3d:waterfront opens the 3D waterfront view on its own, for looking around (no bag or saves).
 - For the links to stay up after every merge, Pages must publish from GitHub Actions only (Settings, Pages, Source: "GitHub Actions"). With "Deploy from a branch" a second job publishes the readme alone and the game is missing until the game's build finishes.

@@ -39,7 +39,7 @@ const ENTRIES := [
 		["town:Ruby", "Ruby: inside the cone; Philip Tank forges the brake claw"],
 	]],
 	["The main world in 3D (first step)", [
-		["world3d:waterfront", "Good Road waterfront in 3D: the free kits, the land sides closed, the sea open"],
+		["world3d:waterfront", "A 3D view alone (no bag or saves): Good Road waterfront"],
 		["world3d:inland", "Good Road inland in 3D"],
 	]],
 	["The Research Station", [

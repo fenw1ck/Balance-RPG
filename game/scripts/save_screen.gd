@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal load_slot(slot: String)
 signal save_slot(slot: String)
+signal closed                     # Back pressed: the game returns to where the screen was opened from
 
 const GOLD := Color("ffd27a")
 const INK := Color("fff3d6")
@@ -25,7 +26,7 @@ func _ready() -> void:
 	var back := Button.new()
 	back.text = "‹ Back"
 	back.custom_minimum_size = Vector2(90, 40)
-	back.pressed.connect(func(): show_screen(false))
+	back.pressed.connect(func(): show_screen(false); closed.emit())
 	top.add_child(back)
 	var title := Label.new()
 	title.text = "   Saves, newest first"
