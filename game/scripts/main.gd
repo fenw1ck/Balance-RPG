@@ -271,6 +271,13 @@ func _ready() -> void:
 		health_bar.value = minf(100.0, health_bar.value + Economy.heal(item))
 		_say("Ate the %s: +%d energy" % [item.to_lower(), Economy.energy(item)]))
 	add_child(saves)
+	bag.open_saves.connect(func():
+		bag.toggle()
+		_open_saves())
+	saves.closed.connect(func():       # Back from the saves screen returns to the bag, where it was opened
+		if not bag.shown and not (title.is_inside_tree() and title.visible):
+			bag.tab = "Saves"
+			bag.toggle())
 	add_child(talk)
 	talk.chosen.connect(_chose)
 	saves.load_slot.connect(_load_slot)
@@ -337,6 +344,7 @@ func set_view_3d(on: bool) -> void:
 	if on and view3d == null:
 		view3d = preload("res://scenes/world3d.tscn").instantiate()
 		view3d.embedded = true
+		view3d.host = self
 		view3d.world = world                 # the same chunks, the same road damage and its repairs
 		view3d.name = "View3D"
 		view3d.pos = Vector3(player.pos.x, 0, player.pos.y)
@@ -1514,11 +1522,6 @@ func _hud() -> void:
 	bar.position = Vector2(-150, -150)
 	bar.struck.connect(_stroke)
 	root.add_child(bar)
-	var sv := Button.new()  # the Saves screen (Esc on a keyboard)
-	sv.text = "Saves"
-	sv.custom_minimum_size = Vector2(72, 48)
-	sv.pressed.connect(_open_saves)
-	bar_box.add_child(sv)
 	quest_label.position = Vector2(12, 12 + minimap.custom_minimum_size.y + 22)
 	quest_label.add_theme_color_override("font_color", Color("ffd27a"))
 	quest_label.add_theme_font_size_override("font_size", 13)
@@ -2073,6 +2076,7 @@ func _process(delta: float) -> void:
 		floor_glass.visible = false
 		view3d.follow(player.pos, heading, player.pos.distance_to(_last3d) > 0.001 and boat_mode == "", delta, boat_mode != "")
 		view3d.set_hour(fmod(minutes / 60.0, 24.0))
+		view3d.set_bobber(null if fish.is_empty() else Vector2(fish.spot.at.x + 0.5, fish.spot.at.y + 0.5), not fish.is_empty() and fish.get("state", "") == "bite")
 		_last3d = player.pos
 
 
@@ -2226,11 +2230,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			_sample()
 		elif e.keycode == KEY_F5:
 			_say("Saved" if Save.write(self, "auto", get_viewport().get_texture().get_image()) else "Could not save")
-		elif e.keycode == KEY_ESCAPE and not bag.shown and not worldmap.visible:
-			if saves.shown:
-				saves.show_screen(false)
-			else:
-				_open_saves()
+		elif e.keycode == KEY_ESCAPE and saves.shown:      # Esc: back from the saves screen to the bag
+			saves.show_screen(false)
+			saves.closed.emit()
+		elif e.keycode == KEY_ESCAPE and not worldmap.visible:   # Esc opens the bag (owner, 22 Dec 2026); Saves is a tab in it
+			bag.toggle()
+			_quest("bag")
 		elif e.keycode == KEY_G:
 			show_grid = not show_grid
 			for g in grounds.get_children():

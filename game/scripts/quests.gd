@@ -64,7 +64,7 @@ const QUESTS := {
 		["Plant the greenhouse beds with the cure's ingredients", "planted"],
 		["Tend the beds (water each day, rest at Bess's camp) and harvest", "harvested"],
 		["Free Juan Daysoon in the galley (Pete Moss has the key)", "degrime:Juan Daysoon"],
-		["Free Ben Lookin in the hangar (Juan knows the code)", "degrime:Ben Lookin"]]},
+		["Free Ben Lookin in the roost (Juan knows the code)", "degrime:Ben Lookin"]]},
 	# Ben Lookin's errand (owner, 17 Dec 2026): Bird holds tier II and the bees; it opens griffin travel
 	"Liberate Bird": {"title": "Liberate Bird", "main": true, "steps": [
 		["Forage willow bark on the way to Bird", "forage:Willow bark"],
@@ -175,11 +175,12 @@ func _after(q: String) -> Array:
 
 ## Where each person is: on the shore the night of the explosion, otherwise at home or work.
 func where(person: String) -> String:
-	if int(step.get("Start", -1)) >= 0:
-		return "Good Road waterfront"
-	return {"Bud Early": "Bud's farm", "Lee Starbeard": "Good Road waterfront", "Bon Chance": "Good Road waterfront",
+	var home: String = {"Bud Early": "Bud's farm", "Lee Starbeard": "Good Road waterfront", "Bon Chance": "Good Road waterfront",
 		"Ida Knot": "Good Road inland", "Hank O'Hare": "Good Road inland", "Quinn Tuple": "Good Road inland",
 		"Dale Ease": "Good Road inland"}.get(person, "")
+	if home != "" and int(step.get("Start", -1)) >= 0:   # the night of the explosion: Good Road is on the shore
+		return "Good Road waterfront"
+	return home
 
 
 ## People's words live in dialogue/good_road.dialogue (Dialogue Manager; owner, 22 Dec 2026), where the owner

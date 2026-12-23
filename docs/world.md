@@ -117,6 +117,15 @@ Every town's buildings look different, so a player knows where they are from one
 - **Crystal:** bright Norwegian colours on A-frame houses in a row along the flood wall.
 - **Acorn:** spiral stairs round the trunk rise through a hatch onto a railed platform that rings the trunk; the canopy houses stand on the platform. The ground-floor homes' doors are in the great roots, attached to the tree.
 - **Research Station:** about ten domes, joined by corridors on the ground.
+- **Bird in 3D (owner, 22 Dec 2026):** six apartments carved into the cliff and four houses on the moor (the
+  plateau) just above the cliffs, with little alleys that make the cliff stairs, paths and rope walkways easy to
+  find. Just above sea level on the dock: one building, a home and the fish shop, with four small fishing boats
+  at the dock. The cliff dwellings are carved with some windows; they are often only one room deep, but the
+  depth of a room varies, and an apartment has two or three rooms. Storage is often deeper in, where it is
+  dark; small sleeping nooks are often deeper too, only big enough to sleep in. Most of life happens in the main
+  rooms. The feel is acrobatic and swift: the locals would rather climb the cliff face than use the tourist
+  stairs, ladders and walkways. Clothes are made for a lot of wind: everyone wears goggles, on the head or over
+  the eyes; waterproofs are common (too close to the ocean not to be wet), and so are climbing shoes.
 - **Bird:** ladders run to the top of the cliff and only one down to the waterline; paths on the outside of the cliff join neighbouring rooms, and the rooms join up inside. Nesting puffins and scraggly, bonsai-shaped plants are ornament on the cliff face, not its top.
 - **Your wagon:** one step fixed to the door, clear of the ground and the wheels; walls reaching higher, under a curved roof with depth; both wheels the same size; the far-side wheels show behind, joined to the near ones by axles; shafts fixed to the wagon.
 

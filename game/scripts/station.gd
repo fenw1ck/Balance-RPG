@@ -65,17 +65,17 @@ var gh_a := Vector3.ZERO            # the corridor: from the first dome's wall t
 var gh_b := Vector3.ZERO
 ## Part four (owner's step, 17 Dec 2026): more of the station opens, each room's door unlocked by what a
 ## cured worker knows. The greenhouse (Jess Talkinn's code), the galley (Pete Moss's key; Juan Daysoon),
-## the hangar (Juan's code; Ben Lookin and his plane). Curing Ben starts Liberate Bird (docs/story.md).
+## the roost (Juan's code; Ben Lookin and his griffin Swell's empty stall; owner, 22 Dec 2026: no planes, only griffins). Curing Ben starts Liberate Bird (docs/story.md).
 const ROOMS := [
 	{"id": "greenhouse", "at": Vector3(-20, 0, -18), "r": 6.0, "key": "Greenhouse code", "door": "4f7a5a", "floor": "3f5a3a", "event": "door:2",
 		"open": "1-2-0-9. The keypad blinks green and the door hisses open on a corridor; at its end, purple grow lights."},
-	{"id": "hangar", "at": Vector3(18, 0, -22), "r": 5.6, "key": "Hangar code", "door": "4a5a7a", "floor": "50545c", "event": "door:hangar",
-		"open": "Juan's code: the hangar door grinds up. Inside, a bush plane, its wings furred with purple."},
+	{"id": "hangar", "at": Vector3(18, 0, -22), "r": 5.6, "key": "Roost code", "door": "4a5a7a", "floor": "50545c", "event": "door:hangar",
+		"open": "Juan's code: the roost door grinds up. Inside, a griffin's stall: straw, a perch, a saddle on its rack. No griffin."},
 	{"id": "galley", "at": Vector3(-6, 0, -36), "r": 5.2, "key": "Galley key", "door": "7a5a3a", "floor": "5a4a3a", "event": "door:galley",
 		"open": "Pete's key turns. The galley: tables, a cold stove, and a pantry that smells of bread gone hard."},
 ]
 ## Who knows what, once cured: the key to the next room.
-const KNOWS := {"Jess Talkinn": "Greenhouse code", "Pete Moss": "Galley key", "Juan Daysoon": "Hangar code"}
+const KNOWS := {"Jess Talkinn": "Greenhouse code", "Pete Moss": "Galley key", "Juan Daysoon": "Roost code"}
 var rooms := {}                    # id -> {door: Node3D, dir, a, b, open: float}
 
 
@@ -259,7 +259,7 @@ func _patch_mesh(list: Array, col: Color) -> void:
 
 
 ## The rooms off the first dome: each a floor, the corridor's inside, a locked door in the first dome's wall
-## (StationLabs fills them: the greenhouse's beds and tank, the galley, the hangar's plane).
+## (StationLabs fills them: the greenhouse's beds and tank, the galley, the roost's empty stall).
 func _greenhouse() -> void:
 	for rm in ROOMS:
 		var at: Vector3 = rm.at
@@ -704,8 +704,9 @@ func on_cured(who: String) -> void:
 	if who == "Ben Lookin":
 		var q: Quests = GameState.g().quests
 		var st := q.start("Liberate Bird")
-		pages("Ben Lookin", ["\"Jen flew to Bird when the Grime came. Bird's the source, or near it, and she never came back.\"",
-			"\"Bird's choked with it. Liberate Bird, and the griffins there will carry you anywhere: no more summer passage.\"",
+		pages("Ben Lookin", ["\"Jen flew to Bird on Solar when the Grime came. Bird's the source, or near it, and she never came back.\"",
+			"\"I'd fly you there myself, but Swell's gone. The Grime took him after it took me, and he went home to Bird. I don't know where he is now.\"",
+			"\"So we walk. Bird's choked with it. Liberate Bird, and the griffins there will carry you anywhere: no more summer passage.\"",
 			"\"You'll want willow bark, kelp and garlic. You'll find them on the way.\"" + ("  " + st if st != "" else "")], "I'll go", close_panel)
 
 

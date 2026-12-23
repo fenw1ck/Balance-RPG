@@ -75,7 +75,10 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
 
 10. **Liberate Bird** (owner, 17 Dec 2026): cured Ben Lookin asks it; willow, kelp and garlic foraged on the way;
     tier II of the cure and beekeeping found at Bird (the west thinks the bees died out); Bird opens griffin
-    fast travel between the continents.
+    fast travel between the continents. Owner's answers (22 Dec 2026; docs/story.md "Liberate Bird"): the
+    flying creature is the griffin; Jen Errator went full Grime at Bird with her griffin Solar; Ben's griffin
+    Swell went home to Bird and was grimed, so you walk; Bird is 6 cliff apartments, 4 houses on the moor
+    above and the dock house with four fishing boats.
 11. **Tidal's seafaring** (owner, 17 Dec 2026): opens Pirate's Cove and another way of fast travel.
 12. **Free assets and the main world in 3D** (owner, 22 Dec 2026; docs/world3d.md): free packs in place of
     hand-built art, one palette and toon finish, the long view blocked, dialogue in Dialogue Manager files.
@@ -100,7 +103,6 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
 
 ## C: later
 
-- Bird's flying creature (dragonfly, dragon, griffin or giant tern).
 - Walking stick upgrades (walking speed); cape embroidery patches that show skills.
 - Art-Assets wireframes still open: the load-game list, 3D models of mammals, fish, buildings with rooms,
   people, weapons, flora and terrain; plant families through the seasons.

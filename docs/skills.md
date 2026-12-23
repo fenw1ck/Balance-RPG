@@ -238,7 +238,7 @@ Replaces the 21 above. Each family is a top tab on the skills screen; each profe
 | Land | Farmer, Rancher, Beekeeper, Forager |
 | Forest | Lumberjack, Arborist (one harvests, one tends: the balance theme in miniature) |
 | Water | Fisher, Sailor (Captain and Seafarer merged; captain is a rank, pirate a reputation; navigation, lighthouses, the deep sea) |
-| Air | Pilot (flies a giant creature: dragonfly, dragon, griffin or giant tern, to be chosen; never a machine) |
+| Air | Pilot (flies a griffin, owner 22 Dec 2026; never a machine) |
 | Earth | Miner, Mason (stone, roads, homes, lighthouses, the museum, Ruby's halls), Cutter (ice and peat) |
 | Making | Blacksmith, Jeweler, Carpenter, Weaver (cloth, sails, nets, rope, clothing), Tinker |
 | Care | Healer, Chef (food and drink: Crystal's hot drinks, brewing), Bard |

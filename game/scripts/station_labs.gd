@@ -121,16 +121,20 @@ func setup_galley(centre: Vector3) -> void:
 	_worker(centre + Vector3(0.3, 0, -0.5), 3)
 
 
-## The hangar (part four): Ben Lookin's bush plane, grounded and furred with Grime; Ben, grimed, beside it.
+## The roost (part four; owner, 22 Dec 2026: no planes, only griffins): Ben Lookin's griffin Swell's stall,
+## empty (Swell was grimed after Ben and flew home to Bird): straw, a perch beam, a feed trough, a saddle on its
+## rack, claw marks. Ben, grimed, beside it.
 func setup_hangar(centre: Vector3) -> void:
-	var plane := centre + Vector3(0, 0, -0.6)
-	_box(Vector3(0.9, 0.9, 4.2), plane + Vector3(0, 1.0, 0), Color("d8d2c0"))            # the fuselage
-	_box(Vector3(7.0, 0.12, 1.2), plane + Vector3(0, 1.55, -0.4), Color("c8402a"))       # the wing
-	_box(Vector3(2.4, 0.1, 0.7), plane + Vector3(0, 1.2, 1.9), Color("c8402a"))          # the tailplane
-	_box(Vector3(0.1, 0.8, 0.6), plane + Vector3(0, 1.6, 1.9), Color("c8402a"))
-	_box(Vector3(1.4, 0.08, 0.12), plane + Vector3(0, 1.0, -2.2), Color("3a3a3a"))       # the propeller
+	var stall := centre + Vector3(0, 0, -0.8)
+	_box(Vector3(3.2, 0.25, 2.6), stall + Vector3(0, 0.12, 0), Color("c8a85a"))           # the straw bed
 	for sd in [-1.0, 1.0]:
-		_box(Vector3(0.08, 0.6, 0.08), plane + Vector3(sd * 0.7, 0.3, -1.0), Color("3a3a3a"))
+		_box(Vector3(0.18, 2.4, 0.18), stall + Vector3(sd * 1.7, 1.2, -1.2), Color("6a5038"))   # the perch's posts
+	_box(Vector3(3.6, 0.22, 0.22), stall + Vector3(0, 2.3, -1.2), Color("6a5038"))       # the perch beam
+	_box(Vector3(1.4, 0.4, 0.5), stall + Vector3(2.4, 0.2, 0.6), Color("5a4a3a"))        # the feed trough (slop, cold)
+	_box(Vector3(0.7, 0.9, 0.12), stall + Vector3(-2.5, 1.1, 0.8), Color("5a4030"))      # the saddle rack
+	_box(Vector3(0.6, 0.3, 0.6), stall + Vector3(-2.5, 1.0, 1.0), Color("8e5a2a"))       # the saddle
+	for k in 3:                                                                          # claw marks on the floor
+		_box(Vector3(0.05, 0.02, 0.9), stall + Vector3(-0.3 + k * 0.25, 0.27, 0.4), Color("3a2a1a"))
 	_lamp(centre, Color("cfe0ff"))
 	_worker(centre + Vector3(2.0, 0, 1.2), 4)
 

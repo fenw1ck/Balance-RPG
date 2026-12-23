@@ -156,7 +156,7 @@ func _process(_d):
 			_go(gd.a - gd.dir * 0.8)
 			_go(s.DOME + Vector3(0, 0, -3))
 			_go(s.rooms["hangar"].door.position + (s.DOME - s.rooms["hangar"].door.position).normalized() * 1.0)
-			ok(_do("room:hangar") and s.rooms["hangar"].unlocked, "Juan's code opens the hangar")
+			ok(_do("room:hangar") and s.rooms["hangar"].unlocked, "Juan's code opens the roost")
 			var hd: Dictionary = s.rooms["hangar"]
 			_go(hd.a)
 			_go(hd.b)
@@ -169,7 +169,7 @@ func _process(_d):
 		ok(_do("lab_cure") and wk.state == "cured", "%s freed (%s)" % [who, s.where])
 		wk.pos = Vector3(50, 0, 50)
 		s.close_panel()
-	ok(g.uses.count("Galley key") == 1 and g.uses.count("Hangar code") == 1, "each cured worker knew the next room")
+	ok(g.uses.count("Galley key") == 1 and g.uses.count("Roost code") == 1, "each cured worker knew the next room")
 	ok(q.step.has("Liberate Bird") and int(q.step["Retake the Research Station"]) == -1, "Ben Lookin's errand: Liberate Bird; the station retaken")
 
 	print("labs: %d failed" % fails.size())

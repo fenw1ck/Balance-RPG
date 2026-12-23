@@ -5,7 +5,7 @@ extends CanvasLayer
 ## answers "where could this go?" for the selected item. Opened with the Bag button, I or Tab;
 ## closed the same way or with Esc. The three items are the wireframe's samples until items exist.
 
-const TOP := ["Bag", "Wear", "Skills", "Characters", "Quests", "Codex", "Towns", "Map", "Practice", "Settings", "Credits"]
+const TOP := ["Bag", "Saves", "Wear", "Skills", "Characters", "Quests", "Codex", "Towns", "Map", "Practice", "Settings", "Credits"]
 const SUB := ["All", "Tools", "Food", "Crops and forage", "Fish", "Materials", "Treasures", "Key items"]
 const SLOTS := 24
 const GOLD := Color("ffd27a")
@@ -42,6 +42,7 @@ var skills: Skills  # techniques, levels and learned skills (10 Dec 2026)
 var tech_sel := "Navigation"
 signal learned(text: String)
 signal ate(item: String)
+signal open_saves                    # the Saves tab's button: the save and load screen (owner, 22 Dec 2026: Esc opens the bag, saves are in it)
 var tab := "Bag"
 var extra: Array = []  # items a scene adds (the sled's booties, food, time pause); "act": [label, Callable]
 var sub := "All"
@@ -259,6 +260,17 @@ func _build() -> void:
 		return
 	if tab == "Settings":
 		_settings_tab()
+		return
+	if tab == "Saves":
+		_label("Saves", Vector2(0, 0), GOLD, 22)
+		_label("Save your game to a slot, or load one. F5 saves to the autosave slot at any time.", Vector2(0, 40), INK, 15, 600)
+		var sb := Button.new()
+		sb.name = "OpenSaves"
+		sb.text = "Save or load a game"
+		sb.custom_minimum_size = Vector2(240, 48)
+		sb.position = Vector2(0, 84)
+		sb.pressed.connect(func(): open_saves.emit())
+		body.add_child(sb)
 		return
 	if tab == "Credits":
 		_credits_tab()
