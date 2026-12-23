@@ -939,6 +939,21 @@ func follow(tile_pos: Vector2, heading: Vector2, moving: bool, delta: float, boa
 	stream()
 	build_next()
 	_place(false, delta)
+	_face_you(delta)
+
+
+## People nearby turn to face you (owner, 22 Dec 2026: the pictures showed Walter's back); farther off they
+## keep the way the town stood them.
+func _face_you(delta: float) -> void:
+	for who in people:
+		var n = people[who]
+		if not is_instance_valid(n) or not (n as Node3D).is_inside_tree():
+			continue
+		var fig := (n as Node3D).get_node_or_null("Figure") as Node3D
+		var d: Vector3 = pos - (n as Node3D).global_position
+		if fig == null or Vector2(d.x, d.z).length() > 7.0 or Vector2(d.x, d.z).length() < 0.2:
+			continue
+		fig.rotation.y = lerp_angle(fig.rotation.y, atan2(-d.x, -d.z) - (n as Node3D).global_rotation.y, clampf(delta * 4.0, 0, 1))
 
 
 ## Lee's boat (Closer Look): you and Lee in it, out on the water, while the main game rows it.
@@ -1051,6 +1066,7 @@ func _process(delta: float) -> void:
 			me_anim.play(n, 0.25)
 		me_anim.speed_scale = 0.55 * v.length() if v.length() > 0.05 else 0.0
 	_place(false, delta)
+	_face_you(delta)
 	if talk_btn:
 		var who := nearest_person()
 		talk_btn.visible = who != "" and not talk.open

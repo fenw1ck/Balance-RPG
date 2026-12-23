@@ -450,4 +450,4 @@ static func dress(fig: Node3D, k: int) -> void:
 				kit.add_child(ball(0.022, LEAF_LIGHT, p))
 			3:
 				kit.add_child(ball(0.022, Color("8a5a2a"), p))      # an acorn
-	kit.add_child(rod(Vector3(0, 1.7, -0.12), Vector3(0.03, 1.4, -0.16), 0.012, vis))   # the ribbon down the back
+	kit.add_child(rod(Vector3(0, 1.7, 0.12), Vector3(0.03, 1.4, 0.16), 0.012, vis))   # the ribbon down the back (figures face -z)
