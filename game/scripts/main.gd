@@ -785,7 +785,7 @@ func _find_target() -> void:
 	if act == "":  # the rides: Ruby's lava tubes, Acorn's zip line
 		for t in things:
 			var d: Dictionary = t.data
-			if d.kind in ["tube", "zipline"] and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.7:
+			if d.kind in ["tube", "zipline"] and not d.get("closed", false) and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 1.7:
 				target = t
 				act = "Slide down" if d.kind == "tube" else "Zip line"
 				break

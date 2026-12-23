@@ -171,6 +171,16 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
     back home to report, and to open the remaining places for griffin travel.
   - **Griffin platforms** (the landing for griffin travel) cost 400 wood or 400 stone and 10 Iron Bar each, at
     Ruby, Bird, the Research Station and Coldspot.
+- **People's story state can change (owner, 22 Dec 2026):** the sheet records each person's *starting* story
+  state, because anyone can be grimed again by touching Grime.
+- **Coldspot's people (owner, 22 Dec 2026):** none at the start; once Coldspot is retaken, its people cover every
+  role, and the rest of those once listed for it live in the Capital (Tina Sardines moved there). Kobe Usnote starts
+  in the Capital and moves to Coldspot through friendship quests once Coldspot opens. No Coldspot person is a
+  Beekeeper yet (open question for the owner).
+- **Placed by the owner (22 Dec 2026):** Austin Tachin, Chey Bold and Erin Taut in the Capital; Pear Swell in
+  Basket; Billy Best in Pirate's Cove; Bambi Lion comes from Pirate's Cove.
+- **Gil Netter** (owner, 22 Dec 2026: "a great name"): Good Road's second-to-last fisher, who left for Tidal;
+  Lee keeps his spare rod. The sheet now has him, Pete Moss and Barry Busch.
 - **Seafaring comes from Tidal**, which opens Pirate's Cove and another way of fast travel.
 
 ## The Research Station, part three as first built (superseded above)

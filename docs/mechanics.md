@@ -109,3 +109,26 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   he flew home to Bird).
 - **Griffin platforms** open griffin travel to a place: 400 wood or 400 stone, plus 10 Iron Bar, at Ruby, Bird,
   the Research Station and Coldspot. Cured Jen opens the remaining places for griffin travel.
+
+## Town clothes that do something (owner, 22 Dec 2026)
+
+- **Cotyledon's tunics** have many pockets: wearing Cotyledon clothes gives 10 extra item slots.
+
+## The roster on the sheet (22 Dec 2026)
+
+The Characters tab now has columns for each person's name meaning, age, look (body, hair style, hair colour,
+skin tone, eyes, clothes colour), personality, voice, job and hours, home, family, loved and liked gifts,
+starting story state and animals. Entries marked "(proposed)" are Claude's, for the owner to change.
+`game/data/characters.json` follows the sheet (118 people). Name meanings marked "?" are for the owner.
+
+## The Ecology tab's web (owner, 22 Dec 2026)
+
+Every species is part of its ecosystem's relationship web. "Eaten By" and "Eats/Pollinates" name only common names
+that exist as rows (a missing one gets its own row); "-" means none (moss has no prey; an apex predator may have no
+predator). Pollinators list the plants they pollinate, and decomposers the species whose remains they break down;
+those links show in the pollinator's or decomposer's row, not as "Eaten By" in the plant's. Added 22 Dec 2026 so
+every name links: Phytoplankton, Zooplankton, Macrotermes Termite (Island 2 and 4), Mosquito, Clam, Longhorn
+beetle, Mayfly, Alpine Bistort and Mountain avens (Temperate Mountainous), and the Temperate Old Growth animals
+(Roosevelt elk, Black bear, Douglas squirrel, Banana slug, Northern spotted owl, Steller's jay, Rufous
+hummingbird, bumblebee, mountain lion), which had only plants before. A new column, Art status, says for each
+species: in game (or a stand-in), free asset found, or not made.

@@ -140,6 +140,7 @@ jobs:
           $G --headless --path game -s tests/views_test.gd
           $G --headless --path game -s tests/view3d_test.gd
           $G --headless --path game -s tests/acorn3d_test.gd
+          $G --headless --path game -s tests/ruby3d_test.gd
 
   deploy:
     needs: build

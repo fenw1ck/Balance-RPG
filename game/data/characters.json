@@ -166,19 +166,19 @@
   {
    "name": "Arthur Unknown",
    "skills": "Researcher",
-   "home": "",
+   "home": "Capital",
    "best": "Capital"
   },
   {
    "name": "Austin Tachin",
    "skills": "Pilot, Animal Handling, Captain, Seafarer",
-   "home": "Bird",
+   "home": "Capital",
    "best": "Capital"
   },
   {
    "name": "Bambi Lion",
    "skills": "Animal Handling",
-   "home": "Capital",
+   "home": "Pirates' Cove",
    "best": "Capital"
   },
   {
@@ -208,14 +208,14 @@
   {
    "name": "Erin Taut",
    "skills": "Researcher, Cutter, Fish",
-   "home": "",
+   "home": "Capital",
    "best": "Capital"
   },
   {
    "name": "Kobe Usnote",
    "skills": "Researcher, tinker",
    "home": "Capital",
-   "best": "Capital"
+   "best": "Coldspot"
   },
   {
    "name": "Malcolm Tent",
@@ -299,7 +299,7 @@
    "name": "Tina Sardines",
    "skills": "Fish, tinker, cutter",
    "home": "Good Road",
-   "best": "Coldspot"
+   "best": "Capital"
   },
   {
    "name": "Al Ein",
@@ -346,8 +346,8 @@
   {
    "name": "Pear Swell",
    "skills": "Chef, Farmer, Arborist",
-   "home": "Cotyledon",
-   "best": "Cotyledon"
+   "home": "Basket",
+   "best": "Basket"
   },
   {
    "name": "Peter Patter",
@@ -532,8 +532,8 @@
   {
    "name": "Billy Best",
    "skills": "Ranch, Mine",
-   "home": "Ruby",
-   "best": "Ruby"
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
   },
   {
    "name": "Cat Mondeui",
@@ -621,75 +621,93 @@
   },
   {
    "name": "Bernd Dinner",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Chef, Farmer, Grocer",
+   "home": "Cotyledon",
+   "best": "Cotyledon"
   },
   {
    "name": "Claire Lee-Wright",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Researcher, Bard, Tinker",
+   "home": "Capital",
+   "best": "Capital"
   },
   {
    "name": "Dawn Knight",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Tinker, Healer, Bard",
+   "home": "Bird",
+   "best": "Bird"
   },
   {
    "name": "Ella Gant",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Tinker, Jeweller, Bard",
+   "home": "Capital",
+   "best": "Capital"
   },
   {
    "name": "Graham Crust",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Chef, Mine, Researcher",
+   "home": "Ruby",
+   "best": "Ruby"
   },
   {
    "name": "Holden Hands",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Ranch, Blacksmith, Healer",
+   "home": "Basket",
+   "best": "Basket"
   },
   {
    "name": "Lyna Sight",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Pilot, Animal Handling, Researcher",
+   "home": "Bird",
+   "best": "Bird"
   },
   {
    "name": "Misty Glimmer",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Fish, Chef, Grocer",
+   "home": "Bird",
+   "best": "Bird"
   },
   {
    "name": "Ollie Oxen",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Ranch, Animal Handling, Farmer",
+   "home": "Basket",
+   "best": "Basket"
   },
   {
    "name": "Paige Turner",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Researcher, Bard",
+   "home": "Capital",
+   "best": "Capital"
   },
   {
    "name": "Walker Sprint",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Pilot, Animal Handling, Grocer",
+   "home": "Bird",
+   "best": "Bird"
   },
   {
    "name": "Woody Quarry",
-   "skills": "",
-   "home": "",
-   "best": ""
+   "skills": "Mine, Carpenter, Lumberjack",
+   "home": "Ruby",
+   "best": "Ruby"
+  },
+  {
+   "name": "Pete Moss",
+   "skills": "Researcher, Farmer",
+   "home": "Research Station",
+   "best": "Research Station"
+  },
+  {
+   "name": "Barry Busch",
+   "skills": "Farmer, Researcher",
+   "home": "Research Station",
+   "best": "Research Station"
+  },
+  {
+   "name": "Gil Netter",
+   "skills": "Fish, Seafarer, Captain",
+   "home": "Good Road",
+   "best": "Tidal"
   }
  ]
 }
