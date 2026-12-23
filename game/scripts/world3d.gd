@@ -224,20 +224,32 @@ func _boat() -> Node3D:
 	return b
 
 
+## Good Road's people as figures from the character creator's kit. Their looks are proposed (the sheet has
+## no looks yet), chosen to fit each one's work on the roster: for the owner to change.
+const LOOKS := {
+	"Bud Early": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "skin": 4, "hair": 2, "eyes": 2, "clothes": 0, "trousers": 3},
+	"Lee Starbeard": {"body": "m_medium", "hair_style": "ponytail", "beard": "full", "skin": 2, "hair": 1, "eyes": 5, "clothes": 1, "trousers": 1},
+	"Bon Chance": {"body": "m_thin", "hair_style": "spiked", "beard": "short", "skin": 6, "hair": 0, "eyes": 1, "clothes": 3, "trousers": 0},
+	"Quinn Tuple": {"body": "f_thin", "hair_style": "bun", "beard": "none", "skin": 1, "hair": 4, "eyes": 4, "clothes": 4, "trousers": 4},
+	"Ida Knot": {"body": "f_large", "hair_style": "braid", "beard": "none", "skin": 5, "hair": 3, "eyes": 3, "clothes": 7, "trousers": 3},
+	"Dale Ease": {"body": "m_medium", "hair_style": "straight", "beard": "short", "skin": 3, "hair": 5, "eyes": 0, "clothes": 2, "trousers": 2},
+	"Hank O'Hare": {"body": "m_large", "hair_style": "curly", "beard": "none", "skin": 8, "hair": 0, "eyes": 1, "clothes": 6, "trousers": 1},
+}
+var people := {}               # name -> node, for talking
+
+
 func _npc(who: String, h: float) -> Node3D:
-	# the people stand where the 2D world puts them; until each has a 3D build, a marker and their name
+	# the people stand where the 2D world puts them, when the story has them here (Quests.where)
+	var q: Quests = _quests()
+	if q and q.where(who) != chunk.piece:
+		return null
+	var look: Dictionary = Appearance.default_look()
+	look.merge(LOOKS.get(who, {}), true)
+	look["outfit"] = "goodroad"
 	var n := Node3D.new()
-	var body := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.28
-	cm.height = h
-	body.mesh = cm
-	body.position.y = h * 0.5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("c77b2e")
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	body.material_override = mat
-	n.add_child(body)
+	var fig := Appearance.make(look)
+	fig.scale = Vector3.ONE * clampf(h / 1.75, 0.9, 1.1)
+	n.add_child(fig)
 	var l := Label3D.new()
 	l.text = who
 	l.font_size = 30
@@ -246,7 +258,77 @@ func _npc(who: String, h: float) -> Node3D:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position.y = h + 0.35
 	n.add_child(l)
+	people[who] = n
 	return n
+
+
+func _quests() -> Quests:
+	var tree := get_tree()
+	if tree and tree.root.has_node("Game"):
+		return GameState.g().quests
+	return null
+
+
+# ---------- talking (the 2D world's talk, in 3D) ----------
+
+## Choices the 3D world can play out itself; the rest still need the 2D world's scenes (the boat, the farm).
+const HERE := ["", "closer", "likewhat", "reputation"]
+var talk: CanvasLayer
+var talk_btn: Button
+
+
+func nearest_person(d := 2.4) -> String:
+	var best := ""
+	for who in people:
+		var n: Node3D = people[who]
+		var dist := Vector2(n.position.x - pos.x, n.position.z - pos.z).length()
+		if dist < d:
+			d = dist
+			best = who
+	return best
+
+
+func talk_to(who: String) -> Array:
+	var q := _quests()
+	if q == null or talk == null or talk.open:
+		return []
+	var said: Array = q.talk(who)
+	var lines: Array = said[0].duplicate()
+	var ch: Array = []
+	var later := false
+	for c in said[1]:
+		if String(c[1]) in HERE:
+			ch.append(c)
+		else:
+			later = true
+	if later:
+		lines.append(["", "(What comes next plays in the 2D world for now: the boat, the farm, the road.)"])
+	people[who].look_at(Vector3(pos.x, people[who].position.y, pos.z), Vector3.UP)
+	talk.say(lines, ch)
+	q.event("talk:" + who)
+	return lines
+
+
+func _chose(e: String) -> void:
+	var q := _quests()
+	match e:
+		"closer":
+			talk.say(Quests.CLOSER)
+		"likewhat":
+			talk.say(Quests.LIKE_WHAT)
+		"reputation":
+			q.start("Earning our Reputation")
+			GameState.g().money += 500
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_SHIFT, KEY_E, KEY_SPACE]:
+		if talk and talk.open:
+			return
+		var who := nearest_person()
+		if who != "":
+			talk_to(who)
+			get_viewport().set_input_as_handled()
 
 
 # ---------- the view: light, and the land sides closed ----------
@@ -418,7 +500,7 @@ func walk(v: Vector2, delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var v := input_vector()
+	var v := input_vector() if not (talk and talk.open) else Vector2.ZERO
 	walk(v, delta)
 	if me_anim:
 		var n := "run" if v.length() > 0.05 else "work"
@@ -426,6 +508,10 @@ func _process(delta: float) -> void:
 			me_anim.play(n, 0.25)
 		me_anim.speed_scale = 0.55 * v.length() if v.length() > 0.05 else 0.0
 	_place(false, delta)
+	if talk_btn:
+		var who := nearest_person()
+		talk_btn.visible = who != "" and not talk.open
+		talk_btn.text = "Talk to " + who.get_slice(" ", 0) if who != "" else "Talk"
 
 
 func _place(snap: bool, delta: float) -> void:
@@ -444,7 +530,7 @@ func _ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var l := Label.new()
-	l.text = "The main world in 3D: first step (%s). Walk with WASD, the arrows or the stick." % chunk.piece
+	l.text = "The main world in 3D (%s). Walk: WASD, arrows or the stick. Talk: Shift or the Talk button." % chunk.piece
 	l.position = Vector2(16, 12)
 	l.add_theme_font_size_override("font_size", 18)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -458,6 +544,22 @@ func _ui() -> void:
 		stick.anchor_bottom = 1.0
 		stick.offset_top = -170
 		layer.add_child(stick)
+	talk = preload("res://scripts/dialogue.gd").new()
+	add_child(talk)
+	talk.chosen.connect(_chose)
+	talk_btn = Button.new()
+	talk_btn.text = "Talk"
+	talk_btn.anchor_left = 1.0
+	talk_btn.anchor_right = 1.0
+	talk_btn.anchor_top = 1.0
+	talk_btn.anchor_bottom = 1.0
+	talk_btn.offset_left = -150
+	talk_btn.offset_top = -90
+	talk_btn.offset_right = -20
+	talk_btn.offset_bottom = -30
+	talk_btn.visible = false
+	talk_btn.pressed.connect(func(): talk_to(nearest_person()))
+	layer.add_child(talk_btn)
 	var back := Button.new()
 	back.text = "Back"
 	back.anchor_left = 1.0

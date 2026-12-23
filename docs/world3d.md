@@ -26,8 +26,9 @@ built from free kits rather than drawn by hand, given one look, and its views ar
 | Shared toon finish and biome palettes | Done: arctic, station, temperate |
 | Views blocked in the 3D scenes | Done: spurs on the sled trail, backdrops at Ken's yard and the station |
 | Waterfront and inland chunks in 3D (Practice: "The main world in 3D") | First step: ground, houses, props, trees, backdrop, walking |
-| People in the 3D world | Markers with names for now; each gets a 3D build (CastMember) in turn |
-| Talking, quests, fishing, farming in 3D | Next: the 2D world's systems are shared code, called from the 3D scene |
+| People in the 3D world | Done for Good Road: figures from the creator's kit, looks proposed (for the owner), where the story puts them |
+| Talking and quests in 3D | Talking done (the same lines and quest steps as the 2D world, Shift or the Talk button); the boat, the farm and the road scenes still play in 2D |
+| Fishing, farming in 3D | Next |
 | Roads between towns, with switchbacks and spurs | Next |
 | Towns (Cotyledon, Acorn, Ruby, the Capital) in 3D | After the roads |
 | The 2D world retired | Last, once every chunk plays in 3D |

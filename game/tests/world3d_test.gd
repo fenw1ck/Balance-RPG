@@ -47,6 +47,15 @@ func _process(_d):
 	w.pos = Vector3(20.5, 0, 14.5)
 	w._place(false, 0.1)
 	ok(w.reveal.priority < w.street.priority, "back in town, the street shot")
+	# the people, where the story has them (Quests.where), as figures, and talking
+	ok(w.people.has("Lee Starbeard") and w.people.has("Bon Chance"), "Lee and Bon on the waterfront (%s)" % ", ".join(w.people.keys()))
+	ok(not w.people.has("Ida Knot"), "Ida is inland, not here")
+	ok(w.people["Lee Starbeard"].find_children("*", "Skeleton3D", true, false).size() > 0, "Lee is a figure from the kit")
+	var lee: Node3D = w.people["Lee Starbeard"]
+	w.pos = lee.position + Vector3(1.2, 0, 0)
+	ok(w.nearest_person() == "Lee Starbeard", "beside Lee, the Talk button is for him")
+	var said: Array = w.talk_to("Lee Starbeard")
+	ok(said.size() > 0 and w.talk.open, "talking to Lee opens the talk box (%s)" % (said[0][1] if said.size() > 0 else ""))
 	var listed := false
 	for g in Practice.ENTRIES:
 		for e in g[1]:
