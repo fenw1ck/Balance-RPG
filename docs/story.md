@@ -183,11 +183,12 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
   Hugo First (the castle's butler), Penny Spent (banker), Mason Ree (stonemason), Alf Risco (the café on the
   square), Ivy Leg (professor), Bea Holder (museum curator). The Capital has 28 people.
 - **Placed by the owner (22 Dec 2026):** Austin Tachin, Chey Bold and Erin Taut in the Capital; Pear Swell in
-  Basket; Billy Best in Pirate's Cove; Bambi Lion comes from Pirate's Cove.
+  Basket; Bambi Lion comes from Pirate's Cove. (Billy Best was removed from the roster, owner 22 Dec 2026.)
 - **What the names make (owner, 22 Dec 2026):** Austin Tachin, ostentation; Bambi Lion, Bambi and a lion,
   prey and predator (and dandelion, nearly); Chey Bold, "chez bold", how bold in Americanized French; Erin
-  Taut, errant thought; Kobe Usnote, copious notes; Pear Swell, pairs well (and a pear swelling as it ripens);
-  Billy Best, billy goat: the G.O.A.T., the greatest of all time, the best (the owner: it can be replaced).
+  Taut, errant thought; Kobe Usnote, copious notes; Pear Swell, pairs well (and a pear swelling as it ripens).
+- **The owner's fixes (22 Dec 2026, late):** repeated first names renamed (Kim Patient, Peeta Patter, Anya Side,
+  Quincy Sandsholl); Quinn Tuple is male (his 3D look too); Billy Best removed (Pirate's Cove has 7).
 - **The roster filled (22 Dec 2026):** every row of the Characters tab now has an age, a look, a personality,
   a voice, a job and hours, a home, family, gifts, a starting story state and animals; Claude's are marked
   "(proposed)". Pirate's Cove is spelled one way everywhere (it was also "Pirates' Cove").

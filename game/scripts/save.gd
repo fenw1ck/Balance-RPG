@@ -59,7 +59,7 @@ static func unpack(g: Node, d: Dictionary, live := true) -> void:
 		return
 	if d.has("look"):
 		GameState.g().look = d.look
-	GameState.g().wear = d.get("wear", {"owned": [], "worn": ""})
+	GameState.g().wear = d.get("wear", {"owned": [], "worn": {}})
 	if d.has("crystal"):        # Crystal's kennel, the passage and the tangles solved
 		Kennel.unpack(d.crystal.get("kennel", {}))
 		Expedition.unpack(d.crystal.get("passage", {}))

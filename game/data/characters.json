@@ -350,7 +350,7 @@
    "best": "Basket"
   },
   {
-   "name": "Peter Patter",
+   "name": "Peeta Patter",
    "skills": "Bard, Pilot, Animal Handling",
    "home": "Bird",
    "best": "Cotyledon"
@@ -464,7 +464,7 @@
    "best": "Pirate's Cove"
   },
   {
-   "name": "Ben Patient",
+   "name": "Kim Patient",
    "skills": "Healer, Animal Handling, Research, Seafarer",
    "home": "Pirate's Cove",
    "best": "Pirate's Cove"
@@ -530,12 +530,6 @@
    "best": "Research Station"
   },
   {
-   "name": "Billy Best",
-   "skills": "Ranch, Mine",
-   "home": "Pirate's Cove",
-   "best": "Pirate's Cove"
-  },
-  {
    "name": "Cat Mondeui",
    "skills": "Pilot, Animal Handling",
    "home": "Bird",
@@ -554,7 +548,7 @@
    "best": "Ruby"
   },
   {
-   "name": "Quinn Tessential",
+   "name": "Quincy Sandsholl",
    "skills": "Researcher, Jeweler, Mine",
    "home": "Ruby",
    "best": "Ruby"
@@ -596,7 +590,7 @@
    "best": "Tidal"
   },
   {
-   "name": "Justin Side",
+   "name": "Anya Side",
    "skills": "Chef, Fish, Farm",
    "home": "Tidal",
    "best": "Tidal"
