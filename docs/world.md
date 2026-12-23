@@ -130,14 +130,17 @@ Every town's buildings look different, so a player knows where they are from one
   ornamental metal bars on windows and doors, metal balconies upstairs (Spain). It holds a mix of the other
   towns' styles, but its own is part Edwardian, part flamenco, part kimono: Capital people dress fancier than
   anywhere else and love a fancy party. **The mask shop**, the only one anywhere: the traditional happy and sad
-  faces, a fox, a frog, a llama, a panda and a gargoyle, plus four of Claude's (proposed): a moose, an
-  octopus, a hare and a crescent moon. Its keeper is Ella Gant (proposed).
+  faces, a fox, a frog, a llama, a panda, a gargoyle, the classic demi mask, and four of Claude's the owner
+  kept (22 Dec 2026): a moose, an octopus, a hare, and the crescent moon on a stylized sun. Its keeper is Ella
+  Gant (proposed). The Masquerade's winner receives a cat mask (cat burglary); a player who wins four years in a
+  row receives a lion mask.
 - **The Capital's secret society (owner, 22 Dec 2026):** they leave messages in other people's homes. At night,
   going to bed, you find a note the society has left in it; it must be read (time pauses) before you can sleep.
   The first one says "Dare you to leave a note for me." with a quest marker on the map at the house it means.
   You can put a note on another person's bed, but you need the friendship or have to break in: the Capital is a
   good-natured game of cat burglary and one-upmanship among its people, with rankings of who is best at it. It
-  is customary to set traps, decoys and guards. Claude's four expansions (proposed, for the owner):
+  is customary to set traps, decoys and guards. Leaving notes and getting past traps both raise your rank. The
+  owner kept all four of Claude's expansions (22 Dec 2026):
   1. **Masks as calling cards:** each member signs notes with their mask from the mask shop; wearing yours at
      night keeps you unrecognised, and being seen unmasked in someone's home costs ranking.
   2. **Traps and forfeits:** tinkers sell bell strings, flour on the floor that shows footprints, decoy beds and

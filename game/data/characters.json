@@ -172,13 +172,13 @@
   {
    "name": "Austin Tachin",
    "skills": "Pilot, Animal Handling, Captain, Seafarer",
-   "home": "Bird",
+   "home": "Capital",
    "best": "Capital"
   },
   {
    "name": "Bambi Lion",
    "skills": "Animal Handling",
-   "home": "Capital",
+   "home": "Pirates' Cove",
    "best": "Capital"
   },
   {
@@ -215,7 +215,7 @@
    "name": "Kobe Usnote",
    "skills": "Researcher, tinker",
    "home": "Capital",
-   "best": "Capital"
+   "best": "Coldspot"
   },
   {
    "name": "Malcolm Tent",
@@ -299,7 +299,7 @@
    "name": "Tina Sardines",
    "skills": "Fish, tinker, cutter",
    "home": "Good Road",
-   "best": "Coldspot"
+   "best": "Capital"
   },
   {
    "name": "Al Ein",
@@ -346,8 +346,8 @@
   {
    "name": "Pear Swell",
    "skills": "Chef, Farmer, Arborist",
-   "home": "Cotyledon",
-   "best": "Cotyledon"
+   "home": "Basket",
+   "best": "Basket"
   },
   {
    "name": "Peter Patter",
@@ -532,8 +532,8 @@
   {
    "name": "Billy Best",
    "skills": "Ranch, Mine",
-   "home": "Ruby",
-   "best": "Ruby"
+   "home": "Pirates' Cove",
+   "best": "Pirates' Cove"
   },
   {
    "name": "Cat Mondeui",
