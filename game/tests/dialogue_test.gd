@@ -42,5 +42,8 @@ func _initialize():
 	ok(StationLabs.said("Jess Talkinn", "cured").contains("1-2-0-9"), "Jess, cured, gives the greenhouse code")
 	ok(StationLabs.said("Ben Lookin", "grimed") != "", "Ben, grimed, mutters")
 	ok((Supplies.talk("Walter Log")[0] as Array).size() == 2, "Walter Log's two lines")
+	ok(People.reply("Bud Early", "loved", "dates").begins_with("Dates!"), "Bud loves his dates (gifts.dialogue)")
+	ok(People.reply("Dale Ease", "neutral", "a pebble").contains("a pebble"), "a gift's name fills {{item}}")
+	ok(People.reply("Hank O'Hare", "liked", "fish") != "Thank you.", "Hank O'Hare's apostrophe finds his cue")
 	print("dialogue: %d failed" % fails.size())
 	quit(1 if fails.size() > 0 else 0)

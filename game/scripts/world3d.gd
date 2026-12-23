@@ -26,6 +26,7 @@ const PROP_FOR := {"firewood": "resource_lumber", "chest": "crate_B_big", "cauld
 
 var world := World.new()     # the main scene hands its own world over when the game is played in 3D
 var embedded := false        # true inside the main game: it moves you, talks, saves; this only shows the world
+var host: Node = null         # the main game (its crops, its day, its fishing), when embedded
 var chunk: ChunkData          # the chunk you are in
 var here := Vector2i(1 << 20, 0)
 var built := {}               # chunk -> its Node3D
@@ -136,6 +137,7 @@ func build_chunk(c: Vector2i) -> Node3D:
 	for t in cd.things:
 		_thing(node, c, cd, t)
 	_wild(node, cd)
+	_crops(node, c)
 	_edges(node, c)
 	return node
 
@@ -275,6 +277,8 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 		"boat":
 			node = _boat()
 		"plant":
+			if t.has("sp") and host != null:     # your crops: drawn at their stage by _crops
+				return
 			var path := "res://assets/plants3d/%s.glb" % t.sprite
 			if ResourceLoader.exists(path):
 				node = load(path).instantiate()
@@ -284,7 +288,7 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 		"rock":
 			node = _fit(PackLook.meshes(PackLook.ROCKS, biome)[(t.x * 3 + t.y) % 5], 0.0, float(t.h) * 1.4)
 		"bedplant":
-			node = _fit(PackLook.meshes(PackLook.BUSHES, biome)[(t.x + t.y) % 3], 0.0, maxf(float(t.h), 0.5))
+			node = _fit(PackLook.meshes(PackLook.BUSHES, biome)[(t.x + t.y) % 3], 0.0, 0.5)   # a low clump in its bed
 		"bigtree":            # Acorn's great tree
 			node = _fit(PackLook.meshes(PackLook.BIRCHES, biome)[1], 0.0, maxf(float(t.h), 24.0))
 		"cliff":              # Ruby's cone: dark rock in strata
@@ -425,6 +429,83 @@ func _pole(h: float) -> Node3D:
 	p.material_override = _toon(Color("6a5038"))
 	n.add_child(p)
 	return n
+
+
+## Your crops (the main game's PlantUse): each drawn at its stage from the art engine's crop pictures
+## (assets/crops/<crop>/<stage>.webp, at true size from their px_per_cm), standing up to face the camera.
+const CROP_STAGE := {"seedling": "seedling", "growing": "young", "ripe": "mature", "past": "past", "dead": "past"}
+
+
+func _crops(node: Node3D, c: Vector2i) -> void:
+	if host == null or not ("uses" in host):
+		return
+	var uses: PlantUse = host.uses
+	for at in uses.planted:
+		if world.chunk_of(at.x, at.y) != c:
+			continue
+		var sp: String = uses.planted[at]
+		var stage := String(CROP_STAGE.get(uses.stage(at, sp, int(host.day)), "young"))
+		var crop := crop_sprite(sp, stage)
+		crop.name = "Crop_%d_%d" % [at.x, at.y]
+		crop.position = Vector3(at.x - c.x * ChunkData.N + 0.5, height(at.x, at.y), at.y - c.y * ChunkData.N + 0.5) * Vector3(TILE, 1, TILE)
+		node.add_child(crop)
+
+
+static var _crop_info := {}
+
+
+func crop_sprite(sp: String, stage: String) -> Node3D:
+	var path := "res://assets/crops/%s/%s.webp" % [sp, stage]
+	if not ResourceLoader.exists(path):                 # a crop without pictures: a clump by stage
+		var k := {"seedling": 0.25, "young": 0.5, "mature": 0.8, "past": 0.6}.get(stage, 0.5) as float
+		var b := _fit(PackLook.meshes(PackLook.BUSHES, biome)[0], 0.0, k)
+		return b
+	if not _crop_info.has(sp):
+		var j = JSON.parse_string(FileAccess.get_file_as_string("res://assets/crops/%s/index.json" % sp))
+		_crop_info[sp] = j if j is Dictionary else {}
+	var info: Dictionary = (_crop_info[sp] as Dictionary).get("stages", {}).get(stage, {})
+	var spr := Sprite3D.new()
+	spr.texture = load(path)
+	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	spr.shaded = false
+	spr.pixel_size = 0.025 / float(info.get("px_per_cm", 4.0))     # true size x 2.5: crops read at the game camera
+	var size: Array = info.get("size", [64, 64])
+	var anchor: Array = info.get("anchor", [32, 64])
+	spr.offset = Vector2(float(size[0]) * 0.5 - float(anchor[0]), float(anchor[1]) - float(size[1]) * 0.5)   # the plant's base on the ground
+	return spr
+
+
+## The fishing float (the main game's cast): on the water where it landed, bobbing; a bite pulls it under.
+var bobber: Node3D
+
+
+func set_bobber(at: Variant, biting := false) -> void:
+	if at == null:
+		if bobber:
+			bobber.visible = false
+		return
+	if bobber == null:
+		bobber = Node3D.new()
+		bobber.name = "Bobber"
+		var top := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.15
+		sm.height = 0.3
+		top.mesh = sm
+		top.material_override = _toon(Color("e0402a"))
+		bobber.add_child(top)
+		var bot := MeshInstance3D.new()
+		bot.mesh = sm
+		bot.position.y = -0.08
+		bot.scale = Vector3(1, 0.6, 1)
+		bot.material_override = _toon(Color("f4f0e8"))
+		bobber.add_child(bot)
+		add_child(bobber)
+	bobber.visible = true
+	var p: Vector2 = at
+	var bob := sin(Time.get_ticks_msec() / 300.0) * 0.03
+	bobber.position = Vector3(p.x * TILE, -0.12 + bob - (0.12 if biting else 0.0), p.y * TILE)
 
 
 ## The wild: grass and bushes where the 2D world grows its wild plants (Nature), and its deer.

@@ -58,19 +58,17 @@ func give(p: String, item: String, day: int) -> Array:
 		pts = LIKED
 		kind = "liked"
 	_add(p, pts)
-	return [pts, REPLY[p][kind].replace("{item}", item.to_lower())]
+	return [pts, reply(p, kind, item.to_lower())]
 
 
-## How each takes a gift, in their own manner (personalities from the owner).
-const REPLY := {
-	"Bud Early": {"loved": "Dates! From Cotyledon! Oh, you've made my whole week, come here, you!", "liked": "A good fish never goes amiss in this house. Thank you, friend!", "neutral": "Well, isn't that kind. Every little thing helps!"},
-	"Lee Starbeard": {"loved": "Cloudberry preserves. I haven't tasted these since Crystal. Thank you. I mean it.", "liked": "A fine fish. Thank you.", "neutral": "That's kind of you."},
-	"Ida Knot": {"loved": "Coffee! Real Capital coffee! I can finally... what was I doing? Doesn't matter. Thank you!", "liked": "Oh, fish, lovely, I'll... I'll put it somewhere. Not the forge. Thank you.", "neutral": "For me? Oh. Yes. Thank you. Where did I put my tongs?"},
-	"Quinn Tuple": {"loved": "A Basket songbook! The old songs, the proper ones. You've a good heart.", "liked": "Fish for supper, just like the old days. Thank you kindly.", "neutral": "That's very decent of you. They don't make folk like you anymore."},
-	"Dale Ease": {"loved": "Pirate's Cove sea glass? Do you know what this is worth? I'll never sell it. Probably.", "liked": "Fish! Always a market for fish. Thank you, partner.", "neutral": "Hm. Not much resale in {item}, but the thought's worth something."},
-	"Bon Chance": {"loved": "A ship in a bottle from Tidal! Finest I've ever seen. Well, second finest. I built the finest.", "liked": "A fish! Not as big as the ones I catch, but it'll do.", "neutral": "{item}? I've had better, but I'll take it."},
-	"Hank O'Hare": {"loved": "Cliff-goat cashmere... feel that. Softer than my hair. Nearly.", "liked": "Fish oil's grand for the scalp, you know. Thank you!", "neutral": "That's thoughtful. Don't touch the hair."},
-}
+## How each takes a gift, in their own manner: dialogue/gifts.dialogue (Dialogue Manager; owner, 22 Dec
+## 2026), cues <name>_loved, <name>_liked, <name>_neutral; {{item}} is the gift.
+const GIFTS := "res://dialogue/gifts.dialogue"
+
+
+static func reply(p: String, kind: String, item: String) -> String:
+	var l: Array = Lines.spoken(GIFTS).get(p.to_lower().replace(" ", "_").replace("'", "") + "_" + kind, [])
+	return String(l[0][1]).replace("{{item}}", item) if not l.is_empty() else "Thank you."
 
 
 func pack() -> Dictionary:

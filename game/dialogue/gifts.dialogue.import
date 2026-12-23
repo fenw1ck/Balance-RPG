@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bt6c5y27mym4b"
+path="res://.godot/imported/gifts.dialogue-e997c1e2c6a52c0db2838c4271ec96ab.tres"
+
+[deps]
+
+source_file="res://dialogue/gifts.dialogue"
+dest_files=["res://.godot/imported/gifts.dialogue-e997c1e2c6a52c0db2838c4271ec96ab.tres"]
+
+[params]
+
+defaults=true

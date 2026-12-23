@@ -1,0 +1,87 @@
+# How each person takes a gift (personalities from the owner; the replies proposed, for the owner to change).
+# Three cues each: <name>_loved (the thing they love), <name>_liked (fish and fish dishes), <name>_neutral.
+# {{item}} is the gift's name. Edit the words after each name; keep the cue names.
+
+~ bud_early_loved
+Bud Early: Dates! From Cotyledon! Oh, you've made my whole week, come here, you!
+=> END
+
+~ bud_early_liked
+Bud Early: A good fish never goes amiss in this house. Thank you, friend!
+=> END
+
+~ bud_early_neutral
+Bud Early: Well, isn't that kind. Every little thing helps!
+=> END
+
+~ lee_starbeard_loved
+Lee Starbeard: Cloudberry preserves. I haven't tasted these since Crystal. Thank you. I mean it.
+=> END
+
+~ lee_starbeard_liked
+Lee Starbeard: A fine fish. Thank you.
+=> END
+
+~ lee_starbeard_neutral
+Lee Starbeard: That's kind of you.
+=> END
+
+~ ida_knot_loved
+Ida Knot: Coffee! Real Capital coffee! I can finally... what was I doing? Doesn't matter. Thank you!
+=> END
+
+~ ida_knot_liked
+Ida Knot: Oh, fish, lovely, I'll... I'll put it somewhere. Not the forge. Thank you.
+=> END
+
+~ ida_knot_neutral
+Ida Knot: For me? Oh. Yes. Thank you. Where did I put my tongs?
+=> END
+
+~ quinn_tuple_loved
+Quinn Tuple: A Basket songbook! The old songs, the proper ones. You've a good heart.
+=> END
+
+~ quinn_tuple_liked
+Quinn Tuple: Fish for supper, just like the old days. Thank you kindly.
+=> END
+
+~ quinn_tuple_neutral
+Quinn Tuple: That's very decent of you. They don't make folk like you anymore.
+=> END
+
+~ dale_ease_loved
+Dale Ease: Pirate's Cove sea glass? Do you know what this is worth? I'll never sell it. Probably.
+=> END
+
+~ dale_ease_liked
+Dale Ease: Fish! Always a market for fish. Thank you, partner.
+=> END
+
+~ dale_ease_neutral
+Dale Ease: Hm. Not much resale in {{item}}, but the thought's worth something.
+=> END
+
+~ bon_chance_loved
+Bon Chance: A ship in a bottle from Tidal! Finest I've ever seen. Well, second finest. I built the finest.
+=> END
+
+~ bon_chance_liked
+Bon Chance: A fish! Not as big as the ones I catch, but it'll do.
+=> END
+
+~ bon_chance_neutral
+Bon Chance: {{item}}? I've had better, but I'll take it.
+=> END
+
+~ hank_ohare_loved
+Hank O'Hare: Cliff-goat cashmere... feel that. Softer than my hair. Nearly.
+=> END
+
+~ hank_ohare_liked
+Hank O'Hare: Fish oil's grand for the scalp, you know. Thank you!
+=> END
+
+~ hank_ohare_neutral
+Hank O'Hare: That's thoughtful. Don't touch the hair.
+=> END

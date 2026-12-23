@@ -38,6 +38,21 @@ func _process(_d) -> bool:
 		var night: float = m.view3d.sun.light_energy
 		m.view3d.set_hour(13.0)
 		ok(night < m.view3d.sun.light_energy * 0.5, "the game's clock darkens the 3D night")
+		# crops and the fishing float are drawn in 3D too (step 2 of 22 Dec)
+		var at := Vector2i(34, 51)
+		m.uses.planted[at] = "carrot"
+		m.uses.state[at] = {"sown": 0, "grown": 9, "watered": -1}
+		m._load_around(true)
+		var crop: Node = m.view3d.built.get(m.world.chunk_of(at.x, at.y)).find_child("Crop_34_51", true, false)
+		ok(crop is Sprite3D and String(crop.texture.resource_path).ends_with("carrot/mature.webp"), "a ripe carrot shows its mature picture in 3D")
+		m.uses.state[at].grown = 1
+		m._load_around(true)
+		crop = m.view3d.built.get(m.world.chunk_of(at.x, at.y)).find_child("Crop_34_51", true, false)
+		ok(crop is Sprite3D and String(crop.texture.resource_path).ends_with("carrot/seedling.webp"), "a new carrot shows as a seedling")
+		m.view3d.set_bobber(Vector2(30.5, 60.5))
+		ok(m.view3d.bobber != null and m.view3d.bobber.visible and absf(m.view3d.bobber.position.x - 30.5) < 0.01, "the fishing float sits where you cast")
+		m.view3d.set_bobber(null)
+		ok(not m.view3d.bobber.visible, "the float goes when you reel in")
 		m.set_view_3d(false)
 		ok(m.view3d == null and m.grounds.visible, "Settings can turn the 2D view back on")
 		print("view3d: %d failed" % fails.size())

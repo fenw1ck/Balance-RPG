@@ -337,6 +337,7 @@ func set_view_3d(on: bool) -> void:
 	if on and view3d == null:
 		view3d = preload("res://scenes/world3d.tscn").instantiate()
 		view3d.embedded = true
+		view3d.host = self
 		view3d.world = world                 # the same chunks, the same road damage and its repairs
 		view3d.name = "View3D"
 		view3d.pos = Vector3(player.pos.x, 0, player.pos.y)
@@ -2073,6 +2074,7 @@ func _process(delta: float) -> void:
 		floor_glass.visible = false
 		view3d.follow(player.pos, heading, player.pos.distance_to(_last3d) > 0.001 and boat_mode == "", delta, boat_mode != "")
 		view3d.set_hour(fmod(minutes / 60.0, 24.0))
+		view3d.set_bobber(null if fish.is_empty() else Vector2(fish.spot.at.x + 0.5, fish.spot.at.y + 0.5), not fish.is_empty() and fish.get("state", "") == "bite")
 		_last3d = player.pos
 
 
