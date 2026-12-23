@@ -30,7 +30,16 @@ var east := 1
 ## The roads beyond the Capital (owner, 16 Dec 2026: getting there by land; Crystal's supplies send you to
 ## Acorn and Ruby): each as the world map draws it (assets/worldmap/routes.json), placed with the same
 ## scale as the first road, so the game's land matches the map.
-const ONWARD := [["Capital", "Cotyledon"], ["Cotyledon", "Acorn"], ["Capital", "Ruby"], ["Ruby", "Crystal"]]
+const ONWARD := [["Capital", "Cotyledon"], ["Cotyledon", "Acorn"], ["Capital", "Ruby"], ["Ruby", "Crystal"],
+	# the eastern continent (owner, 23 Dec 2026: put it on the map): beyond the summer passage, from the
+	# Research Station south to Basket, then on to Bird and to Tidal, and from Tidal to Coldspot
+	["Research Station", "Basket"], ["Basket", "Bird"], ["Basket", "Tidal"], ["Tidal", "Coldspot"]]
+## Towns with no road to them: the Research Station (reached by the summer passage) and Pirate's Cove (an
+## island, reached by sea). Placed by the world map, as the rest.
+const PLACED := ["Research Station", "Pirate's Cove"]
+## East of this map x the land and sea come from the world map's picture (the eastern continent, the strait
+## and the islands); west of it the western continent stays as it was laid.
+const MAP_EAST := 238.0
 var towns := {}        # town name -> its chunk
 var routes := {}       # "A to B" -> its chunks in walking order
 var south := ROWS + 2  # the furthest chunk row in use
@@ -121,6 +130,10 @@ func _build_onward() -> void:
 	var data = JSON.parse_string(f) if f != "" else null
 	if data == null:
 		return
+	var cities = JSON.parse_string(FileAccess.get_file_as_string("res://assets/worldmap/towns.json"))
+	for t in PLACED:
+		if cities and cities.cities.has(t):
+			towns[t] = map_chunk(float(cities.cities[t][0]), float(cities.cities[t][1]))
 	for pair in ONWARD:
 		var pts: Array = []
 		for r in data.get("roads", []):
@@ -269,7 +282,14 @@ func layout(c: Vector2i) -> ChunkData:
 		if r.piece == "capital gate":
 			return ChunkData.capital_gate(r.in)
 		return ChunkData.route(r.piece, c.x * 104729 + c.y * 7919, r.in, r.out)
+	if towns.has("Basket") and (c - towns["Basket"]).length() < 3.0 and (c.x * 3 + c.y) % 3 == 0:
+		return ChunkData.basket_farm(c.x * 104729 + c.y * 7919)   # Basket's houses, far apart on the prairie
+	var mxc := map_x(c.x)
+	if map_y(c.y) < 128.0 and mxc > 232.0 and mxc < 270.0:
+		return ChunkData.glacier()               # the summer passage's ice: crossed by dogsled, not on foot
 	var w := ChunkData.wild(c.x * 104729 + c.y * 7919)
+	if mxc > MAP_EAST:                 # the east: sea, coast and land as the world map draws them
+		return _from_map(c, w)
 	if c.y == 0:  # beside the waterfront: the same shore
 		for ty in N:
 			for tx in N:
@@ -280,6 +300,64 @@ func layout(c: Vector2i) -> ChunkData:
 				elif ty < shore + 3.5:
 					w.setv(tx, ty, "sand")
 		w.things = w.things.filter(func(t): return w.tiles[t.y][t.x] == "grass")
+	return w
+
+
+## A chunk's centre on the world map.
+func map_x(cx: int) -> float:
+	return _map0.x + (float(cx) + 0.5) / maxf(_per, 0.001)
+
+
+func map_y(cy: int) -> float:
+	return _map0.y - (float(cy) + 0.5 - 2.0) / maxf(_per, 0.001)
+
+
+static var _land: Image
+
+
+## Whether the world map shows water at a map point (its blues: the sea, the shallows and the lakes).
+static func map_water(mx: float, my: float) -> bool:
+	if _land == null:
+		var tex := load("res://assets/worldmap/world-physical.jpg") as Texture2D
+		_land = tex.get_image() if tex else null
+		if _land and _land.is_compressed():
+			_land.decompress()
+	if _land == null:
+		return false
+	var px := clampi(int((mx - 20.0) * 1200.0 / 640.0), 0, _land.get_width() - 1)
+	var py := clampi(int((my - 30.0) * 1200.0 / 640.0), 0, _land.get_height() - 1)
+	var c := _land.get_pixel(px, py)
+	return c.b > c.r + 0.1 and c.b > c.g - 0.02
+
+
+## A wild chunk of the east, cut by the map's coast: water tiles where the map is blue, sand along the edge.
+func _from_map(c: Vector2i, w: ChunkData) -> ChunkData:
+	var wet := []
+	var any_land := false
+	for ty in N:
+		var row := []
+		for tx in N:
+			var mx := _map0.x + (float(c.x) + (tx + 0.5) / N) / _per
+			var my := _map0.y - (float(c.y) + (ty + 0.5) / N - 2.0) / _per
+			var water := map_water(mx, my)
+			row.append(water)
+			any_land = any_land or not water
+		wet.append(row)
+	if not any_land:
+		return ChunkData.open_sea()
+	for ty in N:
+		for tx in N:
+			if wet[ty][tx]:
+				w.setv(tx, ty, "sea")
+			else:
+				var near := false
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = Vector2i(tx, ty) + d * 2
+					if q.x >= 0 and q.y >= 0 and q.x < N and q.y < N and wet[q.y][q.x]:
+						near = true
+				if near:
+					w.setv(tx, ty, "sand")
+	w.things = w.things.filter(func(t): return not (String(w.tiles[t.y][t.x]) in ["sea", "sand"]))
 	return w
 
 

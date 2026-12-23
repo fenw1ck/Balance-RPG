@@ -62,6 +62,19 @@ func _process(_d) -> bool:
 	ok(ch.get_node_or_null("the castle".validate_node_name()) != null, "the castle at the top")
 	ok(ch.get_node_or_null("the arcade market".validate_node_name()) != null, "the arcade market on the main square")
 	ok(ch.get_node_or_null("the fountain in the main square".validate_node_name()) != null, "the fountain")
+	var castle: Node3D = ch.get_node_or_null("the castle".validate_node_name())
+	if castle:                                        # stand behind the castle: it steps aside, towers and all
+		var cp := castle.global_position
+		w.pos = cp + Vector3(0, 0, -6)
+		var cam: Camera3D = w.get_viewport().get_camera_3d()
+		if cam:
+			cam.global_position = cp + Vector3(0, 12, 14)
+			w._unblock()
+			ok(not castle.visible, "the castle steps aside when it stands between the camera and you")
+			w.pos = cp + Vector3(0, 0, 30)
+			cam.global_position = w.pos + Vector3(0, 12, 14)
+			w._unblock()
+			ok(castle.visible, "and stands again once you're clear")
 	var carrie: Node = w.people.get("Carrie Drop")
 	ok(carrie != null and carrie.find_child("CapitalKit", true, false) != null, "Carrie Drop dressed for a party")
 	print("capital3d: %d failed" % fails.size())

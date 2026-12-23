@@ -428,6 +428,10 @@ const STYLE := {
 		"trim": Color("6a5ab8"), "win": Vector2(0.5, 1.4), "rise": 1.6},
 	"castle": {"wall": Color("b8ad98"), "board": Color("a89d88"), "roof": Color("4a4f5a"), "edge": Color("2a2e36"),
 		"trim": Color("c8343a"), "win": Vector2(0.4, 0.8), "rise": 1.2},
+	"aframe": {"wall": Color("b8322e"), "board": Color("a02a26"), "roof": Color("2e2a28"), "edge": Color("f6f4ee"),
+		"trim": Color("f6f4ee"), "win": Vector2(0.6, 0.8), "rise": 1.8},
+	"moor": {"wall": Color("8e877c"), "board": Color("7e776c"), "roof": Color("6f8a4a"), "edge": Color("4f6a3a"),
+		"trim": Color("e0a32a"), "win": Vector2(0.5, 0.5), "rise": 0.8},
 }
 
 

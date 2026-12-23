@@ -158,6 +158,12 @@ owner's review (23 Dec): krill widened, the copepod rebuilt with its five leg pa
 as drums on a thread, the beetle recoloured from its photo. Rigged and in the game: the guanaco (replacing the
 alpaca stand-in), the longhorn beetle and the flightless midge (life size, one now and then by the road; they
 never take a larger animal's place).
+All the approved S Arctic animals rigged and in the game (23 Dec 2026, owner: "all the animals that have been
+approved can be rigged and put in the game"): the huemul (idle, walk, graze) and Darwin's fox (the dog rig:
+walk, trot, run, breathe) replace their stand-ins; the Weddell seal hauls out on the shore (idle, the galumph);
+the Magellanic woodpecker clings to a snag (idle, hop, peck); the springtail is met by the road at life size;
+krill, copepods and diatoms come as swarms just under the surface near a shore (krill and copepods swim; the
+diatom chains have no moving parts).
 
 Art still to make, by zone (22 Dec 2026, from the Ecology tab): S Arctic 9 not made and 36 with a free
 asset found; Temperate Prairie 11 and 15; Marshland 16 and 12; Temperate Old Growth 8 and 22; Temperate

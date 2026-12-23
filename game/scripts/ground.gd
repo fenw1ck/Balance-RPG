@@ -37,7 +37,7 @@ class Patch extends Node2D:
 		batch.flush(self)
 
 const COL := {
-	"sea": Color("2f5d78"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
+	"sea": Color("2f5d78"), "turf": Color("6f8a42"), "prairie": Color("8a8a4a"), "boardwalk": Color("8a6a48"), "dock": Color("7a7268"), "alley": Color("a89a80"), "mud": Color("6a5a40"), "snow": Color("e8eef2"), "ice": Color("b8d8e8"), "sand": Color("b8a072"), "grass": Color("5f7b46"), "lane": Color("6f8a52"), "rise": Color("5f7b46"),
 	"stairs": Color("5f7b46"), "path": Color("8a7a5c"), "pier": Color("7a5c3a"), "river": Color("3f7896"),
 	"stones": Color("8c8c84"), "bridge": Color("7a5c3a"), "rock": Color("8c8c84"), "field": Color("6a4e32"), "bed": Color("5a4030"),
 	"cave": Color("4a4238"), "pave": Color("c9bda6"), "plaza": Color("d8c49a"), "wall": Color("1e1a16"), "ledge": Color("6e665c"), "gravel": Color("8e877c"),

@@ -476,6 +476,19 @@ func _play(a: AnimationPlayer, n: String, speed: float) -> void:
 func _ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	var out := Button.new()                 # out onto the ice: the eastern continent (owner, 23 Dec 2026)
+	out.name = "Outside"
+	out.text = "Outside"
+	out.anchor_left = 0.5
+	out.anchor_right = 0.5
+	out.offset_left = -60
+	out.offset_right = 60
+	out.offset_top = 12
+	out.custom_minimum_size = Vector2(120, 44)
+	out.pressed.connect(func():
+		Game.arrive = "ring:Research Station"
+		get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	layer.add_child(out)
 	layer.add_child(chud)
 	add_child(bag)
 	chud.attach_bag(bag)

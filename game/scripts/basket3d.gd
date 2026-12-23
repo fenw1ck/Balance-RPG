@@ -236,15 +236,27 @@ static func horse() -> Node3D:
 	return n
 
 
-## Basket's clothes: not noted yet. Plain prairie work clothes for now: a wide-brimmed hat and a long coat.
+## Basket's clothes (owner, 23 Dec 2026): a wide-brimmed hat and a long coat; or, as the alternate, chaps over
+## the trousers and a button-down long-sleeved shirt.
 static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "BasketKit"
 	fig.add_child(kit)
-	kit.add_child(A.cyl(0.32, 0.32, 0.03, Color("6a4a2a"), 16))
-	kit.get_child(-1).position.y = 1.83
-	kit.add_child(A.cyl(0.13, 0.15, 0.16, Color("6a4a2a"), 12))
-	kit.get_child(-1).position.y = 1.91
-	if k % 2 == 0:
+	if k % 2 == 0:                                   # the hat and the long coat
+		kit.add_child(A.cyl(0.32, 0.32, 0.03, Color("6a4a2a"), 16))
+		kit.get_child(-1).position.y = 1.83
+		kit.add_child(A.cyl(0.13, 0.15, 0.16, Color("6a4a2a"), 12))
+		kit.get_child(-1).position.y = 1.91
 		kit.add_child(A.cyl(0.22, 0.3, 0.9, Color("8a6a48"), 12))
 		kit.get_child(-1).position.y = 0.95
+	else:                                            # chaps and a button-down long-sleeved shirt
+		var shirt: Color = [Color("c8d8e8"), Color("e8d8b0"), Color("b84a3a")][k % 3]
+		kit.add_child(A.cyl(0.2, 0.22, 0.5, shirt, 12))
+		kit.get_child(-1).position.y = 1.25
+		for i in 4:                                   # the buttons down the front
+			kit.add_child(A.ball(0.015, Color("f4f0e8"), Vector3(0, 1.45 - i * 0.12, -0.215)))
+		for s in [-1.0, 1.0]:                         # long sleeves
+			kit.add_child(A.rod(Vector3(s * 0.22, 1.45, 0), Vector3(s * 0.3, 1.0, -0.05), 0.06, shirt))
+			kit.add_child(A.rod(Vector3(s * 0.11, 0.95, 0), Vector3(s * 0.11, 0.12, 0), 0.085, Color("6a3a1e")))   # the chaps
+			for f in 4:                                # their fringe
+				kit.add_child(A.rod(Vector3(s * 0.19, 0.85 - f * 0.18, 0), Vector3(s * 0.25, 0.8 - f * 0.18, 0), 0.012, Color("8a5a34")))

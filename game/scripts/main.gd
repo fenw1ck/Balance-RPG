@@ -298,6 +298,14 @@ func _ready() -> void:
 		_on_moved()
 		_say("Practice: %s" % tn)
 		return
+	if Game.arrive.begins_with("ring:") and in_game:   # out of a town's own scene onto its ring (the station's door)
+		var rt := Game.arrive.trim_prefix("ring:")
+		Game.arrive = ""
+		var d := Save.read("auto")
+		if not d.is_empty():
+			Save.unpack(self, d, false)
+		_fast_travel(rt)
+		return
 	if Game.arrive == "Good Road" and in_game:     # fast travel: back by Good Road's ring, the day where it was
 		Game.arrive = ""
 		_arrive_by_ring()
@@ -780,7 +788,7 @@ func _find_target() -> void:
 			var d: Dictionary = t.data
 			if d.kind == "way" and player.pos.distance_to(Vector2(d.x + 0.5, d.y + 0.5)) < 2.0:
 				target = t
-				act = "Go into Crystal"
+				act = "Go into the Research Station" if String(d.name).contains("Research Station") else "Go into Crystal"
 				break
 	if act == "":  # the rides: Ruby's lava tubes, Acorn's zip line
 		for t in things:
@@ -984,6 +992,10 @@ func _use() -> void:
 		return
 	if use_btn.text == "Go into Crystal":
 		_into_town("Crystal")
+		return
+	if use_btn.text == "Go into the Research Station":
+		Save.write(self, "auto")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/station.tscn")
 		return
 	if use_btn.text in ["Enter the mine", "Climb down", "Climb up", "Take the lift"]:
 		_mine_move(use_btn.text)
