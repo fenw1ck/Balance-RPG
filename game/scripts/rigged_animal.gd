@@ -7,10 +7,11 @@ extends Node3D
 const MODELS := {"alpaca": "res://assets/packs/alpaca.glb", "moose": "res://assets/animals/moose.glb",
 	"wolf": "res://assets/packs/wolf.glb", "fox": "res://assets/packs/fox.glb", "deer": "res://assets/packs/deer.glb",
 	"stag": "res://assets/packs/stag.glb",
-	# the S Arctic's birds, built in the art engine (Art-Assets engine/animals/bird.py, 23 Dec 2026; block-outs,
-	# not yet rigged)
+	# the S Arctic's birds, built and rigged in the art engine (Art-Assets engine/animals/bird.py, 23 Dec 2026):
+	# standing (idle, walk; peck for the flyers) and flying (glide, flap)
 	"penguin": "res://assets/animals/gentoo_penguin.glb", "albatross": "res://assets/animals/wandering_albatross.glb",
-	"skua": "res://assets/animals/brown_skua.glb"}
+	"albatross_standing": "res://assets/animals/wandering_albatross_standing.glb",
+	"skua": "res://assets/animals/brown_skua.glb", "skua_flying": "res://assets/animals/brown_skua_flying.glb"}
 ## Free pack animals (Quaternius Ultimate Animated Animals, CC0; owner, 22 Dec 2026: hand-built gives way to free
 ## packs, our sled dogs and the moose stay ours). Their clips by our action names:
 const PACK_ACTIONS := {"idle": "Idle", "walk": "Walk", "graze": "Eating", "scamper": "Gallop", "run": "Gallop",

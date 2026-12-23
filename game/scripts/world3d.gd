@@ -16,7 +16,7 @@ const MUSHER := "res://assets/props/musher.glb"
 
 const GROUND := {"sea": "3f7ea6", "sand": "e2cf9a", "grass": "7fa35a", "rise": "6f9050", "lane": "b9a27a",
 	"stairs": "a89068", "path": "c2a676", "pier": "8a6a48", "river": "4a8ab0", "stones": "9a968c",
-	"bridge": "8a6a48", "rock": "7a7670", "cave": "3a332d", "ledge": "5e544a", "gravel": "8a7f72"}
+	"bridge": "8a6a48", "rock": "7a7670", "cave": "3a332d", "pave": "cdbfa6", "plaza": "dcc69a", "ledge": "5e544a", "gravel": "8a7f72"}
 ## Which KayKit building stands for a 2D house, by its name or style.
 const HOUSE_FOR := {"grocery": "building_market_blue", "net shed": "building_lumbermill_blue",
 	"smithy": "building_blacksmith_blue", "forge": "building_blacksmith_blue", "inn": "building_tavern_blue",
@@ -144,6 +144,8 @@ func build_chunk(c: Vector2i) -> Node3D:
 		Ruby3D.build(self, node, c, cd)
 	if cd.piece == "town: Cotyledon":   # the hanging-garden town (owner's notes, 22 Dec 2026)
 		Cotyledon3D.build(self, node, c, cd)
+	if cd.piece == "town: Capital":     # the hill city (owner's notes, 19 Dec 2026)
+		Capital3D.build(self, node, c, cd)
 	_edges(node, c)
 	return node
 
@@ -163,7 +165,8 @@ var _scales := {}
 func level_scale(x: int, y: int) -> float:
 	var c := world.chunk_of(x, y)
 	if not _scales.has(c):
-		_scales[c] = Ruby3D.SCALE if world.town_at(c) == "Ruby" else 1.0
+		var tn: String = world.town_at(c)
+		_scales[c] = Ruby3D.SCALE if tn == "Ruby" else (Capital3D.SCALE if tn == "Capital" else 1.0)
 	return _scales[c]
 
 
@@ -280,6 +283,31 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 			ch.name = String(t.name).validate_node_name()
 			parent.add_child(ch, true)
 			houses.append(ch.get_node("Walls"))
+			return
+	if cd.piece == "town: Capital":      # the Capital's own pieces
+		var cn: Node3D = null
+		match t.kind:
+			"house":
+				match String(t.get("style", "")):
+					"grand":
+						cn = Capital3D.grand(float(t.w) * TILE * 0.95, float(t.d) * TILE * 0.9, float(t.h))
+					"castle":
+						cn = Capital3D.castle(float(t.w) * TILE * 0.85, float(t.d) * TILE * 0.85, float(t.h))
+					_:
+						cn = Capital3D.house(float(t.w) * TILE * 0.96, float(t.d) * TILE * 0.96, float(t.h), t.x * 5 + t.y * 3, String(t.get("shop", "")))
+				cn.rotation.y = _capital_face(cd, t)
+			"wall":
+				cn = Capital3D.wall(float(t.h), t.x + t.y)
+			"arcade":
+				cn = Capital3D.arcade(float(t.w) * TILE, float(t.d) * TILE, float(t.h))
+			"fountain":
+				cn = Capital3D.fountain()
+		if cn:
+			cn.position = at
+			cn.name = String(t.name).validate_node_name()
+			parent.add_child(cn, true)
+			if cn.get_node_or_null("Walls"):
+				houses.append(cn.get_node("Walls"))
 			return
 	if cd.piece == "town: Ruby":         # Ruby's own pieces
 		var rn: Node3D = null
@@ -602,11 +630,12 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 		node.add_child(mmi)
 	_forest(node, cd)
 	for a in cd.wild3d:          # the zone's modelled animals (Ecology): the art that's finished, in its zone
-		var m := RiggedAnimal.make(String(Ecology.MODELS[a[0]]))
+		var flying: bool = a.size() > 3 and a[3] == "air"
+		var m := RiggedAnimal.make(String(Ecology.FLYING[a[0]][0] if flying else Ecology.MODELS[a[0]]))
 		m.name = String(a[0]).validate_node_name()
 		m.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
 		m.rotation.y = float(a[1] * 7 % 6)
-		if Ecology.place(String(a[0])) == "air":      # circling high: a pivot turning slowly, the bird out on its arm
+		if flying:                                    # circling high: a pivot turning slowly, the bird out on its arm
 			var pivot := Node3D.new()
 			pivot.name = "Circling"
 			pivot.position = m.position + Vector3(0, 9.0, 0)
@@ -627,9 +656,12 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 			ap.autoplay = "circle"
 			pivot.add_child(ap)
 			node.add_child(pivot, true)
+			m.act("glide")
 			continue
 		node.add_child(m, true)
 		m.act("graze")
+		if m.current == "":                          # birds idle, peck and walk rather than graze
+			m.act("peck" if (a[1] + a[2]) % 3 == 0 else "idle")
 	for a in cd.animals:
 		if String(a[0]) == "deer" and cd.wild3d.is_empty():
 			var d := RiggedAnimal.make("deer")
@@ -691,6 +723,25 @@ func _forest(node: Node3D, cd: ChunkData) -> void:
 		node.add_child(mmi)
 
 
+## Which way a Capital building faces: toward the street, lane or square beside it (its front is at +z).
+func _capital_face(cd: ChunkData, t: Dictionary) -> float:
+	if String(t.get("style", "")) == "castle":
+		return 0.0
+	var best := 0.0
+	var score := -1
+	for side in [[0, 1, 0.0], [0, -1, PI], [1, 0, PI / 2], [-1, 0, -PI / 2]]:
+		var n := 0
+		for i in range(-1, maxi(int(t.w), int(t.d)) + 1):
+			var x: int = (t.x + i) if side[0] == 0 else (t.x + t.w if side[0] > 0 else t.x - 1)
+			var y: int = (t.y + i) if side[1] == 0 else (t.y + t.d if side[1] > 0 else t.y - 1)
+			if cd.inside(x, y) and String(cd.tiles[y][x]) in ["path", "lane", "plaza", "stairs"]:
+				n += 1
+		if n > score:
+			score = n
+			best = side[2]
+	return best
+
+
 func _npc(who: String, h: float, piece_name: String) -> Node3D:
 	# the people stand where the 2D world puts them, when the story has them here (Quests.where)
 	var q: Quests = _quests()
@@ -707,6 +758,8 @@ func _npc(who: String, h: float, piece_name: String) -> Node3D:
 		Cotyledon3D.dress(fig, who.length())
 	elif piece_name == "town: Ruby":
 		Ruby3D.dress(fig, 0 if who == "Philip Tank" else who.length())   # Philip at his anvil: work clothes
+	elif piece_name == "town: Capital":
+		Capital3D.dress(fig, who.length())
 	fig.scale = Vector3.ONE * clampf(h / 1.75, 0.9, 1.1)
 	n.add_child(fig)
 	var l := Label3D.new()

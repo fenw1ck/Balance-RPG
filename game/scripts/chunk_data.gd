@@ -312,11 +312,14 @@ func place_wild(cpos: Vector2i) -> void:
 			if sp == "" or r.randf() >= 0.6:
 				continue
 			var pl := Ecology.place(sp)
-			var where: Array = sandy if pl != "land" else dry      # shore birds on the sand; flyers circle over the coast
-			if where.size() < 6 or (pl == "air" and wild3d.any(func(w): return Ecology.place(w[0]) == "air")):
+			var where: Array = sandy if pl != "land" else dry      # shore birds on the sand
+			if where.size() < 6:
 				continue
+			var air := Ecology.FLYING.has(sp) and r.randf() < float(Ecology.FLYING[sp][1])
+			if air and wild3d.any(func(w): return w.size() > 3 and w[3] == "air"):
+				air = false                                        # one bird circling over a chunk is plenty
 			var spot3: Vector2i = where[r.randi_range(0, where.size() - 1)]
-			wild3d.append([sp, spot3.x, spot3.y])
+			wild3d.append([sp, spot3.x, spot3.y, "air" if air else "ground"])
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
@@ -739,6 +742,8 @@ static func town(name: String, seed: int, exits: Array) -> ChunkData:
 			return acorn(seed, exits)
 		"Ruby":
 			return ruby(seed, exits)
+		"Capital":
+			return capital(seed, exits)
 	var c := wild(seed, false)
 	c.piece = "town: " + name
 	c.things.clear()
@@ -961,6 +966,145 @@ static func ruby(seed: int, exits: Array) -> ChunkData:
 			c.things[-1]["closed"] = true
 	_ring(c, "Ruby")
 	return c
+
+
+## The Capital (owner, 19 Dec 2026, docs/world.md): a city of narrow Spanish streets up and down a steep
+## hill, inside concentric walls rising to the castle at the top. Four tiers (levels 0 to 3; the 3D view makes
+## them steep): the lower town by the walls, the middle town with the main square and its arcade market (Carrie
+## Drop's stall, Ella Gant's mask shop), the upper town with the museum and university square, and the castle.
+## The main streets climb straight from each gate to the castle, a flight of steps at each wall; narrow lanes
+## ring each tier; tall houses packed between them, each with a bright door, iron-barred windows and an iron
+## balcony upstairs (the 3D builder, Capital3D).
+const CAPITAL_C := Vector2(16, 17)
+const CAPITAL_RINGS := [3.8, 7.6, 11.4]          # castle | upper town | middle town | lower town
+
+
+static func capital_r(x: float, y: float) -> float:
+	var v := Vector2(x, y) - CAPITAL_C
+	return v.length() - 0.3 * sin(4.0 * v.angle() + 0.6)
+
+
+static func capital(seed: int, exits: Array) -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "town: Capital"
+	var B: Array = CAPITAL_RINGS
+	for y in N:
+		for x in N:
+			var r := capital_r(x + 0.5, y + 0.5)
+			var lv := 3 if r < B[0] else (2 if r < B[1] else (1 if r < B[2] else 0))
+			c.setv(x, y, "pave", lv)
+	var C := Vector2i(CAPITAL_C)
+	# the main streets: from each gate straight up to the castle gate, steps at each tier
+	var streets := exits.duplicate()
+	if not streets.has(Vector2i(0, -1)):
+		streets.append(Vector2i(0, -1))
+	for d in streets:
+		var p := edge_point(d)
+		var road: Array[Vector2i] = []
+		while (Vector2(p) - CAPITAL_C).length() > 3.2:
+			c.setv(p.x, p.y, "path")
+			road.append(p)
+			if d.y != 0 and p.x != C.x and absi(p.y - C.y) < 9:
+				p.x += signi(C.x - p.x)
+			elif d.x != 0 and p.y != C.y and absi(p.x - C.x) < 9:
+				p.y += signi(C.y - p.y)
+			elif d.y != 0:
+				p.y += signi(C.y - p.y)
+			else:
+				p.x += signi(C.x - p.x)
+		road.append(p)
+		for i in road.size() - 1:
+			var a: Vector2i = road[i]
+			var b: Vector2i = road[i + 1]
+			var la: int = c.levels[a.y][a.x]
+			var lb: int = c.levels[b.y][b.x]
+			if lb == la + 1:
+				c.stair(a.x, a.y, b - a)
+			elif la == lb + 1:
+				c.stair(b.x, b.y, a - b)
+	# narrow lanes ring each tier, just inside its outer wall
+	for ring in [[B[0] + 1.2, 2], [B[1] + 1.3, 1], [B[2] + 1.4, 0]]:
+		for k in 96:
+			var a := TAU * k / 96.0
+			var q: Vector2 = CAPITAL_C + Vector2(cos(a), sin(a)) * float(ring[0])
+			var x := int(q.x)
+			var y := int(q.y)
+			if x < 1 or y < 1 or x >= N - 1 or y >= N - 1 or c.levels[y][x] != int(ring[1]):
+				continue
+			if c.tiles[y][x] == "pave":
+				c.setv(x, y, "lane")
+	# the squares: the main square in the middle town toward the north gate; the museum and university
+	# square in the upper town to the west
+	var main_sq := Rect2i(14, 4, 6, 3)
+	var high_sq := Rect2i(9, 15, 3, 4)
+	for sq in [main_sq, high_sq]:
+		var lv: int = c.levels[sq.position.y + 1][sq.position.x + 2]
+		for y in range(sq.position.y, sq.end.y):
+			for x in range(sq.position.x, sq.end.x):
+				if c.tiles[y][x] != "stairs":
+					c.setv(x, y, "plaza", lv)
+	c.add("fountain", 16, 5, 1, 1, 1.2, c.levels[5][16], "the fountain in the main square")
+	c.add("arcade", 14, 3, 6, 1, 4.0, c.levels[3][16], "the arcade market")
+	c.things[-1]["style"] = "capital"
+	c.add("npc", 18, 5, 1, 1, 1.7, c.levels[5][18], "Carrie Drop")
+	c.add("crate", 19, 5, 1, 1, 0.8, c.levels[5][19], "Carrie's grocery stall")
+	c.add("house", 12, 4, 2, 2, 6.0, c.levels[4][12], "Ella Gant's mask shop", true)
+	c.things[-1]["style"] = "capital"
+	c.things[-1]["shop"] = "masks"
+	c.add("npc", 13, 6, 1, 1, 1.7, c.levels[6][13], "Ella Gant")
+	c.add("house", 6, 15, 3, 4, 10.0, c.levels[16][7], "the museum and university", true)
+	c.things[-1]["style"] = "grand"
+	c.add("npc", 10, 17, 1, 1, 1.7, c.levels[17][10], "Paige Turner")
+	c.add("npc", 19, 8, 1, 1, 1.7, c.levels[8][19], "Alf Risco")
+	c.add("npc", 15, 7, 1, 1, 1.7, c.levels[7][15], "Anita Dance")
+	c.add("rock", 20, 3, 1, 1, 1.0, c.levels[3][20], "signpost: the Capital. Roads: %s" % TOWN_ROADS["Capital"])
+	# the castle on the hilltop
+	c.add("house", C.x - 2, C.y - 2, 4, 4, 9.0, 3, "the castle", true)
+	c.things[-1]["style"] = "castle"
+	# the walls: one round each tier's top edge, broken where a street or lane passes (the gates)
+	for ring in [[B[0], 3, 2.2, "the castle wall"], [B[1], 2, 1.6, "the upper town wall"], [B[2], 1, 1.4, "the middle town wall"]]:
+		for y in range(1, N - 1):
+			for x in range(1, N - 1):
+				var r := capital_r(x + 0.5, y + 0.5)
+				if c.levels[y][x] != int(ring[1]) or r < float(ring[0]) - 0.75 or c.tiles[y][x] != "pave":
+					continue
+				var taken := false
+				for t in c.things:
+					if x >= t.x and x < t.x + t.w and y >= t.y and y < t.y + t.d:
+						taken = true
+				if not taken:
+					c.add("wall", x, y, 1, 1, float(ring[2]), int(ring[1]), String(ring[3]))
+					c.things[-1]["style"] = "capital"
+	# the houses: tall and narrow, packed between the streets, each beside a street, lane or square
+	var k := 0
+	for y in range(1, N - 2):
+		for x in range(1, N - 2):
+			if _capital_free(c, x, y, 2, 2) and _capital_fronts(c, x, y, 2, 2):
+				var lv: int = c.levels[y][x]
+				c.add("house", x, y, 2, 2, 5.0 + float((x * 7 + y * 3) % 3), lv, "Capital home %d" % (k + 1), true)
+				c.things[-1]["style"] = "capital"
+				k += 1
+	return c
+
+
+static func _capital_free(c: ChunkData, x: int, y: int, w: int, d: int) -> bool:
+	var lv: int = c.levels[y][x]
+	for yy in range(y, y + d):
+		for xx in range(x, x + w):
+			if c.tiles[yy][xx] != "pave" or c.levels[yy][xx] != lv:
+				return false
+	for t in c.things:
+		if x < t.x + t.w and x + w > t.x and y < t.y + t.d and y + d > t.y:
+			return false
+	return true
+
+
+static func _capital_fronts(c: ChunkData, x: int, y: int, w: int, d: int) -> bool:
+	for yy in range(y - 1, y + d + 1):
+		for xx in range(x - 1, x + w + 1):
+			if c.inside(xx, yy) and c.tiles[yy][xx] in ["path", "lane", "plaza", "stairs"]:
+				return true
+	return false
 
 
 ## A free tile at the back of a ledge band (1 to 3) at about angle a; (-1, -1) if there is none.

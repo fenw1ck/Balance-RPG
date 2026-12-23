@@ -421,6 +421,13 @@ const STYLE := {
 	# Ruby: basalt homes on the cone's ledges, windows lit by forge and lava
 	"ruby": {"wall": Color("4a4040"), "board": Color("3a3232"), "roof": Color("5a4a44"), "edge": Color("2a2222"),
 		"trim": Color("a8743a"), "win": Vector2(0.6, 0.7), "rise": 0.8},
+	# the Capital: whitewashed walls, terracotta roofs, bright doors; sandstone for the museum, grey stone castle
+	"capital": {"wall": Color("f2ead8"), "board": Color("e2d8c4"), "roof": Color("b85a36"), "edge": Color("7a3a22"),
+		"trim": Color("2f6fb0"), "win": Vector2(0.6, 1.0), "rise": 0.9},
+	"grand": {"wall": Color("d8c094"), "board": Color("c8b084"), "roof": Color("4a4f5a"), "edge": Color("2a2e36"),
+		"trim": Color("6a5ab8"), "win": Vector2(0.5, 1.4), "rise": 1.6},
+	"castle": {"wall": Color("b8ad98"), "board": Color("a89d88"), "roof": Color("4a4f5a"), "edge": Color("2a2e36"),
+		"trim": Color("c8343a"), "win": Vector2(0.4, 0.8), "rise": 1.2},
 }
 
 

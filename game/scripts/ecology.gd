@@ -225,9 +225,11 @@ const STAND_FOR := {
 ## picked by how many are left (owner, 22 Dec 2026: each finished art asset joins its zone).
 const MODELS := {"Huemul": "deer", "Guanaco": "alpaca", "Darwin's fox": "fox", "Gray wolf": "wolf", "Moose": "moose",
 	"Red fox": "fox", "Arctic fox": "fox", "Swift fox": "fox", "Pampas Deer": "deer", "white tail deer": "deer",
-	"red deer": "stag", "deer": "deer", "Penguin": "penguin", "Albatross": "albatross", "Skua": "skua"}
-## Where a modelled animal is placed: "shore" ones on the sand, "air" ones circling high over the land.
-const PLACE := {"Penguin": "shore", "Skua": "shore", "Albatross": "air"}
+	"red deer": "stag", "deer": "deer", "Penguin": "penguin", "Albatross": "albatross_standing", "Skua": "skua"}
+## Where a modelled animal is placed: "shore" ones on the sand, the rest on open land.
+const PLACE := {"Penguin": "shore", "Skua": "shore", "Albatross": "shore"}
+## Flyers: their flying model, and how often one is met in the air (circling over the coast) rather than standing.
+const FLYING := {"Albatross": ["albatross", 0.6], "Skua": ["skua_flying", 0.3]}
 
 
 ## The chance multiplier for one of the 2D map's animals in a zone (1 when it stands for nothing there).
