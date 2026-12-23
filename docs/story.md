@@ -175,8 +175,13 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
   state, because anyone can be grimed again by touching Grime.
 - **Coldspot's people (owner, 22 Dec 2026):** none at the start; once Coldspot is retaken, its people cover every
   role, and the rest of those once listed for it live in the Capital (Tina Sardines moved there). Kobe Usnote starts
-  in the Capital and moves to Coldspot through friendship quests once Coldspot opens. No Coldspot person is a
-  Beekeeper yet (open question for the owner).
+  in the Capital and moves to Coldspot through friendship quests once Coldspot opens. The owner settled the
+  roles (22 Dec 2026): Clay Potter adds Beekeeper, Constance Flux adds Healer, Ember Frosts adds Jeweller and
+  Lumberjack; Lucky Charm and Paris Stalsis (now from Ruby) live in the Capital. Coldspot ends with 9 people.
+- **The ten Capital people (owner's names, 22 Dec 2026):** Robyn Banks (the secret society's top cat burglar),
+  Loki Brilyant (locksmith who sells the traps), Dee Coy (decoys and false doors), Anita Dance (the dance hall),
+  Hugo First (the castle's butler), Penny Spent (banker), Mason Ree (stonemason), Alf Risco (the café on the
+  square), Ivy Leg (professor), Bea Holder (museum curator). The Capital has 28 people.
 - **Placed by the owner (22 Dec 2026):** Austin Tachin, Chey Bold and Erin Taut in the Capital; Pear Swell in
   Basket; Billy Best in Pirate's Cove; Bambi Lion comes from Pirate's Cove.
 - **Gil Netter** (owner, 22 Dec 2026: "a great name"): Good Road's second-to-last fisher, who left for Tidal;
