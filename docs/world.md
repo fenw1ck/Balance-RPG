@@ -117,6 +117,45 @@ Every town's buildings look different, so a player knows where they are from one
 - **Crystal:** bright Norwegian colours on A-frame houses in a row along the flood wall.
 - **Acorn:** spiral stairs round the trunk rise through a hatch onto a railed platform that rings the trunk; the canopy houses stand on the platform. The ground-floor homes' doors are in the great roots, attached to the tree.
 - **Research Station:** about ten domes, joined by corridors on the ground.
+- **Ruby in 3D (owner, 22 Dec 2026):** gravel on the outside of the cone, stone inside where the houses and
+  slides are. The inside is not a perfect cylinder: stalactites and stalagmites shape the village into little
+  sections. Some houses stand at the base of the interior; many more are up steep lanes, midway up and high on
+  the mountain, on three heights of the inner wall (still inside the blown-out volcano). Ruby's clothes: dirty,
+  thick work clothes, or bioluminescent flourishes and more festive clothing. In the mines there are
+  high-ceilinged rooms of bioluminescence to match those clothes: beautiful rooms with special items of medium
+  rarity to find.
+- **Cotyledon in 3D (owner, 22 Dec 2026):** stucco houses with the hanging gardens. Clothes: tunics with lots of
+  pockets (Cotyledon clothes give the wearer 10 extra item slots); overalls are the alternative.
+- **The Capital in 3D (owner, 22 Dec 2026):** narrow streets up and down steep hills, bright doors and frames,
+  ornamental metal bars on windows and doors, metal balconies upstairs (Spain). It holds a mix of the other
+  towns' styles, but its own is part Edwardian, part flamenco, part kimono: Capital people dress fancier than
+  anywhere else and love a fancy party. **The mask shop**, the only one anywhere: the traditional happy and sad
+  faces, a fox, a frog, a llama, a panda and a gargoyle, plus four of Claude's (proposed): a moose, an
+  octopus, a hare and a crescent moon. Its keeper is Ella Gant (proposed).
+- **The Capital's secret society (owner, 22 Dec 2026):** they leave messages in other people's homes. At night,
+  going to bed, you find a note the society has left in it; it must be read (time pauses) before you can sleep.
+  The first one says "Dare you to leave a note for me." with a quest marker on the map at the house it means.
+  You can put a note on another person's bed, but you need the friendship or have to break in: the Capital is a
+  good-natured game of cat burglary and one-upmanship among its people, with rankings of who is best at it. It
+  is customary to set traps, decoys and guards. Claude's four expansions (proposed, for the owner):
+  1. **Masks as calling cards:** each member signs notes with their mask from the mask shop; wearing yours at
+     night keeps you unrecognised, and being seen unmasked in someone's home costs ranking.
+  2. **Traps and forfeits:** tinkers sell bell strings, flour on the floor that shows footprints, decoy beds and
+     guard animals (a cat, a goose); you set them in your own home. Caught in a trap, you pay a forfeit (a gift,
+     or a public song by Phil Harmonic). The rankings count notes left, traps sprung and times caught (Claire
+     Lee-Wright keeps them, proposed).
+  3. **The Masquerade:** once a season a masked ball announces the rankings; the top player gets the hardest
+     target of all (the castle) and the season's title and a unique mask.
+  4. **Notes that lead somewhere:** some notes carry riddles to hidden items or people's secrets, chaining into
+     side quests (who wrote the First Note?); "kind dares" ask you to leave a gift or quietly fix something,
+     and the owner of the house gains friendship with you when they find out.
+- **The Research Station's domes (owner, 22 Dec 2026):** five sleeping quarters (small; singles, or bunk beds
+  where the single has a desk under the upper bunk), and larger shared rooms: a community room, a kitchen, the
+  lab, the animal room, the greenhouse, the library, and the griffin's stable: a dome with an outdoor wooden
+  platform where the griffin lands.
+- **Clothes elsewhere (owner, 22 Dec 2026):** Tidal: bathing suits with wraps and flowing loose linens. Coldspot:
+  wide skirts with aprons and ribbon at the bottom edge. Pirate's Cove: the classic pirate (red sash, curved
+  sword, eye patch), or Tidal's bathing suits in bolder colours with flashy accessories.
 - **Bird in 3D (owner, 22 Dec 2026):** six apartments carved into the cliff and four houses on the moor (the
   plateau) just above the cliffs, with little alleys that make the cliff stairs, paths and rope walkways easy to
   find. Just above sea level on the dock: one building, a home and the fish shop, with four small fishing boats

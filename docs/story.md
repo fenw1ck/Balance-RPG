@@ -171,6 +171,10 @@ The Miro board (https://miro.com/app/board/uXjVEFoABnI=/) holds the opening ques
     back home to report, and to open the remaining places for griffin travel.
   - **Griffin platforms** (the landing for griffin travel) cost 400 wood or 400 stone and 10 Iron Bar each, at
     Ruby, Bird, the Research Station and Coldspot.
+- **People's story state can change (owner, 22 Dec 2026):** the sheet records each person's *starting* story
+  state, because anyone can be grimed again by touching Grime.
+- **Gil Netter** (owner, 22 Dec 2026: "a great name"): Good Road's second-to-last fisher, who left for Tidal;
+  Lee keeps his spare rod. The sheet now has him, Pete Moss and Barry Busch.
 - **Seafaring comes from Tidal**, which opens Pirate's Cove and another way of fast travel.
 
 ## The Research Station, part three as first built (superseded above)

@@ -109,3 +109,14 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   he flew home to Bird).
 - **Griffin platforms** open griffin travel to a place: 400 wood or 400 stone, plus 10 Iron Bar, at Ruby, Bird,
   the Research Station and Coldspot. Cured Jen opens the remaining places for griffin travel.
+
+## Town clothes that do something (owner, 22 Dec 2026)
+
+- **Cotyledon's tunics** have many pockets: wearing Cotyledon clothes gives 10 extra item slots.
+
+## The roster on the sheet (22 Dec 2026)
+
+The Characters tab now has columns for each person's name meaning, age, look (body, hair style, hair colour,
+skin tone, eyes, clothes colour), personality, voice, job and hours, home, family, loved and liked gifts,
+starting story state and animals. Entries marked "(proposed)" are Claude's, for the owner to change.
+`game/data/characters.json` follows the sheet (118 people). Name meanings marked "?" are for the owner.
