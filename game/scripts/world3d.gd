@@ -16,7 +16,7 @@ const MUSHER := "res://assets/props/musher.glb"
 
 const GROUND := {"sea": "3f7ea6", "sand": "e2cf9a", "grass": "7fa35a", "rise": "6f9050", "lane": "b9a27a",
 	"stairs": "a89068", "path": "c2a676", "pier": "8a6a48", "river": "4a8ab0", "stones": "9a968c",
-	"bridge": "8a6a48", "rock": "7a7670"}
+	"bridge": "8a6a48", "rock": "7a7670", "cave": "3a332d", "ledge": "5e544a", "gravel": "8a7f72"}
 ## Which KayKit building stands for a 2D house, by its name or style.
 const HOUSE_FOR := {"grocery": "building_market_blue", "net shed": "building_lumbermill_blue",
 	"smithy": "building_blacksmith_blue", "forge": "building_blacksmith_blue", "inn": "building_tavern_blue",
@@ -140,6 +140,8 @@ func build_chunk(c: Vector2i) -> Node3D:
 	_crops(node, c)
 	if cd.piece == "town: Acorn":       # the canopy town (owner's notes, 22 Dec 2026)
 		Acorn3D.build(self, node, c, cd)
+	if cd.piece == "town: Ruby":        # the cone (owner's notes, 22 Dec 2026)
+		Ruby3D.build(self, node, c, cd)
 	_edges(node, c)
 	return node
 
@@ -149,7 +151,18 @@ func height(x: int, y: int) -> float:
 	var k := world.kind(x, y)
 	if k == "sea" or k == "river":
 		return -0.35
-	return float(world.level(x, y)) * LEVEL
+	return float(world.level(x, y)) * LEVEL * level_scale(x, y)
+
+
+## Metres per level are taller in Ruby (owner, 22 Dec 2026: steep lanes up the cone's inner wall).
+var _scales := {}
+
+
+func level_scale(x: int, y: int) -> float:
+	var c := world.chunk_of(x, y)
+	if not _scales.has(c):
+		_scales[c] = Ruby3D.SCALE if world.town_at(c) == "Ruby" else 1.0
+	return _scales[c]
 
 
 func _ground(node: Node3D, c: Vector2i) -> void:
@@ -254,6 +267,36 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 	var node: Node3D = null
 	if t.kind == "tree" and cd.piece == "town: Acorn" and Acorn3D.is_deck_fir(cd, t):
 		return                            # a fir with a tree house: Acorn3D draws it, bare below and crowned above
+	if cd.piece == "town: Ruby":         # Ruby's own pieces
+		var rn: Node3D = null
+		match t.kind:
+			"cliff":
+				return                    # the rim is drawn whole by Ruby3D
+			"rock":
+				if String(t.name) == "stalagmite":
+					rn = Ruby3D.stalagmite(float(t.h))
+			"house":
+				if t.has("face"):
+					rn = Ruby3D.ledge_home(t.x + t.y)
+					var f: Array = t.face
+					rn.position = at + Vector3(0, 0, 0)
+					rn.rotation.y = atan2(float(f[0]), float(f[1]))
+					rn.name = ("Ruby home %d %d" % [t.x, t.y])
+					parent.add_child(rn)
+					return
+				rn = Ruby3D.floor_house(float(t.w) * TILE * 0.95, float(t.d) * TILE * 0.95, String(t.name) == "the forge")
+			"tube":
+				rn = Ruby3D.tube(not t.get("closed", false))
+				var tv := Vector2(ChunkData.RUBY_C.x - t.x, ChunkData.RUBY_C.y - t.y).normalized()
+				rn.rotation.y = atan2(tv.x, tv.y)
+			"ladder":
+				if String(t.name) == "the old mine":
+					rn = Ruby3D.mine_head()
+		if rn:
+			rn.position = at
+			rn.name = String(t.name).validate_node_name()
+			parent.add_child(rn, true)        # readable names even when repeated (three tubes, many stalagmites)
+			return
 	match t.kind:
 		"house":
 			var n := String(t.name)
@@ -361,6 +404,7 @@ func _boat() -> Node3D:
 ## Good Road's people as figures from the character creator's kit. Their looks are proposed (the sheet has
 ## no looks yet), chosen to fit each one's work on the roster: for the owner to change.
 const LOOKS := {
+	"Philip Tank": {"body": "m_large", "hair_style": "bald", "beard": "full", "skin": 6, "hair": 6, "eyes": 3, "clothes": 7, "trousers": 0},   # proposed (22 Dec 2026)
 	"Walter Log": {"body": "m_medium", "hair_style": "curly_short", "beard": "short", "skin": 5, "hair": 3, "eyes": 4, "clothes": 0, "trousers": 3},   # proposed (22 Dec 2026)
 	"Bud Early": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "skin": 4, "hair": 2, "eyes": 2, "clothes": 0, "trousers": 3},
 	"Lee Starbeard": {"body": "m_medium", "hair_style": "ponytail", "beard": "full", "skin": 2, "hair": 1, "eyes": 5, "clothes": 1, "trousers": 1},
@@ -612,6 +656,8 @@ func _npc(who: String, h: float, piece_name: String) -> Node3D:
 	var fig := Appearance.make(look)
 	if piece_name == "town: Acorn":
 		Acorn3D.dress(fig, who.length())
+	elif piece_name == "town: Ruby":
+		Ruby3D.dress(fig, 0 if who == "Philip Tank" else who.length())   # Philip at his anvil: work clothes
 	fig.scale = Vector3.ONE * clampf(h / 1.75, 0.9, 1.1)
 	n.add_child(fig)
 	var l := Label3D.new()
@@ -880,7 +926,7 @@ func on_pier() -> bool:
 
 ## The ground's height under a point (the 2D world's height, stairs rising smoothly), in metres.
 func ground_at(p: Vector3) -> float:
-	return world.height_at(Vector2(p.x / TILE, p.z / TILE)) * LEVEL
+	return world.height_at(Vector2(p.x / TILE, p.z / TILE)) * LEVEL * level_scale(floori(p.x / TILE), floori(p.z / TILE))
 
 
 ## Can you walk to p? The 2D world's rule: water and solid things block, levels change only on stairs.

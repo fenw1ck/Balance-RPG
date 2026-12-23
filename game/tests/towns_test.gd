@@ -31,14 +31,23 @@ func _initialize():
 	ok(_has(ac, "bigtree") == 1 and _has(ac, "npc", "Walter Log") == 1, "Acorn: the great tree and Walter Log, the carpenter")
 	ok(_has(ac, "tree", "old-growth") > 10, "Acorn: old-growth forest round it")
 	var ru := ChunkData.town("Ruby", 13, ex)
-	ok(_has(ru, "cliff") > 20 and _has(ru, "tube") == 3, "Ruby: the cone's wall and three open lava tubes")
+	ok(_has(ru, "cliff") > 20 and _has(ru, "tube", "open to everyone") == 3 and _has(ru, "tube", "boarded") == 3, "Ruby: the cone's wall, three open lava tubes and three boarded")
+	# Ruby for 3D (owner, 22 Dec 2026): homes on three heights of the inner wall, steep lanes up, sections
+	var heights := {}
+	for t in ru.things:
+		if t.kind == "house" and t.name == "ledge home":
+			heights[int(t.level)] = true
+	ok(heights.has(1) and heights.has(2) and heights.has(3), "Ruby: ledge homes on all three heights of the inner wall")
+	ok(ru.stairs.size() >= 8, "Ruby: steep lanes of stairs up the ledges (%d steps)" % ru.stairs.size())
+	ok(_has(ru, "rock", "stalagmite") >= 10, "Ruby: stalagmites break the village into sections")
+	ok(ru.kind(1, 1) == "gravel" and ru.kind(16, 16) != "gravel", "Ruby: gravel outside, stone inside")
 	ok(_has(ru, "house", "", "ruby") >= 3 and _has(ru, "ladder", "the old mine") == 1 and _has(ru, "npc", "Philip Tank") == 1, "Ruby: ledge homes, the mine mouth, Philip Tank")
 	ok(ru.standable(ChunkData.PATH_X, 0) and ru.standable(ChunkData.PATH_X, ChunkData.PATH_Y), "Ruby: the road in reaches the floor")
 	# the rings and the rides
 	ok(_has(co, "ring") == 1 and _has(ac, "ring") == 1 and _has(ru, "ring") == 1, "a ring in each town (fast travel arrives there)")
 	var lands := true
 	for t in ru.things + ac.things:
-		if t.kind in ["tube", "zipline"]:
+		if t.kind in ["tube", "zipline"] and not t.get("closed", false):
 			var go: Array = t.go
 			var c: ChunkData = ru if t.kind == "tube" else ac
 			if not c.standable(int(t.x + go[0]), int(t.y + go[1])):

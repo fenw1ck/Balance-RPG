@@ -807,76 +807,163 @@ static func acorn(seed: int, exits: Array) -> ChunkData:
 	return c
 
 
-## Ruby (docs/world.md): inside a blown-out volcanic cone. Homes on ledges round the inner walls, lava
-## tubes as slides from higher ledges to lower ones (three open to everyone), stalactites and stalagmites,
-## the mine mouth at the bottom. Philip Tank, the smith, forges by the hot spring (Crystal's supplies).
+## Ruby (docs/world.md; owner, 22 Dec 2026, for 3D): inside a blown-out volcanic cone, gravel outside and stone
+## inside. The inside is not a perfect cylinder: the bands wobble, and stalagmites break the ledges and the floor
+## into little sections. A few houses stand on the floor; most are up the steep lanes, on three heights of the
+## inner wall (ledges at levels 1, 2 and 3; the 3D view makes Ruby's levels taller, so the lanes are steep). Three lava tubes open to everyone slide from the top ledge to the
+## floor; three more are boarded up (each opens once, for a small cost: to come). The mine's mouth is on the floor.
+const RUBY_C := Vector2(16, 16)
+const RUBY_BANDS := [5.0, 7.8, 10.6, 13.0, 14.4]      # floor | ledge 1 | ledge 2 | ledge 3 | the wall | outside
+
+
+static func ruby_r(x: float, y: float) -> float:          # distance from the cone's middle, with the wobble
+	var v := Vector2(x, y) - RUBY_C
+	var a := v.angle()
+	return v.length() - 0.35 * sin(3.0 * a) - 0.2 * sin(5.0 * a + 1.0)
+
+
 static func ruby(seed: int, exits: Array) -> ChunkData:
 	var c := wild(seed, false)
 	c.piece = "town: Ruby"
 	c.things.clear()
-	var mid := Vector2(PATH_X, PATH_Y)
+	var B: Array = RUBY_BANDS
 	for y in N:
 		for x in N:
-			var r := Vector2(x, y).distance_to(mid)
-			if r < 13.5:
-				c.setv(x, y, "cave")            # the cone's floor: dark ash
-			elif r < 15.5:
-				c.setv(x, y, "lane", 1)          # the ledges round the inner wall
-	for d in exits:                      # the roads cut through the ledges at floor level
-		var p := edge_point(d)
-		var m := Vector2i(PATH_X, PATH_Y)
-		while p != m:
-			c.setv(p.x, p.y, "path", 0)
-			p += Vector2i(signi(m.x - p.x), 0) if p.x != m.x else Vector2i(0, signi(m.y - p.y))
-		c.setv(m.x, m.y, "path", 0)
-	for k in 4:                          # stairs up to the ledges
-		var a := 0.4 + k * PI / 2
-		var sp := Vector2(PATH_X, PATH_Y) + Vector2(cos(a), sin(a)) * 13.6
-		var sx := clampi(int(sp.x), 1, N - 2)
-		var sy := clampi(int(sp.y), 1, N - 2)
-		var dir := Vector2i(signi(int(round(cos(a)))), signi(int(round(sin(a)))))
-		if dir == Vector2i.ZERO:
-			dir = Vector2i(1, 0)
-		if c.tiles[sy][sx] == "cave":
-			c.stair(sx, sy, dir)
-	for y in N:                          # the cone's wall: an unbroken ring, low on the near (south) side so the
-		for x in N:                      # view stays open, rising to the far rim; broken only where the roads come in
-			var v := Vector2(x, y) - mid
-			var r := v.length()
-			if r < 15.6 or r >= 17.4 or c.tiles[y][x] == "path" or absi(x - PATH_X) <= 1:
+			var r := ruby_r(x + 0.5, y + 0.5)
+			if r < B[0]:
+				c.setv(x, y, "cave", 0)          # the cone's floor: dark ash
+			elif r < B[3]:
+				c.setv(x, y, "ledge", 1 if r < B[1] else (2 if r < B[2] else 3))
+			elif r < B[4]:
+				c.setv(x, y, "ledge", 3)         # behind the top ledge: the wall's foot
+			else:                                # outside: gravel stepping down the cone's flank
+				c.setv(x, y, "gravel", 2 if r < B[4] + 1.0 else (1 if r < B[4] + 2.0 else 0))
+	var C := Vector2i(RUBY_C)
+	for d in exits:                              # the roads come straight in to the middle, over the rim through a
+		var p := edge_point(d)                   # gap in the wall: up the gravel flank and down the ledges, a step
+		var road: Array[Vector2i] = []           # at each change of height
+		while p != C:
+			c.setv(p.x, p.y, "path")
+			road.append(p)
+			if d.y != 0 and p.x != C.x:
+				p.x += signi(C.x - p.x)
+			elif d.x != 0 and p.y != C.y:
+				p.y += signi(C.y - p.y)
+			else:
+				p += Vector2i(signi(C.x - p.x), signi(C.y - p.y))
+		c.setv(C.x, C.y, "path")
+		road.append(C)
+		for i in road.size() - 1:
+			var a: Vector2i = road[i]
+			var b: Vector2i = road[i + 1]
+			var la: int = c.levels[a.y][a.x]
+			var lb: int = c.levels[b.y][b.x]
+			if lb == la + 1:
+				c.stair(a.x, a.y, b - a)
+			elif la == lb + 1:
+				c.stair(b.x, b.y, a - b)
+	for y in range(14, 18):                      # the ring stands on the floor
+		for x in range(10, 14):
+			if ruby_r(x + 0.5, y + 0.5) < B[1] and c.tiles[y][x] != "path":
+				c.setv(x, y, "cave", 0)
+	# the steep lanes: stairs from the floor right up to the top ledge, one straight run each, in the arcs
+	# between the roads' cuts
+	for lane in [[Vector2i(-1, 0), Vector2i(16, 15)], [Vector2i(0, -1), Vector2i(15, 16)], [Vector2i(1, 0), Vector2i(16, 17)], [Vector2i(0, 1), Vector2i(20, 16)]]:
+		_ruby_lane(c, lane[0], lane[1])
+	# the cone's wall: an unbroken ring at the top, low on the near (south) side so the view stays open
+	for y in N:
+		for x in N:
+			var r := ruby_r(x + 0.5, y + 0.5)
+			if r < B[3] or r >= B[4] or c.tiles[y][x] == "path":
 				continue
-			var north := -v.y / r            # 1 at the far rim, -1 at the near side
-			var h := 1.0 + 2.6 * (north + 1.0) + 0.5 * sin(x * 1.3 + y * 0.7)
-			c.add("cliff", x, y, 1, 1, h, 1, "the cone's wall")
-	var spots := [[0.6, "ledge home"], [1.3, "the bunkhouse"], [2.3, "ledge home"], [3.6, "ledge home"], [4.4, "the forge"], [5.4, "ledge home"]]
-	for sp in spots:
-		var p: Vector2 = mid + Vector2(cos(sp[0]), sin(sp[0])) * 14.0
-		var x := clampi(int(p.x) - 1, 1, N - 4)
-		var y := clampi(int(p.y) - 1, 1, N - 4)
-		if _clear_of(c, x, y, 3, 3, "path"):
-			c.add("house", x, y, 3, 3, 3.0, 1, sp[1], true)
+			var v := Vector2(x, y) - RUBY_C
+			var north := -v.y / maxf(v.length(), 0.01)       # 1 at the far rim, -1 at the near side
+			var h := 1.5 + 2.2 * (north + 1.0) + 0.4 * sin(x * 1.3 + y * 0.7)
+			c.add("cliff", x, y, 1, 1, h, 3, "the cone's wall")
+	# homes: two on the floor (the bunkhouse, the forge), the rest up the lanes on the three heights, at each
+	# ledge's back edge (doors cut into the rock face behind)
+	c.add("house", 11, 18, 3, 2, 3.0, 0, "the bunkhouse", true)
+	c.things[-1]["style"] = "ruby"
+	c.add("house", 17, 19, 2, 2, 3.0, 0, "the forge", true)
+	c.things[-1]["style"] = "ruby"
+	c.add("ladder", 15, 12, 2, 1, 2.2, 0, "the old mine")
+	c.add("crate", 19, 13, 1, 1, 0.8, 0, "anvil")
+	c.add("npc", 18, 14, 1, 1, 1.75, 0, "Philip Tank")
+	c.add("rock", 18, 11, 1, 1, 1.0, 0, "signpost: Ruby. Roads: %s" % TOWN_ROADS["Ruby"])
+	var homes := [[1, 2.4], [1, 4.0], [2, 0.6], [2, 2.0], [2, 3.4], [3, 1.2], [3, 2.7], [3, 5.2]]
+	for hm in homes:
+		var band: int = hm[0]
+		var at := _ruby_spot(c, band, hm[1])
+		if at.x >= 0:
+			c.add("house", at.x, at.y, 1, 1, 2.0, band, "ledge home", true)
 			c.things[-1]["style"] = "ruby"
-	for k in 3:                          # the lava tubes: three open to everyone
-		var a := 0.95 + k * 1.6
-		var p: Vector2 = mid + Vector2(cos(a), sin(a)) * 15.6
-		var tx := clampi(int(p.x), 1, N - 2)
-		var ty := clampi(int(p.y), 1, N - 2)
-		c.add("tube", tx, ty, 1, 1, 2.0, 1, "a lava tube slide (open to everyone)")
-		c.things[-1]["blocks"] = false
-		c.things[-1]["go"] = [PATH_X + 1 - tx, PATH_Y + 1 - ty]     # down to the cone's floor
-	for k in 9:                          # stalagmites on the floor
-		var a := k * 0.7 + 0.3
-		var p: Vector2 = mid + Vector2(cos(a), sin(a)) * (6.0 + (k % 3) * 2.0)
+			c.things[-1]["face"] = [int(round(RUBY_C.x - at.x)), int(round(RUBY_C.y - at.y))]
+	# stalagmites break the ledges into sections (each leaves the inner tile free to pass) and dot the floor
+	for band in [1, 2, 3]:
+		for a in [0.3, 1.9, 3.5, 5.0]:
+			var at := _ruby_spot(c, band, a + band * 0.25)
+			if at.x >= 0:
+				c.add("rock", at.x, at.y, 1, 1, 2.4 + band * 0.4, band, "stalagmite")
+	for k in 7:
+		var a := k * 0.9 + 0.3
+		var p: Vector2 = RUBY_C + Vector2(cos(a), sin(a)) * (2.5 + (k % 3) * 0.9)
 		var x := int(p.x)
 		var y := int(p.y)
-		if c.tiles[y][x] == "cave":
-			c.add("rock", x, y, 1, 1, 1.2 + (k % 3) * 0.6, 0, "stalagmite")
-	c.add("ladder", PATH_X - 3, PATH_Y - 5, 2, 1, 2.2, 0, "the old mine")
-	c.add("crate", PATH_X + 4, PATH_Y + 2, 1, 1, 0.8, 0, "anvil")
-	c.add("npc", PATH_X + 3, PATH_Y + 3, 1, 1, 1.75, 0, "Philip Tank")
-	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Ruby. Roads: %s" % TOWN_ROADS["Ruby"])
+		var clear := true
+		for t in c.things:
+			if x >= t.x - 1 and x < t.x + t.w + 1 and y >= t.y - 1 and y < t.y + t.d + 1:
+				clear = false
+		if c.tiles[y][x] == "cave" and clear and not (x >= 10 and x < 14 and y >= 14 and y < 20):
+			c.add("rock", x, y, 1, 1, 1.4 + (k % 3) * 0.7, 0, "stalagmite")
+	# the lava tubes: three open to everyone, from the top ledge down to the floor; three more boarded
+	for k in 3:
+		var at := _ruby_spot(c, 3, 0.95 + k * 2.1)
+		if at.x >= 0:
+			c.add("tube", at.x, at.y, 1, 1, 2.0, 3, "a lava tube slide (open to everyone)")
+			c.things[-1]["blocks"] = false
+			c.things[-1]["go"] = [int(RUBY_C.x) + 1 - at.x, int(RUBY_C.y) - 2 - at.y]     # down to the floor
+	for k in 3:
+		var at := _ruby_spot(c, 2, 1.3 + k * 2.1)
+		if at.x >= 0:
+			c.add("tube", at.x, at.y, 1, 1, 1.8, 2, "a boarded lava tube (opens once, for a small cost: to come)")
+			c.things[-1]["closed"] = true
 	_ring(c, "Ruby")
 	return c
+
+
+## A free tile at the back of a ledge band (1 to 3) at about angle a; (-1, -1) if there is none.
+static func _ruby_spot(c: ChunkData, band: int, a: float) -> Vector2i:
+	var outer: float = RUBY_BANDS[band] - 0.7
+	for k in 9:
+		var aa := a + (k / 2) * 0.12 * (1 if k % 2 == 0 else -1)
+		var p: Vector2 = RUBY_C + Vector2(cos(aa), sin(aa)) * outer
+		var x := int(p.x)
+		var y := int(p.y)
+		if x < 1 or y < 1 or x >= N - 1 or y >= N - 1:
+			continue
+		if c.levels[y][x] != band or c.tiles[y][x] != "ledge" or c.stairs.has(Vector2i(x, y)):
+			continue
+		var free := true
+		for t in c.things:
+			var m := 0 if t.kind == "cliff" else 1      # keep a tile clear round everything but the wall
+			if x >= t.x - m and x < t.x + t.w + m and y >= t.y - m and y < t.y + t.d + m:
+				free = false
+		if free:
+			return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
+
+## A steep lane: straight out from `start` along dir, a stair at each step up (floor to the top ledge); it
+## takes one tile of each ledge's width, so the ledge still passes it.
+static func _ruby_lane(c: ChunkData, dir: Vector2i, start: Vector2i) -> void:
+	var p := start
+	for i in N:
+		var q := p + dir
+		if q.x < 1 or q.y < 1 or q.x >= N - 1 or q.y >= N - 1 or ruby_r(q.x + 0.5, q.y + 0.5) >= RUBY_BANDS[3]:
+			return
+		if c.levels[q.y][q.x] == c.levels[p.y][p.x] + 1 and c.tiles[p.y][p.x] != "path":
+			c.stair(p.x, p.y, dir)
+		p = q
 
 
 ## A town's ring (owner, 16 Dec 2026: every town has one; fast travel arrives there).
