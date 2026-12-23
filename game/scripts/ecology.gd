@@ -225,7 +225,9 @@ const STAND_FOR := {
 ## picked by how many are left (owner, 22 Dec 2026: each finished art asset joins its zone).
 const MODELS := {"Huemul": "deer", "Guanaco": "alpaca", "Darwin's fox": "fox", "Gray wolf": "wolf", "Moose": "moose",
 	"Red fox": "fox", "Arctic fox": "fox", "Swift fox": "fox", "Pampas Deer": "deer", "white tail deer": "deer",
-	"red deer": "stag", "deer": "deer"}
+	"red deer": "stag", "deer": "deer", "Penguin": "penguin", "Albatross": "albatross", "Skua": "skua"}
+## Where a modelled animal is placed: "shore" ones on the sand, "air" ones circling high over the land.
+const PLACE := {"Penguin": "shore", "Skua": "shore", "Albatross": "air"}
 
 
 ## The chance multiplier for one of the 2D map's animals in a zone (1 when it stands for nothing there).
@@ -234,7 +236,11 @@ static func stand_in(kind: String, zone: String) -> float:
 	return abundance(zone, n) if n != "" else 1.0
 
 
-## The modelled species that live in a zone, on land.
+static func place(name: String) -> String:
+	return PLACE.get(name, "land")
+
+
+## The modelled species that live in a zone.
 static func modelled(zone: String) -> Array:
 	ensure_loaded()
 	return MODELS.keys().filter(func(n): return species.get(zone, {}).has(n.to_lower()))

@@ -306,12 +306,17 @@ func place_wild(cpos: Vector2i) -> void:
 	var by_road := dry.filter(func(p): return _by_road(p, 4))    # where you can see them from the road (3D: woods elsewhere)
 	if not by_road.is_empty():
 		dry = by_road
-	if not kinds.is_empty() and dry.size() > 10:
-		for i in r.randi_range(0, 2):
+	if not kinds.is_empty() and dry.size() + sandy.size() > 10:
+		for i in r.randi_range(0, 2 if sandy.size() < 10 else 4):
 			var sp := Ecology.pick(zone, kinds, r)
-			if sp != "" and r.randf() < 0.6:
-				var spot3: Vector2i = dry[r.randi_range(0, dry.size() - 1)]
-				wild3d.append([sp, spot3.x, spot3.y])
+			if sp == "" or r.randf() >= 0.6:
+				continue
+			var pl := Ecology.place(sp)
+			var where: Array = sandy if pl != "land" else dry      # shore birds on the sand; flyers circle over the coast
+			if where.size() < 6 or (pl == "air" and wild3d.any(func(w): return Ecology.place(w[0]) == "air")):
+				continue
+			var spot3: Vector2i = where[r.randi_range(0, where.size() - 1)]
+			wild3d.append([sp, spot3.x, spot3.y])
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])

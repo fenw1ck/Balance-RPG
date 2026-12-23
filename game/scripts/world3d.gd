@@ -606,6 +606,28 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 		m.name = String(a[0]).validate_node_name()
 		m.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
 		m.rotation.y = float(a[1] * 7 % 6)
+		if Ecology.place(String(a[0])) == "air":      # circling high: a pivot turning slowly, the bird out on its arm
+			var pivot := Node3D.new()
+			pivot.name = "Circling"
+			pivot.position = m.position + Vector3(0, 9.0, 0)
+			m.position = Vector3(7.0, 0, 0)
+			m.rotation = Vector3(0, 0, deg_to_rad(-18))     # banked into the turn
+			pivot.add_child(m)
+			var ap := AnimationPlayer.new()
+			var lib := AnimationLibrary.new()
+			var an := Animation.new()
+			an.length = 14.0
+			an.loop_mode = Animation.LOOP_LINEAR
+			var tr := an.add_track(Animation.TYPE_VALUE)
+			an.track_set_path(tr, ".:rotation:y")
+			an.track_insert_key(tr, 0.0, 0.0)
+			an.track_insert_key(tr, 14.0, -TAU)
+			lib.add_animation("circle", an)
+			ap.add_animation_library("", lib)
+			ap.autoplay = "circle"
+			pivot.add_child(ap)
+			node.add_child(pivot, true)
+			continue
 		node.add_child(m, true)
 		m.act("graze")
 	for a in cd.animals:
