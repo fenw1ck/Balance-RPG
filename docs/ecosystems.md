@@ -51,6 +51,23 @@ one breeds more and is preyed on more. So every day, for every wild species in e
   alone stays in balance (tested over a game year).
 - Food and predators each count equally: half of one predator and all of another is three quarters.
 - Gone is gone: under half an animal, the species is gone from that zone until something puts it back.
+- **Pollinators** (added 23 Dec 2026) work like food for the plants they pollinate: below half, fewer seeds.
+
+## Verified across whole zones (owner's question, 23 Dec 2026)
+
+The owner asked whether the stability was measured on the few species of the example or on whole zones.
+It was every wild species in every zone; tests/ecology_test.gd now checks three things for all 13 zones:
+
+- **One web:** every wild species in a zone is linked to the rest through what it eats or what eats it.
+  Two gaps were found and fixed on the sheet: the Rhododendron in the Temperate Mountainous zone had nothing
+  linking to it (an alpine bumblebee, Bombus alpinus, now pollinates it, the bistort, mountain avens and
+  cherry, and black grouse eat it), and the horseshoe crab ate Bull kelp, which only grows in the N Arctic
+  (it eats eelgrass now).
+- **Stable:** left alone, nothing moves. Shaken (every species of every zone set 30% above or below its
+  baseline at random), every zone works its way back: after five years the furthest off is 13%, and no
+  species is lost. Long-lived trees and deep-sea fish take longest.
+- **Able to be disrupted:** halve a zone's predators and between 9 and 42 other species in that zone move
+  more than 5% (the N Arctic: 42 of 47).
 
 The fixed lines (a quarter and double) are no longer what moves the world; columns K and M stay on the
 sheet only as markers (for the Codex later).
@@ -78,10 +95,10 @@ wolverines; the willow feeds caribou and ptarmigan too):
 | 0 (30 killed) | 30 | 300 | 6,000 | 10.0 °C | 300 |
 | 112 (one year) | 38 | 373 | 5,493 | 11.3 °C | 291 |
 | 224 (two years) | 44 | 367 | 5,111 | 12.4 °C | 266 |
-| 336 (three years) | 50 | 348 | 5,082 | 12.6 °C | 242 |
+| 336 (three years) | 50 | 348 | 5,082 | 12.7 °C | 202 |
 
 The cascade arrives in order: moose peak about 25% up in the first year, the willow is down 15% by the
-second, the water warms 2.6 °C and the char are down about 20% by the third, while the wolves breed back.
+second, the water warms 2.7 °C and the char are down about a third by the third, while the wolves breed back.
 The numbers to tune are at the top of scripts/ecology.gd (PREDATION, APEX_PACE, the rates, the water).
 
 ## Zones on the map

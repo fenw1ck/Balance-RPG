@@ -9,6 +9,7 @@ class_name Ecology
 ## At the baseline, with its food and predators at theirs, births and deaths cancel; kill half the wolves and
 ## their prey settle higher, eat their plants down, and so on along the web.
 ## Stream temperature comes from the shade of the bank plants; warm water cuts the river fish's births.
+## Pollinators work the same way as food for the plants they pollinate: below half, fewer seeds.
 ## The player hunts, fishes and forages counts away (take); encounters follow what's left (weight).
 
 const DATA := "res://data/ecology.json"
@@ -45,7 +46,7 @@ static func ensure_loaded() -> void:
 		for z in row.zones:
 			if not species.has(z):
 				species[z] = {}
-			species[z][row.name.to_lower()] = {"row": row, "prey": [], "preds": []}
+			species[z][row.name.to_lower()] = {"row": row, "prey": [], "preds": [], "pollinators": []}
 	for z in species:          # the web inside each zone: only species that live there and are wild
 		for key in species[z]:
 			var s: Dictionary = species[z][key]
@@ -55,6 +56,12 @@ static func ensure_loaded() -> void:
 			for n in s.row.eaten_by:
 				if _wild(z, n.to_lower()):
 					s.preds.append(n.to_lower())
+	for z in species:          # pollinators: a plant whose pollinators thin out sets less seed
+		for key in species[z]:
+			var s: Dictionary = species[z][key]
+			if String(s.row.role).to_lower().contains("pollinat") and int(s.row.base) > 0:
+				for p in s.prey:
+					species[z][p].pollinators.append(key)
 	reset()
 
 
@@ -175,6 +182,8 @@ static func step(days := 1) -> void:
 				var births := r * n * minf(1.0, 2.0 * food)            # hunger only below half the food
 				if _river_fish(s):
 					births *= tf
+				if not s.pollinators.is_empty():                       # too few pollinators, too little seed
+					births *= minf(1.0, 2.0 * _ratio(zone, s.pollinators))
 				var deaths := r * n * (PREDATION * pred + (1.0 - PREDATION) * n / b)
 				var m := n + births - deaths
 				next[key] = m if m >= 0.5 else 0.0                    # gone is gone (until put back)

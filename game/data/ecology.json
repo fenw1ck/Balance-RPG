@@ -1192,7 +1192,7 @@
 "eats": [
 "Lugworm",
 "Mussel",
-"Bull kelp"
+"eelgrass"
 ],
 "role": "scavenger",
 "lifespan": "20-29 years",
@@ -7183,7 +7183,8 @@
 "eats": [
 "Larch",
 "Alpine Bistort",
-"Cherry"
+"Cherry",
+"bumblebee"
 ],
 "role": "grazer/browser",
 "lifespan": "5-9 years",
@@ -11926,6 +11927,35 @@
 "size": 1.5,
 "art": "in game",
 "base": 0,
+"level": 2.0
+},
+{
+"name": "bumblebee",
+"zones": [
+"Temperate Mountainous"
+],
+"class": "Insect",
+"eaten_by": [
+"Black Grouse"
+],
+"eats": [
+"Rhododendron",
+"Alpine Bistort",
+"Mountain avens",
+"Cherry"
+],
+"role": "pollinator",
+"lifespan": "1 year or less",
+"group": "invertebrate",
+"game_role": "ambient (pollinator)",
+"drops": "-",
+"seasons": "spring, summer",
+"hours": "day",
+"rarity": "common",
+"habitat": "alpine meadow",
+"size": 0.02,
+"art": "not made",
+"base": 6000,
 "level": 2.0
 }
 ]
