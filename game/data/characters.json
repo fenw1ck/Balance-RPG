@@ -708,6 +708,76 @@
    "skills": "Fish, Seafarer, Captain",
    "home": "Good Road",
    "best": "Tidal"
+  },
+  {
+   "name": "Robyn Banks",
+   "skills": "Tinker, Jeweller",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Lockie Picks",
+   "skills": "Tinker, Blacksmith",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Dee Coy",
+   "skills": "Tinker, Carpenter",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Anita Dance",
+   "skills": "Bard, Musician",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Hugo First",
+   "skills": "Chef, Grocer",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Penny Wise",
+   "skills": "Grocer, Researcher",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Mason Ree",
+   "skills": "Mine, Carpenter",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Al Fresco",
+   "skills": "Chef, Farmer",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Ivy League",
+   "skills": "Researcher, Healer",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
+  },
+  {
+   "name": "Bea Holder",
+   "skills": "Researcher, Bard",
+   "home": "Capital",
+   "best": "Capital",
+   "proposed": true
   }
  ]
 }
