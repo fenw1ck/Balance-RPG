@@ -146,6 +146,10 @@ func build_chunk(c: Vector2i) -> Node3D:
 		Cotyledon3D.build(self, node, c, cd)
 	if cd.piece == "town: Capital":     # the hill city (owner's notes, 19 Dec 2026)
 		Capital3D.build(self, node, c, cd)
+	if cd.piece == "town: Crystal":     # A-frames on the flood wall (owner's notes, 10 Dec 2026)
+		Crystal3D.build(self, node, c, cd)
+	if cd.piece.begins_with("Good Road"):   # the run-down fishing village (owner's notes, 10 Dec 2026)
+		GoodRoad3D.build(self, node, c, cd)
 	_edges(node, c)
 	return node
 
@@ -284,6 +288,28 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 			parent.add_child(ch, true)
 			houses.append(ch.get_node("Walls"))
 			return
+	if t.kind == "house" and cd.piece == "town: Crystal":
+		var an := Crystal3D.a_frame(float(t.w) * TILE * 1.05, float(t.d) * TILE * 0.95, float(t.h), t.x + t.y * 3)
+		an.position = at
+		an.name = String(t.name).validate_node_name()
+		parent.add_child(an, true)
+		houses.append(an.get_node("Walls"))
+		var sl := Crystal3D.sled()                 # a sled leaning by the door
+		sl.position = at + Vector3(float(t.w) * TILE * 0.42, 0, float(t.d) * TILE * 0.5 + 0.4)
+		parent.add_child(sl)
+		return
+	if t.kind == "house" and cd.piece.begins_with("Good Road"):
+		var n2 := String(t.name)
+		var gn: Node3D
+		if n2.contains("net shed"):
+			gn = GoodRoad3D.net_shed(float(t.w) * TILE * 0.95, float(t.d) * TILE * 0.95, float(t.h), t.x + t.y)
+		else:
+			gn = GoodRoad3D.shack(float(t.w) * TILE * 0.9, float(t.d) * TILE * 0.85, float(t.h), t.x * 3 + t.y, bool(t.get("damaged", false)))
+		gn.position = at
+		gn.name = n2.validate_node_name()
+		parent.add_child(gn, true)
+		houses.append(gn.get_node("Walls"))
+		return
 	if cd.piece == "town: Capital":      # the Capital's own pieces
 		var cn: Node3D = null
 		match t.kind:
@@ -306,7 +332,11 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 			cn.position = at
 			cn.name = String(t.name).validate_node_name()
 			parent.add_child(cn, true)
-			if cn.get_node_or_null("Walls"):
+			if String(t.get("style", "")) in ["grand", "castle"]:   # its towers step aside too
+				for mi in cn.find_children("*", "MeshInstance3D", true, false):
+					if (mi as MeshInstance3D).get_aabb().size.y > 2.0:
+						houses.append(mi)
+			elif cn.get_node_or_null("Walls"):
 				houses.append(cn.get_node("Walls"))
 			return
 	if cd.piece == "town: Ruby":         # Ruby's own pieces
@@ -631,7 +661,8 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 	_forest(node, cd)
 	for a in cd.wild3d:          # the zone's modelled animals (Ecology): the art that's finished, in its zone
 		var flying: bool = a.size() > 3 and a[3] == "air"
-		var m := RiggedAnimal.make(String(Ecology.FLYING[a[0]][0] if flying else Ecology.MODELS[a[0]]))
+		var critter: bool = a.size() > 3 and a[3] == "critter"
+		var m := RiggedAnimal.make(String(Ecology.CRITTERS[a[0]] if critter else (Ecology.FLYING[a[0]][0] if flying else Ecology.MODELS[a[0]])))
 		m.name = String(a[0]).validate_node_name()
 		m.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
 		m.rotation.y = float(a[1] * 7 % 6)
@@ -659,6 +690,9 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 			m.act("glide")
 			continue
 		node.add_child(m, true)
+		if critter:                                  # insects go about their business
+			m.act("walk" if (a[1] + a[2]) % 2 == 0 else "idle")
+			continue
 		m.act("graze")
 		if m.current == "":                          # birds idle, peck and walk rather than graze
 			m.act("peck" if (a[1] + a[2]) % 3 == 0 else "idle")
@@ -1173,7 +1207,7 @@ func _unblock() -> void:
 			continue
 		keep.append(h)
 		var mi := h as MeshInstance3D
-		if mi.global_position.distance_to(pos) > 18.0:
+		if mi.global_position.distance_to(pos) > (70.0 if _in_capital else 18.0):
 			mi.visible = true
 			continue
 		var box: AABB = mi.global_transform * mi.get_aabb()
@@ -1182,8 +1216,22 @@ func _unblock() -> void:
 
 
 ## Three camera distances, as the 2D zoom's three steps: far, normal, close.
+var zoom_k := 1.0
+
+
 func set_zoom(i: int) -> void:
-	var k: float = [1.55, 1.0, 0.6][clampi(i, 0, 2)]
+	zoom_k = [1.55, 1.0, 0.6][clampi(i, 0, 2)]
+	_camera_reach()
+
+
+## The camera's distance: the zoom step, and drawn back further in the Capital (owner, 23 Dec 2026: pull the
+## camera back there; its houses stay tall, which sets it apart from the other towns).
+const CAPITAL_PULL := 1.7
+var _in_capital := false
+
+
+func _camera_reach() -> void:
+	var k := zoom_k * (CAPITAL_PULL if _in_capital else 1.0)
 	if street:
 		street.follow_offset = STREET_OFFSET * k
 
@@ -1222,6 +1270,10 @@ func _process(delta: float) -> void:
 
 
 func _place(snap: bool, delta: float) -> void:
+	var cap := world.town_at(world.chunk_of(floori(pos.x / TILE), floori(pos.z / TILE))) == "Capital"
+	if cap != _in_capital:
+		_in_capital = cap
+		_camera_reach()
 	me.position = pos
 	me.rotation.y = facing
 	_unblock()
@@ -1229,7 +1281,7 @@ func _place(snap: bool, delta: float) -> void:
 		reveal.priority = 20 if on_pier() else 0
 	if street:
 		return
-	var want := pos + STREET_OFFSET     # without the add-on: a plain follow
+	var want := pos + STREET_OFFSET * zoom_k * (CAPITAL_PULL if _in_capital else 1.0)   # without the add-on: a plain follow
 	cam.position = want if snap else cam.position.lerp(want, clampf(delta * 5.0, 0, 1))
 	cam.look_at(pos + Vector3(0, 0.8, -2.0))
 

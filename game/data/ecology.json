@@ -6619,7 +6619,7 @@
 "rarity": "common",
 "habitat": "moss beds",
 "size": 0.005,
-"art": "not made",
+"art": "in game",
 "base": 6000,
 "level": 2.0
 },
@@ -6672,7 +6672,7 @@
 "rarity": "uncommon",
 "habitat": "steppe",
 "size": 1.1,
-"art": "in game (stand-in)",
+"art": "in game",
 "base": 600,
 "level": 2.0
 },
@@ -10551,7 +10551,7 @@
 "rarity": "common",
 "habitat": "forest",
 "size": 0.04,
-"art": "not made",
+"art": "in game",
 "base": 6000,
 "level": 2.0
 },

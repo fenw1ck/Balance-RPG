@@ -11,7 +11,11 @@ const MODELS := {"alpaca": "res://assets/packs/alpaca.glb", "moose": "res://asse
 	# standing (idle, walk; peck for the flyers) and flying (glide, flap)
 	"penguin": "res://assets/animals/gentoo_penguin.glb", "albatross": "res://assets/animals/wandering_albatross.glb",
 	"albatross_standing": "res://assets/animals/wandering_albatross_standing.glb",
-	"skua": "res://assets/animals/brown_skua.glb", "skua_flying": "res://assets/animals/brown_skua_flying.glb"}
+	"skua": "res://assets/animals/brown_skua.glb", "skua_flying": "res://assets/animals/brown_skua_flying.glb",
+	# the guanaco on the ungulate skeleton (idle, walk, graze) and two S Arctic insects at life size
+	# (Art-Assets engine/animals/creature.py: idle, walk), 23 Dec 2026
+	"guanaco": "res://assets/animals/guanaco.glb", "longhorn_beetle": "res://assets/animals/longhorn_beetle.glb",
+	"flightless_midge": "res://assets/animals/flightless_midge.glb"}
 ## Free pack animals (Quaternius Ultimate Animated Animals, CC0; owner, 22 Dec 2026: hand-built gives way to free
 ## packs, our sled dogs and the moose stay ours). Their clips by our action names:
 const PACK_ACTIONS := {"idle": "Idle", "walk": "Walk", "graze": "Eating", "scamper": "Gallop", "run": "Gallop",
