@@ -37,6 +37,7 @@ const ENTRIES := [
 		["town:Cotyledon", "Cotyledon: hanging gardens and fields"],
 		["town:Acorn", "Acorn: the great tree; Walter Log sells ash runners"],
 		["town:Ruby", "Ruby: inside the cone; Philip Tank forges the brake claw"],
+		["town:Capital", "The Capital: the hill city, its squares, the mask shop, the castle"],
 	]],
 	["The main world in 3D (first step)", [
 		["world3d:waterfront", "A 3D view alone (no bag or saves): Good Road waterfront"],

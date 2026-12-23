@@ -147,8 +147,13 @@ reaches them (S Arctic and Good Road, Temperate Prairie and Cotyledon, Marshland
 Old Growth and Acorn, Temperate Mountainous and Ruby, N Arctic and Crystal), and within each zone the
 cascade species and anything the player hunts, fishes or forages first.
 
-S Arctic birds built (23 Dec 2026, Art-Assets engine/animals/bird.py, block-outs not yet rigged): the gentoo
-penguin and brown skua stand on the zone's shores and the wandering albatross circles over the coast.
+S Arctic birds built (23 Dec 2026, Art-Assets engine/animals/bird.py, rigged and animated): the gentoo
+penguin and brown skua stand on the zone's shores (idle, walk, peck), the albatross stands with its wings
+folded or circles over the coast gliding (at most one flier per chunk). Bird families follow field-guide
+silhouettes (Art-Assets research/subjects/birds/_birds.md): penguin, seabird, woodpecker so far.
+Mock-ups of the rest of the S Arctic (23 Dec 2026, Art-Assets art/animals/s_arctic_mockups): Weddell seal,
+krill, copepod (zooplankton), springtail, flightless midge, longhorn beetle, diatom (phytoplankton), guanaco,
+huemul, Magellanic woodpecker. Darwin's fox waits on the dog block-out reading a size.
 
 Art still to make, by zone (22 Dec 2026, from the Ecology tab): S Arctic 9 not made and 36 with a free
 asset found; Temperate Prairie 11 and 15; Marshland 16 and 12; Temperate Old Growth 8 and 22; Temperate
