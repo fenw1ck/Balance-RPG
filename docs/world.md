@@ -186,9 +186,26 @@ Every town's buildings look different, so a player knows where they are from one
   the eyes; waterproofs are common (too close to the ocean not to be wet), and so are climbing shoes.
 - **Crystal as built (23 Dec 2026; chunk_data.gd crystal()):** the sea to the north, the flood wall's top as a
   quay and a promenade, five A-frames in a row on it, the square in the middle and the arch into Ken's yard.
-- **Bird, Tidal and Basket (23 Dec 2026):** built in 3D from their mock-ups (owner: "do all of them"), shown on
-  their own in Practice until the eastern continent is on the map. Basket's clothes are not noted yet: a
-  wide-brimmed hat and a long coat stand in (proposed).
+- **Bird, Tidal and Basket (23 Dec 2026):** built in 3D from their mock-ups (owner: "do all of them"; approved).
+  Basket's clothes (owner, 23 Dec 2026): a wide-brimmed hat and a long coat; or chaps with a button-down
+  long-sleeved shirt.
+- **Bird's look (owner, 23 Dec 2026):** less industrial, more whimsical and connected to nature: warm mossy rock
+  bulging from the face, ferns and wildflowers in every crack, round doors and round windows in wooden frames
+  with window boxes, lanterns, driftwood rails and rope, round stone cottages under flowering turf on the moor, a
+  stream falling down the face, pennants in the wind.
+- **The eastern continent on the map (owner, 23 Dec 2026):** the roads beyond the summer passage follow the world
+  map: the Research Station south to Basket, Basket east to Bird and south to Tidal, Tidal on to Coldspot. East of
+  the western continent the land, the coast and the sea come from the map's picture, so the strait between the
+  continents is sea. Pirate's Cove sits on its crescent island with no road (by sea). The passage's ice between
+  Crystal and the station can't be crossed on foot: the way over is the dogsled (Ken's yard); the station's
+  Outside button lets you out onto the eastern continent, by its ring. Every new town has a ring for fast travel.
+  As built: Basket's store street on the track with a porch house at the edge and more on the farms round it;
+  Bird's moor, three ledges and the dock, linked by stairs (the levels stand 5 times taller in 3D); Tidal's ships
+  on stilts on the mudflats along a boardwalk; Coldspot's great front in the glacier with a pass for the road, two
+  ice homes beyond it and the blast's crater; the Research Station's ten domes and their corridors, the way in;
+  Pirate's Cove's harbour cave, huts on stilts, stilt boats in the bay, the crow's nest and palms.
+- **Crystal has snow (owner, 23 Dec 2026):** the town's ground and the land round Crystal, the Research Station and
+  Coldspot lie under snow.
 - **Bird:** ladders run to the top of the cliff and only one down to the waterline; paths on the outside of the cliff join neighbouring rooms, and the rooms join up inside. Nesting puffins and scraggly, bonsai-shaped plants are ornament on the cliff face, not its top.
 - **Your wagon:** one step fixed to the door, clear of the ground and the wheels; walls reaching higher, under a curved roof with depth; both wheels the same size; the far-side wheels show behind, joined to the near ones by axles; shafts fixed to the wagon.
 
