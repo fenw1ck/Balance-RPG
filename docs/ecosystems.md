@@ -93,8 +93,8 @@ wolverines; the willow feeds caribou and ptarmigan too):
 |---|---|---|---|---|---|
 | 0 | 60 | 300 | 6,000 | 10.0 °C | 300 |
 | 0 (30 killed) | 30 | 300 | 6,000 | 10.0 °C | 300 |
-| 112 (one year) | 38 | 373 | 5,493 | 11.3 °C | 291 |
-| 224 (two years) | 44 | 367 | 5,111 | 12.4 °C | 266 |
+| 112 (one year) | 38 | 373 | 5,493 | 11.3 °C | 280 |
+| 224 (two years) | 44 | 367 | 5,111 | 12.4 °C | 234 |
 | 336 (three years) | 50 | 348 | 5,082 | 12.7 °C | 202 |
 
 The cascade arrives in order: moose peak about 25% up in the first year, the willow is down 15% by the
