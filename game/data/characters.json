@@ -243,7 +243,7 @@
   },
   {
    "name": "Clay Potter",
-   "skills": "Farmer, arborist",
+   "skills": "Farmer, arborist, beekeeper",
    "home": "Acorn",
    "best": "Coldspot"
   },
@@ -255,13 +255,13 @@
   },
   {
    "name": "Constance Flux",
-   "skills": "Blacksmithing, Mine",
+   "skills": "Blacksmithing, Mine, Healer",
    "home": "Research Station",
    "best": "Coldspot"
   },
   {
    "name": "Ember Frosts",
-   "skills": "Cutter, carpenter",
+   "skills": "Cutter, carpenter, jeweler, lumberjack",
    "home": "Coldspot",
    "best": "Coldspot"
   },
@@ -274,14 +274,14 @@
   {
    "name": "Lucky Charm",
    "skills": "Jeweler, Lumberjack",
-   "home": "Coldspot",
-   "best": "Coldspot"
+   "home": "Capital",
+   "best": "Capital"
   },
   {
    "name": "Paris Stalsis",
    "skills": "Healer",
-   "home": "Coldspot",
-   "best": "Coldspot"
+   "home": "Ruby",
+   "best": "Capital"
   },
   {
    "name": "Piping Hawkins",
@@ -717,7 +717,7 @@
    "proposed": true
   },
   {
-   "name": "Lockie Picks",
+   "name": "Loki Brilyant",
    "skills": "Tinker, Blacksmith",
    "home": "Capital",
    "best": "Capital",
@@ -745,7 +745,7 @@
    "proposed": true
   },
   {
-   "name": "Penny Wise",
+   "name": "Penny Spent",
    "skills": "Grocer, Researcher",
    "home": "Capital",
    "best": "Capital",
@@ -759,14 +759,14 @@
    "proposed": true
   },
   {
-   "name": "Al Fresco",
+   "name": "Alf Risco",
    "skills": "Chef, Farmer",
    "home": "Capital",
    "best": "Capital",
    "proposed": true
   },
   {
-   "name": "Ivy League",
+   "name": "Ivy Leg",
    "skills": "Researcher, Healer",
    "home": "Capital",
    "best": "Capital",

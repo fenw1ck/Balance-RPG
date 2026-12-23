@@ -142,6 +142,8 @@ func build_chunk(c: Vector2i) -> Node3D:
 		Acorn3D.build(self, node, c, cd)
 	if cd.piece == "town: Ruby":        # the cone (owner's notes, 22 Dec 2026)
 		Ruby3D.build(self, node, c, cd)
+	if cd.piece == "town: Cotyledon":   # the hanging-garden town (owner's notes, 22 Dec 2026)
+		Cotyledon3D.build(self, node, c, cd)
 	_edges(node, c)
 	return node
 
@@ -267,6 +269,18 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 	var node: Node3D = null
 	if t.kind == "tree" and cd.piece == "town: Acorn" and Acorn3D.is_deck_fir(cd, t):
 		return                            # a fir with a tree house: Acorn3D draws it, bare below and crowned above
+	if cd.piece == "town: Cotyledon":
+		if t.kind == "bedplant" and String(t.name) == "wheat":
+			return                        # the fields' wheat is one multimesh (Cotyledon3D.build)
+		if t.kind == "house":
+			var ch := Cotyledon3D.house(float(t.w) * TILE * 0.9, float(t.d) * TILE * 0.85, t.x * 3 + t.y, String(t.name))
+			ch.position = at
+			if t.y + t.d * 0.5 > ChunkData.PATH_Y:
+				ch.rotation.y = PI             # the houses face the square
+			ch.name = String(t.name).validate_node_name()
+			parent.add_child(ch, true)
+			houses.append(ch.get_node("Walls"))
+			return
 	if cd.piece == "town: Ruby":         # Ruby's own pieces
 		var rn: Node3D = null
 		match t.kind:
@@ -656,6 +670,8 @@ func _npc(who: String, h: float, piece_name: String) -> Node3D:
 	var fig := Appearance.make(look)
 	if piece_name == "town: Acorn":
 		Acorn3D.dress(fig, who.length())
+	elif piece_name == "town: Cotyledon":
+		Cotyledon3D.dress(fig, who.length())
 	elif piece_name == "town: Ruby":
 		Ruby3D.dress(fig, 0 if who == "Philip Tank" else who.length())   # Philip at his anvil: work clothes
 	fig.scale = Vector3.ONE * clampf(h / 1.75, 0.9, 1.1)
