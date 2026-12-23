@@ -12,6 +12,31 @@ func ok(cond: bool, what: String) -> void:
 		fails.append(what)
 
 
+func _pieces(z: String) -> Array:
+	var adj := {}
+	for k in Ecology.counts[z]:
+		var s: Dictionary = Ecology.species[z][k]
+		for x in s.prey + s.preds:
+			adj[k] = adj.get(k, []) + [x]
+			adj[x] = adj.get(x, []) + [k]
+	var seen := {}
+	var sizes := []
+	for k in Ecology.counts[z]:
+		if seen.has(k):
+			continue
+		var stack := [k]
+		var n := 0
+		while not stack.is_empty():
+			var u = stack.pop_back()
+			if seen.has(u):
+				continue
+			seen[u] = true
+			n += 1
+			stack.append_array(adj.get(u, []))
+		sizes.append(n)
+	return sizes
+
+
 func _initialize():
 	Ecology.loaded = false
 	Ecology.ensure_loaded()
@@ -24,6 +49,38 @@ func _initialize():
 			drift = maxf(drift, absf(Ecology.counts[z][k] / Ecology.base(z, k) - 1.0))
 	ok(drift < 0.001, "left alone, every zone holds at balance for a year (largest drift %.4f)" % drift)
 	ok(is_equal_approx(Ecology.water_temp("N Arctic"), 10.0), "streams at 10 °C with the banks shaded")
+	# the whole zone is one web: every wild species linked to the rest by what it eats or what eats it
+	for z in Ecology.zones():
+		var pieces := _pieces(z)
+		ok(pieces.size() == 1, "%s: all %d wild species in one web (pieces: %s)" % [z, Ecology.counts[z].size(), str(pieces)])
+	# stable: shaken by up to 30%, every zone works its way back toward balance (no runaways, nothing lost)
+	var rs := RandomNumberGenerator.new()
+	rs.seed = 1
+	for z in Ecology.zones():
+		for k in Ecology.counts[z]:
+			Ecology.counts[z][k] = Ecology.base(z, k) * rs.randf_range(0.7, 1.3)
+	Ecology.step(112 * 5)
+	var worst := 0.0
+	var lost := 0
+	for z in Ecology.counts:
+		for k in Ecology.counts[z]:
+			worst = maxf(worst, absf(Ecology.counts[z][k] / Ecology.base(z, k) - 1.0))
+			lost += 1 if Ecology.counts[z][k] == 0.0 else 0
+	ok(worst < 0.25 and lost == 0, "shaken by 30%%, every zone settles back (furthest off after five years: %d%%, none lost)" % int(worst * 100))
+	# disruptable: halve a zone's predators and most of the zone moves
+	for z in Ecology.zones():
+		Ecology.reset()
+		var pick: Array = Ecology.counts[z].keys().filter(func(k): return float(Ecology.species[z][k].row.level) >= 3.0 and Ecology.species[z][k].row["class"] != "Fish")
+		for k in pick:
+			Ecology.counts[z][k] *= 0.5
+		var moved := {}
+		for d in 336:
+			Ecology.step()
+			for k in Ecology.counts[z]:
+				if not k in pick and absf(Ecology.abundance(z, k) - 1.0) > 0.05:
+					moved[k] = true
+		ok(pick.is_empty() or moved.size() >= 5, "%s: half its predators gone moves %d other species" % [z, moved.size()])
+	Ecology.reset()
 	# the owner's example: 30 of the 60 wolves killed
 	Ecology.take("N Arctic", "Gray wolf", 30)
 	var w0 := Ecology.weight("N Arctic", "Gray wolf")
