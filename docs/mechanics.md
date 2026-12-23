@@ -132,3 +132,15 @@ beetle, Mayfly, Alpine Bistort and Mountain avens (Temperate Mountainous), and t
 (Roosevelt elk, Black bear, Douglas squirrel, Banana slug, Northern spotted owl, Steller's jay, Rufous
 hummingbird, bumblebee, mountain lion), which had only plants before. A new column, Art status, says for each
 species: in game (or a stand-in), free asset found, or not made.
+
+## Art status on the Ecology tab (22 Dec 2026)
+
+The Art status column (AD) reads: in game (or a stand-in, or "2D drawing only" for the 2D map's animals), free
+asset found (exact, or broader: a model of the wider kind, such as "fish" or "moss"), or not made. Column AB names
+the pack and model and AC its licence; only CC0 sources count. Sources found: Quaternius's Ultimate Animated
+Animals, Animated Fish, Animated Cute Fish, Ultimate Nature, Ultimate Crops and Ultimate Stylized Nature packs
+(CC0, quaternius.com; mirrored at github.com/trebeljahr/quaternius-showcase), Quaternius's Animal Pack Vol.2 (the
+eagle; on opengameart.org, which this workspace can't reach), and Kenney's Cube Pets (CC0, kenney.nl; a blocky
+style). The species already in the game (its fish, crops, trees, moose, sled dogs, alpaca, greenhouse plants, the
+art engine's plants) were added to the tab with their places in the food web. Collected so far into
+assets/packs: dolphin, manta_ray and piranha (river dolphin, stingray, red-bellied piranha).

@@ -1,161 +1,175 @@
 {
-  "note": "The Credits tab (bag, under Settings) reads this. Every sound or asset from outside the project goes here with its licence. Sources for every free pack and add-on are listed here (owner, 22 Dec 2026).",
-  "sections": [
+ "note": "The Credits tab (bag, under Settings) reads this. Every sound or asset from outside the project goes here with its licence. Sources for every free pack and add-on are listed here (owner, 22 Dec 2026).",
+ "sections": [
+  {
+   "title": "Recorded sounds",
+   "items": [
     {
-      "title": "Recorded sounds",
-      "items": [
-        {
-          "what": "be-steele's recording: in Settings for comparison (non-commercial)",
-          "work": "\"Sled Dog Team Ready for Take Off\"",
-          "by": "be-steele",
-          "where": "Freesound, freesound.org/people/be-steele/sounds/369576",
-          "licence": "CC BY-NC 4.0 (credit the author; no commercial use)"
-        },
-        {
-          "what": "An angry dog's growl",
-          "work": "\"Giant dog aggressive growl\"",
-          "by": "Mixkit",
-          "where": "mixkit.co/free-sound-effects/dog",
-          "licence": "Mixkit Sound Effects Free License"
-        },
-        {
-          "what": "An angry dog's bark",
-          "work": "\"Annoyed big dog barking\"",
-          "by": "Mixkit",
-          "where": "mixkit.co/free-sound-effects/dog",
-          "licence": "Mixkit Sound Effects Free License"
-        },
-        {
-          "what": "The runners on the snow",
-          "work": "\"Cupboard sliding door\"",
-          "by": "Mixkit",
-          "where": "mixkit.co/free-sound-effects",
-          "licence": "Mixkit Sound Effects Free License"
-        },
-        {
-          "what": "The team panting, running and at rest (one dog made into a team)",
-          "work": "\"Big tired dog panting\"",
-          "by": "Mixkit",
-          "where": "mixkit.co/free-sound-effects/dog",
-          "licence": "Mixkit Sound Effects Free License"
-        },
-        {
-          "what": "The team's howl (one howl made into six voices)",
-          "work": "\"Lone wolf howling\"",
-          "by": "Mixkit",
-          "where": "mixkit.co/free-sound-effects",
-          "licence": "Mixkit Sound Effects Free License"
-        },
-        {
-          "what": "A dog's whimper",
-          "work": "\"20131202_dog whimper_ZoomH4nXY.wav\"",
-          "by": "Soundscape_Leuphana (recorded by Claudio Vater)",
-          "where": "Freesound, freesound.org/people/soundscape_leuphana/sounds/210440",
-          "licence": "CC0 (public domain; credited with thanks)"
-        },
-        {
-          "what": "A dog's yelp",
-          "work": "\"DogYelp.wav\"",
-          "by": "TobiasKosmos",
-          "where": "Freesound, freesound.org/people/tobiaskosmos/sounds/163280",
-          "licence": "CC BY 4.0"
-        },
-        {
-          "what": "The team screaming to go (assembled from the Mixkit bark, howl and panting, and the Freesound whimper)",
-          "work": "assembled for the game",
-          "by": "Balance RPG",
-          "where": "",
-          "licence": "from the sounds credited here"
-        }
-      ]
+     "what": "be-steele's recording: in Settings for comparison (non-commercial)",
+     "work": "\"Sled Dog Team Ready for Take Off\"",
+     "by": "be-steele",
+     "where": "Freesound, freesound.org/people/be-steele/sounds/369576",
+     "licence": "CC BY-NC 4.0 (credit the author; no commercial use)"
     },
     {
-      "title": "Made for the game",
-      "items": [
-        {
-          "what": "Kept for later: a building sound, an enemy swarm spawning, an enemy collapsing; a made runner hiss and howl",
-          "work": "made from scratch by tools/sled_sounds.py",
-          "by": "Balance RPG",
-          "where": "",
-          "licence": ""
-        }
-      ]
+     "what": "An angry dog's growl",
+     "work": "\"Giant dog aggressive growl\"",
+     "by": "Mixkit",
+     "where": "mixkit.co/free-sound-effects/dog",
+     "licence": "Mixkit Sound Effects Free License"
     },
     {
-      "title": "3D models (free packs)",
-      "items": [
-        {
-          "what": "The people's bodies (every person starts from these)",
-          "work": "Universal Base Characters",
-          "by": "Quaternius",
-          "where": "quaternius.com",
-          "licence": "CC0 1.0 (public domain)"
-        },
-        {
-          "what": "The people's animations (walk, run, talk and the rest)",
-          "work": "Universal Animation Library",
-          "by": "Quaternius",
-          "where": "quaternius.com",
-          "licence": "CC0 1.0 (public domain)"
-        },
-        {
-          "what": "Pines, birches, dead trees, rocks and cliffs, bushes, grass",
-          "work": "Ultimate Stylized Nature",
-          "by": "Quaternius (Godot repack: Walter H. Palladino, github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature, MIT)",
-          "where": "quaternius.com",
-          "licence": "CC0 1.0 (public domain)"
-        },
-        {
-          "what": "The alpaca, wolf, fox, deer and stag",
-          "work": "Ultimate Animated Animals",
-          "by": "Quaternius",
-          "where": "quaternius.com",
-          "licence": "CC0 1.0 (public domain)"
-        }
-      ]
+     "what": "An angry dog's bark",
+     "work": "\"Annoyed big dog barking\"",
+     "by": "Mixkit",
+     "where": "mixkit.co/free-sound-effects/dog",
+     "licence": "Mixkit Sound Effects Free License"
     },
     {
-      "title": "Interface",
-      "items": [
-        {
-          "what": "Buttons, panels and tabs (the brown leather look)",
-          "work": "UI Pack: RPG Expansion (Adventure pack)",
-          "by": "Kenney",
-          "where": "kenney.nl/assets/ui-pack-rpg-expansion",
-          "licence": "CC0 1.0 (public domain)"
-        }
-      ]
+     "what": "The runners on the snow",
+     "work": "\"Cupboard sliding door\"",
+     "by": "Mixkit",
+     "where": "mixkit.co/free-sound-effects",
+     "licence": "Mixkit Sound Effects Free License"
     },
     {
-      "title": "Add-ons",
-      "items": [
-        {
-          "what": "People's lines, written as plain dialogue files",
-          "work": "Dialogue Manager 4.3",
-          "by": "Nathan Hoad and contributors",
-          "where": "github.com/nathanhoad/godot_dialogue_manager",
-          "licence": "MIT"
-        },
-        {
-          "what": "Camera shots that blend (the 3D main world's street and sea shots)",
-          "work": "Phantom Camera 0.12",
-          "by": "Marcus Skov (ramokz) and contributors",
-          "where": "github.com/ramokz/phantom-camera",
-          "licence": "MIT"
-        }
-      ]
+     "what": "The team panting, running and at rest (one dog made into a team)",
+     "work": "\"Big tired dog panting\"",
+     "by": "Mixkit",
+     "where": "mixkit.co/free-sound-effects/dog",
+     "licence": "Mixkit Sound Effects Free License"
     },
     {
-      "title": "Engine",
-      "items": [
-        {
-          "what": "The game engine",
-          "work": "Godot Engine",
-          "by": "Juan Linietsky, Ariel Manzur and contributors",
-          "where": "godotengine.org",
-          "licence": "MIT licence"
-        }
-      ]
+     "what": "The team's howl (one howl made into six voices)",
+     "work": "\"Lone wolf howling\"",
+     "by": "Mixkit",
+     "where": "mixkit.co/free-sound-effects",
+     "licence": "Mixkit Sound Effects Free License"
+    },
+    {
+     "what": "A dog's whimper",
+     "work": "\"20131202_dog whimper_ZoomH4nXY.wav\"",
+     "by": "Soundscape_Leuphana (recorded by Claudio Vater)",
+     "where": "Freesound, freesound.org/people/soundscape_leuphana/sounds/210440",
+     "licence": "CC0 (public domain; credited with thanks)"
+    },
+    {
+     "what": "A dog's yelp",
+     "work": "\"DogYelp.wav\"",
+     "by": "TobiasKosmos",
+     "where": "Freesound, freesound.org/people/tobiaskosmos/sounds/163280",
+     "licence": "CC BY 4.0"
+    },
+    {
+     "what": "The team screaming to go (assembled from the Mixkit bark, howl and panting, and the Freesound whimper)",
+     "work": "assembled for the game",
+     "by": "Balance RPG",
+     "where": "",
+     "licence": "from the sounds credited here"
     }
-  ]
+   ]
+  },
+  {
+   "title": "Made for the game",
+   "items": [
+    {
+     "what": "Kept for later: a building sound, an enemy swarm spawning, an enemy collapsing; a made runner hiss and howl",
+     "work": "made from scratch by tools/sled_sounds.py",
+     "by": "Balance RPG",
+     "where": "",
+     "licence": ""
+    }
+   ]
+  },
+  {
+   "title": "3D models (free packs)",
+   "items": [
+    {
+     "what": "The people's bodies (every person starts from these)",
+     "work": "Universal Base Characters",
+     "by": "Quaternius",
+     "where": "quaternius.com",
+     "licence": "CC0 1.0 (public domain)"
+    },
+    {
+     "what": "The people's animations (walk, run, talk and the rest)",
+     "work": "Universal Animation Library",
+     "by": "Quaternius",
+     "where": "quaternius.com",
+     "licence": "CC0 1.0 (public domain)"
+    },
+    {
+     "what": "Pines, birches, dead trees, rocks and cliffs, bushes, grass",
+     "work": "Ultimate Stylized Nature",
+     "by": "Quaternius (Godot repack: Walter H. Palladino, github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature, MIT)",
+     "where": "quaternius.com",
+     "licence": "CC0 1.0 (public domain)"
+    },
+    {
+     "what": "The alpaca, wolf, fox, deer and stag",
+     "work": "Ultimate Animated Animals",
+     "by": "Quaternius",
+     "where": "quaternius.com",
+     "licence": "CC0 1.0 (public domain)"
+    },
+    {
+     "what": "Dolphin and manta ray (stand-ins for the river dolphin and stingray; collected, not yet placed)",
+     "work": "Animated Fish Pack",
+     "by": "Quaternius",
+     "where": "quaternius.com",
+     "licence": "CC0 1.0 (public domain)"
+    },
+    {
+     "what": "Piranha (the red-bellied piranha; collected, not yet placed)",
+     "work": "Animated Cute Fish Pack",
+     "by": "Quaternius",
+     "where": "quaternius.com",
+     "licence": "CC0 1.0 (public domain)"
+    }
+   ]
+  },
+  {
+   "title": "Interface",
+   "items": [
+    {
+     "what": "Buttons, panels and tabs (the brown leather look)",
+     "work": "UI Pack: RPG Expansion (Adventure pack)",
+     "by": "Kenney",
+     "where": "kenney.nl/assets/ui-pack-rpg-expansion",
+     "licence": "CC0 1.0 (public domain)"
+    }
+   ]
+  },
+  {
+   "title": "Add-ons",
+   "items": [
+    {
+     "what": "People's lines, written as plain dialogue files",
+     "work": "Dialogue Manager 4.3",
+     "by": "Nathan Hoad and contributors",
+     "where": "github.com/nathanhoad/godot_dialogue_manager",
+     "licence": "MIT"
+    },
+    {
+     "what": "Camera shots that blend (the 3D main world's street and sea shots)",
+     "work": "Phantom Camera 0.12",
+     "by": "Marcus Skov (ramokz) and contributors",
+     "where": "github.com/ramokz/phantom-camera",
+     "licence": "MIT"
+    }
+   ]
+  },
+  {
+   "title": "Engine",
+   "items": [
+    {
+     "what": "The game engine",
+     "work": "Godot Engine",
+     "by": "Juan Linietsky, Ariel Manzur and contributors",
+     "where": "godotengine.org",
+     "licence": "MIT licence"
+    }
+   ]
+  }
+ ]
 }
