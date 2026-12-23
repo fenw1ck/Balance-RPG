@@ -40,6 +40,13 @@ func _process(_d):
 	for i in 30:
 		w.walk(Vector2(0, 1), 0.05)
 	ok(w.pos.distance_to(start) > 2.0, "you walk (%.1f m)" % w.pos.distance_to(start))
+	ok(w.street != null and w.street.follow_target == w.me, "Phantom Camera: the street shot follows you")
+	w.pos = Vector3(18.5, 0, 5.5)
+	w._place(false, 0.1)
+	ok(w.on_pier() and w.reveal.priority > w.street.priority, "on the pier the sea shot takes over (the chosen reveal)")
+	w.pos = Vector3(20.5, 0, 14.5)
+	w._place(false, 0.1)
+	ok(w.reveal.priority < w.street.priority, "back in town, the street shot")
 	var listed := false
 	for g in Practice.ENTRIES:
 		for e in g[1]:

@@ -20,21 +20,30 @@ const SHAMBLE := 0.9
 ## proposed, for the owner to change; Bess's fight and plead lines are the owner's (dialogue/bess.dialogue).
 const PEOPLE := [
 	{"name": "Jess Talkinn", "look": {"body": "f_medium", "hair_style": "braid", "outfit": "goodroad", "skin": 4, "hair": 2, "eyes": 3, "clothes": 6, "trousers": 0},
-		"grimed": "Sing... no... can't remember the words...", "cured": "Bess? Oh, Bess. The greenhouse door: 1-2-0-9. Jen's birthday. Barry and Leif are still in there.", "where": "lab"},
+		"where": "lab"},
 	{"name": "Pete Moss", "look": {"body": "m_medium", "hair_style": "spiked", "beard": "short", "outfit": "goodroad", "skin": 2, "hair": 1, "eyes": 6, "clothes": 6, "trousers": 1},
-		"grimed": "It itches... it itches under my skin...", "cured": "My hands... they're mine again. Thank you.", "where": "lab"},
+		"where": "lab"},
 	{"name": "Barry Busch", "look": {"body": "m_large", "hair_style": "curly_short", "beard": "full", "outfit": "goodroad", "skin": 8, "hair": 0, "eyes": 2, "clothes": 4, "trousers": 2},
-		"grimed": "The beds... somebody water the beds...", "cured": "You came back for us. The beds will grow the cure, if you tend them.", "where": "greenhouse"},
+		"where": "greenhouse"},
 	{"name": "Juan Daysoon", "look": {"body": "m_medium", "hair_style": "ponytail", "beard": "short", "outfit": "goodroad", "skin": 5, "hair": 0, "eyes": 1, "clothes": 3, "trousers": 1},
-		"grimed": "Bread... the bread's burning... no...", "cured": "The hangar code's 4-4-7-1. Ben never left his plane. Please.", "where": "galley"},
+		"where": "galley"},
 	{"name": "Ben Lookin", "look": {"body": "m_large", "hair_style": "pixie", "beard": "full", "outfit": "goodroad", "skin": 7, "hair": 1, "eyes": 0, "clothes": 7, "trousers": 1},
-		"grimed": "Clear the prop... clear... the prop...", "cured": "Bess. You came. Listen: there's something you have to do.", "where": "hangar"},
+		"where": "hangar"},
 	{"name": "Leif Green", "look": {"body": "m_thin", "hair_style": "straight", "outfit": "goodroad", "skin": 3, "hair": 3, "eyes": 4, "clothes": 1, "trousers": 0},
-		"grimed": "The tank... the crabs need... cold water...", "cured": "The tank still runs. Give it time and it'll keep you in crabs.", "where": "greenhouse"},
+		"where": "greenhouse"},
 ]
 ## The greenhouse grows tier I only (owner): beds for dandelion and blueberries, a tank for horseshoe crabs
 ## and kelp, an empty hive for a queen and colony brought later. The player works for it: plant from the
 ## bag, water once a day, rest at Bess's camp for the night; the lab bench is in the first dome.
+## Their words: dialogue/station.dialogue (Dialogue Manager; owner, 22 Dec 2026), cues <name>_grimed, <name>_cured.
+const WORDS := "res://dialogue/station.dialogue"
+
+
+static func said(who: String, moment: String) -> String:
+	var l: Array = Lines.spoken(WORDS).get(who.to_lower().replace(" ", "_") + "_" + moment, [])
+	return String(l[0][1]) if not l.is_empty() else ""
+
+
 const BEDS := {"dandelion": {"item": "Dandelion root", "days": 2, "yield": 3}, "blueberries": {"item": "Blueberries", "days": 4, "yield": 3}}
 const CRAB_DAYS := 5            # a new horseshoe crab in the tank every five days
 var beds := {}                  # name -> {planted: bool, watered: int, last: day watered}
@@ -75,7 +84,7 @@ func setup(station: Node3D, dome: Vector3) -> void:
 		_worker(dome + Vector3(-1.5 + i * 3.0, 0, -3.0), i)
 
 
-## The greenhouse: garlic beds, willow cuttings, a hive, kelp in a tank, a bench; and Rose Bush, grimed.
+## The greenhouse: garlic beds, willow cuttings, a hive, kelp in a tank, a bench; and Barry Busch and Leif Green, grimed.
 func setup_greenhouse(centre: Vector3, r: float) -> void:
 	gh_centre = centre
 	gh_r = r
@@ -501,7 +510,7 @@ func act(kind: String, p: Vector3) -> void:
 			q.event("degrime:" + String(w.name))
 			if st.has_method("on_cured"):
 				st.on_cured(w.name)
-			st.say("You tip the tonic to %s's lips. The Grime eases out of their skin (80%% health; it holds for a week). %s: \"%s\" (+30 friendship with Bess)" % [w.name, w.name, w.who.cured])
+			st.say("You tip the tonic to %s's lips. The Grime eases out of their skin (80%% health; it holds for a week). %s: \"%s\" (+30 friendship with Bess)" % [w.name, w.name, said(w.name, "cured")])
 		"lab_rip":
 			if on_me > 0:
 				on_me -= 1
@@ -539,7 +548,7 @@ func update(delta: float, p: Vector3, active: bool) -> void:
 					g.health = maxf(1.0, g.health - HIT)
 					if not w.get("pleaded", false):      # the owner's line, the first time someone she knows turns on you
 						w["pleaded"] = true
-						st.say("%s: \"%s\"  Bess: \"%s\"" % [w.name, w.who.grimed, st.lines.get("plead", ["You're my friend- remember? Don't do this."])[0]])
+						st.say("%s: \"%s\"  Bess: \"%s\"" % [w.name, said(w.name, "grimed"), st.lines.get("plead", ["You're my friend- remember? Don't do this."])[0]])
 					if rng.randf() < 0.35:
 						on_me += 1
 						st.say("A blow lands (-%d HP) and something hard takes hold on your arm: a barnacle. [Shift] to rip it off." % int(HIT))

@@ -25,5 +25,22 @@ func _initialize():
 	ok(k["names_question"] is String and String(k["names_question"]) == "Do you know all their names?", "Ken's question stays one line")
 	ok(k["start"][0] == "LET'S GO!", "Ken's start")
 	ok((k["yard"] as Array).size() == 3, "Ken's three yard lines")
+	# the talk of Good Road and the road (quests), the station's people, the sellers (owner, 22 Dec 2026)
+	var q := Quests.new()
+	q.PLAYER = "Wren"
+	ok(q.said("lee_farewell")[0][1] == "Fair winds, Wren.", "Lee's farewell names you")
+	ok(q.said("lee_reputation_back")[1][0] == "Wren", "your own line is yours")
+	ok(Quests.ACCEPTED.size() == 3 and Quests.ACCEPTED[1][0] == "", "Lee's spare rod, with your line")
+	ok(Quests.CLOSER.size() == 2 and Quests.LIKE_WHAT.size() == 3, "the deep water and Lee's 'like what?'")
+	q.step = {"Start": 0}
+	ok(q.talk("Bud Early")[0][0][1].begins_with("There you are!"), "the night of the explosion: Bud first")
+	q.step = {"Closer Look": 0}
+	var lee: Array = q.talk("Lee Starbeard")
+	ok(lee[0][0][1].begins_with("I still can't see") and lee[1].size() == 2, "in the boat: Lee's line, and your two choices")
+	q.step = {}
+	ok(q.talk("Carrie Drop")[0].size() == 3, "Carrie's three lines")
+	ok(StationLabs.said("Jess Talkinn", "cured").contains("1-2-0-9"), "Jess, cured, gives the greenhouse code")
+	ok(StationLabs.said("Ben Lookin", "grimed") != "", "Ben, grimed, mutters")
+	ok((Supplies.talk("Walter Log")[0] as Array).size() == 2, "Walter Log's two lines")
 	print("dialogue: %d failed" % fails.size())
 	quit(1 if fails.size() > 0 else 0)

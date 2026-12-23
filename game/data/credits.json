@@ -115,6 +115,18 @@
       ]
     },
     {
+      "title": "Interface",
+      "items": [
+        {
+          "what": "Buttons, panels and tabs (the brown leather look)",
+          "work": "UI Pack: RPG Expansion (Adventure pack)",
+          "by": "Kenney",
+          "where": "kenney.nl/assets/ui-pack-rpg-expansion",
+          "licence": "CC0 1.0 (public domain)"
+        }
+      ]
+    },
+    {
       "title": "Add-ons",
       "items": [
         {
@@ -122,6 +134,13 @@
           "work": "Dialogue Manager 4.3",
           "by": "Nathan Hoad and contributors",
           "where": "github.com/nathanhoad/godot_dialogue_manager",
+          "licence": "MIT"
+        },
+        {
+          "what": "Camera shots that blend (the 3D main world's street and sea shots)",
+          "work": "Phantom Camera 0.12",
+          "by": "Marcus Skov (ramokz) and contributors",
+          "where": "github.com/ramokz/phantom-camera",
           "licence": "MIT"
         }
       ]

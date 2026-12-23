@@ -1,6 +1,6 @@
 # Builds the game for the browser on every push to main and puts it on GitHub Pages:
 #   https://fenw1ck.github.io/Balance-RPG/play/
-# The rest of the site (README, docs) is built as before, so nothing already on Pages goes away.
+# The site's own address (https://fenw1ck.github.io/Balance-RPG/) opens the game too; the readme is at readme.html.
 # One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Play in the browser
 
@@ -48,7 +48,63 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
           cp ~/godot/templates/* ~/.local/share/godot/export_templates/${GODOT}.stable/
 
-      - name: Import, test, export
+      - name: Import and export
+        run: |
+          G=~/godot/Godot_v${GODOT}-stable_linux.x86_64
+          $G --headless --path game --import
+          mkdir -p play
+          printf '{"commit": "%s", "built": "%s"}\n' "${GITHUB_SHA::7}" "$(date -u '+%d %b %Y %H:%M UTC')" > game/data/build.json
+          $G --headless --path game --export-release "Web" ../play/index.html
+          # network first: a reload gets the newest build (tools/patch_service_worker.py)
+          python3 tools/patch_service_worker.py play/index.service.worker.js
+          ls -la play
+
+      - name: Build the rest of the site
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - name: Add the game to the site
+        run: |
+          sudo cp -r play _site/play
+          # the site's own address opens the game (owner, 22 Dec 2026: one bookmark straight into it);
+          # the readme page moves to readme.html
+          sudo mv _site/index.html _site/readme.html
+          sudo cp tools/site_index.html _site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # the tests run beside the build, so a new build reaches the site in minutes (the deploy no longer waits)
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-web
+
+      - name: Download Godot and its web templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o g.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip" && unzip -q g.zip && rm g.zip
+          curl -sSL -o t.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
+          unzip -jq t.tpz 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d templates && rm t.tpz
+
+      - name: Install the templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
+          cp ~/godot/templates/* ~/.local/share/godot/export_templates/${GODOT}.stable/
+
+      - name: Import and test
         run: |
           G=~/godot/Godot_v${GODOT}-stable_linux.x86_64
           $G --headless --path game --import
@@ -82,25 +138,6 @@ jobs:
           $G --headless --path game -s tests/dialogue_test.gd
           $G --headless --path game -s tests/world3d_test.gd
           $G --headless --path game -s tests/views_test.gd
-          mkdir -p play
-          printf '{"commit": "%s", "built": "%s"}\n' "${GITHUB_SHA::7}" "$(date -u '+%d %b %Y %H:%M UTC')" > game/data/build.json
-          $G --headless --path game --export-release "Web" ../play/index.html
-          # network first: a reload gets the newest build (tools/patch_service_worker.py)
-          python3 tools/patch_service_worker.py play/index.service.worker.js
-          ls -la play
-
-      - name: Build the rest of the site
-        uses: actions/jekyll-build-pages@v1
-        with:
-          source: ./
-          destination: ./_site
-
-      - name: Add the game to the site
-        run: sudo cp -r play _site/play
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
 
   deploy:
     needs: build

@@ -46,8 +46,22 @@ People's lines are plain text in `game/dialogue/`:
 
 - `game/dialogue/bess.dialogue`: Bess Friend.
 - `game/dialogue/ken.dialogue`: Ken Nell.
+- `game/dialogue/good_road.dialogue`: Good Road and the road to the Capital (Bud, Lee, Bon, Quinn, Ida, Dale, Hank, Carrie). "You:" is the player; `{{player}}` is the player's name.
+- `game/dialogue/station.dialogue`: the Research Station's people, grimed and cured.
+- `game/dialogue/towns.dialogue`: the sellers on the roads (Walter Log, Philip Tank).
 
 Each block starts with a cue (`~ meet`), the moment the lines are said, then one line per speech
 (`Bess: You've got to help me!`), and ends with `=> END`. Change the text after the name; keep the cue names.
 Edit them on GitHub (open the file, then the pencil icon) or in Godot (the Dialogue tab, which the add-on adds).
-More people move over next: the quest talk in `scripts/quests.gd`, Carrie, and the station's people.
+Choices (the buttons at the end of a talk) and the story's logic stay in the code. Still to move: the gift replies.
+
+## The look and the camera (22 Dec 2026)
+
+- Buttons, panels and tabs everywhere use Kenney's RPG UI (CC0) through one theme (`assets/ui/balance_theme.tres`, made by `tools/make_ui_theme.gd` from `scripts/ui_theme.gd`).
+- The 3D world's camera is two Phantom Camera shots (MIT): the street shot follows you; on the pier the sea shot takes over, the waterfront's reveal (the far shore and the glow on the horizon).
+
+## Where to play
+
+- https://fenw1ck.github.io/Balance-RPG/ opens the game (bookmark it); the title page has "The main world in 3D".
+- https://fenw1ck.github.io/Balance-RPG/?practice=world3d:waterfront goes straight into the 3D waterfront.
+- For the links to stay up after every merge, Pages must publish from GitHub Actions only (Settings, Pages, Source: "GitHub Actions"). With "Deploy from a branch" a second job publishes the readme alone and the game is missing until the game's build finishes.

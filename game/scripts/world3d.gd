@@ -29,6 +29,9 @@ var me_anim: AnimationPlayer
 var pos := Vector3.ZERO
 var facing := 0.0
 var cam: Camera3D
+var street: Node3D            # Phantom Camera (MIT): follows you, damped, from the land side
+var reveal: Node3D            # takes over on the pier: the open sea, the waterfront's chosen reveal
+const STREET_OFFSET := Vector3(0, 9.5, 11.5)
 var stick: Control = null
 var solid := {}                # Vector2i -> true: tiles you can't walk into
 var _pieces := {}              # pack path -> {name: Mesh}
@@ -296,6 +299,30 @@ func _backdrop() -> void:
 		h.rotation.y = r.randf() * TAU
 		h.name = "Hill%d" % i
 		add_child(h)
+	# what the open side reveals (docs/story.md): far over the water, the far shore, and the glow where the
+	# explosion was, low on the horizon
+	var far := _mesh(piece(PackLook.MOUNTAINS, "hills_B"), 30.0)
+	far.name = "FarShore"
+	far.position = Vector3(48, -1.5, -150)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color("6c7f99")
+	far.material_override = fm
+	add_child(far)
+	var glow := MeshInstance3D.new()
+	glow.name = "Glow"
+	var sm := SphereMesh.new()
+	sm.radius = 4.0
+	sm.height = 4.0
+	glow.mesh = sm
+	glow.position = Vector3(6, 0.3, -140)
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.albedo_color = Color(1.0, 0.62, 0.32)
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.5, 0.25)
+	gm.emission_energy_multiplier = 2.0
+	glow.material_override = gm
+	add_child(glow)
 
 
 # ---------- you ----------
@@ -315,9 +342,43 @@ func _you() -> void:
 	facing = 0.0
 	cam = Camera3D.new()
 	cam.fov = 55
-	cam.far = 160
+	cam.far = 200
 	add_child(cam)
+	_cameras()
 	_place(true, 0.0)
+
+
+## The camera as two shots blended by Phantom Camera (addons/phantom_camera): the street shot follows you,
+## and on the pier a wider shot of the open sea takes over for as long as you stand there (owner, 22 Dec 2026:
+## the long view kept for chosen reveals).
+func _cameras() -> void:
+	var host := PhantomCameraHost.new()
+	cam.add_child(host)
+	street = PhantomCamera3D.new()
+	street.name = "StreetShot"
+	add_child(street)
+	street.follow_mode = PhantomCamera3D.FollowMode.SIMPLE
+	street.follow_target = me
+	street.follow_offset = STREET_OFFSET
+	street.follow_damping = true
+	street.follow_damping_value = Vector3(0.25, 0.25, 0.25)
+	street.global_position = pos + STREET_OFFSET
+	street.look_at(pos + Vector3(0, 0.8, -2.0))
+	street.priority = 10
+	reveal = PhantomCamera3D.new()
+	reveal.name = "SeaReveal"
+	add_child(reveal)
+	reveal.global_position = Vector3(18.5, 3.6, 13.0)        # behind you on the pier, the sea ahead
+	reveal.look_at(Vector3(22.0, 1.0, -60.0))
+	reveal.priority = 0
+	var tw = reveal.tween_resource
+	if tw:
+		tw.duration = 1.4
+
+
+func on_pier() -> bool:
+	var t := Vector2i(floori(pos.x / TILE), floori(pos.z / TILE))
+	return t.x >= 0 and t.y >= 0 and t.x < ChunkData.N and t.y < ChunkData.N and String(chunk.tiles[t.y][t.x]) == "pier"
 
 
 func can_walk(p: Vector3) -> bool:
@@ -370,9 +431,11 @@ func _process(delta: float) -> void:
 func _place(snap: bool, delta: float) -> void:
 	me.position = pos
 	me.rotation.y = facing
-	# a high three-quarter view from the land side, looking toward the sea: the blocked view behind you,
-	# the open one ahead
-	var want := pos + Vector3(0, 9.5, 11.5)
+	if reveal:
+		reveal.priority = 20 if on_pier() else 0
+	if street:
+		return
+	var want := pos + STREET_OFFSET     # without the add-on: a plain follow
 	cam.position = want if snap else cam.position.lerp(want, clampf(delta * 5.0, 0, 1))
 	cam.look_at(pos + Vector3(0, 0.8, -2.0))
 
