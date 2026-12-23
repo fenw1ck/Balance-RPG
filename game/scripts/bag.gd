@@ -11,7 +11,6 @@ const SLOTS := 24
 const GOLD := Color("ffd27a")
 const INK := Color("fff3d6")
 const OTHER := {
-	"Wear": "cape (with patches) · walking stick (speed) · hat · coat · boots · rings",
 	"Skills": "abilities, shared techniques and professions (Art-Assets wireframe, section 11)",
 	"Characters": "everyone in Balance: sorted and filtered by city (owner, 16 Dec 2026)",
 	"Quests": "tracked quest · main story · side quests · festival asks · done",
@@ -261,6 +260,9 @@ func _build() -> void:
 	if tab == "Settings":
 		_settings_tab()
 		return
+	if tab == "Wear":
+		_wear_tab()
+		return
 	if tab == "Saves":
 		_label("Saves", Vector2(0, 0), GOLD, 22)
 		_label("Save your game to a slot, or load one. F5 saves to the autosave slot at any time.", Vector2(0, 40), INK, 15, 600)
@@ -321,14 +323,15 @@ func _build() -> void:
 	var shown := all.filter(func(it): return sub == "All" or it.t == sub)
 	if sel < 0 or sel >= shown.size():
 		sel = 0
-	_label("%d slots (rucksack)" % SLOTS, Vector2(0, 44), Color(1, 0.95, 0.84, 0.6), 12)
+	var n_slots := slots()
+	_label(("%d slots (rucksack %d + pockets %d)" % [n_slots, SLOTS, Wear.pockets()]) if Wear.pockets() > 0 else "%d slots (rucksack)" % SLOTS, Vector2(0, 44), Color(1, 0.95, 0.84, 0.6), 12)
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.position = Vector2(0, 64)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	body.add_child(grid)
-	for k in SLOTS:
+	for k in n_slots:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(70, 70)
 		var st := StyleBoxFlat.new()
@@ -395,6 +398,33 @@ func _build() -> void:
 ## Practice (owner, 16 Dec 2026): every new chunk of the game, opened straight from the bag for testing.
 ## Which build this is (the browser build writes data/build.json): shown in Practice and Settings, so a
 ## tester can tell a reload brought the newest one.
+## How many things the bag holds: the rucksack's 24 and any pockets in what you wear (Wear).
+static func slots() -> int:
+	return SLOTS + Wear.pockets()
+
+
+## The Wear tab: what you have on, and the clothes you own to change into (owner, 22 Dec 2026: Cotyledon's
+## tunic and overalls each give 10 more bag slots). Capes, hats, boots and rings come later.
+func _wear_tab() -> void:
+	_label("Wear", Vector2(0, 0), GOLD, 22)
+	var w: Dictionary = Wear.state()
+	var on: String = w.get("worn", "")
+	_label("Wearing: " + (on if on != "" else "your own clothes") + ("  (+%d bag slots)" % Wear.pockets() if Wear.pockets() > 0 else ""), Vector2(0, 40), INK, 16, 700)
+	var y := 80.0
+	for item in [""] + Array(w.owned):
+		var b := Button.new()
+		b.name = "Wear " + (item if item != "" else "own clothes")
+		b.text = ("✓ " if item == on else "") + (item if item != "" else "Your own clothes") + (("  (+%d slots)" % int(Wear.CLOTHES[item].pockets)) if item != "" else "")
+		b.custom_minimum_size = Vector2(320, 40)
+		b.position = Vector2(0, y)
+		b.pressed.connect(func(): Wear.put_on(item); _build())
+		body.add_child(b)
+		y += 48
+	if w.owned.is_empty():
+		_label("Cotyledon's market sells tunics with lots of pockets and overalls with a bib pouch: each gives 10 more bag slots.", Vector2(0, y), Color(1, 0.95, 0.84, 0.6), 14, 640)
+	_label("Later: cape (with patches) · walking stick (speed) · hat · coat · boots · rings", Vector2(0, y + 50), Color(1, 0.95, 0.84, 0.5), 13, 640)
+
+
 static func build_text() -> String:
 	var t := FileAccess.get_file_as_string("res://data/build.json")
 	var d = JSON.parse_string(t) if t != "" else null

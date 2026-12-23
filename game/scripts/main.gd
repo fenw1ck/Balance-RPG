@@ -857,6 +857,11 @@ func _talk(t) -> void:
 	if talk.open:
 		return
 	var who: String = t.data.name
+	if who == Wear.SELLER:                         # Cotyledon's clothes with pockets (Wear)
+		var wt: Array = Wear.talk()
+		talk.say(wt[0], wt[1])
+		_quest("talk:" + who)
+		return
 	if not Supplies.seller(who).is_empty():       # Acorn's carpenter, Ruby's smith (Crystal's supplies)
 		var st: Array = Supplies.talk(who)
 		talk.say(st[0], st[1])
@@ -1849,6 +1854,17 @@ func _chose(e: String) -> void:
 			_give_kit(false)
 			_say("Bud gives you his grandpa's axe, a watering can and a box of seeds")
 			_quest("talk:Bud Early")
+		var wb when String(wb).begins_with("wear-buy:"):
+			var item := String(wb).trim_prefix("wear-buy:")
+			var why := Wear.buy(item)
+			if why == "":
+				Wear.put_on(item)
+				why = "You put on the %s: 10 more bag slots" % item.to_lower()
+			_say(why)
+			money = GameState.g().money
+		var wo when String(wo).begins_with("wear-on:"):
+			Wear.put_on(String(wo).trim_prefix("wear-on:"))
+			_say("You put on the %s" % String(wo).trim_prefix("wear-on:").to_lower())
 		var bp when String(bp).begins_with("buy:"):
 			var why := Supplies.buy(String(bp).trim_prefix("buy:"))
 			_say(why if why != "" else "Bought: the %s are in the passage pack" % String(Supplies.seller(String(bp).trim_prefix("buy:")).item).to_lower())
