@@ -151,3 +151,11 @@ in the game's own light, with the face terms sheet.
 - **Short hair clears the ears** and never cuts the crown (Hinta's bald strip was that cut's signs reversed).
   **The ponytail** hugs the head at the sides, thickening gradually to the crown, with sideburns down to the
   beard line and the tail lying against the head and neck.
+- **Hair stops under and just behind the ear**, except beards (owner, 26 Dec 2026): curls and face-framing
+  locks never run under the chin. **Beards** are thin at their top edge across the cheeks and thicken
+  gradually to the jaw; the ponytail's sideburns meet that edge.
+- **Town clothes fit close to the body** (owner: "we want the clothes to be close to the body"): coats,
+  kimonos, dresses and shirts are painted on; what hangs below the waist (coat tails, a kimono, skirts, a
+  tunic's hem, aprons, sashes, the obi) is a shape fitted to the body's own outline (BodyWrap.skirt / band),
+  never a cylinder.
+- **The proposed pictures** show the front, the side profile and the face, square to the way the body faces.

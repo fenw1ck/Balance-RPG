@@ -436,10 +436,12 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "BirdKit"
 	fig.add_child(kit)
-	var coat := A.cyl(0.21, 0.24, 0.62, [Color("e8b020"), Color("d84a2a"), Color("2f6f9a"), Color("3f7a4a")][k % 4], 12)
-	coat.position.y = 1.18
-	kit.add_child(coat)
-	var hood := A.ball(0.16, coat.material_override.albedo_color.darkened(0.1), Vector3(0, 1.62, 0.07))
+	# the coat painted on (close to the body, owner 26 Dec 2026), its hood a shape behind the head
+	var cc: Color = [Color("e8b020"), Color("d84a2a"), Color("2f6f9a"), Color("3f7a4a")][k % 4]
+	Appearance.paint(fig, "top_col", cc)
+	Appearance.paint(fig, "boot_col", Color("c8343a"))            # climbing shoes
+	var hood := A.ball(0.13, cc.darkened(0.1), BodyWrap.surface_point(fig, 1.55, PI, 0.02) + Vector3(0, 0.03, 0))
+	hood.set_meta("garment", true)
 	kit.add_child(hood)
 	var up := k % 2 == 0                              # goggles up on the head, or over the eyes
 	var gy := 1.83 if up else 1.69
@@ -453,8 +455,6 @@ static func dress(fig: Node3D, k: int) -> void:
 		glass.position = Vector3(s, gy, (-0.13 if not up else -0.06) - 0.005)
 		kit.add_child(glass)
 	kit.add_child(A.box(Vector3(0.26, 0.03, 0.26), Color("2a2a2a"), Vector3(0, gy, 0.0)))   # the strap
-	for s in [-0.09, 0.09]:                           # climbing shoes
-		kit.add_child(A.box(Vector3(0.1, 0.08, 0.24), Color("c8343a"), Vector3(s, 0.04, -0.03)))
 
 
 static func _ladder(base: Vector3, tall: float) -> Node3D:

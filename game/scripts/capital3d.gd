@@ -270,24 +270,37 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "CapitalKit"
 	fig.add_child(kit)
+	# clothes close to the body (owner, 26 Dec 2026): the coat and dress painted on, their skirts fitted shapes
 	match k % 3:
-		0:                                            # Edwardian
-			kit.add_child(A.cyl(0.2, 0.25, 0.75, Color("2a2a3a"), 12))
-			kit.get_child(-1).position.y = 0.95
+		0:                                            # Edwardian: a frock coat with tails, a red waistcoat
+			var coat := Color("2a2a3a")
+			Appearance.paint(fig, "top_col", coat)
+			Appearance.paint(fig, "trouser_col", Color("3a3a40"))
+			var tails := BodyWrap.skirt(fig, 1.02, 0.52, coat, 0.04)
+			tails.set_meta("garment", true)
+			kit.add_child(tails)
+			kit.add_child(BodyWrap.skirt(fig, 1.36, 1.04, Color("a8323a"), 0.0, 0.006, INF, INF, 1.1))   # the waistcoat
 			kit.add_child(A.cyl(0.11, 0.11, 0.22, Color("1a1a22"), 12))
 			kit.get_child(-1).position.y = 1.86
 			kit.add_child(A.cyl(0.17, 0.17, 0.02, Color("1a1a22"), 12))
 			kit.get_child(-1).position.y = 1.75
-			kit.add_child(A.box(Vector3(0.16, 0.3, 0.03), Color("a8323a"), Vector3(0, 1.3, -0.17)))
-		1:                                            # flamenco
+		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
-			for r in 3:
-				kit.add_child(A.cyl(0.18 + r * 0.06, 0.24 + r * 0.07, 0.2, red if r % 2 == 0 else red.lightened(0.25), 14))
-				kit.get_child(-1).position.y = 0.85 - r * 0.22
+			Appearance.paint(fig, "top_col", red)
+			var sk := BodyWrap.skirt(fig, 1.02, 0.12, red, 0.1)
+			sk.set_meta("garment", true)
+			kit.add_child(sk)
+			for r in 2:                               # ruffles round the lower skirt, a shade of it
+				var ruffle := BodyWrap.skirt(fig, 1.02, 0.12, red.lightened(0.25) if r == 0 else red.darkened(0.2), 0.13 + r * 0.03, 0.016, 0.42 - r * 0.2, 0.34 - r * 0.2)
+				ruffle.set_meta("garment_shade", 0.25 if r == 0 else -0.2)
+				kit.add_child(ruffle)
 			kit.add_child(A.ball(0.06, Color("e8304a"), Vector3(0.1, 1.72, 0.0)))
-		2:                                            # kimono
-			kit.add_child(A.cyl(0.2, 0.23, 1.05, Color("3a5aa8") if k % 2 == 0 else Color("d87a9a"), 12))
-			kit.get_child(-1).position.y = 0.75
-			kit.add_child(A.cyl(0.215, 0.215, 0.16, Color("e8c040"), 12))
-			kit.get_child(-1).position.y = 1.05
-			kit.add_child(A.box(Vector3(0.2, 0.16, 0.08), Color("e8c040"), Vector3(0, 1.05, 0.21)))
+		2:                                            # kimono: straight and close, the obi and its bow at the back
+			var kc := Color("3a5aa8") if k % 2 == 0 else Color("d87a9a")
+			Appearance.paint(fig, "top_col", kc)
+			Appearance.paint(fig, "trouser_col", kc)
+			var robe := BodyWrap.skirt(fig, 1.0, 0.1, kc, 0.015)
+			robe.set_meta("garment", true)
+			kit.add_child(robe)
+			kit.add_child(BodyWrap.band(fig, 0.98, 1.12, Color("e8c040"), 0.022))
+			kit.add_child(A.box(Vector3(0.16, 0.1, 0.04), Color("e8c040"), BodyWrap.surface_point(fig, 1.05, PI, 0.03)))

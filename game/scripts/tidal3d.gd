@@ -234,15 +234,20 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "TidalKit"
 	fig.add_child(kit)
+	# close to the body (owner, 26 Dec 2026): painted on, with fitted wraps
 	if k % 2 == 0:                                   # a bathing suit with a bright wrap at the hips
-		kit.add_child(A.cyl(0.21, 0.27, 0.42, [Color("e85a6a"), Color("2aa0a8"), Color("f2c94c")][k % 3], 12))
-		kit.get_child(-1).position.y = 0.88
-		var knot := A.ball(0.06, Color("f4f0e8"), Vector3(0.18, 1.0, -0.08))
-		kit.add_child(knot)
+		var suit: Color = [Color("e85a6a"), Color("2aa0a8"), Color("f2c94c")][k % 3]
+		Appearance.paint(fig, "top_col", suit)
+		Appearance.paint(fig, "trouser_col", suit.darkened(0.2))
+		var wrap := BodyWrap.skirt(fig, 1.02, 0.7, suit.lightened(0.15), 0.03)
+		wrap.set_meta("garment", true)
+		kit.add_child(wrap)
+		kit.add_child(A.ball(0.045, Color("f4f0e8"), BodyWrap.surface_point(fig, 0.98, 0.9, 0.02)))   # its knot
 	else:                                            # flowing loose linen: a long light shirt and wide trousers
-		kit.add_child(A.cyl(0.22, 0.3, 0.75, Color("efe6d2"), 12))
-		kit.get_child(-1).position.y = 1.1
-		kit.add_child(A.cyl(0.26, 0.3, 0.6, Color("d8ccb0"), 12))
-		kit.get_child(-1).position.y = 0.45
+		Appearance.paint(fig, "top_col", Color("efe6d2"))
+		Appearance.paint(fig, "trouser_col", Color("d8ccb0"))
+		var shirt := BodyWrap.skirt(fig, 1.02, 0.72, Color("efe6d2"), 0.03)
+		shirt.set_meta("garment", true)
+		kit.add_child(shirt)
 	kit.add_child(A.cyl(0.24, 0.24, 0.02, Color("e8d08a"), 14))       # a sun hat
 	kit.get_child(-1).position.y = 1.84

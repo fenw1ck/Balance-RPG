@@ -143,6 +143,13 @@ static func _painted_body(model: Node, lk: Dictionary) -> MeshInstance3D:
 	return null
 
 
+## Paint one of the body's garment layers ("top_col", "trouser_col", "boot_col") in a colour.
+static func paint(fig: Node, part: String, c: Color) -> void:
+	for mi in fig.find_children("outfit_*", "MeshInstance3D", true, false):
+		if String(mi.get_meta("paint", "")) == part:
+			_tint(mi, c)
+
+
 ## An upper layer painted over the body and its clothes (Acorn's vines: "vines"), for a figure from make().
 static func overlay(fig: Node, layer: String) -> void:
 	var body_mi := fig.find_child("body", true, false) as MeshInstance3D

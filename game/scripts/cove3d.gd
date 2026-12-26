@@ -103,10 +103,8 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "PirateKit"
 	fig.add_child(kit)
-	var sash := A.cyl(0.22, 0.22, 0.14, Color("c8243a"), 12)
-	sash.position.y = 1.0
-	kit.add_child(sash)
-	var sword := A.box(Vector3(0.04, 0.7, 0.08), Color("c8c8d0"), Vector3(0.24, 0.7, 0))
+	kit.add_child(BodyWrap.band(fig, 0.95, 1.07, Color("c8243a"), 0.012))   # the sash, close to the body (26 Dec 2026)
+	var sword := A.box(Vector3(0.04, 0.7, 0.08), Color("c8c8d0"), BodyWrap.surface_point(fig, 0.75, PI * 0.5, 0.04))
 	sword.rotation.z = 0.25
 	kit.add_child(sword)
 	kit.add_child(A.box(Vector3(0.08, 0.06, 0.02), Color("111111"), Vector3(-0.05 if k % 2 else 0.05, 1.69, -0.14)))   # eye patch

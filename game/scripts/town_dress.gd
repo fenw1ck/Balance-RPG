@@ -46,19 +46,16 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 			# the kit's knit is a mid grey (0.64): lift the colour to match, keeping its hue (an orange stays orange)
 			var k2 := minf(1.0 / 0.64, 1.0 / maxf(maxf(col.r, col.g), maxf(col.b, 0.01)))
 			Appearance._tint(mi, Color(col.r * k2, col.g * k2, col.b * k2))
-	for kit in fig.get_children():                                       # and on the kit's main garment (a coat,
-		if not String(kit.name).ends_with("Kit"):                       # a dress: its tallest piece), if it has one
+	for kit in fig.get_children():                                       # and on the kit's main garment (a coat's
+		if not String(kit.name).ends_with("Kit"):                       # skirt, a robe: marked "garment")
 			continue
-		var main: MeshInstance3D = null
 		for c in kit.get_children():
 			var mi := c as MeshInstance3D
-			if mi and mi.mesh is CylinderMesh and (mi.mesh as CylinderMesh).height >= 0.4 \
-					and (main == null or (mi.mesh as CylinderMesh).height > (main.mesh as CylinderMesh).height):
-				main = mi
-		if main and main.material_override is BaseMaterial3D:
-			var m := (main.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
-			m.albedo_color = col
-			main.material_override = m
+			if mi and (mi.has_meta("garment") or mi.has_meta("garment_shade")) and mi.material_override is BaseMaterial3D:
+				var m := (mi.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
+				var sh := float(mi.get_meta("garment_shade", 0.0))
+				m.albedo_color = col.lightened(sh) if sh >= 0.0 else col.darkened(-sh)
+				mi.material_override = m
 
 
 static var _people: Dictionary = {}

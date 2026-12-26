@@ -216,3 +216,143 @@ static func tube(path: PackedVector3Array, r: float, col: Color, sides := 6) -> 
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
 	return mi
+
+
+# ---------- clothes that fit: shapes that follow the body (owner, 26 Dec 2026: "we want the clothes to be
+# close to the body"; a kimono's cylinder made a column in front of Ash) ----------
+
+const ROUND := 32                              # points round each ring
+static var _outline_cache: Dictionary = {}
+
+
+## The body as it stands, without its arms (a coat goes round the body, not the hands at the hips).
+static func body_points(fig: Node3D) -> PackedVector3Array:
+	var key := "pts|" + String(fig.get_meta("body", "")) + "|" + _key(fig)
+	if _cache.has(key):
+		return _cache[key]
+	var out := PackedVector3Array()
+	for mi in fig.find_children("body", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var pts := posed(fig, m)
+		var arr := m.mesh.surface_get_arrays(0)
+		var skel := m.get_node_or_null(m.skeleton) as Skeleton3D if m.skeleton != NodePath() else null
+		var bones = arr[Mesh.ARRAY_BONES]
+		var w = arr[Mesh.ARRAY_WEIGHTS]
+		var per: int = bones.size() / pts.size() if bones != null and pts.size() > 0 else 0
+		for i in pts.size():
+			if skel and per > 0 and m.skin:
+				var arm := 0.0
+				for j in per:
+					var b: int = m.skin.get_bind_bone(bones[i * per + j])
+					var bn := skel.get_bone_name(b).to_lower() if b >= 0 else String(m.skin.get_bind_name(bones[i * per + j])).to_lower()
+					if "arm" in bn or "hand" in bn or "shoulder" in bn or "clavicle" in bn or "thumb" in bn or "index" in bn or "middle" in bn or "ring" in bn or "pinky" in bn:
+						arm += w[i * per + j]
+				if arm > 0.4:
+					continue
+			out.append(pts[i])
+	_cache[key] = out
+	return out
+
+
+## The body's outline at a height: its distance from the middle in each direction round (from the front,
+## -z, turning toward +x), the support of the points within a band. Both legs together below the hips.
+static func outline(fig: Node3D, y: float) -> PackedFloat32Array:
+	var key := "%s|%s|%.3f" % [fig.get_meta("body", ""), _key(fig), y]
+	if _outline_cache.has(key):
+		return _outline_cache[key]
+	var pts := body_points(fig)
+	var band := PackedVector3Array()
+	for w in [0.015, 0.03, 0.06]:
+		for q in pts:
+			if absf(q.y - y) < w:
+				band.append(q)
+		if band.size() >= 12:
+			break
+		band.clear()
+	var r := PackedFloat32Array()
+	r.resize(ROUND)
+	r.fill(0.12)
+	if band.size() > 0:
+		for k in ROUND:
+			var a := TAU * k / ROUND
+			var d := Vector2(sin(a), -cos(a))
+			var best := 0.0
+			for q in band:
+				best = maxf(best, q.x * d.x + q.z * d.y)
+			r[k] = best
+	_outline_cache[key] = r
+	return r
+
+
+## A point on the body at height y, angle a round from the front, eased out by e.
+static func surface_point(fig: Node3D, y: float, a: float, e := 0.0) -> Vector3:
+	var r := outline(fig, y)
+	var f := fposmod(a / TAU * ROUND, ROUND)
+	var k := int(f)
+	var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + e
+	return Vector3(sin(a) * rad, y, -cos(a) * rad)
+
+
+## A garment that hangs from y_top to y_hem round the body, as close as `ease`, widening by `flare` at the hem
+## (more toward the bottom). y_from..y_to draws only part of it (a ribbon on a skirt, an apron's band) on the
+## same shape; arc < TAU makes a panel centred at `facing` (0 the front, PI the back).
+static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 0.0, ease := 0.012,
+		y_from := INF, y_to := INF, arc := TAU, facing := 0.0) -> MeshInstance3D:
+	var y0 := y_top if y_from == INF else y_from
+	var y1 := y_hem if y_to == INF else y_to
+	var rows := maxi(2, int(absf(y0 - y1) / 0.03) + 1)
+	var cols := ROUND if arc >= TAU - 0.001 else maxi(3, int(ROUND * arc / TAU) + 1)
+	var grid := []
+	for i in rows:
+		var y := lerpf(y0, y1, float(i) / (rows - 1))
+		var t := clampf((y_top - y) / maxf(y_top - y_hem, 0.01), 0.0, 1.0)
+		var r := hang(fig, y_top, y_hem, y)
+		var row := []
+		for j in cols:
+			var a := facing + (TAU * j / ROUND if arc >= TAU - 0.001 else lerpf(-arc * 0.5, arc * 0.5, float(j) / (cols - 1)))
+			var f := fposmod(a / TAU * ROUND, ROUND)
+			var k := int(f)
+			var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + ease + flare * t * t
+			row.append(Vector3(sin(a) * rad, y, -cos(a) * rad))
+		grid.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var closed := arc >= TAU - 0.001
+	for i in rows - 1:
+		for j in (cols if closed else cols - 1):
+			var j2 := (j + 1) % cols
+			var a: Vector3 = grid[i][j]
+			var b: Vector3 = grid[i][j2]
+			var c: Vector3 = grid[i + 1][j]
+			var d: Vector3 = grid[i + 1][j2]
+			for v in [a, b, c, b, d, c]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "fitted"
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.85
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	return mi
+
+
+## The outline a garment hanging from y_top has at y: it never narrows as it falls past the widest part above
+## (it hangs from the hips), so every piece on the same garment (its ribbon, an apron) shares one shape.
+static func hang(fig: Node3D, y_top: float, y_hem: float, y: float) -> PackedFloat32Array:
+	var r := outline(fig, y_top).duplicate()
+	var yy := y_top
+	while yy > y + 0.0001:
+		yy = maxf(yy - 0.03, y)
+		var o := outline(fig, yy)
+		var t := clampf((y_top - yy) / maxf(y_top - y_hem, 0.01), 0.0, 1.0)
+		for k in ROUND:
+			r[k] = maxf(o[k], r[k] - 0.002) if t > 0.25 else o[k]
+	return r
+
+
+## A band round the body (a sash, an obi), close to it.
+static func band(fig: Node3D, y0: float, y1: float, col: Color, ease := 0.01) -> MeshInstance3D:
+	return skirt(fig, y1, y0, col, 0.0, ease)

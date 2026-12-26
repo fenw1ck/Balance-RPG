@@ -11,6 +11,7 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
 
 def card(src, name, p, w=900, h=760):
+    """Front, side profile and face, with the look underneath the face."""
     c = Image.new("RGB", (w, h), "white")
     d = ImageDraw.Draw(c)
     d.text((24, 16), name, fill=(20, 20, 20), font=ImageFont.truetype(BOLD, 40))
@@ -18,14 +19,17 @@ def card(src, name, p, w=900, h=760):
     fn = name.replace("/", "_").replace(":", "_")
     full = Image.open(os.path.join(src, fn + "_full.png")).convert("RGB")
     face = Image.open(os.path.join(src, fn + "_face.png")).convert("RGB")
-    full = full.crop((95, 20, 505, 900)).resize((300, 644))
-    face = face.crop((40, 120, 560, 640)).resize((400, 400))
-    c.paste(full, (24, 108))
-    c.paste(face, (372, 108))
-    f = ImageFont.truetype(FONT, 22)
-    y = 520
+    side = Image.open(os.path.join(src, fn + "_profile.png")).convert("RGB")
+    full = full.crop((115, 20, 485, 900)).resize((260, 618))
+    side = side.crop((115, 20, 485, 900)).resize((260, 618))
+    face = face.crop((40, 120, 560, 640)).resize((330, 330))
+    c.paste(full, (20, 112))
+    c.paste(side, (288, 112))
+    c.paste(face, (556, 112))
+    f = ImageFont.truetype(FONT, 20)
+    y = 456
     for part in p["summary"].split("; "):
-        d.text((372, y), part, fill=(40, 40, 40), font=f)
+        d.text((556, y), part, fill=(40, 40, 40), font=f)
         y += 28
     return c
 

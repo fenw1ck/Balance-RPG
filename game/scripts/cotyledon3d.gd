@@ -257,15 +257,17 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "CotyledonKit"
 	fig.add_child(kit)
+	# close to the body (owner, 26 Dec 2026): the bib and the tunic's hem fitted, pockets on the surface
 	if overalls:                          # the bib and two straps
-		kit.add_child(A.box(Vector3(0.3, 0.3, 0.03), denim, Vector3(0, 1.22, -0.15)))
+		kit.add_child(BodyWrap.skirt(fig, 1.36, 1.0, denim, 0.0, 0.006, INF, INF, 1.2))
 		for s in [-1.0, 1.0]:
-			kit.add_child(A.rod(Vector3(0.1 * s, 1.36, -0.15), Vector3(0.12 * s, 1.5, 0.08), 0.02, denim))
-		kit.add_child(A.box(Vector3(0.12, 0.1, 0.02), denim.darkened(0.2), Vector3(0, 1.27, -0.17)))   # the bib pocket
+			kit.add_child(BodyWrap.strap(fig, s, 0.014, denim, 1.3, -0.09 * s * s))
+		kit.add_child(A.box(Vector3(0.1, 0.08, 0.015), denim.darkened(0.2), BodyWrap.surface_point(fig, 1.25, 0.0, 0.012)))   # the bib pocket
 	else:                                 # the tunic's hem and its many pockets
-		kit.add_child(A.cyl(0.2, 0.24, 0.22, tunic, 12))
-		kit.get_child(-1).position.y = 0.88
+		var hem := BodyWrap.skirt(fig, 1.02, 0.8, tunic, 0.03)
+		hem.set_meta("garment", true)
+		kit.add_child(hem)
 		var pk := tunic.darkened(0.25)
-		for p in [Vector3(-0.1, 1.3, -0.15), Vector3(0.1, 1.3, -0.15), Vector3(-0.13, 1.02, -0.17), Vector3(0.13, 1.02, -0.17),
-				Vector3(0, 1.0, -0.18), Vector3(-0.2, 0.92, -0.08), Vector3(0.2, 0.92, -0.08)]:
-			kit.add_child(A.box(Vector3(0.09, 0.08, 0.02), pk, p))
+		for p in [Vector2(1.3, -0.45), Vector2(1.3, 0.45), Vector2(0.95, -0.5), Vector2(0.95, 0.5), Vector2(0.93, 0.0),
+				Vector2(0.9, -1.3), Vector2(0.9, 1.3)]:
+			kit.add_child(A.box(Vector3(0.08, 0.07, 0.015), pk, BodyWrap.surface_point(fig, p.x, p.y, 0.045 if p.x < 1.0 else 0.008)))

@@ -145,12 +145,11 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "ColdspotKit"
 	fig.add_child(kit)
-	var skirt := A.cyl(0.2, 0.42, 0.75, [Color("3a5a8a"), Color("8a2f3a"), Color("2f6a4a"), Color("5a3a6a")][k % 4], 16)
-	skirt.position.y = 0.55
+	# close to the body (owner, 26 Dec 2026): a bell skirt fitted at the waist, its ribbon and the apron on it
+	var sc: Color = [Color("3a5a8a"), Color("8a2f3a"), Color("2f6a4a"), Color("5a3a6a")][k % 4]
+	var skirt := BodyWrap.skirt(fig, 1.02, 0.12, sc, 0.16)
+	skirt.set_meta("garment", true)
 	kit.add_child(skirt)
-	var ribbon := A.cyl(0.425, 0.425, 0.06, [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3], 16)
-	ribbon.position.y = 0.21
-	kit.add_child(ribbon)
-	kit.add_child(A.box(Vector3(0.36, 0.55, 0.04), Color("f2ece0"), Vector3(0, 0.75, -0.3)))         # the apron
-	kit.add_child(A.cyl(0.21, 0.23, 0.5, Color("e8e0d0"), 12))                                       # a warm top
-	kit.get_child(-1).position.y = 1.2
+	kit.add_child(BodyWrap.skirt(fig, 1.02, 0.12, [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3], 0.16, 0.016, 0.26, 0.2))
+	kit.add_child(BodyWrap.skirt(fig, 1.02, 0.12, Color("f2ece0"), 0.16, 0.03, 0.98, 0.45, 1.3))   # the apron
+	Appearance.paint(fig, "top_col", Color("e8e0d0"))                                                 # a warm top
