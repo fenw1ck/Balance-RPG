@@ -73,6 +73,7 @@ static func stand_apart(fig: Node3D, avoid: Array) -> void:
 
 
 static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
+	fig.set_meta("wear", "kuspuk with its trim; trousers; boots" if town in ["Crystal", "Research Station"] else "knit turtleneck sweater; trousers; boots")
 	match town:
 		"Acorn":
 			Acorn3D.dress(fig, k)
@@ -101,7 +102,7 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 	for kit in fig.get_children():                                       # and on the kit's main garment (a coat's
 		if not String(kit.name).ends_with("Kit"):                       # skirt, a robe: marked "garment")
 			continue
-		for c in kit.get_children():
+		for c in kit.find_children("*", "MeshInstance3D", true, false):
 			var mi := c as MeshInstance3D
 			if mi and (mi.has_meta("garment") or mi.has_meta("garment_shade")) and mi.material_override is BaseMaterial3D:
 				var m := (mi.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D

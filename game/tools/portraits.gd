@@ -1,6 +1,7 @@
 extends SceneTree
 ## Proposed pictures of the Characters sheet's people (tools/character_looks.py makes their looks): for each, a
-## full-length picture from the front, a close-up of the face and a full-length side profile, written to the folder in the PORTRAITS_OUT
+## full-length picture from the front, a full-length side profile, a close-up of the face, the back, a
+## three-quarter view and the feet, and what they wear, written to the folder in the PORTRAITS_OUT
 ## environment variable. PORTRAITS_NAMES: names separated by "|" (default: everyone).
 ##   xvfb-run -a godot --path game --rendering-driver opengl3 -s tools/portraits.gd
 
@@ -57,42 +58,53 @@ func _next() -> void:
 	stage.add_child(fig)
 
 
+## The views of each person (owner, 26 Dec 2026: the sheet shows every check view): name, camera offset from
+## the look-at point (before turning to the way the body faces), and the look-at point.
+const VIEWS := [
+	["full", Vector3(0, 0.98, -4.3), Vector3(0, 0.95, 0)],
+	["profile", Vector3(4.3, 0.98, 0), Vector3(0, 0.95, 0)],
+	["face", Vector3(-0.35, 1.68, -1.05), Vector3(0, 1.6, 0)],
+	["back", Vector3(0, 0.98, 4.3), Vector3(0, 0.95, 0)],
+	["side", Vector3(-1.9, 1.45, -1.2), Vector3(0, 1.3, 0)],
+	["feet", Vector3(0.9, 0.4, -2.9), Vector3(0, 0.2, 0)],
+]
+
+
 func _process(_d) -> bool:
 	if i >= names.size():
 		return false
 	f += 1
+	var fn := "%s/%s" % [out, String(names[i]).validate_filename()]
 	if f == 2:                                               # square to the way the body faces (the idle turns a little)
 		turn = Vector3(0, 0, -1).signed_angle_to(_facing(), Vector3.UP)
-		cam.position = Vector3(0, 0.98, 0) + Vector3(0, 0, -4.3).rotated(Vector3.UP, turn)
-		cam.look_at(Vector3(0, 0.95, 0))
-	if f == 5:
-		root.get_texture().get_image().save_png("%s/%s_full.png" % [out, String(names[i]).validate_filename()])
-		cam.position = Vector3(0, 1.68, 0) + Vector3(-0.35, 0, -1.05).rotated(Vector3.UP, turn)
-		cam.look_at(Vector3(0, 1.6, 0))
-	if f == 8:
-		root.get_texture().get_image().save_png("%s/%s_face.png" % [out, String(names[i]).validate_filename()])
-		# the side profile, full length (owner, 26 Dec 2026), square to the way the face looks (the idle turns a little)
-		cam.position = Vector3(0, 0.98, 0) + Vector3(4.3, 0, 0).rotated(Vector3.UP, turn)
-		cam.look_at(Vector3(0, 0.95, 0))
-	if f == 11:
-		root.get_texture().get_image().save_png("%s/%s_profile.png" % [out, String(names[i]).validate_filename()])
-		if OS.get_environment("PORTRAITS_EXTRA") == "":
+		_info(fn)
+	var k := (f - 2) / 3                                     # a view every 3 frames: aim, wait, save
+	if f >= 2 and (f - 2) % 3 == 0 and k < VIEWS.size():
+		var v: Array = VIEWS[k]
+		var off: Vector3 = v[1]
+		cam.position = Vector3(0, off.y, 0) + Vector3(off.x, 0, off.z).rotated(Vector3.UP, turn)
+		var at: Vector3 = v[2]
+		cam.look_at(Vector3(0, at.y, 0) + Vector3(at.x, 0, at.z).rotated(Vector3.UP, turn))
+	if f > 2 and (f - 2) % 3 == 2 and k < VIEWS.size():
+		root.get_texture().get_image().save_png("%s_%s.png" % [fn, VIEWS[k][0]])
+		if k == VIEWS.size() - 1:
 			_next()
-			return false
-		cam.position = Vector3(0.55, 0.45, -1.7)                 # checks: the feet, the back, the side
-		cam.look_at(Vector3(0, 0.08, 0))
-	if f == 14:
-		root.get_texture().get_image().save_png("%s/%s_feet.png" % [out, String(names[i]).validate_filename()])
-		cam.position = Vector3(0.6, 1.75, 1.6)
-		cam.look_at(Vector3(0, 1.35, 0))
-	if f == 17:
-		root.get_texture().get_image().save_png("%s/%s_back.png" % [out, String(names[i]).validate_filename()])
-		cam.position = Vector3(-1.9, 1.45, -0.3)
-		cam.look_at(Vector3(0, 1.3, 0))
-	if f == 20:
-		root.get_texture().get_image().save_png("%s/%s_side.png" % [out, String(names[i]).validate_filename()])
-		_next()
 	return false
+
+
+## What the person wears and in which colours, beside their pictures (for the sheet's text).
+func _info(fn: String) -> void:
+	var d := {"wear": String(fig.get_meta("wear", "")), "colours": {}}
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var sm := body.get_surface_override_material(0) as ShaderMaterial if body else null
+	if sm:
+		var t: Color = sm.get_shader_parameter("top_col")
+		d.colours = {"top": Color(t.r * 0.64, t.g * 0.64, t.b * 0.64).to_html(false),
+			"trousers": (sm.get_shader_parameter("trouser_col") as Color).to_html(false),
+			"boots": (sm.get_shader_parameter("boot_col") as Color).to_html(false)}
+	var fa := FileAccess.open(fn + "_info.json", FileAccess.WRITE)
+	fa.store_string(JSON.stringify(d))
+	fa.close()
 
 
 ## Which way the body faces, flat: the idle's turn of the hips (and chest) from the bind pose.

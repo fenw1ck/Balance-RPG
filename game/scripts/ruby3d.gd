@@ -251,6 +251,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	kit.name = "RubyKit"
 	fig.add_child(kit)
 	var g: Color = GLOW[k % GLOW.size()]
+	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather apron; soot; a glowing thread at the collar")
 	if festive:                           # glowing trim: collar, cuffs and a sash
 		for i in 10:
 			var a := TAU * float(i) / 10.0

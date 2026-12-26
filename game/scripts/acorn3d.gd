@@ -435,6 +435,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "AcornKit"
 	fig.add_child(kit)
+	fig.set_meta("wear", "knit turtleneck sweater with two vine loops; high-vis leggings; flower-and-acorn garland with a ribbon; boots")
 	Appearance.overlay(fig, "vines")      # vine straps from each hip over the opposite shoulder, painted on
 	var flowers := [Color("f2c94c"), Color("e86a8a"), Color("f4f0e8"), Color("b77ad8")]
 	var ring := BodyWrap.head_ring(fig, 12)  # the garland resting on the hair, not through the head (owner, 26 Dec 2026)

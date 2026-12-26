@@ -409,3 +409,201 @@ static func head_ring(fig: Node3D, n := 12, drop_front := 0.045, drop_back := 0.
 				best = maxf(best, (q.x - cx) * d.x + (q.z - cz) * d.y)
 		out.append(Vector3(cx + d.x * (best + ease), h, cz + d.y * (best + ease)))
 	return out
+
+
+# ---------- things worn on the head, in two states (owner, 26 Dec 2026: "items like goggles and hoods need
+# two states: up and down") ----------
+
+## The middle of each eye as the figure stands: [left (-x), right (+x)].
+static func eye_centres(fig: Node3D) -> Array:
+	var l := Vector3.ZERO
+	var r := Vector3.ZERO
+	var nl := 0
+	var nr := 0
+	for mi in fig.find_children("eyes", "MeshInstance3D", true, false):
+		for q in posed(fig, mi):
+			if q.x < 0.0:
+				l += q
+				nl += 1
+			else:
+				r += q
+				nr += 1
+	return [l / maxf(nl, 1), r / maxf(nr, 1)] if nl > 0 and nr > 0 else [Vector3(-0.035, 1.68, -0.08), Vector3(0.035, 1.68, -0.08)]
+
+
+## The head and hair as they stand: points above the neck.
+static func head_points(fig: Node3D) -> PackedVector3Array:
+	var key := "head|" + String(fig.get_meta("body", "")) + "|" + String(fig.get_meta("hair_style", "")) + "|" + _key(fig)
+	if _cache.has(key):
+		return _cache[key]
+	var eyes := eye_centres(fig)
+	var neck: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.17
+	var pts := PackedVector3Array()
+	for mi in fig.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var nm := String(m.name)
+		if m.visible and m.mesh and (nm.begins_with("hair_") or nm == "body"):
+			for q in posed(fig, m):
+				if q.y > neck and absf(q.x) < 0.3:
+					pts.append(q)
+	_cache[key] = pts
+	return pts
+
+
+## The hairline at the front: where the hair ends above the middle of the forehead.
+static func hairline(fig: Node3D) -> float:
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var best := ey + 0.09
+	for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
+		if not (mi as MeshInstance3D).visible:
+			continue
+		for q in posed(fig, mi):
+			if absf(q.x) < 0.025 and q.z < eyes[0].z + 0.03 and q.y > ey + 0.015:
+				best = minf(best, q.y)
+	return best
+
+
+## A level ring round the head and hair at height y (front) to y_back, eased out by e.
+static func ring_at(fig: Node3D, y: float, y_back: float, n := 24, e := 0.006) -> PackedVector3Array:
+	var pts := head_points(fig)
+	var cx := 0.0
+	var cz := 0.0
+	var c := 0
+	for q in pts:
+		if absf(q.y - (y + y_back) * 0.5) < 0.04:
+			cx += q.x
+			cz += q.z
+			c += 1
+	cx /= maxf(c, 1)
+	cz /= maxf(c, 1)
+	var out := PackedVector3Array()
+	for i in n:
+		var a := TAU * i / n
+		var h := lerpf(y, y_back, (1.0 - cos(a)) * 0.5)
+		var d := Vector2(sin(a), -cos(a))
+		var best := 0.05
+		for q in pts:
+			if absf(q.y - h) < 0.012:
+				var pr := (q.x - cx) * d.x + (q.z - cz) * d.y
+				if pr < 0.13:                         # the head and the hair on it, not a ponytail or locks hanging off it
+					best = maxf(best, pr)
+		out.append(Vector3(cx + d.x * (best + e), h, cz + d.y * (best + e)))
+	return out
+
+
+## Goggles: up on the hair just above the hairline, or down over the eyes (lenses on the eyes); the strap
+## round the head, close to it.
+static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Color("6ab0c8")) -> Node3D:
+	var n := Node3D.new()
+	n.name = "goggles"
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var y := hairline(fig) + 0.025 if up else ey
+	var ring := ring_at(fig, y, y - (0.0 if up else 0.03), 36, 0.004)
+	var loop := PackedVector3Array(ring)
+	loop.append(ring[0])
+	n.add_child(tube(loop, 0.007, frame))
+	for e in eyes:
+		var ang := atan2(e.x, -e.z)                  # 0 the front
+		var j := int(round(fposmod(ang, TAU) / TAU * ring.size())) % ring.size()
+		var at := ring[j]
+		at.x = e.x
+		at.y = y
+		var outv := Vector3(sin(ang), 0, -cos(ang))
+		var lens := A_cyl(0.024, 0.016, frame)
+		lens.position = at + outv * 0.008
+		lens.basis = Basis(Quaternion(Vector3.UP, outv))
+		n.add_child(lens)
+		var g := A_cyl(0.018, 0.018, glass)
+		g.position = at + outv * 0.01
+		g.basis = lens.basis
+		n.add_child(g)
+	return n
+
+
+static func A_cyl(r: float, h: float, c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = 14
+	mi.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	mi.material_override = m
+	return mi
+
+
+## A hood up: over the head and hair close to them, its edge above the forehead with a little hair showing,
+## open round the face, down to the neck.
+static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
+	var pts := head_points(fig)
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var top := -INF
+	for q in pts:
+		top = maxf(top, q.y)
+	var edge := hairline(fig) + 0.018                     # a band of hair shows under the hood's front edge
+	var bottom := ey - 0.15
+	var rows := 14
+	var grid := []
+	var cx := 0.0
+	var cz := 0.0
+	var c := 0
+	for q in pts:
+		if q.y > ey:
+			cx += q.x
+			cz += q.z
+			c += 1
+	cx /= maxf(c, 1)
+	cz /= maxf(c, 1)
+	for i in rows + 1:
+		var y := lerpf(top + ease, bottom, float(i) / rows)
+		var row := []
+		for k in ROUND:
+			var a := TAU * k / ROUND
+			var d := Vector2(sin(a), -cos(a))
+			var best := 0.0
+			for q in pts:
+				if absf(q.y - y) < 0.012:
+					best = maxf(best, (q.x - cx) * d.x + (q.z - cz) * d.y)
+			if i == 0:
+				best = 0.0
+			row.append(Vector3(cx + d.x * (best + ease), y, cz + d.y * (best + ease)))
+		grid.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows:
+		for k in ROUND:
+			var a := TAU * (k + 0.5) / ROUND
+			var y: float = (grid[i][k] as Vector3).y
+			if y < edge and absf(wrapf(a, -PI, PI)) < 1.25:     # open round the face below the edge
+				continue
+			var k2 := (k + 1) % ROUND
+			for v in [grid[i][k], grid[i][k2], grid[i + 1][k], grid[i][k2], grid[i + 1][k2], grid[i + 1][k]]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "hood"
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.85
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	return mi
+
+
+## A hood down: draped on the upper back below the neck, folded.
+static func hood_down(fig: Node3D, col: Color) -> Node3D:
+	var n := Node3D.new()
+	n.name = "hood"
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var y0 := ey - 0.2
+	n.add_child(skirt(fig, y0, y0 - 0.2, col, 0.025, 0.02, INF, INF, 2.0, PI))
+	var rim := skirt(fig, y0, y0 - 0.2, col.darkened(0.12), 0.025, 0.03, y0 - 0.005, y0 - 0.035, 2.2, PI)
+	n.add_child(rim)
+	return n

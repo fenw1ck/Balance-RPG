@@ -440,27 +440,19 @@ static func dress(fig: Node3D, k: int) -> void:
 	var cc: Color = [Color("e8b020"), Color("d84a2a"), Color("2f6f9a"), Color("3f7a4a")][k % 4]
 	Appearance.paint(fig, "top_col", cc)
 	Appearance.paint(fig, "boot_col", Color("c8343a"))            # climbing shoes
-	var hood := A.ball(0.13, cc.darkened(0.1), BodyWrap.surface_point(fig, 1.55, PI, 0.02) + Vector3(0, 0.03, 0))
-	hood.set_meta("garment", true)
+	# the hood up over the head (only over short hair: long hair, a bun or a ponytail stays out) or down on the
+	# back; goggles up on the hair or down over the eyes (owner, 26 Dec 2026: two states each)
+	var style := String(fig.get_meta("hair_style", ""))
+	var hood_up := (k / 2) % 2 == 0 and style in ["pixie", "spiked", "curly_short", "bald"]
+	var hood: Node3D = BodyWrap.hood_up(fig, cc.darkened(0.1)) if hood_up else BodyWrap.hood_down(fig, cc.darkened(0.1))
+	for h in [hood] + hood.get_children():
+		if h is MeshInstance3D:
+			h.set_meta("garment_shade", -0.1)
 	kit.add_child(hood)
-	# goggles: up on the head over the hair, or down over the eyes; the strap round the head, close to it
 	var up := k % 2 == 0
-	var ring := BodyWrap.head_ring(fig, 24, 0.03, 0.06, 0.006) if up else BodyWrap.head_ring(fig, 24, 0.16, 0.13, 0.006)
-	var loop := PackedVector3Array(ring)
-	loop.append(ring[0])
-	kit.add_child(BodyWrap.tube(loop, 0.008, Color("2a2a2a")))
-	var front := ring[0]
-	for s in [-1, 1]:
-		var at := (ring[s if s > 0 else ring.size() - 1] + front) * 0.5 + (ring[s if s > 0 else ring.size() - 1] - front) * 0.6
-		var out := Vector3(at.x, 0, at.z).normalized()
-		var lens := A.cyl(0.026, 0.026, 0.02, Color("2a2a2a"), 12)
-		lens.position = at + out * 0.01
-		lens.basis = Basis(Quaternion(Vector3.UP, out))
-		kit.add_child(lens)
-		var glass := A.cyl(0.02, 0.02, 0.022, Color("6ab0c8"), 12)
-		glass.position = at + out * 0.012
-		glass.basis = lens.basis
-		kit.add_child(glass)
+	kit.add_child(BodyWrap.goggles(fig, up))
+	fig.set_meta("wear", "climbing coat; hood %s; goggles %s (%s); red climbing shoes" % ["up" if hood_up else "down on the back",
+		"up" if up else "down", "on the hair above the hairline" if up else "over the eyes"])
 
 
 static func _ladder(base: Vector3, tall: float) -> Node3D:

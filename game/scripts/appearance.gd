@@ -58,6 +58,7 @@ static func make(look: Dictionary) -> Node3D:
 	if ap.has_animation("idle"):
 		ap.play("idle")
 	root.set_meta("body", String(look.get("body", "f_medium")) if String(look.get("body", "")) in BODIES else "f_medium")
+	root.set_meta("hair_style", String(look.get("hair_style", "straight")))
 	apply(root, look)
 	return root
 

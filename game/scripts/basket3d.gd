@@ -252,9 +252,11 @@ static func dress(fig: Node3D, k: int) -> void:
 		var coat := BodyWrap.skirt(fig, 1.02, 0.32, Color("8a6a48"), 0.05)
 		coat.set_meta("garment", true)
 		kit.add_child(coat)
+		fig.set_meta("wear", "long coat; wide-brimmed hat; trousers; boots")
 	else:                                            # chaps and a button-down long-sleeved shirt
 		var shirt: Color = [Color("c8d8e8"), Color("e8d8b0"), Color("b84a3a")][k % 3]
 		Appearance.paint(fig, "top_col", shirt)
 		Appearance.paint(fig, "trouser_col", Color("6a3a1e"))       # the chaps
+		fig.set_meta("wear", "button-down long-sleeved shirt; leather chaps; boots")
 		for i in 4:                                   # the buttons down the front
 			kit.add_child(A.ball(0.012, Color("f4f0e8"), BodyWrap.surface_point(fig, 1.45 - i * 0.12, 0.0, 0.004)))

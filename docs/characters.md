@@ -165,3 +165,7 @@ in the game's own light, with the face terms sheet.
 - **Colour rule as built:** a sheet colour that already stands apart from the person's skin and hair is kept;
   one that doesn't moves to the nearest shade that does, never to a shade that reads as anyone's skin and
   never to near-black.
+- **The rules for building characters** (approved 26 Dec 2026, added to as each person teaches something) live in
+  Art-Assets `engine/people/RULES.md`: hair zones measured from the ear, beards from the jawline, painted
+  clothes with fitted shapes for the outline, accessories with up and down states (goggles, hoods), the
+  colour rule, the review sheet's six views with what each person wears, and the checks before a sheet goes out.
