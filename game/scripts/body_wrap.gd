@@ -1,0 +1,218 @@
+class_name BodyWrap
+extends RefCounted
+## Straps that lie on the body (owner, 26 Dec 2026: "the vines crossing … should curve over the shoulders"):
+## a strap from one hip up the front, over the top of the shoulder beside the neck and down the back to the
+## same hip, following the figure's own clothes so it fits every build. The path is read from the outfit top's
+## vertices (the torso barely moves in the idle), so it sits on a thin or a large body alike.
+
+static var _cache: Dictionary = {}
+
+
+## The torso's surface points: the visible outfit tops (and the body where no top shows), figure space.
+static func torso_points(fig: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for src in ["_top", "body"]:
+		for mi in fig.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			var n := String(m.name)
+			if not m.visible or m.mesh == null or not (n.ends_with(src) or (src == "_top" and n.begins_with("outfit_") and "_top" in n)):
+				continue
+			for q in posed(fig, m):
+				if absf(q.x) < 0.26 and q.y > 0.85 and q.y < 1.66:
+					out.append(q)
+		if out.size() > 0:
+			return out
+	return out
+
+
+## A mesh's vertices as the figure stands (skinned by its skeleton's pose: the bind pose is a T-pose, the
+## figure stands with its arms down), in the figure's space.
+static func posed(fig: Node3D, m: MeshInstance3D) -> PackedVector3Array:
+	var t := Transform3D()
+	var node: Node = m
+	while node != null and node != fig:
+		if node is Node3D:
+			t = (node as Node3D).transform * t
+		node = node.get_parent()
+	var arr := m.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var skel := m.get_node_or_null(m.skeleton) as Skeleton3D if m.skeleton != NodePath() else null
+	var out := PackedVector3Array()
+	if skel == null or m.skin == null or arr[Mesh.ARRAY_BONES] == null:
+		for p in v:
+			out.append(t * p)
+		return out
+	# the skeleton's transform, not the mesh's own: skinned vertices are placed by the bones
+	var ts := Transform3D()
+	node = skel
+	while node != null and node != fig:
+		if node is Node3D:
+			ts = (node as Node3D).transform * ts
+		node = node.get_parent()
+	_idle_pose(fig, skel)
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	var mats := []
+	for b in m.skin.get_bind_count():
+		var bi := m.skin.get_bind_bone(b)
+		if bi < 0:
+			bi = skel.find_bone(m.skin.get_bind_name(b))
+		mats.append(skel.get_bone_global_pose(bi) * m.skin.get_bind_pose(b) if bi >= 0 else Transform3D())
+	for i in v.size():
+		var acc := Vector3.ZERO
+		var tw := 0.0
+		for j in per:
+			var wt := w[i * per + j]
+			if wt > 0.0:
+				acc += (mats[bones[i * per + j]] as Transform3D) * v[i] * wt
+				tw += wt
+		out.append(ts * (acc / tw if tw > 0.0 else v[i]))
+	return out
+
+
+## Put the skeleton in the idle's first frame (out of the tree the animation hasn't run yet).
+static func _idle_pose(fig: Node3D, skel: Skeleton3D) -> void:
+	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap == null or not ap.has_animation("idle"):
+		return
+	var a := ap.get_animation("idle")
+	for tr in a.get_track_count():
+		var path := a.track_get_path(tr)
+		if path.get_subname_count() == 0:
+			continue
+		var bi := skel.find_bone(path.get_concatenated_subnames())
+		if bi < 0:
+			continue
+		match a.track_get_type(tr):
+			Animation.TYPE_ROTATION_3D:
+				skel.set_bone_pose_rotation(bi, a.rotation_track_interpolate(tr, 0.0))
+			Animation.TYPE_POSITION_3D:
+				skel.set_bone_pose_position(bi, a.position_track_interpolate(tr, 0.0))
+			Animation.TYPE_SCALE_3D:
+				skel.set_bone_pose_scale(bi, a.scale_track_interpolate(tr, 0.0))
+
+
+## A strap from the hip on the other side, over the shoulder on `side` (+1 or -1), and back down: a tube of
+## radius r in colour col, lying on the clothes.
+static func strap(fig: Node3D, side: float, r: float, col: Color, hip_y := 0.98, hip_x := 0.15) -> MeshInstance3D:
+	var key := "%s|%s|%s|%s" % [_key(fig), side, r, hip_y]
+	var path: PackedVector3Array = _cache.get(key, PackedVector3Array())
+	if path.is_empty():
+		path = _path(torso_points(fig), side, r, hip_y, hip_x)
+		_cache[key] = path
+	return tube(path, r, col)
+
+
+static func _key(fig: Node3D) -> String:
+	var s := ""
+	for mi in fig.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).visible and String(mi.name).begins_with("outfit_"):
+			s += String(mi.name)
+	var m := fig.get_child(0)
+	return s + String(m.scene_file_path if m else "")
+
+
+static func _path(pts: PackedVector3Array, side: float, r: float, hip_y: float, hip_x: float) -> PackedVector3Array:
+	if pts.is_empty():
+		return PackedVector3Array([Vector3(-hip_x * side, hip_y, -0.13), Vector3(0.12 * side, 1.47, -0.08),
+			Vector3(0.12 * side, 1.5, 0.0), Vector3(0.12 * side, 1.47, 0.1), Vector3(-hip_x * side, hip_y, 0.14)])
+	var off := r + 0.006
+	# the shoulder: where the strap crosses, just outside the turtleneck
+	var sx := 0.0
+	for q in pts:                              # the neck's half width at the base of the neck
+		if q.y > 1.5 and absf(q.z) < 0.04:
+			sx = maxf(sx, absf(q.x))
+	sx = clampf(sx + 0.035, 0.1, 0.15) * side
+	var top := 0.0
+	var zmin := 9.0
+	var zmax := -9.0
+	for q in pts:
+		if absf(q.x - sx) < 0.02:
+			top = maxf(top, q.y)
+	var yc := top - 0.075
+	for q in pts:
+		if absf(q.x - sx) < 0.02 and absf(q.y - yc) < 0.03:
+			zmin = minf(zmin, q.z)
+			zmax = maxf(zmax, q.z)
+	var zc := (zmin + zmax) * 0.5 if zmin < zmax else 0.0
+	var path := PackedVector3Array()
+	var n := 10
+	for i in n:                                # up the front (-z) from the far hip
+		var t := float(i) / n
+		var x := lerpf(-hip_x * side, sx, t)
+		var y := lerpf(hip_y, yc, t)
+		path.append(Vector3(x, y, _surface_z(pts, x, y, -1.0, zc - 0.12) - off))
+	for i in range(0, 13):                     # over the shoulder: front, top, back
+		var a := PI * float(i) / 12.0
+		var d := Vector2(sin(a), -cos(a))      # (y, z) direction from the shoulder's centre
+		var best := 0.0
+		for q in pts:
+			if absf(q.x - sx) > 0.02:
+				continue
+			var v := Vector2(q.y - yc, q.z - zc)
+			if v.length() > 0.001 and v.normalized().dot(d) > 0.985:
+				best = maxf(best, v.length())
+		if best <= 0.0:
+			best = 0.08
+		path.append(Vector3(sx, yc + d.x * (best + off), zc + d.y * (best + off)))
+	for i in range(1, n + 1):                  # down the back (+z) to the same hip as the front
+		var t := float(i) / n
+		var x := lerpf(sx, -hip_x * side, t)
+		var y := lerpf(yc, hip_y, t)
+		path.append(Vector3(x, y, _surface_z(pts, x, y, 1.0, zc + 0.12) + off))
+	for _k in 2:                               # smooth out the corners
+		var sm := path.duplicate()
+		for i in range(1, path.size() - 1):
+			sm[i] = path[i - 1] * 0.25 + path[i] * 0.5 + path[i + 1] * 0.25
+		path = sm
+	return path
+
+
+## The clothes' front (dir -1: the least z) or back (+1: the most z) at (x, y).
+static func _surface_z(pts: PackedVector3Array, x: float, y: float, dir: float, fallback: float) -> float:
+	var best := -INF
+	for w in [0.015, 0.03, 0.05]:
+		for q in pts:
+			if absf(q.x - x) < w and absf(q.y - y) < w:
+				best = maxf(best, q.z * dir)
+		if best > -INF:
+			return best * dir
+	return fallback
+
+
+## A round tube along a path.
+static func tube(path: PackedVector3Array, r: float, col: Color, sides := 6) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := []
+	var prev_side := Vector3.RIGHT
+	for i in path.size():
+		var fwd := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		var side := (prev_side - fwd * prev_side.dot(fwd)).normalized()
+		if side.length() < 0.5:
+			side = fwd.cross(Vector3.UP).normalized()
+		prev_side = side
+		var up := fwd.cross(side)
+		var ring := []
+		for k in sides:
+			var a := TAU * k / sides
+			ring.append(path[i] + (side * cos(a) + up * sin(a)) * r)
+		rings.append(ring)
+	for i in path.size() - 1:
+		for k in sides:
+			var a: Vector3 = rings[i][k]
+			var b: Vector3 = rings[i][(k + 1) % sides]
+			var c: Vector3 = rings[i + 1][k]
+			var d: Vector3 = rings[i + 1][(k + 1) % sides]
+			for v in [a, c, b, b, c, d]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.8
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	return mi

@@ -435,10 +435,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "AcornKit"
 	fig.add_child(kit)
-	var vine := Color("3f6a2a")
-	for s in [-1.0, 1.0]:                 # vine straps, shoulder to opposite hip
-		kit.add_child(rod(Vector3(0.17 * s, 1.47, 0.11), Vector3(-0.15 * s, 0.98, 0.13), 0.018, vine))
-		kit.add_child(rod(Vector3(0.17 * s, 1.47, -0.11), Vector3(-0.15 * s, 0.98, -0.13), 0.018, vine))
+	Appearance.overlay(fig, "vines")      # vine straps from each hip over the opposite shoulder, painted on
 	var flowers := [Color("f2c94c"), Color("e86a8a"), Color("f4f0e8"), Color("b77ad8")]
 	for i in 12:                          # the garland round the head
 		var a := TAU * float(i) / 12.0

@@ -132,3 +132,22 @@ in the game's own light, with the face terms sheet.
   the shoulders and makes a V at the back.
 - Barnacles (the owner's photo of acorn barnacles on a rock): crowded volcano-shaped cones of ridged plates,
   each with its opening facing outward from the body, a darker slit of plates inside; pale tan and grey.
+
+## Clothes painted on the body; the Characters sheet's people (owner, 26 Dec 2026)
+
+- **Every person on the Characters tab gets a figure** from their sheet look (tools/character_looks.py writes
+  data/character_looks.json; scripts/town_dress.gd dresses them for their starting city in their sheet
+  clothes colour). Proposed pictures go to the owner four at a time (tools/portraits.gd, tools/portrait_sheets.py).
+- **Clothes that hug the body are painted on it in layers** (owner: "a base layer that is the main colours
+  for pants or shirt, then the upper layer can be vines or sweater details … so that we never have the
+  blocky from a side view issue"): the skin, then shirt / trousers / boots where each body's mask says
+  (Art-Assets engine/people/paint_layers.py: mask_<body>_<outfit>.png, R shirt, G trousers, B boots, A the
+  knit, the boots' sole and cuff), each in the person's colour, then a town's upper layer (Acorn's vines,
+  vines_<body>.png, hip over the opposite shoulder front and back). shaders/painted_body.gdshader. The
+  garment shells hide; their colour calls go to the paint.
+- **Shapes stay for what changes the outline** (owner: "the hair is a different silhouette"): hair, beards,
+  hats, coat hems, the kuspuk's skirt and trim.
+- **Boots are painted on the feet** (they clipped through as shells).
+- **Short hair clears the ears** and never cuts the crown (Hinta's bald strip was that cut's signs reversed).
+  **The ponytail** hugs the head at the sides, thickening gradually to the crown, with sideburns down to the
+  beard line and the tail lying against the head and neck.

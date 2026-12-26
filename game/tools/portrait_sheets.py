@@ -1,0 +1,47 @@
+"""Lay the proposed character pictures (tools/portraits.gd) out four to a sheet, each with its name, town, skills
+and the look it was made from, large enough to read:
+
+    python3 tools/portrait_sheets.py /tmp/portraits /tmp/sheets 1      # sheet 1 = people 1-4 in sheet order
+"""
+import json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+
+BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+
+def card(src, name, p, w=900, h=760):
+    c = Image.new("RGB", (w, h), "white")
+    d = ImageDraw.Draw(c)
+    d.text((24, 16), name, fill=(20, 20, 20), font=ImageFont.truetype(BOLD, 40))
+    d.text((24, 66), "%s  ·  %s" % (p["town"], p["skills"]), fill=(70, 70, 70), font=ImageFont.truetype(FONT, 24))
+    fn = name.replace("/", "_").replace(":", "_")
+    full = Image.open(os.path.join(src, fn + "_full.png")).convert("RGB")
+    face = Image.open(os.path.join(src, fn + "_face.png")).convert("RGB")
+    full = full.crop((95, 20, 505, 900)).resize((300, 644))
+    face = face.crop((40, 120, 560, 640)).resize((400, 400))
+    c.paste(full, (24, 108))
+    c.paste(face, (372, 108))
+    f = ImageFont.truetype(FONT, 22)
+    y = 520
+    for part in p["summary"].split("; "):
+        d.text((372, y), part, fill=(40, 40, 40), font=f)
+        y += 28
+    return c
+
+
+def main():
+    src, dst, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    people = json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "character_looks.json")))["people"]
+    names = list(people)[(n - 1) * 4: n * 4]
+    sheet = Image.new("RGB", (1820, 1540), (225, 225, 225))
+    for i, nm in enumerate(names):
+        sheet.paste(card(src, nm, people[nm]), (10 + (i % 2) * 910, 10 + (i // 2) * 770))
+    os.makedirs(dst, exist_ok=True)
+    out = os.path.join(dst, "characters_%02d.png" % n)
+    sheet.save(out)
+    print(out, names)
+
+
+if __name__ == "__main__":
+    main()

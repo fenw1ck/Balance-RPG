@@ -27,8 +27,13 @@ func _initialize():
 	ok(shown.call("beard_short_") and not shown.call("beard_full_"), "the short beard, not the full one")
 	ok(shown.call("outfit_crystal_") and not shown.call("outfit_goodroad_"), "Crystal's kuspuk, not Good Road's sweater")
 	var body: MeshInstance3D = _mesh(f, "body")[0]
-	var bm := body.get_surface_override_material(0) as BaseMaterial3D
-	ok(bm != null and bm.albedo_color == Appearance.SKIN[8], "the skin is the ninth tone of the range")
+	var bm := body.get_surface_override_material(0) as ShaderMaterial
+	ok(bm != null and bm.get_shader_parameter("skin_tint") == Appearance.SKIN[8], "the skin is the ninth tone of the range")
+	# the clothes that hug the body are painted on it (owner, 26 Dec 2026): the shells hide, the kuspuk's skirt stays
+	ok(not shown.call("outfit_crystal_top") and not shown.call("outfit_crystal_trousers") and not shown.call("outfit_crystal_boot"),
+		"the shirt, trousers and boots are painted on the body")
+	ok(shown.call("outfit_crystal_kuspuk_skirt"), "the kuspuk's skirt is still its own shape")
+	ok(bm != null and bm.get_shader_parameter("mask_tex") != null, "the body has its outfit's mask")
 	var hair: MeshInstance3D = _mesh(f, "hair_curly_short_")[0]
 	ok((hair.get_surface_override_material(0) as BaseMaterial3D).albedo_color == Appearance.HAIR[3], "the hair is tinted")
 	var ap: AnimationPlayer = f.find_children("*", "AnimationPlayer", true, false)[0]

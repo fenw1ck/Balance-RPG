@@ -255,7 +255,7 @@ static func dress(fig: Node3D, k: int) -> void:
 		for i in 10:
 			var a := TAU * float(i) / 10.0
 			kit.add_child(A.ball(0.022, g, Vector3(cos(a) * 0.1, 1.5, sin(a) * 0.09), 2.6))
-		kit.add_child(A.rod(Vector3(0.17, 1.42, -0.12), Vector3(-0.16, 0.98, -0.13), 0.02, g))
+		kit.add_child(BodyWrap.strap(fig, 1.0, 0.02, g))
 		kit.get_child(-1).material_override = A.mat(g, 2.2)
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar
 		kit.add_child(A.box(Vector3(0.34, 0.5, 0.04), Color("3a2a1e"), Vector3(0, 1.05, -0.15)))
