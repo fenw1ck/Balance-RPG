@@ -437,9 +437,9 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	Appearance.overlay(fig, "vines")      # vine straps from each hip over the opposite shoulder, painted on
 	var flowers := [Color("f2c94c"), Color("e86a8a"), Color("f4f0e8"), Color("b77ad8")]
-	for i in 12:                          # the garland round the head
-		var a := TAU * float(i) / 12.0
-		var p := Vector3(cos(a) * 0.115, 1.71, sin(a) * 0.115)
+	var ring := BodyWrap.head_ring(fig, 12)  # the garland resting on the hair, not through the head (owner, 26 Dec 2026)
+	for i in 12:
+		var p := ring[i]
 		match i % 4:
 			0, 2:
 				kit.add_child(ball(0.03, flowers[(i / 2 + k) % flowers.size()], p))
@@ -447,4 +447,5 @@ static func dress(fig: Node3D, k: int) -> void:
 				kit.add_child(ball(0.022, LEAF_LIGHT, p))
 			3:
 				kit.add_child(ball(0.022, Color("8a5a2a"), p))      # an acorn
-	kit.add_child(rod(Vector3(0, 1.7, 0.12), Vector3(0.03, 1.4, 0.16), 0.012, vis))   # the ribbon down the back (figures face -z)
+	var back := ring[6]                     # the ribbon from the back of the garland, down over the hair (figures face -z)
+	kit.add_child(rod(back, back + Vector3(0.02, -0.26, 0.04), 0.012, vis))

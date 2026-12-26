@@ -143,6 +143,53 @@ static func _painted_body(model: Node, lk: Dictionary) -> MeshInstance3D:
 	return null
 
 
+## A colour as OKLab (lightness, green-red, blue-yellow): distances there match how different colours look.
+static func oklab(c: Color) -> Vector3:
+	var r := c.srgb_to_linear()
+	var l := 0.4122214708 * r.r + 0.5363325363 * r.g + 0.0514459929 * r.b
+	var m := 0.2119034982 * r.r + 0.6806995451 * r.g + 0.1073969566 * r.b
+	var s := 0.0883024619 * r.r + 0.2817188376 * r.g + 0.6299787005 * r.b
+	l = pow(maxf(l, 0.0), 1.0 / 3.0)
+	m = pow(maxf(m, 0.0), 1.0 / 3.0)
+	s = pow(maxf(s, 0.0), 1.0 / 3.0)
+	return Vector3(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+		1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+		0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+## Clothes and hair accessories are never close to the skin or the hair colour (owner, 26 Dec 2026: "color
+## will substantially differ from skin color and hair color"; Amber's bark-brown sweater melted into her
+## skin): the colour as it is if it stands apart from every colour in `avoid`, else the nearest shade of it
+## that does: lighter or darker first, then more saturated, then another hue.
+static func distinct(c: Color, avoid: Array, min_d := 0.13) -> Color:
+	var far := func(x: Color) -> float:
+		var best := INF
+		for a in avoid:
+			best = minf(best, oklab(x).distance_to(oklab(a)))
+		return best
+	if far.call(c) >= min_d:
+		return c
+	var tries: Array[Color] = []
+	for dv in [0.25, -0.25, 0.4, -0.4, 0.55, -0.55]:
+		tries.append(Color.from_hsv(c.h, c.s, clampf(c.v + dv, 0.05, 1.0)))
+	for ds in [0.35, 0.5]:
+		for dv in [0.2, -0.2]:
+			tries.append(Color.from_hsv(c.h, clampf(c.s + ds, 0.0, 1.0), clampf(c.v + dv, 0.05, 1.0)))
+	for dh in [0.08, -0.08, 0.17, -0.17, 0.33, 0.5]:
+		tries.append(Color.from_hsv(fposmod(c.h + dh, 1.0), maxf(c.s, 0.45), clampf(c.v, 0.3, 0.9)))
+	# of the shades that stand apart, the one that changes the colour least and stands furthest apart
+	var best := tries[tries.size() - 1]
+	var score := -INF
+	for t in tries:
+		var f: float = far.call(t)
+		if f >= min_d:
+			var sc := f - 1.5 * oklab(t).distance_to(oklab(c))
+			if sc > score:
+				score = sc
+				best = t
+	return best
+
+
 ## Paint one of the body's garment layers ("top_col", "trouser_col", "boot_col") in a colour.
 static func paint(fig: Node, part: String, c: Color) -> void:
 	for mi in fig.find_children("outfit_*", "MeshInstance3D", true, false):

@@ -16,8 +16,40 @@ static func figure(name: String) -> Node3D:
 	var town := String(p.get("town", "Good Road"))
 	look["outfit"] = "crystal" if town in ["Crystal", "Research Station"] else "goodroad"
 	var fig := Appearance.make(look)
-	dress(fig, town, name.length(), Color(String(look.get("clothes_hex", "6b7d3a"))))
+	var skin: Color = Appearance.SKIN[clampi(int(look.get("skin", 3)), 0, Appearance.SKIN.size() - 1)]
+	var hair: Color = Appearance.HAIR[clampi(int(look.get("hair", 2)), 0, Appearance.HAIR.size() - 1)]
+	var col := Appearance.distinct(Color(String(look.get("clothes_hex", "6b7d3a"))), [skin, hair])
+	dress(fig, town, name.length(), col)
+	stand_apart(fig, [skin, hair])
 	return fig
+
+
+## Every garment and accessory stands apart from the skin and hair (owner, 26 Dec 2026): the painted layers and
+## each piece of the town's kit.
+static func stand_apart(fig: Node3D, avoid: Array) -> void:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var sm := body.get_surface_override_material(0) as ShaderMaterial if body else null
+	if sm:
+		for part in ["top_col", "trouser_col", "boot_col"]:
+			var v = sm.get_shader_parameter(part)
+			if v is Color:
+				var lift := 0.64 if part == "top_col" else 1.0     # the top's tint multiplies its knit (a 0.64 grey)
+				var seen := Color(v.r * lift, v.g * lift, v.b * lift)
+				var fixed := Appearance.distinct(seen, avoid)
+				if fixed != seen:
+					sm.set_shader_parameter(part, Color(minf(fixed.r / lift, 1.0), minf(fixed.g / lift, 1.0), minf(fixed.b / lift, 1.0)))
+	for kit in fig.get_children():
+		if not String(kit.name).ends_with("Kit"):
+			continue
+		for c in kit.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			if mi.material_override is BaseMaterial3D:
+				var m := mi.material_override as BaseMaterial3D
+				var fixed := Appearance.distinct(m.albedo_color, avoid)
+				if fixed != m.albedo_color:
+					m = m.duplicate() as BaseMaterial3D
+					m.albedo_color = fixed
+					mi.material_override = m
 
 
 static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:

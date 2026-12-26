@@ -221,7 +221,8 @@ static func tube(path: PackedVector3Array, r: float, col: Color, sides := 6) -> 
 # ---------- clothes that fit: shapes that follow the body (owner, 26 Dec 2026: "we want the clothes to be
 # close to the body"; a kimono's cylinder made a column in front of Ash) ----------
 
-const ROUND := 32                              # points round each ring
+const ROUND := 32
+const ring_skip_hair := true                              # points round each ring
 static var _outline_cache: Dictionary = {}
 
 
@@ -356,3 +357,55 @@ static func hang(fig: Node3D, y_top: float, y_hem: float, y: float) -> PackedFlo
 ## A band round the body (a sash, an obi), close to it.
 static func band(fig: Node3D, y0: float, y1: float, col: Color, ease := 0.01) -> MeshInstance3D:
 	return skirt(fig, y1, y0, col, 0.0, ease)
+
+
+## A ring resting on the head, over the hair (a garland, a crown): `n` points round it, higher at the front
+## than the back, as a wreath sits (owner, 26 Dec 2026: the garland went into the head). drop: how far below
+## the top of the hair it sits at the front and at the back.
+static func head_ring(fig: Node3D, n := 12, drop_front := 0.045, drop_back := 0.085, ease := 0.012) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	for mi in fig.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var nm := String(m.name)
+		if m.visible and m.mesh and (nm.begins_with("hair_") or nm == "body"):
+			for q in posed(fig, m):
+				if q.y > 1.45 and absf(q.x) < 0.3:
+					pts.append(q)
+	var out := PackedVector3Array()
+	if pts.is_empty():
+		for i in n:
+			var a := TAU * i / n
+			out.append(Vector3(sin(a) * 0.12, 1.72, -cos(a) * 0.12))
+		return out
+	# the skull's top, not a bun's or spikes': the ring sits round the head, over the hair
+	var top := -INF
+	var cx := 0.0
+	var cz := 0.0
+	for q in pts:
+		if q.y > top and not ring_skip_hair:
+			top = q.y
+	for mi in fig.find_children("body", "MeshInstance3D", true, false):
+		var skull := -INF
+		for q in posed(fig, mi):
+			if absf(q.x) < 0.2:
+				skull = maxf(skull, q.y)
+		if skull > -INF:
+			top = skull + 0.012
+	var near := 0
+	for q in pts:
+		if q.y > top - 0.12:
+			cx += q.x
+			cz += q.z
+			near += 1
+	cx /= maxf(near, 1)
+	cz /= maxf(near, 1)
+	for i in n:
+		var a := TAU * i / n                       # 0 the front (-z)
+		var h := top - lerpf(drop_front, drop_back, (1.0 - cos(a)) * 0.5)
+		var d := Vector2(sin(a), -cos(a))
+		var best := 0.06
+		for q in pts:
+			if absf(q.y - h) < 0.015:
+				best = maxf(best, (q.x - cx) * d.x + (q.z - cz) * d.y)
+		out.append(Vector3(cx + d.x * (best + ease), h, cz + d.y * (best + ease)))
+	return out
