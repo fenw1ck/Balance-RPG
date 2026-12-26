@@ -9,12 +9,14 @@ extends Node3D
 ## docs/world3d.md lays out the move, step by step.
 
 const TILE := 1.0              # metres per tile
+const A3 := preload("res://scripts/acorn3d.gd")   # the shared toon pieces
 const LEVEL := 0.7             # metres per height level
 const KAY := 4.5               # KayKit pieces are a hex tile across: scaled to metres
 const WALK := 4.0
 const MUSHER := "res://assets/props/musher.glb"
 
-const GROUND := {"sea": "3f7ea6", "sand": "e2cf9a", "grass": "7fa35a", "rise": "6f9050", "lane": "b9a27a",
+const GROUND := {"turf": "86a454", "prairie": "a4a05a", "boardwalk": "8a6a48", "dock": "8a8278", "alley": "b8aa8c", "mud": "6f5f44",
+	"snow": "eef3f6", "ice": "bcdcea", "sea": "3f7ea6", "sand": "e2cf9a", "grass": "7fa35a", "rise": "6f9050", "lane": "b9a27a",
 	"stairs": "a89068", "path": "c2a676", "pier": "8a6a48", "river": "4a8ab0", "stones": "9a968c",
 	"bridge": "8a6a48", "rock": "7a7670", "cave": "3a332d", "pave": "cdbfa6", "plaza": "dcc69a", "ledge": "5e544a", "gravel": "8a7f72"}
 ## Which KayKit building stands for a 2D house, by its name or style.
@@ -150,6 +152,18 @@ func build_chunk(c: Vector2i) -> Node3D:
 		Crystal3D.build(self, node, c, cd)
 	if cd.piece.begins_with("Good Road"):   # the run-down fishing village (owner's notes, 10 Dec 2026)
 		GoodRoad3D.build(self, node, c, cd)
+	# the eastern continent and the islands (owner, 23 Dec 2026: on the map now)
+	match cd.piece:
+		"town: Bird":
+			Bird3D.build(self, node, c, cd)
+		"town: Coldspot":
+			Coldspot3D.build(self, node, c, cd)
+		"the passage ice":
+			node.add_child(Coldspot3D.ice_walls(cd, 3.0, 7.0))
+		"town: Research Station":
+			Station3D.build(self, node, c, cd)
+		"town: Pirate's Cove":
+			Cove3D.build(self, node, c, cd)
 	_edges(node, c)
 	return node
 
@@ -170,7 +184,7 @@ func level_scale(x: int, y: int) -> float:
 	var c := world.chunk_of(x, y)
 	if not _scales.has(c):
 		var tn: String = world.town_at(c)
-		_scales[c] = Ruby3D.SCALE if tn == "Ruby" else (Capital3D.SCALE if tn == "Capital" else 1.0)
+		_scales[c] = Ruby3D.SCALE if tn == "Ruby" else (Capital3D.SCALE if tn == "Capital" else (Bird3D.SCALE if tn == "Bird" else 1.0))
 	return _scales[c]
 
 
@@ -192,8 +206,8 @@ func _ground(node: Node3D, c: Vector2i) -> void:
 			_quad(st, Vector3(x, h, y) * Vector3(TILE, 1, TILE), TILE, col)
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var nh := height(gx + d.x, gy + d.y)
-				if nh < h - 0.01:
-					_wall(st, x, y, d, h, nh, col.darkened(0.25))
+				if nh < h - 0.01:              # the face below: Bird's ledges show warm, mossy rock
+					_wall(st, x, y, d, h, nh, Color("a08c6e").lerp(Color("6f8f3f"), 0.15 * float((gx + gy) % 3)) if k == "turf" else col.darkened(0.25))
 	st.generate_normals()
 	var gm := MeshInstance3D.new()
 	gm.name = "Ground"
@@ -222,9 +236,9 @@ func _sea() -> void:
 	add_child(sea)
 	var low := MeshInstance3D.new()          # under the rivers and fords inland too
 	var lp := PlaneMesh.new()
-	lp.size = Vector2(600, 6000)
+	lp.size = Vector2(7000, 6000)           # the whole world, the east and the islands too
 	low.mesh = lp
-	low.position = Vector3(16, -0.3, 2900)
+	low.position = Vector3(600, -0.3, 2900)
 	low.material_override = sm
 	add_child(low)
 
@@ -288,6 +302,14 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 			parent.add_child(ch, true)
 			houses.append(ch.get_node("Walls"))
 			return
+	var en := _east_thing(cd, t)
+	if en:
+		en.position += at
+		en.name = String(t.name).validate_node_name()
+		parent.add_child(en, true)
+		for wn in en.find_children("Walls", "", true, false):
+			houses.append(wn)
+		return
 	if t.kind == "house" and cd.piece == "town: Crystal":
 		var an := Crystal3D.a_frame(float(t.w) * TILE * 1.05, float(t.d) * TILE * 0.95, float(t.h), t.x + t.y * 3)
 		an.position = at
@@ -332,10 +354,8 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 			cn.position = at
 			cn.name = String(t.name).validate_node_name()
 			parent.add_child(cn, true)
-			if String(t.get("style", "")) in ["grand", "castle"]:   # its towers step aside too
-				for mi in cn.find_children("*", "MeshInstance3D", true, false):
-					if (mi as MeshInstance3D).get_aabb().size.y > 2.0:
-						houses.append(mi)
+			if String(t.get("style", "")) in ["grand", "castle"]:   # the whole building steps aside, towers and all
+				_add_blocker(cn)
 			elif cn.get_node_or_null("Walls"):
 				houses.append(cn.get_node("Walls"))
 			return
@@ -440,6 +460,82 @@ func _thing(parent: Node3D, c: Vector2i, cd: ChunkData, t: Dictionary) -> void:
 			node.rotation.y = float((t.x * 31 + t.y * 17) % 628) * 0.01
 		node.name = String(t.name).validate_node_name()
 		parent.add_child(node)
+
+
+## The eastern towns' and the islands' own pieces, by the chunk and the thing's kind (null: drawn as usual).
+## Positioned relative to the footprint's centre.
+func _east_thing(cd: ChunkData, t: Dictionary) -> Node3D:
+	var k := int(t.x) * 3 + int(t.y)
+	var w := float(t.w) * TILE
+	var d := float(t.d) * TILE
+	match cd.piece:
+		"town: Basket", "a Basket farm":
+			match String(t.kind):
+				"store":
+					var holder := Node3D.new()
+					var st := Basket3D.store(String(t.name).trim_prefix("the ").to_upper(), k)
+					st.scale = Vector3(d / 7.6, 0.85, w / 9.6)
+					holder.add_child(st)
+					var west := int(t.x) < ChunkData.PATH_X
+					holder.rotation.y = PI * 0.5 if west else -PI * 0.5
+					holder.position = Vector3((w * 0.5 - 0.2) * (1.0 if west else -1.0), 0, 0)
+					return holder
+				"porch":
+					var ph := Basket3D.porch_house(k)
+					ph.scale = Vector3.ONE * 0.72
+					return ph
+				"tower":
+					return Basket3D.water_tower()
+				"windmill":
+					return Basket3D.windmill()
+		"town: Bird":
+			if t.kind == "flat":
+				var f := Bird3D.thing(t, k)
+				f.position.z = -d * 0.5 + 0.05             # carved into the face above the ledge
+				return f
+			if t.kind in ["shop", "house"]:
+				var b := Bird3D.thing(t, k)
+				if t.kind == "house":
+					b.rotation.y = PI                      # doors toward the sea and the camera
+				return b
+			if t.kind == "boat":
+				var bt := Bird3D.boat(k)
+				bt.rotation.y = PI * 0.5
+				return bt
+		"town: Tidal":
+			if t.kind == "ship":
+				var sh := Tidal3D.ship_home(d, k, 3 if d > 9.0 else 2)
+				sh.rotation.y = PI * 0.5                  # bow to the north, along the boardwalk
+				return sh
+			if t.kind == "rack":
+				return GoodRoad3D.drying_rack()
+		"town: Coldspot":
+			match String(t.kind):
+				"temple":
+					return Coldspot3D.temple(w, d, float(t.h))
+				"icehome":
+					return Coldspot3D.ice_home(w, d, float(t.h), k)
+				"crater":
+					return Coldspot3D.crater(w, d)
+		"town: Research Station":
+			if t.kind == "dome":
+				return Station3D.dome(w * 0.5, 1 if String(t.name).ends_with("dome 2") else 0)
+		"town: Pirate's Cove":
+			match String(t.kind):
+				"cave":
+					return Cove3D.cave(w, d, float(t.h))
+				"hut":
+					return Cove3D.hut(w, d, float(t.h), k)
+				"ship":
+					var sb := Tidal3D.ship_home(d, k, 2)
+					sb.scale = Vector3.ONE * 0.8
+					sb.rotation.y = PI * 0.5
+					return sb
+				"nest":
+					return Cove3D.nest(float(t.h))
+				"palm":
+					return Cove3D.palm(float(t.h), k)
+	return null
 
 
 ## A kit piece sized to the 2D thing: to a footprint width (m) or, if that's 0, to a height (m).
@@ -661,8 +757,23 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 	_forest(node, cd)
 	for a in cd.wild3d:          # the zone's modelled animals (Ecology): the art that's finished, in its zone
 		var flying: bool = a.size() > 3 and a[3] == "air"
-		var critter: bool = a.size() > 3 and a[3] == "critter"
-		var m := RiggedAnimal.make(String(Ecology.CRITTERS[a[0]] if critter else (Ecology.FLYING[a[0]][0] if flying else Ecology.MODELS[a[0]])))
+		var critter: bool = a.size() > 3 and (a[3] == "critter" or a[3] == "perch")
+		if a.size() > 3 and a[3] == "swarm":         # krill or plankton: a swarm just under the surface
+			var sw := Node3D.new()
+			sw.name = String(a[0]).validate_node_name()
+			sw.position = Vector3(float(a[1]) + 0.5, -0.12, float(a[2]) + 0.5) * Vector3(TILE, 1, TILE)
+			var info: Array = Ecology.SWIMMERS[a[0]]
+			var rs := RandomNumberGenerator.new()
+			rs.seed = int(a[1]) * 31 + int(a[2])
+			for i in int(info[1]):
+				var one := RiggedAnimal.make(String(info[0]))
+				one.position = Vector3(rs.randf_range(-0.6, 0.6), rs.randf_range(-0.05, 0.03), rs.randf_range(-0.6, 0.6))
+				one.rotation.y = rs.randf_range(0, TAU)
+				sw.add_child(one)
+				one.act("walk" if i % 2 == 0 else "idle")
+			node.add_child(sw, true)
+			continue
+		var m := RiggedAnimal.make(String((Ecology.CRITTERS.get(a[0], Ecology.PERCHERS.get(a[0], ""))) if critter else (Ecology.FLYING[a[0]][0] if flying else Ecology.MODELS[a[0]])))
 		m.name = String(a[0]).validate_node_name()
 		m.position = Vector3(float(a[1]) + 0.5, 0, float(a[2]) + 0.5) * TILE
 		m.rotation.y = float(a[1] * 7 % 6)
@@ -689,13 +800,22 @@ func _wild(node: Node3D, cd: ChunkData) -> void:
 			node.add_child(pivot, true)
 			m.act("glide")
 			continue
+		if String(a[0]) == "Magellanic woodpecker":  # on a dead snag, as it would be on a beech
+			var snag := A3.rod(m.position, m.position + Vector3(0.15, 3.2, 0.05), 0.22, Color("6a5a48"))
+			node.add_child(snag)
+			m.position += Vector3(0, 1.2, 0.24)
 		node.add_child(m, true)
 		if critter:                                  # insects go about their business
-			m.act("walk" if (a[1] + a[2]) % 2 == 0 else "idle")
+			if a[3] == "perch":
+				m.act("peck" if (a[1] + a[2]) % 2 == 0 else "idle")
+			else:
+				m.act("walk" if (a[1] + a[2]) % 2 == 0 else "idle")
 			continue
 		m.act("graze")
 		if m.current == "":                          # birds idle, peck and walk rather than graze
 			m.act("peck" if (a[1] + a[2]) % 3 == 0 else "idle")
+		if m.current == "":                          # the fox (the dog rig): breathing, or on the move
+			m.act("breathe" if (a[1] + a[2]) % 2 == 0 else "trot")
 	for a in cd.animals:
 		if String(a[0]) == "deer" and cd.wild3d.is_empty():
 			var d := RiggedAnimal.make("deer")
@@ -794,6 +914,16 @@ func _npc(who: String, h: float, piece_name: String) -> Node3D:
 		Ruby3D.dress(fig, 0 if who == "Philip Tank" else who.length())   # Philip at his anvil: work clothes
 	elif piece_name == "town: Capital":
 		Capital3D.dress(fig, who.length())
+	elif piece_name == "town: Bird":
+		Bird3D.dress(fig, who.length())
+	elif piece_name == "town: Tidal":
+		Tidal3D.dress(fig, who.length())
+	elif piece_name == "town: Basket":
+		Basket3D.dress(fig, who.length())
+	elif piece_name == "town: Coldspot":
+		Coldspot3D.dress(fig, who.length())
+	elif piece_name == "town: Pirate's Cove":
+		Cove3D.dress(fig, who.length())
 	fig.scale = Vector3.ONE * clampf(h / 1.75, 0.9, 1.1)
 	n.add_child(fig)
 	var l := Label3D.new()
@@ -1195,6 +1325,26 @@ func set_hour(hr: float) -> void:
 
 
 ## A house between the camera and you is hidden while it blocks the view (a roof never hides you).
+## Big buildings that step aside whole (the Capital's castle and museum: their towers stood between the camera
+## and you; owner, 23 Dec 2026): each with its box in its own space, worked out once.
+var blockers: Array = []
+
+
+func _add_blocker(n: Node3D) -> void:
+	var box := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var tr := Transform3D()
+		var cur: Node = mi
+		while cur != n and cur != null:
+			tr = (cur as Node3D).transform * tr
+			cur = cur.get_parent()
+		var b: AABB = tr * (mi as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	blockers.append([n, box])
+
+
 func _unblock() -> void:
 	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if c == null:
@@ -1213,6 +1363,15 @@ func _unblock() -> void:
 		var box: AABB = mi.global_transform * mi.get_aabb()
 		mi.visible = not box.intersects_segment(eye, you)
 	houses = keep
+	var still := []
+	for b in blockers:
+		var bn: Node3D = b[0]
+		if not is_instance_valid(bn) or bn.is_queued_for_deletion():
+			continue
+		still.append(b)
+		var gb: AABB = bn.global_transform * (b[1] as AABB)
+		bn.visible = not gb.grow(0.5).intersects_segment(eye, you)
+	blockers = still
 
 
 ## Three camera distances, as the 2D zoom's three steps: far, normal, close.

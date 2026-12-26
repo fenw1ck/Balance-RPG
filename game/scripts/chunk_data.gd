@@ -254,11 +254,14 @@ func place_wild(cpos: Vector2i) -> void:
 	var dry: Array = []
 	var damp: Array = []
 	var sandy: Array = []
+	var shallows: Array = []
 	for ty in N:
 		for tx in N:
 			var k := kind(tx, ty)
 			if k == "sand":
 				sandy.append(Vector2i(tx, ty))
+			if k == "sea" and (tx + ty) % 3 == 0:
+				shallows.append(Vector2i(tx, ty))
 			if (k != "grass" and k != "lane" and k != "rise") or taken.has(Vector2i(tx, ty)) or worked_at(tx, ty) > 0.3 or grime.has(Vector2i(tx, ty)):
 				continue
 			var m := moisture(tx, ty)
@@ -326,6 +329,17 @@ func place_wild(cpos: Vector2i) -> void:
 		if sp2 != "":
 			var spot4: Vector2i = dry[r.randi_range(0, dry.size() - 1)]
 			wild3d.append([sp2, spot4.x, spot4.y, "critter"])
+	var perch := Ecology.perchers(zone)        # a woodpecker on a snag by the road, now and then
+	if not perch.is_empty() and dry.size() > 6 and r.randf() < 0.15:
+		var spot6: Vector2i = dry[r.randi_range(0, dry.size() - 1)]
+		wild3d.append([perch[r.randi_range(0, perch.size() - 1)], spot6.x, spot6.y, "perch"])
+	var swims := Ecology.swimmers(zone)        # krill and plankton in the water near a shore
+	if not swims.is_empty() and not sandy.is_empty() and not shallows.is_empty() and r.randf() < 0.6:
+		var near := shallows.filter(func(p): return sandy.any(func(q): return absi(p.x - q.x) + absi(p.y - q.y) < 5))
+		if not near.is_empty():
+			var sp3: String = swims[r.randi_range(0, swims.size() - 1)]
+			var spot5: Vector2i = near[r.randi_range(0, near.size() - 1)]
+			wild3d.append([sp3, spot5.x, spot5.y, "swarm"])
 	for a in want.slice(0, 4):
 		var spot: Vector2i = a[1][r.randi_range(0, a[1].size() - 1)]
 		animals.append([a[0], spot.x, spot.y])
@@ -737,6 +751,12 @@ const TOWN_ROADS := {
 	"Acorn": "Cotyledon (south)",
 	"Ruby": "the Capital (south), Crystal (north)",
 	"Crystal": "Ruby (south); the summer passage beyond the town",
+	"Research Station": "Basket (south); the summer passage back to Crystal",
+	"Basket": "the Research Station (north), Bird (east), Tidal (south)",
+	"Bird": "Basket (west); the griffins fly to Good Road, the Capital, Crystal and Tidal",
+	"Tidal": "Basket (north), Coldspot (south); by sea to Pirate's Cove",
+	"Coldspot": "Tidal (north); by sea to Good Road",
+	"Pirate's Cove": "by sea only: the Capital, Tidal",
 }
 
 
@@ -752,6 +772,18 @@ static func town(name: String, seed: int, exits: Array) -> ChunkData:
 			return capital(seed, exits)
 		"Crystal":
 			return crystal(seed, exits)
+		"Basket":
+			return basket(seed, exits)
+		"Bird":
+			return bird(seed, exits)
+		"Tidal":
+			return tidal(seed, exits)
+		"Coldspot":
+			return coldspot(seed, exits)
+		"Research Station":
+			return research_station(seed, exits)
+		"Pirate's Cove":
+			return pirates_cove(seed, exits)
 	var c := wild(seed, false)
 	c.piece = "town: " + name
 	c.things.clear()
@@ -792,6 +824,10 @@ static func crystal(seed: int, exits: Array) -> ChunkData:
 	var c := wild(seed, false)
 	c.piece = "town: Crystal"
 	c.things.clear()
+	for y in N:                                       # snow lying over the town (owner, 23 Dec 2026: Crystal has snow)
+		for x in N:
+			if c.tiles[y][x] == "grass":
+				c.setv(x, y, "snow")
 	for y in CRYSTAL_QUAY:
 		for x in N:
 			c.setv(x, y, "sea")
@@ -818,6 +854,285 @@ static func crystal(seed: int, exits: Array) -> ChunkData:
 	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Crystal. Roads: %s" % TOWN_ROADS.get("Crystal", ""))
 	c.add("npc", PATH_X - 2, PATH_Y + 1, 1, 1, 1.8, 0, "a townsperson of Crystal")
 	c.add("way", PATH_X + 4, PATH_Y + 2, 1, 1, 2.0, 0, "the way into Crystal")
+	return c
+
+
+
+# ---------- the eastern continent and the islands (owner, 23 Dec 2026: put it on the map) ----------
+
+## A road in from an edge to the middle that stays walkable over levels: at each step up or down it lays a
+## stair on the lower tile, pointing to the higher one (the 2D world's rule for changing level).
+func path_over_levels(d: Vector2i, keep_levels := true) -> void:
+	var a := edge_point(d)
+	var m := Vector2i(PATH_X, PATH_Y)
+	var p := a
+	var prev := Vector2i(-1, -1)
+	while true:
+		if tiles[p.y][p.x] != "stairs":
+			tiles[p.y][p.x] = "path"
+		if prev.x >= 0:
+			var lp: int = levels[prev.y][prev.x]
+			var lq: int = levels[p.y][p.x]
+			if lq == lp + 1:
+				stair(prev.x, prev.y, p - prev)
+			elif lp == lq + 1:
+				stair(p.x, p.y, prev - p)
+		if p == m:
+			break
+		prev = p
+		if p.x != m.x and (p.y == m.y or d.x != 0):
+			p.x += signi(m.x - p.x)
+		else:
+			p.y += signi(m.y - p.y)
+
+
+## Level bands, top row to bottom: [first row, level, tile]. Keeps the edges where roads come in at level 0
+## by ramping (path_over_levels lays the stairs).
+func bands(rows: Array) -> void:
+	for b in rows:
+		for y in range(int(b[0]), N):
+			for x in N:
+				levels[y][x] = int(b[1])
+				tiles[y][x] = String(b[2])
+
+
+## Basket (docs/world.md; mock-up 9 Dec 2026): houses far apart on the prairie with wraparound porches, and
+## an old-west store street of false fronts on a boardwalk. The track runs through north to south.
+static func basket(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Basket"
+	c.things.clear()
+	for y in N:
+		for x in N:
+			c.setv(x, y, "prairie")
+	for d in exits:
+		c.path_to_middle(d)
+	for y in N:                                       # the track
+		for x in range(PATH_X - 1, PATH_X + 2):
+			c.setv(x, y, "path")
+	for y in range(3, 27):                            # the boardwalks either side
+		c.setv(PATH_X - 2, y, "boardwalk")
+		c.setv(PATH_X + 2, y, "boardwalk")
+	var stores := [["the general store", PATH_X - 8, 4], ["the saloon", PATH_X + 3, 4], ["the assay office", PATH_X - 8, 20], ["the hotel", PATH_X + 3, 20]]
+	for st in stores:
+		c.add("store", int(st[1]), int(st[2]), 5, 6, 6.8, 0, String(st[0]))
+	c.add("tower", PATH_X + 5, 12, 2, 2, 11.0, 0, "the water tower")
+	c.add("prop", PATH_X - 2, 12, 1, 1, 1.0, 0, "hitching rail", false, false, "hitching rail")
+	c.add("porch", 2, 23, 8, 6, 6.8, 0, "a porch house at the edge of town")
+	c.add("windmill", 10, 27, 1, 1, 8.0, 0, "the windmill pump")
+	_ring(c, "Basket")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Basket. Roads: %s" % TOWN_ROADS.get("Basket", ""))
+	c.add("npc", PATH_X - 3, PATH_Y + 1, 1, 1, 1.8, 0, "a townsperson of Basket")
+	c.add("npc", PATH_X + 3, 10, 1, 1, 1.75, 0, "a shopkeeper of Basket")
+	return c
+
+
+## A farm on the prairie near Basket: one porch house, far from the next (owner: houses far apart).
+static func basket_farm(seed: int) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "a Basket farm"
+	c.things.clear()
+	for y in N:
+		for x in N:
+			c.setv(x, y, "prairie")
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var x := r.randi_range(4, 16)
+	var y := r.randi_range(4, 18)
+	c.add("porch", x, y, 8, 6, 6.8, 0, "a porch house")
+	c.add("windmill", x + 10, y + 3, 1, 1, 8.0, 0, "a windmill pump")
+	return c
+
+
+## Bird (owner's notes, 22 Dec 2026): a sea cliff. The moor on top with four houses and the alleys to the
+## cliff ways; three ledges down the face, each with two homes carved into the rock above it; the dock just
+## above the sea with the home and fish shop and four small boats. The sea is to the south. In 3D the levels
+## stand tall (Bird3D.SCALE) so the face is a real cliff; stairs (the tourists' way) link every ledge.
+static func bird(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Bird"
+	c.things.clear()
+	c.bands([[0, 0, "grass"], [3, 4, "grass"], [9, 3, "turf"], [13, 2, "turf"], [17, 1, "turf"], [21, 0, "dock"], [25, 0, "sea"]])
+	for x in N:                                       # the approach from inland rises to the moor
+		c.levels[1][x] = 1
+		c.levels[2][x] = 2
+		c.tiles[1][x] = "grass"
+		c.tiles[2][x] = "grass"
+	for x in N:
+		c.levels[3][x] = 3
+	for x in N:
+		c.levels[4][x] = 4
+	for d in exits:
+		if d.x != 0:                                 # a road from the side ramps up from the land's level
+			var ex := 0 if d.x < 0 else N - 1
+			var st := 1 if d.x < 0 else -1
+			for i in 3:
+				for y in range(PATH_Y - 3, PATH_Y + 2):
+					c.levels[y][ex + st * i] = mini(i, int(c.levels[y][ex + st * 3]))
+		c.path_over_levels(d)
+	for y in range(5, 25):                           # the tourist stairs, a way down every ledge
+		if c.tiles[y][26] != "stairs":
+			c.setv(26, y, "path")
+	for y in [9, 13, 17, 21]:
+		c.stair(26, y, Vector2i(0, -1))
+	for y in [1, 2, 3, 4]:
+		c.stair(26, y - 1, Vector2i(0, 1))
+	var k := 0
+	for row in [9, 13, 17]:                           # two carved homes above each ledge
+		for x in ([3, 13] if row != 13 else [5, 15]):
+			c.add("flat", x, row, 7, 1, 3.4, int(c.levels[row][x]), "Bird home %d" % (k + 1))
+			k += 1
+	for i in 4:                                       # the moor's four houses, alleys between
+		c.add("house", 2 + i * 7, 5, 4, 3, 4.0, 4, "Bird moor house %d" % (i + 1), true)
+		c.things[-1]["style"] = "moor"
+		for y in range(5, 9):
+			if c.tiles[y][6 + i * 7] == "grass":
+				c.setv(6 + i * 7, y, "alley")
+	c.add("shop", 4, 21, 8, 3, 6.0, 0, "the home and fish shop")
+	for i in 4:
+		c.add("boat", 3 + i * 5, 26, 3, 1, 0.8, 0, "a small fishing boat")
+	c.add("ladder", 2, 24, 1, 1, 1.0, 0, "the one ladder to the waterline")
+	_ring(c, "Bird")
+	for t in c.things:                               # the ring on the ledge it sits on
+		if t.kind == "ring":
+			t.level = int(c.levels[t.y][t.x])
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 2, "signpost: Bird. Roads: %s" % TOWN_ROADS.get("Bird", ""))
+	c.add("npc", PATH_X - 3, PATH_Y + 1, 1, 1, 1.75, 2, "a climber of Bird")
+	c.add("npc", 8, 23, 1, 1, 1.7, 0, "the fishmonger of Bird")
+	return c
+
+
+## Tidal (owner's notes): ships on stilts over the estuary, joined by boardwalks; a beach town of fishing and
+## tides. The estuary to the west, the beach, then the town's square inland.
+static func tidal(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Tidal"
+	c.things.clear()
+	for y in N:
+		for x in N:
+			c.setv(x, y, "mud" if x < 12 else ("sand" if x < 16 else "grass"))
+	for d in exits:
+		c.path_to_middle(d)
+	for x in range(1, 16):                            # the boardwalk out over the mud, and its spur
+		c.setv(x, PATH_Y, "pier")
+	for y in range(2, 30):
+		c.setv(7, y, "pier")
+	var ships := [[1, 2], [9, 2], [1, 18], [9, 18], [1, 9]]
+	for i in ships.size():
+		var sp: Array = ships[i]
+		if i == 4:
+			continue
+		c.add("ship", int(sp[0]), int(sp[1]), 5, 11, 9.0, 0, "Tidal ship home %d" % (i + 1))
+	c.add("ship", 9, 8, 5, 6, 8.0, 0, "Tidal ship home 5")
+	c.add("rack", 13, PATH_Y + 2, 2, 1, 1.8, 0, "the fish-drying rack")
+	_ring(c, "Tidal")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Tidal. Roads: %s" % TOWN_ROADS.get("Tidal", ""))
+	c.add("npc", PATH_X - 3, PATH_Y + 1, 1, 1, 1.75, 0, "a townsperson of Tidal")
+	c.add("npc", 7, 24, 1, 1, 1.7, 0, "a clammer of Tidal")
+	return c
+
+
+## Coldspot (owner's notes): one great temple front carved shallowly into the glacier's ice, in the spirit of
+## Al-Khazneh; massive doors at ground level into the great hall. Inside the blast radius it is broken; homes
+## outside it are carved into the ice with dogleg entrances, light reflected deep into them. The glacier stands
+## to the north.
+static func coldspot(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Coldspot"
+	c.things.clear()
+	for y in N:
+		for x in N:
+			c.setv(x, y, "snow")
+	for y in 7:
+		for x in N:
+			if x < PATH_X - 2 or x > PATH_X + 2:
+				c.setv(x, y, "wall")                 # the glacier's face: ice, not walkable (a pass for the road)
+	for d in exits:
+		c.path_to_middle(d)
+	for y in range(7, PATH_Y + 3):                   # the way up to the great doors
+		for x in range(8, 13):
+			c.setv(x, y, "ice")
+	c.add("temple", 2, 0, 16, 7, 18.0, 0, "the great front")
+	for i in 2:                                       # homes carved into the ice beyond the pass (dogleg entrances)
+		c.add("icehome", [25, 28][i], 3, 3, 4, 5.0, 0, "a Coldspot ice home")
+	c.add("crater", 24, 20, 7, 7, 1.0, 0, "the blast's broken ground")
+	_ring(c, "Coldspot")
+	c.add("rock", PATH_X + 3, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: Coldspot. Roads: %s" % TOWN_ROADS.get("Coldspot", ""))
+	c.add("npc", PATH_X - 3, PATH_Y + 1, 1, 1, 1.75, 0, "a townsperson of Coldspot")
+	return c
+
+
+## The Research Station from outside (owner's notes): about ten domes on the ice, joined by corridors on the
+## ground; the way in leads to the station itself (scenes/station.tscn).
+static func research_station(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Research Station"
+	c.things.clear()
+	for y in N:
+		for x in N:
+			c.setv(x, y, "snow")
+	for d in exits:
+		c.path_to_middle(d)
+	var domes := [[3, 3, 5], [11, 2, 6], [25, 2, 5], [26, 9, 4], [3, 11, 4], [25, 19, 5], [4, 22, 5], [10, 24, 4], [15, 26, 4], [11, 9, 5]]
+	for i in domes.size():
+		var dm: Array = domes[i]
+		c.add("dome", int(dm[0]), int(dm[1]), int(dm[2]), int(dm[2]), float(dm[2]) * 0.5, 0, "station dome %d" % (i + 1))
+	c.add("way", 16, 20, 1, 1, 2.0, 0, "the way into the Research Station")
+	_ring(c, "Research Station")
+	c.add("rock", PATH_X + 2, PATH_Y - 2, 1, 1, 1.0, 0, "signpost: the Research Station. Roads: %s" % TOWN_ROADS.get("Research Station", ""))
+	return c
+
+
+## Pirate's Cove (owner's notes): the crescent island; a harbour with a cave: huts, stilt boats and cave
+## dwellings, sea-glass windows and fences, a crow's nest far above a tropical treeline.
+static func pirates_cove(seed: int, exits: Array) -> ChunkData:
+	var c := wild(seed, false)
+	c.piece = "town: Pirate's Cove"
+	c.things.clear()
+	var mid := Vector2(16, 16)
+	for y in N:
+		for x in N:
+			var r := Vector2(x, y).distance_to(mid)
+			var bay := Vector2(x, y).distance_to(Vector2(16, 26))
+			if r > 15.5 or bay < 8.0:
+				c.setv(x, y, "sea")
+			elif r > 13.0 or bay < 10.0:
+				c.setv(x, y, "sand")
+	for y in range(9, 22):
+		c.setv(16, y, "path")
+	for x in range(8, 25):
+		c.setv(x, 16, "path")
+	c.add("cave", 12, 3, 8, 4, 7.0, 0, "the harbour cave")
+	for i in 4:
+		c.add("hut", [6, 22, 6, 22][i], [9, 9, 12, 12][i], 3, 3, 3.6, 0, "a Pirate's Cove hut")
+	for i in 3:
+		c.add("ship", 9 + i * 5, 25, 3, 5, 6.0, 0, "a stilt boat")
+	c.add("nest", 25, 5, 2, 2, 16.0, 0, "the crow's nest")
+	for i in 10:
+		c.add("palm", [3, 5, 27, 28, 4, 26, 9, 23, 8, 24][i], [7, 20, 7, 20, 14, 14, 5, 5, 21, 21][i], 1, 1, 7.0, 0, "a palm")
+	_ring(c, "Pirate's Cove")
+	c.add("npc", PATH_X - 3, PATH_Y + 1, 1, 1, 1.75, 0, "a pirate of the Cove")
+	return c
+
+
+## The summer passage's ice between Crystal and the Research Station: broken ice walls; the way across is by
+## dogsled from Ken's yard (the passage itself), not on foot.
+static func glacier() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "the passage ice"
+	for y in N:
+		for x in N:
+			c.tiles[y][x] = "wall" if (x * 7 + y * 3) % 11 < 9 else "ice"
+	return c
+
+
+## Open sea: every tile water, nothing on it (the strait between the continents, the far ocean).
+static func open_sea() -> ChunkData:
+	var c := ChunkData.new()
+	c.piece = "sea"
+	for y in N:
+		for x in N:
+			c.tiles[y][x] = "sea"
 	return c
 
 

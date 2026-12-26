@@ -23,7 +23,8 @@ var surveyed := false  # Navigation › Survey: the road you have walked is draw
 var seen := ["Good Road"]  # towns the player has been to (the fog clears around them)
 ## Fast travel (owner, 16 Dec 2026): every town has a ring in it. Click a built town on the map and, when
 ## you say yes, you arrive at its ring. Built so far: Good Road (the main world) and Crystal (Ken's yard).
-const BUILT := ["Good Road", "Crystal", "Cotyledon", "Acorn", "Ruby"]   # each with its ring (Cotyledon, Acorn, Ruby: 17 Dec 2026)
+const BUILT := ["Good Road", "Crystal", "Cotyledon", "Acorn", "Ruby", "Research Station", "Basket", "Bird",
+	"Tidal", "Coldspot", "Pirate's Cove"]   # each with its ring (Cotyledon, Acorn, Ruby: 17 Dec 2026)
 signal travel(city: String)
 var press_at = null
 var ask := PanelContainer.new()

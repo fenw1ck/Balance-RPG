@@ -39,6 +39,12 @@ const ENTRIES := [
 		["town:Ruby", "Ruby: inside the cone; Philip Tank forges the brake claw"],
 		["town:Capital", "The Capital: the hill city, its squares, the mask shop, the castle"],
 		["town:Crystal", "Crystal: A-frames on the flood wall; the arch into Ken's yard"],
+		["town:Research Station", "The Research Station from outside: domes on the ice (the eastern continent)"],
+		["town:Basket", "Basket: the store street and porch houses far apart"],
+		["town:Bird", "Bird: the sea cliff, its ledges, the moor and the dock"],
+		["town:Tidal", "Tidal: ships on stilts over the mudflats"],
+		["town:Coldspot", "Coldspot: the great front in the glacier"],
+		["town:Pirate's Cove", "Pirate's Cove: the crescent island's harbour and cave"],
 	]],
 	["The main world in 3D (first step)", [
 		["world3d:waterfront", "A 3D view alone (no bag or saves): Good Road waterfront"],
