@@ -6,6 +6,7 @@ extends RefCounted
 ## knit turtleneck or Crystal's kuspuk), and colours: one of ten skin tones, hair, eyes, clothes, trousers.
 ## Each body is one model with every part on it; a look shows its parts and tints them.
 
+const PAINTED := preload("res://shaders/painted_body.gdshader")
 const BODIES := ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
 const OPTIONS := {
 	"body": BODIES,
@@ -56,6 +57,7 @@ static func make(look: Dictionary) -> Node3D:
 	ap.add_animation_library("", CastMember.library())
 	if ap.has_animation("idle"):
 		ap.play("idle")
+	root.set_meta("body", String(look.get("body", "f_medium")) if String(look.get("body", "")) in BODIES else "f_medium")
 	apply(root, look)
 	return root
 
@@ -65,6 +67,7 @@ static func apply(model: Node, look: Dictionary) -> void:
 	var lk := default_look()
 	lk.merge(look, true)
 	var male := String(lk["body"]).begins_with("m")
+	var body := _painted_body(model, lk)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		var n := String(m.name)
@@ -81,6 +84,11 @@ static func apply(model: Node, look: Dictionary) -> void:
 			tint = HAIR[clampi(int(lk["hair"]), 0, HAIR.size() - 1)]
 		elif n.begins_with("outfit_"):
 			m.visible = n.begins_with("outfit_%s_" % lk["outfit"])
+			var part := _painted_part(n)
+			if body and part != "":          # painted on the body now: the shell hides, its colour goes to the paint
+				m.visible = false
+				m.set_meta("paint", part)
+				m.set_meta("paint_body", body)
 			if "trousers" in n:
 				tint = TROUSERS[clampi(int(lk["trousers"]), 0, TROUSERS.size() - 1)]
 			elif not "boot" in n and not "_trim" in n:     # a kuspuk's trim keeps its own colours
@@ -96,7 +104,67 @@ static func apply(model: Node, look: Dictionary) -> void:
 			_tint(m, tint)
 
 
+## Which painted layer a garment shell is (owner, 26 Dec 2026: clothes that hug the body are painted on it):
+## its shirt, trousers or boots; "" for the shapes that change the outline (the kuspuk's skirt and trim).
+static func _painted_part(n: String) -> String:
+	if "skirt" in n or "_trim" in n:
+		return ""
+	if "boot" in n:
+		return "boot_col"
+	if "trousers" in n:
+		return "trouser_col"
+	if n.ends_with("_top"):
+		return "top_col"
+	return ""
+
+
+## The body's material as the layered paint (skin, the outfit's garments, an upper layer), if this body has
+## its masks.
+static func _painted_body(model: Node, lk: Dictionary) -> MeshInstance3D:
+	var key := String(lk["body"]) if String(lk["body"]) in BODIES else "f_medium"
+	var mask_path := "res://assets/people/kit/mask_%s_%s.png" % [key, lk["outfit"]]
+	if not ResourceLoader.exists(mask_path):
+		return null
+	for mi in model.find_children("body*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var sm := m.get_surface_override_material(0) as ShaderMaterial
+		if sm == null:
+			var base := m.mesh.surface_get_material(0) as BaseMaterial3D
+			sm = ShaderMaterial.new()
+			sm.shader = PAINTED
+			if base:
+				sm.set_shader_parameter("skin_tex", base.albedo_texture)
+			m.set_surface_override_material(0, sm)
+		sm.set_shader_parameter("mask_tex", load(mask_path))
+		sm.set_shader_parameter("boot_col", Color("4a3426") if lk["outfit"] == "goodroad" else Color("5a4230"))
+		return m
+	return null
+
+
+## An upper layer painted over the body and its clothes (Acorn's vines: "vines"), for a figure from make().
+static func overlay(fig: Node, layer: String) -> void:
+	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/%s_%s.png" % [layer, String(fig.get_meta("body", "f_medium"))]
+	if body_mi == null or not ResourceLoader.exists(path):
+		return
+	var sm := body_mi.get_surface_override_material(0) as ShaderMaterial
+	if sm:
+		sm.set_shader_parameter("over_tex", load(path))
+		sm.set_shader_parameter("use_over", 1.0)
+
+
 static func _tint(m: MeshInstance3D, c: Color, vertex := true) -> void:
+	if m.has_meta("paint"):                  # a garment painted on the body: its colour goes to the paint
+		var b := m.get_meta("paint_body") as MeshInstance3D
+		var sm := b.get_surface_override_material(0) as ShaderMaterial if b else null
+		if sm:
+			sm.set_shader_parameter(String(m.get_meta("paint")), c)
+		return
+	if m.name == "body" and m.get_surface_override_material(0) is ShaderMaterial:
+		(m.get_surface_override_material(0) as ShaderMaterial).set_shader_parameter("skin_tint", c)
+		return
 	if m.mesh == null:
 		return
 	for s in m.mesh.get_surface_count():
