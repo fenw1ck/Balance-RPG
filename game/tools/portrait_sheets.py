@@ -2,6 +2,7 @@
 and the look it was made from, large enough to read:
 
     python3 tools/portrait_sheets.py /tmp/portraits /tmp/sheets 1      # sheet 1 = people 1-4 in sheet order
+    python3 tools/portrait_sheets.py /tmp/portraits /tmp/sheets 2 "A|B|C|D"   # or these four
 """
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -37,7 +38,7 @@ def card(src, name, p, w=900, h=760):
 def main():
     src, dst, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
     people = json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "character_looks.json")))["people"]
-    names = list(people)[(n - 1) * 4: n * 4]
+    names = sys.argv[4].split("|") if len(sys.argv) > 4 else list(people)[(n - 1) * 4: n * 4]
     sheet = Image.new("RGB", (1820, 1540), (225, 225, 225))
     for i, nm in enumerate(names):
         sheet.paste(card(src, nm, people[nm]), (10 + (i % 2) * 910, 10 + (i // 2) * 770))

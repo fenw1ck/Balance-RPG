@@ -1,0 +1,8 @@
+{
+  "_note": "Characters the owner approved as final (their pictures in tools/portraits.gd), with the colours they were approved in. The figure for an approved person always uses these, whatever the sheet or the colour rule would give later.",
+  "people": {
+    "Amber Aubergine": {"approved": "2026-12-26", "top": "516a32", "trousers": "ff7a1a", "boots": "170b04"},
+    "Cora Memory": {"approved": "2026-12-26", "top": "a31216", "trousers": "ff4f6a", "boots": "4a3426"},
+    "Hinta DeWilde": {"approved": "2026-12-26", "top": "a35312", "trousers": "e8f03a", "boots": "4d4827"}
+  }
+}

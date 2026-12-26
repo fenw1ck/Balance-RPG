@@ -443,18 +443,24 @@ static func dress(fig: Node3D, k: int) -> void:
 	var hood := A.ball(0.13, cc.darkened(0.1), BodyWrap.surface_point(fig, 1.55, PI, 0.02) + Vector3(0, 0.03, 0))
 	hood.set_meta("garment", true)
 	kit.add_child(hood)
-	var up := k % 2 == 0                              # goggles up on the head, or over the eyes
-	var gy := 1.83 if up else 1.69
-	for s in [-0.05, 0.05]:
-		var lens := A.cyl(0.04, 0.04, 0.03, Color("2a2a2a"), 10)
-		lens.rotation.x = PI * 0.5
-		lens.position = Vector3(s, gy, -0.13 if not up else -0.06)
+	# goggles: up on the head over the hair, or down over the eyes; the strap round the head, close to it
+	var up := k % 2 == 0
+	var ring := BodyWrap.head_ring(fig, 24, 0.03, 0.06, 0.006) if up else BodyWrap.head_ring(fig, 24, 0.16, 0.13, 0.006)
+	var loop := PackedVector3Array(ring)
+	loop.append(ring[0])
+	kit.add_child(BodyWrap.tube(loop, 0.008, Color("2a2a2a")))
+	var front := ring[0]
+	for s in [-1, 1]:
+		var at := (ring[s if s > 0 else ring.size() - 1] + front) * 0.5 + (ring[s if s > 0 else ring.size() - 1] - front) * 0.6
+		var out := Vector3(at.x, 0, at.z).normalized()
+		var lens := A.cyl(0.026, 0.026, 0.02, Color("2a2a2a"), 12)
+		lens.position = at + out * 0.01
+		lens.basis = Basis(Quaternion(Vector3.UP, out))
 		kit.add_child(lens)
-		var glass := A.cyl(0.03, 0.03, 0.035, Color("6ab0c8"), 10)
-		glass.rotation.x = PI * 0.5
-		glass.position = Vector3(s, gy, (-0.13 if not up else -0.06) - 0.005)
+		var glass := A.cyl(0.02, 0.02, 0.022, Color("6ab0c8"), 12)
+		glass.position = at + out * 0.012
+		glass.basis = lens.basis
 		kit.add_child(glass)
-	kit.add_child(A.box(Vector3(0.26, 0.03, 0.26), Color("2a2a2a"), Vector3(0, gy, 0.0)))   # the strap
 
 
 static func _ladder(base: Vector3, tall: float) -> Node3D:

@@ -161,20 +161,28 @@ static func oklab(c: Color) -> Vector3:
 ## will substantially differ from skin color and hair color"; Amber's bark-brown sweater melted into her
 ## skin): the colour as it is if it stands apart from every colour in `avoid`, else the nearest shade of it
 ## that does: lighter or darker first, then more saturated, then another hue.
+## A shade chosen instead never reads as bare skin either (anyone's skin tone: a tan sweater on a dark-skinned
+## person looked like no sweater).
 static func distinct(c: Color, avoid: Array, min_d := 0.13) -> Color:
-	var far := func(x: Color) -> float:
+	var own := func(x: Color) -> float:
 		var best := INF
 		for a in avoid:
 			best = minf(best, oklab(x).distance_to(oklab(a)))
 		return best
-	if far.call(c) >= min_d:
+	if own.call(c) >= min_d:                     # the sheet's colour stands apart from this person: keep it
 		return c
+	var far := func(x: Color) -> float:          # a shade chosen instead is not one that reads as anyone's skin
+		var best: float = own.call(x)
+		for sk in SKIN:
+			best = minf(best, oklab(x).distance_to(oklab(sk)) * min_d / 0.07)
+		return best
 	var tries: Array[Color] = []
+	# (never down to near-black: a black sweater on dark skin melted into it just the same)
 	for dv in [0.25, -0.25, 0.4, -0.4, 0.55, -0.55]:
-		tries.append(Color.from_hsv(c.h, c.s, clampf(c.v + dv, 0.05, 1.0)))
+		tries.append(Color.from_hsv(c.h, c.s, clampf(c.v + dv, 0.28, 1.0)))
 	for ds in [0.35, 0.5]:
 		for dv in [0.2, -0.2]:
-			tries.append(Color.from_hsv(c.h, clampf(c.s + ds, 0.0, 1.0), clampf(c.v + dv, 0.05, 1.0)))
+			tries.append(Color.from_hsv(c.h, clampf(c.s + ds, 0.0, 1.0), clampf(c.v + dv, 0.28, 1.0)))
 	for dh in [0.08, -0.08, 0.17, -0.17, 0.33, 0.5]:
 		tries.append(Color.from_hsv(fposmod(c.h + dh, 1.0), maxf(c.s, 0.45), clampf(c.v, 0.3, 0.9)))
 	# of the shades that stand apart, the one that changes the colour least and stands furthest apart

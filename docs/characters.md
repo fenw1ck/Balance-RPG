@@ -159,3 +159,9 @@ in the game's own light, with the face terms sheet.
   tunic's hem, aprons, sashes, the obi) is a shape fitted to the body's own outline (BodyWrap.skirt / band),
   never a cylinder.
 - **The proposed pictures** show the front, the side profile and the face, square to the way the body faces.
+- **Approved as final (26 Dec 2026):** Amber Aubergine, Cora Memory, Hinta DeWilde, in the colours they were
+  shown in (data/character_approved.json locks them: Amber's sweater green, Cora's red, Hinta's boots olive,
+  where the colour rule moved them off the sheet's colour).
+- **Colour rule as built:** a sheet colour that already stands apart from the person's skin and hair is kept;
+  one that doesn't moves to the nearest shade that does, never to a shade that reads as anyone's skin and
+  never to near-black.

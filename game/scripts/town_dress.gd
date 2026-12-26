@@ -21,7 +21,27 @@ static func figure(name: String) -> Node3D:
 	var col := Appearance.distinct(Color(String(look.get("clothes_hex", "6b7d3a"))), [skin, hair])
 	dress(fig, town, name.length(), col)
 	stand_apart(fig, [skin, hair])
+	var ok: Dictionary = approved().get(name, {})
+	if not ok.is_empty():                       # approved as final: exactly the colours the owner saw
+		var body := fig.find_child("body", true, false) as MeshInstance3D
+		var sm := body.get_surface_override_material(0) as ShaderMaterial if body else null
+		if sm:
+			var t := Color(String(ok.top))
+			sm.set_shader_parameter("top_col", Color(minf(t.r / 0.64, 1.0), minf(t.g / 0.64, 1.0), minf(t.b / 0.64, 1.0)))
+			sm.set_shader_parameter("trouser_col", Color(String(ok.trousers)))
+			sm.set_shader_parameter("boot_col", Color(String(ok.boots)))
 	return fig
+
+
+static var _approved: Dictionary = {}
+
+
+## The people the owner approved as final (data/character_approved.json).
+static func approved() -> Dictionary:
+	if _approved.is_empty() and FileAccess.file_exists("res://data/character_approved.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/character_approved.json"))
+		_approved = d.people if d else {}
+	return _approved
 
 
 ## Every garment and accessory stands apart from the skin and hair (owner, 26 Dec 2026): the painted layers and
