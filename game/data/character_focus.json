@@ -1,19 +1,17 @@
 {
   "_note": "What is new on each person this round, shown on their card (owner, 26 Dec 2026), and states chosen so each new person has only one thing not yet approved (owner, 27 Dec 2026). Update every round.",
   "people": {
-    "Hope Springs": "Front locks land on the collarbone and lie on the sweater; fuller back ending in rounded, uneven locks in a V",
-    "Tuck Enroll": "Same hair changes as Hope; kimono hangs straight (no flare at the knee); obi close on the waist",
-    "Sue Shi": "Pixie smoothed above and behind the ear; skirt hangs straight from the hips (no flare at the knee)",
-    "Dustin Mai-i": "Long coat open over a button-down shirt (top buttons open): collar, long sleeves, darker cuffs; hat refitted",
-    "Flora Fauna": "Sash joined at the hip; curls joined into one mass at the back; collar beads clear of the neck",
-    "Mark King": "Braid lies on the shirt down the front; new button-down shirt",
-    "Rusty Razor": "New button-down shirt: placket, collar, yoke, pockets, top buttons open",
-    "Martha Merrier": "Hat refitted: thin brim, crown the head's size on a tilted band, hair pressed under it (spiked hair still to review, on someone without a hat)",
-    "Buck Tradition": "Ponytail with a full beard (resent; not yet reviewed)",
-    "Cliff Hanger": "Straight hair with framing (curtain bangs)",
-    "Sharp Tern": "Spiked hair, no hat",
-    "Angus Prime": "A man's bun",
-    "Dawn Knight": "Bird's hood up"
+    "Hope Springs": "Hair moves with the body (shares the skin's weights); small strand to the jawline in front of the ear; smoother V; garland ribbon over the hair",
+    "Sue Shi": "Narrower stance for the long skirt; skirt moves with the body",
+    "Dustin Mai-i": "Long coat as one garment (shell from the shoulders, open skirts matching), darker cuffs a layer above, folded collars on coat and shirt; hat tilted up",
+    "Flora Fauna": "Collar beads low on the neck in a smile's curve, under the hair",
+    "Rusty Razor": "Henley: larger pockets higher and further out",
+    "Martha Merrier": "Hat tilted up to show the face; long coat as one garment with a folded collar",
+    "Buck Tradition": "No ponytail flicks; goggles up resting on the head's slope; clean scoop neck and cuffs",
+    "Cliff Hanger": "Back much fuller from the crown down; lock to the collarbone; small strand to the jaw; scoop neck and cuffs",
+    "Sharp Tern": "More spikes in the middle and out at the sides; no dimple at the hairline; scoop neck and cuffs",
+    "Angus Prime": "Bun knot defined, tight at its band; bangs all the way across; scoop neck and cuffs",
+    "Dawn Knight": "Hood: teardrop opening joined at the sternum, one piece with the sweater down to its V neckline"
   },
   "states": {
     "Cliff Hanger": {

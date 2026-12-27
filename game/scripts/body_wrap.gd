@@ -55,7 +55,7 @@ static func posed(fig: Node3D, m: MeshInstance3D, idle := true) -> PackedVector3
 					if n2 is Node3D:
 						tsk = (n2 as Node3D).transform * tsk
 					n2 = n2.get_parent()
-				tb = tsk * (sk.get_bone_global_pose(bi) if bi >= 0 else Transform3D()) * tb
+				tb = tsk * (_gp(sk, bi) if bi >= 0 else Transform3D()) * tb
 				break
 			if node is Node3D:
 				tb = (node as Node3D).transform * tb
@@ -82,7 +82,7 @@ static func posed(fig: Node3D, m: MeshInstance3D, idle := true) -> PackedVector3
 		var bi := m.skin.get_bind_bone(b)
 		if bi < 0:
 			bi = skel.find_bone(m.skin.get_bind_name(b))
-		mats.append(skel.get_bone_global_pose(bi) * m.skin.get_bind_pose(b) if bi >= 0 else Transform3D())
+		mats.append(_gp(skel, bi) * m.skin.get_bind_pose(b) if bi >= 0 else Transform3D())
 	for i in v.size():
 		var acc := Vector3.ZERO
 		var tw := 0.0
@@ -96,6 +96,16 @@ static func posed(fig: Node3D, m: MeshInstance3D, idle := true) -> PackedVector3
 
 
 ## Put the skeleton in the idle's first frame (out of the tree the animation hasn't run yet).
+## A bone's pose in the skeleton, worked out from the bones' own poses up its chain (Skeleton3D keeps the
+## first pose it worked out until the next frame, so poses set since, such as a narrowed idle, didn't show).
+static func _gp(skel: Skeleton3D, b: int) -> Transform3D:
+	var t := Transform3D()
+	while b >= 0:
+		t = skel.get_bone_pose(b) * t
+		b = skel.get_bone_parent(b)
+	return t
+
+
 static func _idle_pose(fig: Node3D, skel: Skeleton3D) -> void:
 	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap == null or not ap.has_animation("idle"):
@@ -151,7 +161,7 @@ static func _key(fig: Node3D) -> String:
 		if (mi as MeshInstance3D).visible and String(mi.name).begins_with("outfit_"):
 			s += String(mi.name)
 	var m := fig.get_child(0)
-	return s + String(m.scene_file_path if m else "")
+	return s + String(m.scene_file_path if m else "") + ("|narrow%s" % fig.get_meta("narrow_stance") if fig.has_meta("narrow_stance") else "")
 
 
 static func _path(pts: PackedVector3Array, side: float, r: float, hip_y: float, hip_x: float) -> PackedVector3Array:
@@ -485,7 +495,8 @@ static func hang(fig: Node3D, y_top: float, y_hem: float, y: float) -> PackedFlo
 		var slope := PackedFloat32Array()
 		slope.resize(ROUND)
 		slope.fill(0.0)
-		var yy := y_h - 0.03
+		# (measured from well below the hips: a row just under them made a steep slope from a small difference)
+		var yy := y_h - 0.12
 		# (holding the legs down to the knees: below them a skirt hangs on down that line, not out to the feet as
 		# they stand apart, which made a tent)
 		while yy >= maxf(y_hem, 0.5) - 0.001:
@@ -692,26 +703,38 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 	var tilt := atan2(cheek_z - brow_z, 0.05)            # >0: the brows stand further forward than the cheeks
 	var nose_z: float = front_of.call(0.0, ey - 0.002, 0.01)
 	var cz: float = minf(minf(brow_z, cheek_z), front_z) - 0.012
+	var up_n := Vector3(0, 0, -1)
+	var hp := head_points(fig) if up else PackedVector3Array()
+	var head_front := func(x0: float, y0: float) -> float:
+		var z := INF
+		for q in hp:
+			if absf(q.x - x0) < 0.012 and absf(q.y - y0) < 0.006:
+				z = minf(z, q.z)
+		return z if z < INF else front_z
 	if up:
+		# resting on the head (owner, 27 Dec 2026): the cups' back edges on it, the lenses facing out along the
+		# head's own slope where they sit, not pitched up off it
 		cy = hairline(fig) + 0.024
-		var hz := 0.0
-		for q in head_points(fig):
-			if absf(q.y - cy) < 0.01 and absf(q.x) < 0.05:
-				hz = minf(hz, q.z)
-		cz = hz - 0.01
-		tilt = -0.6                                      # resting on the head, facing up and out
+		var x0: float = eyes[1].x * 1.08
+		var z1: float = head_front.call(x0, cy - 0.015)
+		var z2: float = head_front.call(x0, cy + 0.015)
+		up_n = Vector3(0, z2 - z1, -0.03).normalized()
+		cz = head_front.call(x0, cy)
 	var cups: Array[Vector3] = []
 	for e in eyes:
 		var c := Vector3(e.x * 1.08, cy, cz)
+		if up:
+			var zs: float = head_front.call(e.x * 1.08, cy)
+			c = Vector3(e.x * 1.08, cy, zs) + up_n * 0.011
 		cups.append(c)
 		if up:
 			var cup := A_cyl(0.026, 0.018, frame)
-			cup.rotation = Vector3(PI * 0.5 - tilt, 0, 0)
+			cup.rotation = Vector3(atan2(up_n.z, up_n.y), 0, 0)
 			cup.position = c
 			n.add_child(cup)
 			var g := A_cyl(0.021, 0.004, glass)
 			g.rotation = cup.rotation
-			g.position = c + cup.basis * Vector3(0, -0.01, 0)
+			g.position = c + up_n * 0.009
 			n.add_child(g)
 			continue
 		# down: the cup's wall runs from the lens back to the face all round, closing on the eye socket, so no
@@ -841,16 +864,24 @@ static func A_cyl(r: float, h: float, c: Color) -> MeshInstance3D:
 ## A hood up: over the head and hair close to them, its edge above the forehead with a little hair showing,
 ## open round the face, down to the neck.
 static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
+	# (owner, 27 Dec 2026) round over the top and back of the head; in front a teardrop opening, round over the
+	# forehead, down the sides of the face, its two edges joining where the sternum starts; below the head it
+	# comes down over the neck to the shoulders and meets the sweater's neckline all round, as one piece with it
 	var pts := head_points(fig)
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
 	var top := -INF
 	for q in pts:
 		top = maxf(top, q.y)
+	var low_pts := PackedVector3Array()
+	for mi in fig.find_children("body", "MeshInstance3D", true, false):
+		for q in posed(fig, mi):
+			if q.y < ey - 0.08 and q.y > ey - 0.34 and absf(q.x) < 0.11:
+				low_pts.append(q)
 	var edge := hairline(fig) + 0.018                     # a band of hair shows under the hood's front edge
-	var bottom := ey - 0.15
-	var rows := 14
-	var grid := []
+	var y_s := ey - 0.22                                  # where the opening's edges join, at the top of the sternum
+	var bottom := ey - 0.235
+	var rows := 22
 	var cx := 0.0
 	var cz := 0.0
 	var c := 0
@@ -861,28 +892,34 @@ static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
 			c += 1
 	cx /= maxf(c, 1)
 	cz /= maxf(c, 1)
+	var grid := []
 	for i in rows + 1:
 		var y := lerpf(top + ease, bottom, float(i) / rows)
+		var src := pts if y > ey - 0.1 else low_pts
+		var flat := PackedVector2Array()
+		for q in src:
+			if absf(q.y - y) < 0.012:
+				flat.append(Vector2(q.x - cx, q.z - cz))
+		var rr := hull_radii(flat)
+		var e := lerpf(ease, 0.004, clampf((ey - 0.1 - y) / 0.15, 0.0, 1.0))
 		var row := []
 		for k in ROUND:
 			var a := TAU * k / ROUND
 			var d := Vector2(sin(a), -cos(a))
-			var best := 0.0
-			for q in pts:
-				if absf(q.y - y) < 0.012:
-					best = maxf(best, (q.x - cx) * d.x + (q.z - cz) * d.y)
-			if i == 0:
-				best = 0.0
-			row.append(Vector3(cx + d.x * (best + ease), y, cz + d.y * (best + ease)))
+			var best: float = 0.0 if i == 0 else rr[k]
+			row.append(Vector3(cx + d.x * (best + e), y, cz + d.y * (best + e)))
 		grid.append(row)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows:
 		for k in ROUND:
-			var a := TAU * (k + 0.5) / ROUND
-			var y: float = (grid[i][k] as Vector3).y
-			if y < edge and absf(wrapf(a, -PI, PI)) < 1.25:     # open round the face below the edge
-				continue
+			var a := absf(wrapf(TAU * (k + 0.5) / ROUND, -PI, PI))
+			var y: float = ((grid[i][k] as Vector3).y + (grid[i + 1][k] as Vector3).y) * 0.5
+			if y < edge and y > y_s:
+				var u := (edge - y) / (edge - y_s)
+				var hw := 1.3 * sqrt(maxf(0.0, 1.0 - pow((0.3 - u) / 0.3, 2.0))) if u < 0.3 else 1.3 * (1.0 - (u - 0.3) / 0.7)
+				if a < hw:
+					continue
 			var k2 := (k + 1) % ROUND
 			for v in [grid[i][k], grid[i][k2], grid[i + 1][k], grid[i][k2], grid[i + 1][k2], grid[i + 1][k]]:
 				st.add_vertex(v)
@@ -890,12 +927,42 @@ static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "hood"
 	mi.mesh = st.commit()
+	mi.set_meta("skin_to_body", true)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.roughness = 0.85
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
 	return mi
+
+
+## The distance from (0, 0) to the convex outline of these points in each of the ROUND directions (0 in front, -z).
+static func hull_radii(flat: PackedVector2Array) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(ROUND)
+	r.fill(0.08)
+	if flat.size() < 3:
+		return r
+	var hull := Geometry2D.convex_hull(flat)
+	for k in ROUND:
+		var a := TAU * k / ROUND
+		var d := Vector2(sin(a), -cos(a))
+		var best := -1.0
+		for i in hull.size():
+			var p0: Vector2 = hull[i]
+			var e: Vector2 = hull[(i + 1) % hull.size()] - p0
+			var den := d.x * e.y - d.y * e.x
+			if absf(den) < 1e-9:
+				continue
+			var t := (p0.x * e.y - p0.y * e.x) / den
+			var u := (p0.x * d.y - p0.y * d.x) / den
+			if u >= -1e-6 and u <= 1.0 + 1e-6 and t > best:
+				best = t
+		if best <= 0.0:
+			for q in flat:
+				best = maxf(best, q.x * d.x + q.y * d.y)
+		r[k] = best
+	return r
 
 
 ## A hood down: draped on the upper back below the neck, folded.
@@ -931,12 +998,31 @@ static func bind_kit(fig: Node3D) -> void:
 		node = node.get_parent()
 	var eyes := eye_centres(fig)
 	var neck_y: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.12
+	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
+	# skirts were given (after the colour rule has run)
+	for kit in fig.get_children():
+		if not String(kit.name).ends_with("Kit"):
+			continue
+		for c in kit.get_children():
+			if c is MeshInstance3D and c.has_meta("open_front") and (c as MeshInstance3D).material_override is BaseMaterial3D:
+				var col := ((c as MeshInstance3D).material_override as BaseMaterial3D).albedo_color
+				open_front(c as MeshInstance3D, col)
+				if fig.has_meta("coat_shell"):
+					coat_shell(fig, col)
 	for kit in fig.get_children():
 		if not String(kit.name).ends_with("Kit"):
 			continue
 		for c in kit.get_children():
 			if not (c is Node3D):
 				continue
+			# garments on the body move with the skin under them, sharing its bone weights (owner, 27 Dec 2026:
+			# "the hair and shirt tied to the same locations"), not carried rigidly by one bone
+			if c is MeshInstance3D and (String(c.name) == "fitted" or c.has_meta("skin_to_body")):
+				var sk_mi := skin_to_body(fig, c as MeshInstance3D, (kit as Node3D).transform * (c as Node3D).transform, String(c.name) == "fitted")
+				if sk_mi:
+					kit.remove_child(c)
+					c.queue_free()
+					continue
 			var cy := _centre_y(c as Node3D)
 			var bone := "Head" if cy > neck_y else ("spine_03" if cy > 1.2 else "pelvis")
 			# things round the neck itself (collar beads) move with the neck, not the chest below it
@@ -954,7 +1040,310 @@ static func bind_kit(fig: Node3D) -> void:
 			var in_fig := (kit as Node3D).transform * (c as Node3D).transform
 			kit.remove_child(c)
 			ba.add_child(c)
-			(c as Node3D).transform = skel.get_bone_global_pose(bi).affine_inverse() * ts.affine_inverse() * in_fig
+			(c as Node3D).transform = _gp(skel, bi).affine_inverse() * ts.affine_inverse() * in_fig
+
+
+## A long coat's body and sleeves (and its cuffs a layer above) as shells just over the body, from its own
+## vertices and bone weights, so the coat moves exactly with it (owner, 27 Dec 2026). Added beside the body.
+static func coat_shell(fig: Node3D, col: Color) -> Array:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/extra_%s.png" % String(fig.get_meta("body", "f_medium"))
+	if body == null or body.skin == null or not ResourceLoader.exists(path):
+		return []
+	var out := []
+	for layer in [0, 1]:
+		var arr := body.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var off := 0.007 if layer == 0 else 0.012
+		for i in v.size():
+			v[i] += nrm[i] * off
+		arr[Mesh.ARRAY_VERTEX] = v
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, body.mesh.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		var mi := MeshInstance3D.new()
+		mi.name = "coat_shell" if layer == 0 else "coat_cuffs"
+		mi.mesh = am
+		var sm := ShaderMaterial.new()
+		sm.shader = preload("res://shaders/coat_shell.gdshader")
+		sm.set_shader_parameter("extra_tex", load(path))
+		sm.set_shader_parameter("coat_col", col)
+		sm.set_shader_parameter("cuff_layer", float(layer))
+		mi.material_override = sm
+		mi.skin = body.skin
+		body.get_parent().add_child(mi)
+		mi.skeleton = mi.get_path_to(body.get_node(body.skeleton))
+		mi.set_meta("coat", true)
+		out.append(mi)
+	return out
+
+
+## A garment hanging below a coat's waist, open in front like the coat above it (open_front.gdshader).
+static func open_front(mi: MeshInstance3D, col: Color) -> void:
+	var am := ArrayMesh.new()
+	for si in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv2 := PackedVector2Array()
+		var cols := PackedColorArray()
+		for p in v:
+			var q := mi.transform * p
+			uv2.append(Vector2(q.x, q.y))
+			cols.append(Color(1, 0, 0) if q.z < 0.0 else Color(0, 0, 0))
+		arr[Mesh.ARRAY_TEX_UV2] = uv2
+		arr[Mesh.ARRAY_COLOR] = cols
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = am
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/open_front.gdshader")
+	sm.set_shader_parameter("albedo", col)
+	mi.material_override = sm
+
+
+## A folded collar (owner, 27 Dec 2026): it rises from the base of the neck to a fold, folds over on itself and
+## lies down outward onto the shoulders, its two ends coming to pointed tips that touch the garment at the
+## collarbone. back_top: how high it reaches at the nape (below the eyes); base: the base of the neck; open_a: the
+## angle round from the front where its ends are.
+static func fold_collar(fig: Node3D, col: Color, back_top := 0.105, back_base := 0.19, open_a := 0.55, fall := 0.035, e0 := 0.006) -> MeshInstance3D:
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var n := 24
+	var cols_ := []
+	for i in n + 1:
+		var t := -1.0 + 2.0 * i / n
+		var s_ := 1.0 if t >= 0.0 else -1.0
+		var a := s_ * (open_a + (PI - open_a) * (1.0 - absf(t)))
+		var b := 0.5 + 0.5 * cos(PI * absf(t))              # 1 at the back, 0 at the ends
+		var base := ey - lerpf(back_base + 0.01, back_base, b)
+		var top := ey - lerpf(0.15, back_top, b)
+		var sb := surface_point(fig, base, a, e0)
+		var st_ := surface_point(fig, top, a, e0 + 0.004)
+		var fo := surface_point(fig, top + 0.004, a, e0 + 0.011)
+		var ou := surface_point(fig, base - 0.012, a, e0 + 0.008 + fall * 0.5)
+		if absf(t) > 0.8:                                   # the ends come to a point at the collarbone
+			var tip := surface_point(fig, ey - 0.215, s_ * (open_a - 0.1), e0 + 0.006)
+			ou = ou.lerp(tip, (absf(t) - 0.8) / 0.2)
+		cols_.append([sb, st_, fo, ou])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		for j in 3:
+			var a0: Vector3 = cols_[i][j]
+			var a1: Vector3 = cols_[i][j + 1]
+			var b0: Vector3 = cols_[i + 1][j]
+			var b1: Vector3 = cols_[i + 1][j + 1]
+			for v in [a0, b0, a1, a1, b0, b1]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "collar"
+	mi.mesh = st.commit()
+	mi.set_meta("skin_to_body", true)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.85
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	return mi
+
+
+## Long skirts and coats: the figure stands with its feet closer together, in the pose garments are fitted to
+## and as it moves. Call before making the garments.
+static func narrow_stance(fig: Node3D, keep := 0.5) -> void:
+	if fig.has_meta("narrow_stance"):
+		return
+	fig.set_meta("narrow_stance", keep)
+	var skel := fig.find_child("Skeleton3D", true, false) as Skeleton3D
+	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if skel == null or ap == null or not ap.has_animation("idle"):
+		return
+	# the idle itself changed, for this figure only (a copy): each leg turned in at the hip so its foot comes in
+	# toward the middle, the foot turned back so it stays level, at every key
+	_idle_pose(fig, skel)
+	var lib_name := ap.find_animation_library(ap.get_animation("idle"))
+	var lib := ap.get_animation_library(lib_name).duplicate() as AnimationLibrary
+	var anim := ap.get_animation("idle").duplicate(true) as Animation
+	var across := (_basis_to_fig(skel).inverse() * Vector3(1, 0, 0)).normalized()
+	var mid := _gp(skel, skel.find_bone("pelvis")).origin
+	for side in ["l", "r"]:
+		var th := skel.find_bone("thigh_" + side)
+		var ft := skel.find_bone("foot_" + side)
+		if th < 0 or ft < 0:
+			continue
+		var tg := _gp(skel, th)
+		var fg := _gp(skel, ft)
+		var v := fg.origin - tg.origin
+		var off := (fg.origin - mid).dot(across)
+		var want := (fg.origin - across * off * (1.0 - keep)) - tg.origin
+		var q := Quaternion(v.normalized(), want.normalized())
+		var pr := _gp(skel, skel.get_bone_parent(th)).basis.get_rotation_quaternion()
+		var cr := _gp(skel, skel.get_bone_parent(ft)).basis.get_rotation_quaternion()
+		var q_th := pr.inverse() * q * pr
+		var q_ft := cr.inverse() * q.inverse() * cr
+		for tr in anim.get_track_count():
+			if anim.track_get_type(tr) != Animation.TYPE_ROTATION_3D:
+				continue
+			var bn := String(anim.track_get_path(tr).get_concatenated_subnames())
+			var turn: Quaternion
+			if bn == "thigh_" + side:
+				turn = q_th
+			elif bn == "foot_" + side:
+				turn = q_ft
+			else:
+				continue
+			for k in anim.track_get_key_count(tr):
+				anim.track_set_key_value(tr, k, turn * (anim.track_get_key_value(tr, k) as Quaternion))
+	lib.remove_animation("idle")
+	lib.add_animation("idle", anim)
+	ap.remove_animation_library(lib_name)
+	ap.add_animation_library(lib_name, lib)
+	ap.play(("%s/idle" % lib_name) if lib_name != "" else "idle")
+	_outline_cache.clear()
+	_cache.clear()
+	_hang_cache.clear()
+
+
+static func _basis_to_fig(skel: Skeleton3D) -> Basis:
+	var b := Basis()
+	var n: Node = skel
+	while n != null and n is Node3D and not (n.get_parent() is Window):
+		b = (n as Node3D).transform.basis * b
+		n = n.get_parent()
+		if n != null and n.has_meta("body"):
+			break
+	return b
+
+
+## A mesh made in the figure's idle pose (a skirt, a collar, a hood) turned into one skinned to the body: each
+## point takes the blended bone weights of the body's nearest points, and its rest position is found by undoing
+## that blend's idle pose, so in any pose it moves with the skin under it. Added beside the body; returns it.
+static func skin_to_body(fig: Node3D, src: MeshInstance3D, in_fig: Transform3D, no_legs := false) -> MeshInstance3D:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	if body == null or body.skin == null or src.mesh == null:
+		return null
+	var skel := body.get_node_or_null(body.skeleton) as Skeleton3D
+	if skel == null:
+		return null
+	var barr := body.mesh.surface_get_arrays(0)
+	var bbones: PackedInt32Array = barr[Mesh.ARRAY_BONES]
+	var bw: PackedFloat32Array = barr[Mesh.ARRAY_WEIGHTS]
+	var bp := posed(fig, body)                              # (the idle pose, which the mesh was made in)
+	var per := bbones.size() / bp.size()
+	var ts := Transform3D()
+	var node: Node = skel
+	while node != null and node != fig:
+		if node is Node3D:
+			ts = (node as Node3D).transform * ts
+		node = node.get_parent()
+	var mats := []
+	var leg := {}                                           # bind indices of the legs' bones
+	var pelvis_b := 0
+	for b in body.skin.get_bind_count():
+		var bi := body.skin.get_bind_bone(b)
+		if bi < 0:
+			bi = skel.find_bone(body.skin.get_bind_name(b))
+		mats.append(_gp(skel, bi) * body.skin.get_bind_pose(b) if bi >= 0 else Transform3D())
+		var bn := skel.get_bone_name(bi).to_lower() if bi >= 0 else ""
+		if bn.begins_with("thigh") or bn.begins_with("calf") or bn.begins_with("foot") or bn.begins_with("ball"):
+			leg[b] = true
+		if bn == "pelvis":
+			pelvis_b = b
+	# a coarse grid over the body's points, to find the nearest quickly
+	var cell := 0.04
+	var grid := {}
+	for i in bp.size():
+		var key := Vector3i(floori(bp[i].x / cell), floori(bp[i].y / cell), floori(bp[i].z / cell))
+		if not grid.has(key):
+			grid[key] = PackedInt32Array()
+		grid[key].append(i)
+	var am := ArrayMesh.new()
+	var its := ts.affine_inverse()
+	for si in src.mesh.get_surface_count():
+		var arr := src.mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nrm = arr[Mesh.ARRAY_NORMAL]
+		var bones := PackedInt32Array()
+		var wts := PackedFloat32Array()
+		var out_v := PackedVector3Array()
+		var out_n := PackedVector3Array()
+		for vi in v.size():
+			var g := in_fig * v[vi]
+			var kc := Vector3i(floori(g.x / cell), floori(g.y / cell), floori(g.z / cell))
+			# the 8 nearest body points within reach, weighted by nearness
+			var near := []
+			for r in [1, 2, 3, 5, 8, 12]:          # (a skirt's hem can be far from the legs)
+				near.clear()
+				for dx in range(-r, r + 1):
+					for dy in range(-r, r + 1):
+						for dz in range(-r, r + 1):
+							var cl = grid.get(kc + Vector3i(dx, dy, dz))
+							if cl == null:
+								continue
+							for i in cl:
+								near.append([g.distance_squared_to(bp[i]), i])
+				if near.size() >= 8:
+					break
+			near.sort_custom(func(a, b): return a[0] < b[0])
+			var acc := {}
+			for j in mini(8, near.size()):
+				var i: int = near[j][1]
+				var wn := 1.0 / maxf(sqrt(near[j][0]), 0.005)
+				for q in per:
+					var wq := bw[i * per + q]
+					if wq > 0.0:
+						var b := bbones[i * per + q]
+						# a skirt is carried by the hips and spine, not split between the legs (it tore into shards)
+						if no_legs and leg.has(b):
+							b = pelvis_b
+						acc[b] = acc.get(b, 0.0) + wq * wn
+			if acc.is_empty():
+				acc[pelvis_b] = 1.0
+			var keys := acc.keys()
+			keys.sort_custom(func(a, b): return acc[a] > acc[b])
+			var tot := 0.0
+			for j in mini(4, keys.size()):
+				tot += acc[keys[j]]
+			var bx := Vector3.ZERO
+			var by := Vector3.ZERO
+			var bz := Vector3.ZERO
+			var bo := Vector3.ZERO
+			for j in 4:
+				if j < keys.size():
+					var wj: float = acc[keys[j]] / maxf(tot, 1e-6)
+					bones.append(keys[j])
+					wts.append(wj)
+					var mt: Transform3D = mats[keys[j]]
+					bx += mt.basis.x * wj
+					by += mt.basis.y * wj
+					bz += mt.basis.z * wj
+					bo += mt.origin * wj
+				else:
+					bones.append(0)
+					wts.append(0.0)
+			var m := Transform3D(Basis(bx, by, bz), bo)
+			var mi_ := m.affine_inverse()
+			out_v.append(mi_ * (its * g))
+			if nrm != null:
+				out_n.append((mi_.basis * (its.basis * (in_fig.basis * (nrm as PackedVector3Array)[vi]))).normalized())
+		arr[Mesh.ARRAY_VERTEX] = out_v
+		if nrm != null:
+			arr[Mesh.ARRAY_NORMAL] = out_n
+		arr[Mesh.ARRAY_BONES] = bones
+		arr[Mesh.ARRAY_WEIGHTS] = wts
+		arr[Mesh.ARRAY_TANGENT] = null
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(si, src.mesh.surface_get_material(si))
+	var out := MeshInstance3D.new()
+	out.name = src.name
+	for mk in src.get_meta_list():
+		out.set_meta(mk, src.get_meta(mk))
+	out.set_meta("skinned_to_body", true)
+	out.mesh = am
+	out.material_override = src.material_override
+	out.skin = body.skin
+	body.get_parent().add_child(out)
+	out.skeleton = out.get_path_to(skel)
+	return out
 
 
 static func _find_bone(skel: Skeleton3D, name: String) -> int:
@@ -1041,28 +1430,84 @@ static func turtleneck(fig: Node3D, col: Color, thick := 0.011) -> Node3D:
 ## pressed into it (hat_press), not the hat grown for the hair. Returns [the band's centre, its radius, the hat's
 ## basis (up along the band's axis)].
 static func hat_seat(fig: Node3D) -> Array:
-	var head := PackedVector3Array()
+	var head := head_surface(fig)
+	var eyes := eye_centres(fig)
+	# worked out in the head's own frame (the idle turns the head: Martha's hat stood on end in the figure's)
+	var em: Vector3 = (eyes[0] + eyes[1]) * 0.5
+	var right: Vector3 = eyes[1] - eyes[0]
+	right.y = 0.0
+	right = right.normalized()
+	var R := Basis(Vector3.UP, atan2(-right.z, right.x))
+	var local := PackedVector3Array()
+	for q in head:
+		local.append(R.inverse() * (q - em))
+	# the hairline as the head's own, measured down from the top of the skull (a hairstyle's measured hairline
+	# came out at the eyes for spiked hair, and the eyes sit at different heights in the head)
+	var top := -INF
+	for q in local:
+		if absf(q.x) < 0.03:
+			top = maxf(top, q.y)
+	var hl := top - 0.07
+	# its size: the head round a band from an inch below the hairline in front to the back of the head
+	var size_ring := _hat_ring(local, 0.0, hl - 0.025, hl - 0.004)
+	# where it sits (owner, 27 Dec 2026): tilted up in front to show the face, at the hairline there and lower
+	# at the back; big enough for the head on that band too
+	var seat := _hat_ring(local, 0.0, hl + 0.012, hl - 0.035)
+	# and wide enough for all the head above the band (the sides bulge above it: Martha's head cut the crown)
+	var tr := Transform3D(seat[2], seat[0]).affine_inverse()
+	var need := 0.0
+	for q in local:
+		var l := tr * q
+		var lr := Vector2(l.x, l.z).length()
+		if l.y > 0.0 and l.y < 0.15 and lr < 0.14:
+			need = maxf(need, lr)
+	return [R * (seat[0] as Vector3) + em, maxf(maxf(size_ring[1], maxf(seat[1], need)), 0.07), R * (seat[2] as Basis)]
+
+
+## The band round the head through a point at the front (at height y_front) and one at the back (y_back), level
+## across: [its centre, the head's radius round it, a basis with up along its axis].
+## Points over the head's surface, its faces filled in (the body mesh is coarse: the forehead had no corner at
+## some heights, and a hat's band stood on end).
+static func head_surface(fig: Node3D) -> PackedVector3Array:
+	var key := "headsurf|" + String(fig.get_meta("body", "")) + "|" + _key(fig)
+	if _cache.has(key):
+		return _cache[key]
 	var eyes := eye_centres(fig)
 	var neck: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.12
+	var out := PackedVector3Array()
 	for mi in fig.find_children("body", "MeshInstance3D", true, false):
-		for q in posed(fig, mi):
-			if q.y > neck and absf(q.x) < 0.2:
-				head.append(q)
-	var hl := hairline(fig)
-	var cx: float = (eyes[0].x + eyes[1].x) * 0.5
-	var front := Vector3(cx, hl - 0.025, INF)
-	var back := Vector3(cx, hl - 0.004, -INF)
+		var p := posed(fig, mi)
+		var idx = (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		if idx == null:
+			continue
+		for t in range(0, (idx as PackedInt32Array).size(), 3):
+			var a: Vector3 = p[idx[t]]
+			var b: Vector3 = p[idx[t + 1]]
+			var c: Vector3 = p[idx[t + 2]]
+			if a.y < neck or b.y < neck or c.y < neck:
+				continue
+			var n := clampi(int(maxf(a.distance_to(b), maxf(b.distance_to(c), a.distance_to(c))) / 0.006), 1, 12)
+			for i in n + 1:
+				for j in n + 1 - i:
+					out.append(a + (b - a) * (float(i) / n) + (c - a) * (float(j) / n))
+	_cache[key] = out
+	return out
+
+
+static func _hat_ring(head: PackedVector3Array, cx: float, y_front: float, y_back: float) -> Array:
+	var front := Vector3(cx, y_front, INF)
+	var back := Vector3(cx, y_back, -INF)
 	for q in head:
-		if absf(q.x - cx) < 0.012:
-			if absf(q.y - front.y) < 0.006:
+		if absf(q.x - cx) < 0.03:                         # (the mesh is coarse: wide enough to find a point)
+			if absf(q.y - front.y) < 0.012:
 				front.z = minf(front.z, q.z)
-			if absf(q.y - back.y) < 0.006:
+			if absf(q.y - back.y) < 0.012:
 				back.z = maxf(back.z, q.z)
 	if front.z == INF or back.z == -INF:
 		front.z = -0.08
 		back.z = 0.08
-	var along := (back - front).normalized()                 # in the yz plane
-	var up := Vector3(0, along.z, -along.y).normalized()     # perpendicular to it, upward
+	var along := (back - front).normalized()
+	var up := Vector3(0, along.z, -along.y).normalized()
 	if up.y < 0.0:
 		up = -up
 	var side := up.cross(along).normalized()
@@ -1072,7 +1517,7 @@ static func hat_seat(fig: Node3D) -> Array:
 	var ring := []
 	for q in head:
 		var dq := q - o
-		if absf(dq.dot(up)) < 0.005:
+		if absf(dq.dot(up)) < 0.01:
 			var uv := Vector2(dq.dot(side), dq.dot(along))
 			ring.append(uv)
 			lo = Vector2(minf(lo.x, uv.x), minf(lo.y, uv.y))
@@ -1081,8 +1526,7 @@ static func hat_seat(fig: Node3D) -> Array:
 	var r := 0.0
 	for uv in ring:
 		r = maxf(r, (uv - cuv).length())
-	var c := o + side * cuv.x + along * cuv.y
-	return [c, maxf(r, 0.07), Basis(side, up, along)]
+	return [o + side * cuv.x + along * cuv.y, r, Basis(side, up, along)]
 
 
 ## A hat that fits (hat_seat): a crown min_h tall, as wide at the top as at the band, a brim brim_out wide and
@@ -1091,7 +1535,7 @@ static func hat_seat(fig: Node3D) -> Array:
 static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper := 1.0, brim_th := 0.004, sides := 24) -> Node3D:
 	var seat := hat_seat(fig)
 	var c: Vector3 = seat[0]
-	var rb: float = seat[1] + 0.004
+	var rb: float = seat[1] + 0.008
 	var rt := rb * taper
 	var h := min_h
 	var n := Node3D.new()
@@ -1159,7 +1603,7 @@ static func hat_press(fig: Node3D, hat_t: Transform3D, rb: float, rt: float, h: 
 				q = Vector3(flat.x, minf(q.y, h), flat.y)
 				v[i] = ti * (hat_t * q)
 			arr[Mesh.ARRAY_VERTEX] = v
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.mesh.surface_get_format(si) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			am.surface_set_material(si, m.mesh.surface_get_material(si))
 		m.mesh = am
 
@@ -1179,7 +1623,7 @@ static func mesh_xform(fig: Node3D, m: MeshInstance3D) -> Transform3D:
 				if n2 is Node3D:
 					tsk = (n2 as Node3D).transform * tsk
 				n2 = n2.get_parent()
-			return tsk * (sk.get_bone_global_pose(bi) if bi >= 0 else Transform3D()) * tb
+			return tsk * (_gp(sk, bi) if bi >= 0 else Transform3D()) * tb
 		if node is Node3D:
 			tb = (node as Node3D).transform * tb
 		node = node.get_parent()

@@ -256,24 +256,49 @@ static func dress(fig: Node3D, k: int) -> void:
 		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
 		# 2026: they bunched, and from each side they looked different)
 		var eyes := BodyWrap.eye_centres(fig)
-		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.155   # on the neck, above where it widens into the shoulders
-		# (eased out a little more than their own size: in three-quarter they cut into the neck where it slopes)
-		var nb := maxi(10, int(round(BodyWrap.girth(fig, ny, 0.025) / 0.034)))
-		var near_pts := PackedVector3Array()
-		for q in BodyWrap.posed(fig, fig.find_child("body", true, false) as MeshInstance3D):   # (the shoulders too)
-			if absf(q.y - ny) < 0.05:
-				near_pts.append(q)
-		for p in BodyWrap.ring_even(fig, ny, nb, 0.022):
-			# out until it clears the body all round (the neck widens into the shoulders just below)
-			var out := Vector3(p.x, 0, p.z).normalized()
-			for _i in 20:
+		var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+		# resting low on the neck and onto the sweater in front, higher behind: a smile's curve, not tilted up
+		# (owner, 27 Dec 2026: they choked her); under the hair wherever the hair lies over them
+		var y_of := func(a: float) -> float: return ey - 0.165 - 0.05 * (0.5 + 0.5 * cos(a))
+		var body_pts := BodyWrap.posed(fig, fig.find_child("body", true, false) as MeshInstance3D)
+		var hair_pts := PackedVector3Array()
+		for hm in fig.find_children("hair_*", "MeshInstance3D", true, false):
+			if (hm as MeshInstance3D).visible:
+				hair_pts.append_array(BodyWrap.posed(fig, hm))
+		var dense := PackedVector3Array()
+		for i in 128:
+			var a := TAU * i / 128.0
+			var p0 := BodyWrap.surface_point(fig, y_of.call(a), a, 0.022)
+			var out0 := (Vector3(p0.x, 0, p0.z).normalized() + Vector3(0, 0.6, 0)).normalized()   # (out and up the slope)
+			for _i in 40:                       # out until it clears the body all round, before spacing them
 				var dmin := INF
-				for q in near_pts:
-					dmin = minf(dmin, p.distance_to(q))
-				if dmin >= 0.018:
+				for q in body_pts:
+					if absf(q.y - p0.y) < 0.03:
+						dmin = minf(dmin, p0.distance_to(q))
+				if dmin >= 0.019:
 					break
-				p += out * 0.002
-			kit.add_child(A.ball(0.018, g, p, 2.6))
+				p0 += out0 * 0.002
+			dense.append(p0)
+		var cum := PackedFloat32Array([0.0])
+		for i in 128:
+			cum.append(cum[i] + dense[i].distance_to(dense[(i + 1) % 128]))
+		var nb := maxi(10, int(round(cum[128] / 0.034)))
+		var j := 0
+		for kb in nb:
+			var want := cum[128] * kb / nb
+			while j < 127 and cum[j + 1] < want:
+				j += 1
+			var p := dense[j].lerp(dense[(j + 1) % 128], (want - cum[j]) / maxf(cum[j + 1] - cum[j], 1e-6))
+			var under_hair := false
+			for q in hair_pts:
+				if q.distance_to(p) < 0.03:
+					under_hair = true
+					break
+			if not under_hair:
+				var bead := A.ball(0.018, g, p, 2.6)
+				bead.set_meta("bead", true)
+				bead.set_meta("skin_to_body", true)     # moving with the skin of the neck under it
+				kit.add_child(bead)
 		kit.add_child(BodyWrap.strap(fig, 1.0, 0.02, g, 0.98, 0.15, true))
 		kit.get_child(-1).material_override = A.mat(g, 2.2)
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar

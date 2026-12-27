@@ -147,6 +147,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	# close to the body (owner, 26 Dec 2026): a bell skirt fitted at the waist, its ribbon and the apron on it
 	var sc: Color = [Color("3a5a8a"), Color("8a2f3a"), Color("2f6a4a"), Color("5a3a6a")][k % 4]
+	BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
 	var skirt := BodyWrap.skirt(fig, 1.02, 0.12, sc, 0.16, 0.012)
 	fig.set_meta("legs_under", true)
 	skirt.set_meta("garment", true)

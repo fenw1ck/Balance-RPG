@@ -276,7 +276,7 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 	for q in BodyWrap.body_points(fig):
 		torso.append(q)
 	# a skirt or coat starting at the waist sits on it: its top edge no more than 1.5 cm off the body
-	for mi in fig.find_children("fitted", "MeshInstance3D", true, false):
+	for mi in fig.find_children("fitted*", "MeshInstance3D", true, false):
 		var v := now(fig, mi)
 		var top := -INF
 		for q in v:
@@ -311,8 +311,11 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 				var u: float = (l.y + dims[2] * 0.5) / dims[2]
 				if u < 0.02 or u > 1.0:
 					continue
+				var ex: float = Vector2(l.x, l.z).length() - lerpf(dims[0], dims[1], u)
+				if ex > 0.06:
+					continue                      # (far off: the body below, level with a tilted crown's side)
 				seen += 1
-				if Vector2(l.x, l.z).length() > lerpf(dims[0], dims[1], u) + 0.002:
+				if ex > 0.002:
 					out += 1
 		ok(out <= seen / 200, "%s hat holds the head and hair (%d of %d points through the crown)" % [n, out, seen])
 	# long loose hair lies on the back: the inside of the hair behind the shoulders close to it
@@ -322,7 +325,19 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 		for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
 			if (mi as MeshInstance3D).visible:
 				hair = mi
-		var hv := now(fig, hair)
+		var hv0 := now(fig, hair)
+		# points over the hair's faces, not only its corners (its big faces left the inside unmeasured)
+		var hv := PackedVector3Array(hv0)
+		var idx = hair.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		if idx != null:
+			for t in range(0, (idx as PackedInt32Array).size(), 3):
+				var a: Vector3 = hv0[idx[t]]
+				var b: Vector3 = hv0[idx[t + 1]]
+				var c: Vector3 = hv0[idx[t + 2]]
+				hv.append((a + b + c) / 3.0)
+				hv.append((a + b) * 0.5)
+				hv.append((b + c) * 0.5)
+				hv.append((a + c) * 0.5)
 		var gaps := []
 		for x in range(-4, 5):
 			for yy in range(0, 6):
@@ -345,9 +360,8 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 	var beads := []
 	if String(fig.get_meta("wear", "")).begins_with("festive"):
 		for c in fig.find_children("*", "MeshInstance3D", true, false):
-			var sp := (c as MeshInstance3D).mesh as SphereMesh
-			if sp and absf(sp.radius - 0.018) < 0.0005 and absf((c as Node3D).global_position.y - (e.y - 0.17)) < 0.05:
-				beads.append((c as Node3D).global_position)
+			if c.has_meta("bead"):
+				beads.append(centre(now(fig, c)))
 	if beads.size() > 4:
 		var dmin := INF
 		var dmax := 0.0

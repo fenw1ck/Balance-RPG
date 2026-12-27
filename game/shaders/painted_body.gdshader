@@ -19,6 +19,9 @@ uniform sampler2D extra_tex : filter_linear_mipmap;
 uniform float shirt_mode = 0.0;
 uniform float coat_mode = 0.0;
 uniform vec4 coat_col : source_color = vec4(0.42, 0.26, 0.16, 1.0);
+// necklines (owner, 27 Dec 2026): R a clean scoop, G a V in front; neck_mode 1 scoop, 2 V
+uniform sampler2D neck_tex : filter_linear_mipmap;
+uniform float neck_mode = 0.0;
 
 void fragment() {
 	vec3 c = texture(skin_tex, UV).rgb * skin_tint.rgb;
@@ -26,6 +29,8 @@ void fragment() {
 	vec4 x = texture(extra_tex, UV);
 	float det = mix(texture(mask_tex, UV).a, x.a, shirt_mode);
 	float shirt_w = m.r * (1.0 - x.b * shirt_mode);                 // the open neck shows the skin
+	vec4 nk = texture(neck_tex, UV);
+	shirt_w *= 1.0 - step(0.5, neck_mode) * (1.0 - step(1.5, neck_mode)) * nk.r - step(1.5, neck_mode) * nk.g;
 	c = mix(c, top_col.rgb * det, shirt_w);
 	// a coat over it: its body and sleeves in the coat's colour, the cuffs a darker leather
 	float coat_w = m.r * coat_mode * max(x.g, step(0.25, x.r));

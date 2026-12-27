@@ -226,6 +226,19 @@ static func shirt(fig: Node, coat := false, coat_col := Color("6a4228")) -> void
 		sm.set_shader_parameter("coat_col", coat_col)
 
 
+## A neckline painted on the top: "scoop" (a clean low U in front, the base of the neck behind) or "v" (owner,
+## 27 Dec 2026).
+static func neckline(fig: Node, kind: String) -> void:
+	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/neck_%s.png" % String(fig.get_meta("body", "f_medium"))
+	if body_mi == null or not ResourceLoader.exists(path):
+		return
+	var sm := body_mi.get_surface_override_material(0) as ShaderMaterial
+	if sm:
+		sm.set_shader_parameter("neck_tex", load(path))
+		sm.set_shader_parameter("neck_mode", 2.0 if kind == "v" else 1.0)
+
+
 static func overlay(fig: Node, layer: String) -> void:
 	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
 	var path := "res://assets/people/kit/%s_%s.png" % [layer, String(fig.get_meta("body", "f_medium"))]

@@ -449,4 +449,18 @@ static func dress(fig: Node3D, k: int) -> void:
 			3:
 				kit.add_child(ball(0.022, Color("8a5a2a"), p))      # an acorn
 	var back := ring[6]                     # the ribbon from the back of the garland, down over the hair (figures face -z)
-	kit.add_child(rod(back, back + Vector3(0.02, -0.26, 0.04), 0.012, vis))
+	# lying on the outside of the hair all the way down (owner, 27 Dec 2026: long hair hid it in patches)
+	var hair_pts := PackedVector3Array()
+	for hm in fig.find_children("hair_*", "MeshInstance3D", true, false):
+		if (hm as MeshInstance3D).visible:
+			hair_pts.append_array(BodyWrap.posed(fig, hm))
+	var path := PackedVector3Array([back])
+	for i in range(1, 10):
+		var q := back + Vector3(0.002 * i, -0.03 * i, 0.0)
+		var zmax := q.z
+		for h in hair_pts:
+			if absf(h.x - q.x) < 0.015 and absf(h.y - q.y) < 0.015:
+				zmax = maxf(zmax, h.z)
+		q.z = maxf(path[i - 1].z - 0.01, zmax + 0.012)
+		path.append(q)
+	kit.add_child(BodyWrap.tube(path, 0.012, vis))

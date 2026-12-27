@@ -448,9 +448,12 @@ static func dress(fig: Node3D, k: int) -> void:
 		hood_up = String(fig.get_meta("state_hood")) == "up"
 	hood_up = hood_up and style in ["pixie", "spiked", "curly_short", "bald"]
 	# (a hood down is not drawn: its fold on the back read as a block, owner 26 Dec 2026)
+	# the sweater's neckline (owner, 27 Dec 2026): a clean scoop; with the hood up, a V in front that the hood
+	# joins, hood and sweater one piece in one colour
+	Appearance.neckline(fig, "v" if hood_up else "scoop")
 	if hood_up:
-		var hood := BodyWrap.hood_up(fig, cc.darkened(0.1))
-		hood.set_meta("garment_shade", -0.1)
+		var hood := BodyWrap.hood_up(fig, cc)
+		hood.set_meta("garment", true)
 		kit.add_child(hood)
 	var up := k % 2 == 0
 	if fig.has_meta("state_goggles"):

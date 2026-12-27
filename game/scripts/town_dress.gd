@@ -91,7 +91,7 @@ static func stand_apart(fig: Node3D, avoid: Array) -> void:
 				var m := mi.material_override as BaseMaterial3D
 				var near: Array = avoid.duplicate()
 				# a garment of its own colour on the body (a coat's skirts) apart from the top and trousers it meets
-				if mi.name == &"fitted" and not mi.has_meta("garment") and not mi.has_meta("garment_shade") and sm:
+				if (mi.name == &"fitted" or mi.has_meta("coat")) and not mi.has_meta("garment") and not mi.has_meta("garment_shade") and sm:
 					near.append_array([seen_col(sm, "top_col"), seen_col(sm, "trouser_col")])
 				var fixed := Appearance.distinct(m.albedo_color, near)
 				if mi.has_meta("choices"):            # the first of its own choices that stands apart, else the furthest

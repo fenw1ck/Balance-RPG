@@ -285,6 +285,7 @@ static func dress(fig: Node3D, k: int) -> void:
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
 			Appearance.paint(fig, "top_col", red)
+			BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
 			var sk := BodyWrap.skirt(fig, 1.02, 0.12, red, 0.14, 0.012, INF, INF, TAU, 0.0, 0, 0.5)
 			fig.set_meta("legs_under", true)
 			sk.set_meta("garment", true)
@@ -300,6 +301,7 @@ static func dress(fig: Node3D, k: int) -> void:
 			var kc := Color("3a5aa8") if k % 2 == 0 else Color("d87a9a")
 			Appearance.paint(fig, "top_col", kc)
 			Appearance.paint(fig, "trouser_col", kc)
+			BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
 			var robe := BodyWrap.skirt(fig, 1.0, 0.1, kc, 0.015, 0.014)      # room for the legs as they shift
 			fig.set_meta("legs_under", true)
 			robe.set_meta("garment", true)

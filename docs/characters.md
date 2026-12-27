@@ -191,3 +191,9 @@ in the game's own light, with the face terms sheet.
   darker cuffs; the button-down shirt has its own placket, collar, yoke and pockets. Long hair's front locks land on
   the collarbone. Ruby's sash is joined at the hip. Cliff Hanger's hair is now "straight with framing" on the sheet.
   Only the character suite runs until every character's second draft is done.
+- **Fifth round (27 Dec 2026):** hair and garments move with the body by sharing the skin's bone weights (hair in
+  the art engine; skirts, collars, hoods and beads in the game, BodyWrap.skin_to_body). Long skirts and coats get a
+  narrower stance (scripts/stance.gd). Basket's long coat is one garment: a shell over the body from its own
+  vertices with cuffs a layer above, open skirts lined up with it, folded collars on coat and shirt. Basket's shirt
+  is a Henley. Hats tilt up in front. Bird's sweater has a clean scoop neck; with the hood up, a V that the hood
+  joins. Mark King and Tuck Enroll are approved.
