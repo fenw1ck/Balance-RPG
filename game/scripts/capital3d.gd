@@ -280,10 +280,11 @@ static func dress(fig: Node3D, k: int) -> void:
 			tails.set_meta("garment", true)
 			kit.add_child(tails)
 			kit.add_child(BodyWrap.skirt(fig, 1.36, 1.04, Color("a8323a"), 0.0, 0.006, INF, INF, 1.1))   # the waistcoat
-			kit.add_child(A.cyl(0.11, 0.11, 0.22, Color("1a1a22"), 12))
-			kit.get_child(-1).position.y = 1.86
-			kit.add_child(A.cyl(0.17, 0.17, 0.02, Color("1a1a22"), 12))
-			kit.get_child(-1).position.y = 1.75
+			var seat := BodyWrap.hat_seat(fig)       # the top hat on the head, over the hair
+			kit.add_child(A.cyl(seat[1] + 0.008, seat[1] + 0.012, 0.2, Color("1a1a22"), 16))
+			kit.get_child(-1).position = seat[0] + Vector3(0, 0.1, 0)
+			kit.add_child(A.cyl(seat[1] + 0.06, seat[1] + 0.06, 0.015, Color("1a1a22"), 16))
+			kit.get_child(-1).position = seat[0]
 			fig.set_meta("wear", "Edwardian: frock coat with tails, red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
@@ -296,7 +297,8 @@ static func dress(fig: Node3D, k: int) -> void:
 				var ruffle := BodyWrap.skirt(fig, 1.02, 0.12, red.lightened(0.25) if r == 0 else red.darkened(0.2), 0.14, 0.012, 0.42 - r * 0.2, 0.34 - r * 0.2, TAU, 0.0, 1, 0.5)
 				ruffle.set_meta("garment_shade", 0.25 if r == 0 else -0.2)
 				kit.add_child(ruffle)
-			kit.add_child(A.ball(0.06, Color("e8304a"), Vector3(0.1, 1.72, 0.0)))
+			var ring := BodyWrap.head_ring(fig, 12)  # the flower tucked into the hair above the ear
+			kit.add_child(A.ball(0.05, Color("e8304a"), ring[3]))
 			fig.set_meta("wear", "flamenco dress: fitted bodice, skirt with two ruffles; a flower in the hair")
 		2:                                            # kimono: straight and close, the obi and its bow at the back
 			var kc := Color("3a5aa8") if k % 2 == 0 else Color("d87a9a")

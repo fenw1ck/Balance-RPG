@@ -109,6 +109,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	sword.rotation.z = 0.25
 	kit.add_child(sword)
 	kit.add_child(A.box(Vector3(0.08, 0.06, 0.02), Color("111111"), Vector3(-0.05 if k % 2 else 0.05, 1.69, -0.14)))   # eye patch
-	var hat := A.cyl(0.24, 0.26, 0.14, Color("1e1a1a"), 3)
-	hat.position.y = 1.9
+	var seat := BodyWrap.hat_seat(fig)                       # the tricorn on the head
+	var hat := A.cyl(seat[1] + 0.1, seat[1] + 0.12, 0.12, Color("1e1a1a"), 3)
+	hat.position = seat[0] + Vector3(0, 0.05, 0)
 	kit.add_child(hat)

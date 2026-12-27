@@ -253,15 +253,24 @@ static func dress(fig: Node3D, k: int) -> void:
 	var g: Color = GLOW[k % GLOW.size()]
 	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather apron; soot; a glowing thread at the collar")
 	if festive:                           # glowing trim: collar, cuffs and a sash
-		for i in 10:
+		for i in 10:                      # round the neck, on it (owner rules: fitted, never floating)
 			var a := TAU * float(i) / 10.0
-			kit.add_child(A.ball(0.022, g, Vector3(cos(a) * 0.1, 1.5, sin(a) * 0.09), 2.6))
+			var eyes := BodyWrap.eye_centres(fig)
+			kit.add_child(A.ball(0.018, g, BodyWrap.surface_point(fig, (eyes[0].y + eyes[1].y) * 0.5 - 0.19, a, 0.012), 2.6))
 		kit.add_child(BodyWrap.strap(fig, 1.0, 0.02, g))
 		kit.get_child(-1).material_override = A.mat(g, 2.2)
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar
-		kit.add_child(A.box(Vector3(0.34, 0.5, 0.04), Color("3a2a1e"), Vector3(0, 1.05, -0.15)))
+		# the apron: a fitted panel from the chest to the knee, on the front; soot on it; a glowing thread at the
+		# collar following the neck
+		var apron := BodyWrap.skirt(fig, 1.32, 0.55, Color("3a2a1e"), 0.03, 0.012, INF, INF, 1.5, 0.0, 1)
+		kit.add_child(apron)
 		for i in 3:
-			kit.add_child(A.ball(0.035, Color("2a2420"), Vector3(-0.08 + i * 0.09, 1.25 - i * 0.05, -0.16)))
-		var thread := A.rod(Vector3(-0.1, 1.52, -0.08), Vector3(0.1, 1.52, -0.08), 0.01, g)
+			kit.add_child(A.ball(0.02, Color("2a2420"), BodyWrap.surface_point(fig, 1.2 - i * 0.07, -0.3 + i * 0.3, 0.02)))
+		var eyes := BodyWrap.eye_centres(fig)
+		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.19
+		var arc := PackedVector3Array()
+		for i in 9:
+			arc.append(BodyWrap.surface_point(fig, ny, lerpf(-1.0, 1.0, i / 8.0), 0.012))
+		var thread := BodyWrap.tube(arc, 0.006, g)
 		thread.material_override = A.mat(g, 2.4)
 		kit.add_child(thread)

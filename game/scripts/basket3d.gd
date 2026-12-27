@@ -244,10 +244,13 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	# close to the body (owner, 26 Dec 2026): painted on, the coat's skirt a fitted shape
 	if k % 2 == 0:                                   # the hat and the long coat
-		kit.add_child(A.cyl(0.32, 0.32, 0.03, Color("6a4a2a"), 16))
-		kit.get_child(-1).position.y = 1.83
-		kit.add_child(A.cyl(0.13, 0.15, 0.16, Color("6a4a2a"), 12))
-		kit.get_child(-1).position.y = 1.91
+		var seat := BodyWrap.hat_seat(fig)           # the hat sits on the head, over the hair
+		var hc: Vector3 = seat[0]
+		var hr: float = seat[1]
+		kit.add_child(A.cyl(hr + 0.17, hr + 0.17, 0.02, Color("6a4a2a"), 20))
+		kit.get_child(-1).position = hc + Vector3(0, 0.005, 0)
+		kit.add_child(A.cyl(hr * 0.85, hr + 0.012, 0.15, Color("6a4a2a"), 16))
+		kit.get_child(-1).position = hc + Vector3(0, 0.08, 0)
 		Appearance.paint(fig, "top_col", Color("8a6a48"))
 		var coat := BodyWrap.skirt(fig, 1.02, 0.32, Color("8a6a48"), 0.05)
 		coat.set_meta("garment", true)

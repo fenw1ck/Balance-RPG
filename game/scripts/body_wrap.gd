@@ -18,7 +18,7 @@ static func torso_points(fig: Node3D) -> PackedVector3Array:
 			if not m.visible or m.mesh == null or not (n.ends_with(src) or (src == "_top" and n.begins_with("outfit_") and "_top" in n)):
 				continue
 			for q in posed(fig, m):
-				if absf(q.x) < 0.26 and q.y > 0.85 and q.y < 1.66:
+				if absf(q.x) < 0.26 and q.y > 0.85 and q.y < (1.66 if src == "_top" else 1.55):   # (not the head)
 					out.append(q)
 		if out.size() > 0:
 			return out
@@ -565,6 +565,7 @@ static func skull_points(fig: Node3D) -> PackedVector3Array:
 static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Color("6ab0c8")) -> Node3D:
 	var n := Node3D.new()
 	n.name = "goggles"
+	n.set_meta("up", up)
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
 	var front_z := 0.0                                   # the eyes' front
@@ -599,15 +600,53 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 	for e in eyes:
 		var c := Vector3(e.x * 1.08, cy, cz)
 		cups.append(c)
-		var cup := A_cyl(0.026, 0.018, frame)
-		cup.rotation = Vector3(PI * 0.5 - tilt, 0, 0)
-		cup.position = c
-		n.add_child(cup)
-		var g := A_cyl(0.021, 0.004, glass)
-		g.rotation = cup.rotation
-		g.position = c + cup.basis * Vector3(0, -0.01, 0)
-		n.add_child(g)
-	var bz := minf(nose_z - 0.008, cz) if not up else cz
+		if up:
+			var cup := A_cyl(0.026, 0.018, frame)
+			cup.rotation = Vector3(PI * 0.5 - tilt, 0, 0)
+			cup.position = c
+			n.add_child(cup)
+			var g := A_cyl(0.021, 0.004, glass)
+			g.rotation = cup.rotation
+			g.position = c + cup.basis * Vector3(0, -0.01, 0)
+			n.add_child(g)
+			continue
+		# down: the cup's wall runs from the lens back to the face all round, closing on the eye socket, so no
+		# eye shows from the side (owner, 26 Dec 2026: "that is glasses")
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ring_f: Array[Vector3] = []
+		var ring_b: Array[Vector3] = []
+		var R := 0.026
+		for i in 20:
+			var a := TAU * i / 20
+			var ox := cos(a) * R
+			var oy := sin(a) * R
+			var zf := cz - oy * tan(tilt)                 # the lens plane follows the face's tilt
+			ring_f.append(Vector3(c.x + ox, c.y + oy, zf))
+			ring_b.append(Vector3(c.x + ox, c.y + oy, front_of.call(c.x + ox, c.y + oy, 0.006) + 0.002))
+		for i in 20:
+			var j := (i + 1) % 20
+			for v in [ring_f[i], ring_b[i], ring_f[j], ring_f[j], ring_b[i], ring_b[j]]:
+				st.add_vertex(v)
+		st.generate_normals()
+		var wall := MeshInstance3D.new()
+		wall.name = "cup"
+		wall.mesh = st.commit()
+		var wm := StandardMaterial3D.new()
+		wm.albedo_color = frame
+		wm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		wall.material_override = wm
+		wall.set_meta("cup_centre", c)
+		n.add_child(wall)
+		var rim := PackedVector3Array(ring_f)
+		rim.append(ring_f[0])
+		n.add_child(tube(rim, 0.004, frame))
+		var g2 := A_cyl(0.024, 0.003, glass)
+		g2.rotation = Vector3(PI * 0.5 - tilt, 0, 0)
+		g2.position = c
+		n.add_child(g2)
+	# the bridge rests on the bridge of the nose
+	var bz := nose_z - 0.003 if not up else cz
 	var bridge := PackedVector3Array([cups[0] + Vector3(0.024, 0.004, 0), Vector3(0, cy + 0.008, bz), cups[1] - Vector3(0.024, -0.004, 0)])
 	n.add_child(tube(bridge, 0.0045, frame))
 	# the band: from the outer edge of each cup, just above the ears, round the back on the head: a smooth oval
@@ -838,3 +877,74 @@ static func _centre_y(n: Node3D) -> float:
 			if ch is Node3D:
 				stack.append([ch, t * (ch as Node3D).transform])
 	return (lo + hi) * 0.5 if lo < INF else n.transform.origin.y
+
+
+## A turtleneck's collar (owner, 26 Dec 2026: "thicker than most clothing types and taller at the nape of the
+## neck than in the front"): a thick fitted roll round the neck, rising from the base of the neck, higher at
+## the back, with a rolled top edge.
+static func turtleneck(fig: Node3D, col: Color, thick := 0.011) -> Node3D:
+	var n := Node3D.new()
+	n.name = "turtleneck"
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var base := ey - 0.2
+	var top_f := ey - 0.135
+	var top_b := ey - 0.1
+	var rows := 6
+	var grid := []
+	for i in rows + 1:
+		var row := []
+		for k in ROUND:
+			var a := TAU * k / ROUND
+			var top := lerpf(top_f, top_b, (1.0 - cos(a)) * 0.5)
+			var y := lerpf(base, top, float(i) / rows)
+			var r := outline(fig, y)
+			var rad: float = r[k] + thick * (0.6 if i == 0 else 1.0)
+			row.append(Vector3(sin(a) * rad, y, -cos(a) * rad))
+		grid.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows:
+		for k in ROUND:
+			var k2 := (k + 1) % ROUND
+			for v in [grid[i][k], grid[i][k2], grid[i + 1][k], grid[i][k2], grid[i + 1][k2], grid[i + 1][k]]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "collar"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.set_meta("garment_shade", -0.06)
+	n.add_child(mi)
+	var rim := PackedVector3Array(grid[rows])
+	rim.append(grid[rows][0])
+	var roll := tube(rim, 0.006, col)
+	roll.set_meta("garment_shade", -0.1)
+	n.add_child(roll)
+	return n
+
+
+## Where a hat sits: on the head over the hair, its band just above the hairline (fixed heights left hats
+## floating over short people and sunk into tall ones). Returns [centre at the band, the head's radius there].
+static func hat_seat(fig: Node3D) -> Array:
+	var pts := head_points(fig)
+	var y := hairline(fig) + 0.03
+	var c := Vector3.ZERO
+	var k := 0
+	for q in pts:
+		if absf(q.y - y) < 0.01:
+			c += q
+			k += 1
+	c = c / maxf(k, 1)
+	var r := 0.0
+	for q in pts:
+		if absf(q.y - y) < 0.01:
+			var pr := Vector2(q.x - c.x, q.z - c.z).length()
+			if pr < 0.14:
+				r = maxf(r, pr)
+	c.y = y
+	return [c, maxf(r, 0.08)]

@@ -10,7 +10,7 @@ const PAINTED := preload("res://shaders/painted_body.gdshader")
 const BODIES := ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
 const OPTIONS := {
 	"body": BODIES,
-	"hair_style": ["straight", "braid", "pixie", "spiked", "bun", "ponytail", "curly", "curly_short", "bald"],
+	"hair_style": ["straight", "straight_framed", "braid", "pixie", "spiked", "bun", "ponytail", "curly", "curly_short", "bald"],
 	"beard": ["none", "short", "full"],
 	"outfit": ["goodroad", "crystal"],
 }

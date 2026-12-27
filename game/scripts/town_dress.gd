@@ -102,6 +102,16 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 			# the kit's knit is a mid grey (0.64): lift the colour to match, keeping its hue (an orange stays orange)
 			var k2 := minf(1.0 / 0.64, 1.0 / maxf(maxf(col.r, col.g), maxf(col.b, 0.01)))
 			Appearance._tint(mi, Color(col.r * k2, col.g * k2, col.b * k2))
+	if "turtleneck" in String(fig.get_meta("wear", "")):                 # a turtleneck's thick collar, taller behind
+		var holder: Node3D = null
+		for c in fig.get_children():
+			if String(c.name).ends_with("Kit"):
+				holder = c
+		if holder == null:
+			holder = Node3D.new()
+			holder.name = "SweaterKit"
+			fig.add_child(holder)
+		holder.add_child(BodyWrap.turtleneck(fig, col))
 	for kit in fig.get_children():                                       # and on the kit's main garment (a coat's
 		if not String(kit.name).ends_with("Kit"):                       # skirt, a robe: marked "garment")
 			continue

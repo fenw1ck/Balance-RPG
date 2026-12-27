@@ -170,3 +170,8 @@ in the game's own light, with the face terms sheet.
   clothes with fitted shapes for the outline, accessories with up and down states (goggles, hoods), the
   colour rule, the review sheet's six views with what each person wears, and the checks before a sheet goes out.
 - **Approved as final (26 Dec 2026):** Hope Springs and Molly Tauve, locked in data/character_approved.json.
+- **Character suite (26 Dec 2026):** while building characters, run `tools/run_character_tests.sh` (people and
+  character fit: body, clothes, rigging, placement) instead of the whole game suite; the whole suite runs before a merge.
+- **One design focus per character:** each new character brings one element to get right; the list lives in
+  Art-Assets `engine/people/RULES.md` ("Working through the cast").
+- **Approved as final:** Terry Awhile; Walter Log (trousers a brown lighter than his boots).

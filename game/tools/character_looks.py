@@ -12,7 +12,7 @@ import json, re, sys, os
 HAIR = {"black": 0, "dark brown": 1, "brown": 2, "auburn": 3, "copper": 4, "red": 4, "blonde": 5, "grey": 6, "white": 7}
 EYES = ["brown", "dark", "hazel", "amber", "green", "blue", "grey"]
 STYLE = {"braided": "braid", "short curls": "curly_short", "curly": "curly", "ponytail": "ponytail", "bun": "bun",
-         "straight": "straight", "pixie": "pixie", "spiked": "spiked", "bald": "bald"}
+         "straight": "straight", "straight with framing": "straight_framed", "pixie": "pixie", "spiked": "spiked", "bald": "bald"}
 CLOTHES = {
     "gold": "c8a040", "black": "2a2a2e", "leaf green": "5f8f3a", "cream": "ece2cc", "bark brown": "6a4a32",
     "sea grey": "7f8c94", "heath purple": "7a5a8a", "crimson": "a8243a", "norwegian red": "b8322e", "denim": "4a6a8f",
