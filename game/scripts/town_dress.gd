@@ -19,6 +19,10 @@ static func figure(name: String) -> Node3D:
 	var skin: Color = Appearance.SKIN[clampi(int(look.get("skin", 3)), 0, Appearance.SKIN.size() - 1)]
 	var hair: Color = Appearance.HAIR[clampi(int(look.get("hair", 2)), 0, Appearance.HAIR.size() - 1)]
 	var col := Appearance.distinct(Color(String(look.get("clothes_hex", "6b7d3a"))), [skin, hair])
+	# states chosen for this person, so only their one new thing is new (owner, 27 Dec 2026)
+	var states: Dictionary = focus_states().get(name, {})
+	for st in states:
+		fig.set_meta("state_" + String(st), states[st])
 	dress(fig, town, name.length(), col)
 	stand_apart(fig, [skin, hair])
 	if fig.has_meta("legs_under"):              # legs under a long skirt or robe wear its colour, so a step never
@@ -34,6 +38,16 @@ static func figure(name: String) -> Node3D:
 			sm.set_shader_parameter("boot_col", Color(String(ok.boots)))
 	BodyWrap.bind_kit(fig)                     # everything worn follows the bone it sits on
 	return fig
+
+
+static var _states: Dictionary = {}
+
+
+static func focus_states() -> Dictionary:
+	if _states.is_empty() and FileAccess.file_exists("res://data/character_focus.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/character_focus.json"))
+		_states = d.get("states", {}) if d else {}
+	return _states
 
 
 static var _approved: Dictionary = {}
@@ -93,6 +107,8 @@ static func stand_apart(fig: Node3D, avoid: Array) -> void:
 						if dmin > far:
 							far = dmin
 							fixed = cc
+				if mi.has_meta("coat") and sm:           # the coat's painted body and sleeves in the same colour
+					sm.set_shader_parameter("coat_col", fixed)
 				if fixed != m.albedo_color:
 					m = m.duplicate() as BaseMaterial3D
 					m.albedo_color = fixed

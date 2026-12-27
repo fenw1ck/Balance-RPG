@@ -119,11 +119,28 @@ static func _idle_pose(fig: Node3D, skel: Skeleton3D) -> void:
 
 ## A strap from the hip on the other side, over the shoulder on `side` (+1 or -1), and back down: a tube of
 ## radius r in colour col, lying on the clothes.
-static func strap(fig: Node3D, side: float, r: float, col: Color, hip_y := 0.98, hip_x := 0.15) -> MeshInstance3D:
-	var key := "%s|%s|%s|%s" % [_key(fig), side, r, hip_y]
+static func strap(fig: Node3D, side: float, r: float, col: Color, hip_y := 0.98, hip_x := 0.15, closed := false) -> MeshInstance3D:
+	var key := "%s|%s|%s|%s|%s" % [_key(fig), side, r, hip_y, closed]
 	var path: PackedVector3Array = _cache.get(key, PackedVector3Array())
 	if path.is_empty():
 		path = _path(torso_points(fig), side, r, hip_y, hip_x)
+		if closed:
+			# a sash joined at the hip (owner, 27 Dec 2026): from its end at the back round the side of the body
+			# to its start in front, on the body
+			var p_end := path[path.size() - 1]
+			var p_start := path[0]
+			var a0 := atan2(p_end.x, -p_end.z)
+			var a1 := atan2(p_start.x, -p_start.z)
+			var mid := -side * PI * 0.5
+			# go the way round that passes the side
+			var d := wrapf(a1 - a0, -PI, PI)
+			if absf(wrapf(a0 + d * 0.5 - mid, -PI, PI)) > PI * 0.5:
+				d = d - TAU if d > 0.0 else d + TAU
+			for i in range(1, 12):
+				var a := a0 + d * i / 12.0
+				var p := surface_point(fig, hip_y, a, r + 0.006)
+				path.append(p)
+			path.append(p_start)
 		_cache[key] = path
 	return tube(path, r, col)
 
@@ -389,7 +406,7 @@ static func girth(fig: Node3D, y: float, e := 0.0) -> float:
 const LAYER := 0.006
 
 static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 0.0, ease := 0.008,
-		y_from := INF, y_to := INF, arc := TAU, facing := 0.0, layer := 0, flare_from := 0.0) -> MeshInstance3D:
+		y_from := INF, y_to := INF, arc := TAU, facing := 0.0, layer := 0, flare_from := 0.0, room := true) -> MeshInstance3D:
 	var y0 := y_top if y_from == INF else y_from
 	var y1 := y_hem if y_to == INF else y_to
 	# rows on one grid from y_top, so every layer of a garment has its rows at the same heights
@@ -418,10 +435,12 @@ static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 
 			var k := int(f)
 			var tf := clampf((t - flare_from) / maxf(1.0 - flare_from, 0.01), 0.0, 1.0)
 			# close at the waist, easing out over the hips (owner, 26 Dec 2026: "fit just on top of the waist")
-			var e := ease * (0.35 + 0.65 * clampf(t / 0.25, 0.0, 1.0))
+			var e := ease * (0.35 + 0.65 * clampf(t / 0.25, 0.0, 1.0)) if room else ease
 			# room for the legs below the hips: the true outline is closer than the old furthest-reach one, and the
-			# legs showed through skirts and robes as the figure shifts its weight
-			e += 0.02 * clampf((t - 0.06) / 0.2, 0.0, 1.0)
+			# legs showed through skirts and robes as the figure shifts its weight (not for a band: an obi sits
+			# close on the waist, as a skirt's top does, owner 27 Dec 2026)
+			if room:
+				e += 0.02 * clampf((t - 0.06) / 0.2, 0.0, 1.0)
 			var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + e + layer * LAYER + flare * tf * tf
 			row.append(Vector3(sin(a) * rad, y, -cos(a) * rad))
 		grid.append(row)
@@ -449,23 +468,43 @@ static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 
 	return mi
 
 
-## The outline a garment hanging from y_top has at y: it never narrows as it falls past the widest part above
-## (it hangs from the hips), so every piece on the same garment (its ribbon, an apron) shares one shape.
+## The outline a garment hanging from y_top has at y: close on the body down over the hips, then a straight line
+## out from there that just holds the legs (owner, 27 Dec 2026: following the legs, skirts flared out at the knee
+## like bell-bottoms), so every piece on the same garment (its ribbon, an apron) shares one shape.
+static var _hang_cache := {}
 static func hang(fig: Node3D, y_top: float, y_hem: float, y: float) -> PackedFloat32Array:
-	var r := outline(fig, y_top).duplicate()
-	var yy := y_top
-	while yy > y + 0.0001:
-		yy = maxf(yy - 0.03, y)
-		var o := outline(fig, yy)
-		var t := clampf((y_top - yy) / maxf(y_top - y_hem, 0.01), 0.0, 1.0)
-		for k in ROUND:
-			r[k] = maxf(o[k], r[k] - 0.002) if t > 0.25 else o[k]
-	return r
+	var span := maxf(y_top - y_hem, 0.01)
+	if (y_top - y) / span <= 0.25:
+		return outline(fig, y)
+	var key := "%s|%s|%.3f|%.3f" % [fig.get_meta("body", ""), _key(fig), y_top, y_hem]
+	if not _hang_cache.has(key):
+		var y_h := y_top
+		while (y_top - (y_h - 0.03)) / span <= 0.25:
+			y_h -= 0.03
+		var r_h := outline(fig, y_h).duplicate()
+		var slope := PackedFloat32Array()
+		slope.resize(ROUND)
+		slope.fill(0.0)
+		var yy := y_h - 0.03
+		# (holding the legs down to the knees: below them a skirt hangs on down that line, not out to the feet as
+		# they stand apart, which made a tent)
+		while yy >= maxf(y_hem, 0.5) - 0.001:
+			var o := outline(fig, yy)
+			for k in ROUND:
+				slope[k] = maxf(slope[k], (o[k] - r_h[k]) / (y_h - yy))
+			yy -= 0.03
+		_hang_cache[key] = [y_h, r_h, slope]
+	var hc: Array = _hang_cache[key]
+	var out := PackedFloat32Array()
+	out.resize(ROUND)
+	for k in ROUND:
+		out[k] = hc[1][k] + hc[2][k] * maxf(hc[0] - y, 0.0)
+	return out
 
 
 ## A band round the body (a sash, an obi), close to it.
 static func band(fig: Node3D, y0: float, y1: float, col: Color, ease := 0.008, layer := 1) -> MeshInstance3D:
-	return skirt(fig, y1, y0, col, 0.0, ease, INF, INF, TAU, 0.0, layer)
+	return skirt(fig, y1, y0, col, 0.0, ease, INF, INF, TAU, 0.0, layer, 0.0, false)
 
 
 ## A ring resting on the head, over the hair (a garland, a crown): `n` points round it, higher at the front
@@ -900,6 +939,9 @@ static func bind_kit(fig: Node3D) -> void:
 				continue
 			var cy := _centre_y(c as Node3D)
 			var bone := "Head" if cy > neck_y else ("spine_03" if cy > 1.2 else "pelvis")
+			# things round the neck itself (collar beads) move with the neck, not the chest below it
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh is SphereMesh and cy < neck_y and cy > neck_y - 0.1:
+				bone = "neck_01"
 			var bi := _find_bone(skel, bone)
 			if bi < 0:
 				continue
@@ -993,45 +1035,68 @@ static func turtleneck(fig: Node3D, col: Color, thick := 0.011) -> Node3D:
 	return n
 
 
-## Where a hat sits: on the head over the hair, its band at the hairline (fixed heights left hats floating over
-## short people and sunk into tall ones). The crown holds the whole head and hair above the band (owner, 26 Dec
-## 2026: hats overlapped the skull, hair showing through their crowns): it is as wide as the widest of them, and
-## as tall. Returns [centre at the band, radius at the band, top of the head and hair, radius needed near the top].
+## Where a hat sits (owner, 27 Dec 2026): its band goes round the head from an inch (2.5 cm) below the hairline at
+## the forehead, above the ears, to the back of the head at the hairline's height, so it tilts down a little in
+## front. The crown is the head's own size round that band, top as wide as the band; the hair under it is
+## pressed into it (hat_press), not the hat grown for the hair. Returns [the band's centre, its radius, the hat's
+## basis (up along the band's axis)].
 static func hat_seat(fig: Node3D) -> Array:
-	var pts := head_points(fig)
-	var y := hairline(fig) - 0.004
+	var head := PackedVector3Array()
+	var eyes := eye_centres(fig)
+	var neck: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.12
+	for mi in fig.find_children("body", "MeshInstance3D", true, false):
+		for q in posed(fig, mi):
+			if q.y > neck and absf(q.x) < 0.2:
+				head.append(q)
+	var hl := hairline(fig)
+	var cx: float = (eyes[0].x + eyes[1].x) * 0.5
+	var front := Vector3(cx, hl - 0.025, INF)
+	var back := Vector3(cx, hl - 0.004, -INF)
+	for q in head:
+		if absf(q.x - cx) < 0.012:
+			if absf(q.y - front.y) < 0.006:
+				front.z = minf(front.z, q.z)
+			if absf(q.y - back.y) < 0.006:
+				back.z = maxf(back.z, q.z)
+	if front.z == INF or back.z == -INF:
+		front.z = -0.08
+		back.z = 0.08
+	var along := (back - front).normalized()                 # in the yz plane
+	var up := Vector3(0, along.z, -along.y).normalized()     # perpendicular to it, upward
+	if up.y < 0.0:
+		up = -up
+	var side := up.cross(along).normalized()
+	var o := (front + back) * 0.5
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for q in pts:
-		if q.y > y - 0.01 and q.y < y + 0.03:
-			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.z))
-			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.z))
-	var c := Vector3((lo.x + hi.x) * 0.5, y, (lo.y + hi.y) * 0.5)
+	var ring := []
+	for q in head:
+		var dq := q - o
+		if absf(dq.dot(up)) < 0.005:
+			var uv := Vector2(dq.dot(side), dq.dot(along))
+			ring.append(uv)
+			lo = Vector2(minf(lo.x, uv.x), minf(lo.y, uv.y))
+			hi = Vector2(maxf(hi.x, uv.x), maxf(hi.y, uv.y))
+	var cuv := (lo + hi) * 0.5
 	var r := 0.0
-	var top := y + 0.05
-	for q in pts:
-		var pr := Vector2(q.x - c.x, q.z - c.z).length()
-		if q.y >= y and pr < 0.16:
-			r = maxf(r, pr)
-			top = maxf(top, q.y)
-	var r_top := 0.0
-	for q in pts:
-		var pr := Vector2(q.x - c.x, q.z - c.z).length()
-		if q.y >= y + (top - y) * 0.6 and pr < 0.16:
-			r_top = maxf(r_top, pr)
-	return [c, maxf(r, 0.08), top, r_top]
+	for uv in ring:
+		r = maxf(r, (uv - cuv).length())
+	var c := o + side * cuv.x + along * cuv.y
+	return [c, maxf(r, 0.07), Basis(side, up, along)]
 
 
-## A hat that fits (hat_seat): a crown at least min_h tall that holds the head and hair, narrowing toward its top
-## by `taper` only as far as the hair allows, and a brim brim_out wide. Returns the hat's node.
-static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper := 0.9, brim_th := 0.015, sides := 20) -> Node3D:
+## A hat that fits (hat_seat): a crown min_h tall, as wide at the top as at the band, a brim brim_out wide and
+## brim_th thick (owner, 27 Dec 2026: a hat's brim, not a coin's thickness), tilted with the band. The hair under
+## the crown is pressed inside it.
+static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper := 1.0, brim_th := 0.004, sides := 24) -> Node3D:
 	var seat := hat_seat(fig)
 	var c: Vector3 = seat[0]
-	var rb: float = seat[1] + 0.006
-	var h := maxf(min_h, float(seat[2]) - c.y + 0.012)
-	var rt := maxf(rb * taper, float(seat[3]) + 0.006)
+	var rb: float = seat[1] + 0.004
+	var rt := rb * taper
+	var h := min_h
 	var n := Node3D.new()
 	n.name = "hat"
+	n.transform = Transform3D(seat[2], c)
 	var cm := CylinderMesh.new()
 	cm.top_radius = rt
 	cm.bottom_radius = rb
@@ -1041,7 +1106,7 @@ static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper :=
 	var crown := MeshInstance3D.new()
 	crown.name = "hat_crown"
 	crown.mesh = cm
-	crown.position = c + Vector3(0, h * 0.5, 0)
+	crown.position = Vector3(0, h * 0.5, 0)
 	crown.set_meta("hat_crown", [rb, rt, h])
 	var bm := CylinderMesh.new()
 	bm.top_radius = rb + brim_out
@@ -1052,11 +1117,70 @@ static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper :=
 	var brim := MeshInstance3D.new()
 	brim.name = "hat_brim"
 	brim.mesh = bm
-	brim.position = c + Vector3(0, brim_th * 0.5, 0)
+	brim.position = Vector3(0, brim_th * 0.5, 0)
 	for m in [crown, brim]:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = col
 		mat.roughness = 0.85
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		(m as MeshInstance3D).material_override = mat
 		n.add_child(m)
+	hat_press(fig, n.transform, rb - 0.003, rt - 0.003, h - 0.004)
 	return n
+
+
+## Hair under a hat pressed into the crown (owner, 27 Dec 2026: "the hair style is smooshed by the hat"): every
+## point of the visible hair above the band and outside the crown moved in to its wall (or down under its top).
+## The hair mesh is copied first, so the shared kit isn't changed.
+static func hat_press(fig: Node3D, hat_t: Transform3D, rb: float, rt: float, h: float) -> void:
+	var inv := hat_t.affine_inverse()
+	for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if not m.visible or m.mesh == null:
+			continue
+		var skinned := m.skin != null and m.skeleton != NodePath()
+		var t := mesh_xform(fig, m)
+		if skinned:
+			continue                              # (long hair is not worn under these hats)
+		var ti := t.affine_inverse()
+		var am := ArrayMesh.new()
+		for si in m.mesh.get_surface_count():
+			var arr := m.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in v.size():
+				var q := inv * (t * v[i])
+				if q.y < -0.002:
+					continue
+				var u := clampf(q.y / h, 0.0, 1.0)
+				var lim := lerpf(rb, rt, u)
+				var flat := Vector2(q.x, q.z)
+				if flat.length() > lim:
+					flat = flat.normalized() * lim
+				q = Vector3(flat.x, minf(q.y, h), flat.y)
+				v[i] = ti * (hat_t * q)
+			arr[Mesh.ARRAY_VERTEX] = v
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.surface_set_material(si, m.mesh.surface_get_material(si))
+		m.mesh = am
+
+
+## Where a mesh hung on a bone (hair on the head) sits in the figure, by the bone's idle pose (see posed()).
+static func mesh_xform(fig: Node3D, m: MeshInstance3D) -> Transform3D:
+	var tb := Transform3D()
+	var node: Node = m
+	while node != null and node != fig:
+		if node is BoneAttachment3D and node.get_parent() is Skeleton3D:
+			var sk := node.get_parent() as Skeleton3D
+			_idle_pose(fig, sk)
+			var bi := sk.find_bone((node as BoneAttachment3D).bone_name)
+			var tsk := Transform3D()
+			var n2: Node = sk
+			while n2 != null and n2 != fig:
+				if n2 is Node3D:
+					tsk = (n2 as Node3D).transform * tsk
+				n2 = n2.get_parent()
+			return tsk * (sk.get_bone_global_pose(bi) if bi >= 0 else Transform3D()) * tb
+		if node is Node3D:
+			tb = (node as Node3D).transform * tb
+		node = node.get_parent()
+	return tb

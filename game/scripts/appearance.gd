@@ -211,6 +211,21 @@ static func paint(fig: Node, part: String, c: Color) -> void:
 
 
 ## An upper layer painted over the body and its clothes (Acorn's vines: "vines"), for a figure from make().
+## A button-down shirt painted on (its own detail, the top buttons open), and with coat true a long coat's body and
+## sleeves over it in coat_col, open down the front (owner, 27 Dec 2026).
+static func shirt(fig: Node, coat := false, coat_col := Color("6a4228")) -> void:
+	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/extra_%s.png" % String(fig.get_meta("body", "f_medium"))
+	if body_mi == null or not ResourceLoader.exists(path):
+		return
+	var sm := body_mi.get_surface_override_material(0) as ShaderMaterial
+	if sm:
+		sm.set_shader_parameter("extra_tex", load(path))
+		sm.set_shader_parameter("shirt_mode", 1.0)
+		sm.set_shader_parameter("coat_mode", 1.0 if coat else 0.0)
+		sm.set_shader_parameter("coat_col", coat_col)
+
+
 static func overlay(fig: Node, layer: String) -> void:
 	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
 	var path := "res://assets/people/kit/%s_%s.png" % [layer, String(fig.get_meta("body", "f_medium"))]

@@ -280,7 +280,7 @@ static func dress(fig: Node3D, k: int) -> void:
 			tails.set_meta("garment", true)
 			kit.add_child(tails)
 			kit.add_child(BodyWrap.skirt(fig, 1.36, 1.04, Color("a8323a"), 0.0, 0.006, INF, INF, 1.1))   # the waistcoat
-			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.04, 0.015, 16))   # the top hat
+			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.0, 0.003, 16))   # the top hat
 			fig.set_meta("wear", "Edwardian: frock coat with tails, red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
@@ -304,6 +304,6 @@ static func dress(fig: Node3D, k: int) -> void:
 			fig.set_meta("legs_under", true)
 			robe.set_meta("garment", true)
 			kit.add_child(robe)
-			kit.add_child(BodyWrap.band(fig, 0.98, 1.12, Color("e8c040"), 0.014, 2))   # the obi, a layer over the robe
+			kit.add_child(BodyWrap.band(fig, 0.98, 1.12, Color("e8c040"), 0.006, 1))   # the obi, close on the waist over the robe
 			kit.add_child(A.box(Vector3(0.16, 0.1, 0.04), Color("e8c040"), BodyWrap.surface_point(fig, 1.05, PI, 0.03)))
 			fig.set_meta("wear", "kimono with an obi, tied in a bow at the back")

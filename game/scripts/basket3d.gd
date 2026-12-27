@@ -244,21 +244,35 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	# close to the body (owner, 26 Dec 2026): painted on, the coat's skirt a fitted shape
 	if k % 2 == 0:                                   # the hat and the long coat
-		var hat := BodyWrap.hat(fig, Color("6a4a2a"), 0.17, 0.15, 0.85, 0.02)       # on the head, holding it and the hair
+		var hat := BodyWrap.hat(fig, Color("6a4a2a"), 0.17, 0.15, 1.0, 0.004)      # on the head, the hair pressed under it
 		for m in hat.get_children():               # felt colours, the first that stands apart from skin and hair
 			m.set_meta("choices", ["6a4a2a", "3a4a6a", "7a2a2a", "4a4a4a", "c8b890"])
 		kit.add_child(hat)
-		Appearance.paint(fig, "top_col", Color("8a6a48"))
-		# the coat's skirts their own colour, tan leather, not the top's (owner, 26 Dec 2026: "a different colour
-		# skirt"); stand_apart keeps it apart from the top, trousers, skin and hair
-		var coat := BodyWrap.skirt(fig, 1.02, 0.32, Color("8a6a48"), 0.08, 0.024)       # room for the legs as they move
-		coat.set_meta("choices", ["8a6a48", "5a3a2a", "7a2a2a", "2e4a6a", "6a7a8a", "c8b890", "3a4a3a"])   # leathers and cloths
+		# a long coat open down the front over a button-down shirt, its top buttons undone (owner, 27 Dec 2026, after
+		# the browncoat from Firefly): the coat's body and long sleeves painted on, darker leather cuffs, a collar,
+		# and its skirts to below the knee, all one colour of their own, apart from the shirt, trousers, skin and hair
+		var choices := ["6a4228", "8a6a48", "5a3a2a", "7a2a2a", "2e4a6a", "6a7a8a", "3a4a3a"]
+		Appearance.shirt(fig, true, Color(choices[0]))
+		var coat := BodyWrap.skirt(fig, 1.02, 0.32, Color(choices[0]), 0.08, 0.024, INF, INF, TAU - 0.8, PI)
+		coat.set_meta("choices", choices)
+		coat.set_meta("coat", true)
 		kit.add_child(coat)
-		fig.set_meta("wear", "long coat; wide-brimmed hat; trousers; boots")
+		var eyes := BodyWrap.eye_centres(fig)
+		var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+		var collar := BodyWrap.skirt(fig, ey - 0.15, ey - 0.205, Color(choices[0]), 0.0, 0.014, INF, INF, TAU - 1.5, PI, 0, 0.0, false)
+		collar.set_meta("choices", choices)
+		collar.set_meta("coat", true)
+		kit.add_child(collar)
+		for i in 4:                                   # the shirt's buttons, below its open neck
+			kit.add_child(A.ball(0.008, Color("f4f0e8"), BodyWrap.surface_point(fig, ey - 0.29 - i * 0.08, 0.0, 0.003)))
+		fig.set_meta("wear", "long coat open over a button-down shirt (top buttons open); wide-brimmed hat; trousers; boots")
 	else:                                            # chaps and a button-down long-sleeved shirt
 		var shirt: Color = [Color("c8d8e8"), Color("e8d8b0"), Color("b84a3a")][k % 3]
 		Appearance.paint(fig, "top_col", shirt)
 		Appearance.paint(fig, "trouser_col", Color("6a3a1e"))       # the chaps
-		fig.set_meta("wear", "button-down long-sleeved shirt; leather chaps; boots")
-		for i in 4:                                   # the buttons down the front
-			kit.add_child(A.ball(0.012, Color("f4f0e8"), BodyWrap.surface_point(fig, 1.45 - i * 0.12, 0.0, 0.004)))
+		Appearance.shirt(fig)                         # a real shirt: placket, collar, yoke, pockets; top buttons open
+		fig.set_meta("wear", "button-down long-sleeved shirt (top buttons open); leather chaps; boots")
+		var eyes := BodyWrap.eye_centres(fig)
+		var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+		for i in 4:                                   # the buttons down the front, below the open neck
+			kit.add_child(A.ball(0.008, Color("f4f0e8"), BodyWrap.surface_point(fig, ey - 0.29 - i * 0.08, 0.0, 0.003)))

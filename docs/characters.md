@@ -184,3 +184,10 @@ in the game's own light, with the face terms sheet.
   skirts) stand clearly apart in colour. Basket's coat skirts are their own leather or cloth colour. Dustin Mai-i is
   White and Asian (skin 3, dark brown hair on the sheet). Each card says what's new on that person
   (data/character_focus.json).
+- **Fourth round (27 Dec 2026):** each new person in a batch has exactly one thing not yet approved, and it's never hidden
+  (states per person in data/character_focus.json). Hats sit on a band tilted from an inch below the hairline to the
+  back of the head, crown the head's size, thin brim, hair pressed under them. Skirts are straight from the hips to the
+  hem; the obi is close on the waist. Basket's long coat is open over a button-down shirt with collar, sleeves and
+  darker cuffs; the button-down shirt has its own placket, collar, yoke and pockets. Long hair's front locks land on
+  the collarbone. Ruby's sash is joined at the hip. Cliff Hanger's hair is now "straight with framing" on the sheet.
+  Only the character suite runs until every character's second draft is done.

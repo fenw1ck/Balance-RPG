@@ -13,11 +13,24 @@ uniform vec4 trouser_col : source_color = vec4(0.23, 0.23, 0.23, 1.0);
 uniform vec4 boot_col : source_color = vec4(0.29, 0.2, 0.15, 1.0);
 uniform float use_mask = 1.0;
 uniform float use_over = 0.0;
+// shirts and coats (owner, 27 Dec 2026): a second map, R the sleeves (0.5 at the cuffs), G a coat's body with its
+// front open, B a shirt's open neck, A a shirt's own detail (placket, collar, yoke, pockets) in place of the knit
+uniform sampler2D extra_tex : filter_linear_mipmap;
+uniform float shirt_mode = 0.0;
+uniform float coat_mode = 0.0;
+uniform vec4 coat_col : source_color = vec4(0.42, 0.26, 0.16, 1.0);
 
 void fragment() {
 	vec3 c = texture(skin_tex, UV).rgb * skin_tint.rgb;
 	vec4 m = texture(mask_tex, UV) * use_mask;
-	c = mix(c, top_col.rgb * texture(mask_tex, UV).a, m.r);
+	vec4 x = texture(extra_tex, UV);
+	float det = mix(texture(mask_tex, UV).a, x.a, shirt_mode);
+	float shirt_w = m.r * (1.0 - x.b * shirt_mode);                 // the open neck shows the skin
+	c = mix(c, top_col.rgb * det, shirt_w);
+	// a coat over it: its body and sleeves in the coat's colour, the cuffs a darker leather
+	float coat_w = m.r * coat_mode * max(x.g, step(0.25, x.r));
+	vec3 cc = coat_col.rgb * mix(1.0, 0.62, step(0.25, x.r) * (1.0 - step(0.75, x.r)));
+	c = mix(c, cc, coat_w);
 	c = mix(c, trouser_col.rgb, m.g);
 	c = mix(c, boot_col.rgb * texture(mask_tex, UV).a / 0.64, m.b);
 	vec4 o = texture(over_tex, UV);

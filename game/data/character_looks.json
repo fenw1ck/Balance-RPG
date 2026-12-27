@@ -395,7 +395,7 @@
   "Cliff Hanger": {
    "look": {
     "body": "m_large",
-    "hair_style": "straight",
+    "hair_style": "straight_framed",
     "beard": "none",
     "skin": 3,
     "hair": 4,
@@ -406,7 +406,7 @@
    "age": "adult",
    "skills": "Pilot, Animal Handling",
    "clothes": "heath purple",
-   "summary": "Age: adult; body: male, large; hair style: straight; hair colour: copper; skin tone: 4; eyes: amber; clothes colour: heath purple",
+   "summary": "Age: adult; body: male, large; hair style: straight with framing; hair colour: copper; skin tone: 4; eyes: amber; clothes colour: heath purple",
    "proposed": true
   },
   "Doris Open": {

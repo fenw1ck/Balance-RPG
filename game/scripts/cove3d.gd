@@ -109,9 +109,9 @@ static func dress(fig: Node3D, k: int) -> void:
 	sword.rotation.z = 0.25
 	kit.add_child(sword)
 	kit.add_child(A.box(Vector3(0.08, 0.06, 0.02), Color("111111"), Vector3(-0.05 if k % 2 else 0.05, 1.69, -0.14)))   # eye patch
-	var seat := BodyWrap.hat_seat(fig)                       # the tricorn on the head
-	# three-sided: its inner circle must still hold the head (half the corner radius), and tall enough for the hair
-	var th := maxf(0.12, float(seat[2]) - seat[0].y + 0.015)
-	var hat := A.cyl(maxf(seat[1] + 0.1, 2.0 * float(seat[3]) + 0.012), maxf(seat[1] + 0.12, 2.0 * seat[1] + 0.012), th, Color("1e1a1a"), 3)
-	hat.position = seat[0] + Vector3(0, th * 0.5, 0)
+	var seat := BodyWrap.hat_seat(fig)                       # the tricorn on the head, tilted with its band
+	# three-sided: its inner circle (half the corner radius) holds the head; the hair is pressed under it
+	var hat := A.cyl(2.0 * seat[1] + 0.012, 2.0 * seat[1] + 0.02, 0.12, Color("1e1a1a"), 3)
+	hat.transform = Transform3D(seat[2], seat[0]) * Transform3D(Basis(), Vector3(0, 0.06, 0))
+	BodyWrap.hat_press(fig, Transform3D(seat[2], seat[0]), seat[1], seat[1], 0.116)
 	kit.add_child(hat)

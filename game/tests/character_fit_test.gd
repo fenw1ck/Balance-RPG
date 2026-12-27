@@ -17,7 +17,8 @@ var fails := 0
 var figs := {}
 var frame := 0
 const NAMES := ["Laura DeWilde", "Hope Springs", "Sue Shi", "Tuck Enroll", "Molly Tauve", "Ash Phoenix", "Walter Log",
-	"Buck Tradition", "Dustin Mai-i", "Flora Fauna", "Mark King", "Martha Merrier", "Rusty Razor"]
+	"Buck Tradition", "Dustin Mai-i", "Flora Fauna", "Mark King", "Martha Merrier", "Rusty Razor",
+	"Cliff Hanger", "Sharp Tern", "Angus Prime", "Dawn Knight"]
 
 
 func ok(cond: bool, what: String) -> void:
@@ -345,7 +346,7 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 	if String(fig.get_meta("wear", "")).begins_with("festive"):
 		for c in fig.find_children("*", "MeshInstance3D", true, false):
 			var sp := (c as MeshInstance3D).mesh as SphereMesh
-			if sp and absf(sp.radius - 0.018) < 0.0005 and absf((c as Node3D).global_position.y - (e.y - 0.19)) < 0.05:
+			if sp and absf(sp.radius - 0.018) < 0.0005 and absf((c as Node3D).global_position.y - (e.y - 0.17)) < 0.05:
 				beads.append((c as Node3D).global_position)
 	if beads.size() > 4:
 		var dmin := INF
@@ -358,6 +359,13 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 			dmin = minf(dmin, near)
 			dmax = maxf(dmax, near)
 		ok(dmax - dmin < 0.008, "%s collar beads evenly spaced (%.3f..%.3f m apart)" % [n, dmin, dmax])
+		var sunk := 0.0
+		for b in beads:
+			var near := INF
+			for q in bodyv:
+				near = minf(near, (b as Vector3).distance_to(q))
+			sunk = maxf(sunk, 0.018 - near)
+		ok(sunk < 0.004, "%s collar beads on the neck, not in it (%.3f m in at most)" % [n, sunk])
 	# boots apart from the trousers they meet
 	var bmi := fig.find_child("body", true, false) as MeshInstance3D
 	var sm := bmi.get_surface_override_material(0) as ShaderMaterial

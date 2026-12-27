@@ -443,13 +443,18 @@ static func dress(fig: Node3D, k: int) -> void:
 	# the hood up over the head (only over short hair: long hair, a bun or a ponytail stays out) or down on the
 	# back; goggles up on the hair or down over the eyes (owner, 26 Dec 2026: two states each)
 	var style := String(fig.get_meta("hair_style", ""))
-	var hood_up := (k / 2) % 2 == 0 and style in ["pixie", "spiked", "curly_short", "bald"]
+	var hood_up := (k / 2) % 2 == 0
+	if fig.has_meta("state_hood"):                 # a state chosen for this person (data/character_focus.json)
+		hood_up = String(fig.get_meta("state_hood")) == "up"
+	hood_up = hood_up and style in ["pixie", "spiked", "curly_short", "bald"]
 	# (a hood down is not drawn: its fold on the back read as a block, owner 26 Dec 2026)
 	if hood_up:
 		var hood := BodyWrap.hood_up(fig, cc.darkened(0.1))
 		hood.set_meta("garment_shade", -0.1)
 		kit.add_child(hood)
 	var up := k % 2 == 0
+	if fig.has_meta("state_goggles"):
+		up = String(fig.get_meta("state_goggles")) == "up"
 	kit.add_child(BodyWrap.goggles(fig, up))
 	fig.set_meta("wear", "climbing coat; hood %s; goggles %s (%s); red climbing shoes" % ["up" if hood_up else "down (not shown)",
 		"up" if up else "down", "on the hair above the hairline" if up else "over the eyes"])

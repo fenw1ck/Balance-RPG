@@ -251,4 +251,4 @@ static func dress(fig: Node3D, k: int) -> void:
 		shirt.set_meta("garment", true)
 		kit.add_child(shirt)
 		fig.set_meta("wear", "long loose linen shirt; wide linen trousers; sun hat")
-	kit.add_child(BodyWrap.hat(fig, Color("e8d08a"), 0.13, 0.08, 0.8, 0.015, 18))      # a sun hat, on the head
+	kit.add_child(BodyWrap.hat(fig, Color("e8d08a"), 0.13, 0.08, 1.0, 0.003, 18))      # a sun hat, on the head

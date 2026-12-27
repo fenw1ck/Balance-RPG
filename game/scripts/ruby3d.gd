@@ -256,11 +256,25 @@ static func dress(fig: Node3D, k: int) -> void:
 		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
 		# 2026: they bunched, and from each side they looked different)
 		var eyes := BodyWrap.eye_centres(fig)
-		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.19
-		var nb := maxi(10, int(round(BodyWrap.girth(fig, ny, 0.018) / 0.034)))
-		for p in BodyWrap.ring_even(fig, ny, nb, 0.018):
+		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.155   # on the neck, above where it widens into the shoulders
+		# (eased out a little more than their own size: in three-quarter they cut into the neck where it slopes)
+		var nb := maxi(10, int(round(BodyWrap.girth(fig, ny, 0.025) / 0.034)))
+		var near_pts := PackedVector3Array()
+		for q in BodyWrap.posed(fig, fig.find_child("body", true, false) as MeshInstance3D):   # (the shoulders too)
+			if absf(q.y - ny) < 0.05:
+				near_pts.append(q)
+		for p in BodyWrap.ring_even(fig, ny, nb, 0.022):
+			# out until it clears the body all round (the neck widens into the shoulders just below)
+			var out := Vector3(p.x, 0, p.z).normalized()
+			for _i in 20:
+				var dmin := INF
+				for q in near_pts:
+					dmin = minf(dmin, p.distance_to(q))
+				if dmin >= 0.018:
+					break
+				p += out * 0.002
 			kit.add_child(A.ball(0.018, g, p, 2.6))
-		kit.add_child(BodyWrap.strap(fig, 1.0, 0.02, g))
+		kit.add_child(BodyWrap.strap(fig, 1.0, 0.02, g, 0.98, 0.15, true))
 		kit.get_child(-1).material_override = A.mat(g, 2.2)
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar
 		# the apron: a fitted panel from the chest to the knee, on the front; soot on it; a glowing thread at the
