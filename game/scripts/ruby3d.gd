@@ -253,10 +253,13 @@ static func dress(fig: Node3D, k: int) -> void:
 	var g: Color = GLOW[k % GLOW.size()]
 	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather apron; soot; a glowing thread at the collar")
 	if festive:                           # glowing trim: collar, cuffs and a sash
-		for i in 10:                      # round the neck, on it (owner rules: fitted, never floating)
-			var a := TAU * float(i) / 10.0
-			var eyes := BodyWrap.eye_centres(fig)
-			kit.add_child(A.ball(0.018, g, BodyWrap.surface_point(fig, (eyes[0].y + eyes[1].y) * 0.5 - 0.19, a, 0.012), 2.6))
+		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
+		# 2026: they bunched, and from each side they looked different)
+		var eyes := BodyWrap.eye_centres(fig)
+		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.19
+		var nb := maxi(10, int(round(BodyWrap.girth(fig, ny, 0.018) / 0.034)))
+		for p in BodyWrap.ring_even(fig, ny, nb, 0.018):
+			kit.add_child(A.ball(0.018, g, p, 2.6))
 		kit.add_child(BodyWrap.strap(fig, 1.0, 0.02, g))
 		kit.get_child(-1).material_override = A.mat(g, 2.2)
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar

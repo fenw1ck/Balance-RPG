@@ -161,7 +161,7 @@ static func _path(pts: PackedVector3Array, side: float, r: float, hip_y: float, 
 			zmax = maxf(zmax, q.z)
 	var zc := (zmin + zmax) * 0.5 if zmin < zmax else 0.0
 	var path := PackedVector3Array()
-	var n := 10
+	var n := 24                                # (10 cut chords through the chest: the sash crossing went into it)
 	for i in n:                                # up the front (-z) from the far hip
 		var t := float(i) / n
 		var x := lerpf(-hip_x * side, sx, t)
@@ -190,6 +190,15 @@ static func _path(pts: PackedVector3Array, side: float, r: float, hip_y: float, 
 		for i in range(1, path.size() - 1):
 			sm[i] = path[i - 1] * 0.25 + path[i] * 0.5 + path[i + 1] * 0.25
 		path = sm
+	# smoothing pulls a path in under a rounded body: put the front and back runs back on it (owner, 26 Dec 2026:
+	# "the sash crossing is cut off by the body")
+	for i in path.size():
+		var p := path[i]
+		if i < n:
+			p.z = minf(p.z, _surface_z(pts, p.x, p.y, -1.0, p.z + off) - off)
+		elif i >= n + 13:
+			p.z = maxf(p.z, _surface_z(pts, p.x, p.y, 1.0, p.z - off) + off)
+		path[i] = p
 	return path
 
 
@@ -298,12 +307,30 @@ static func outline(fig: Node3D, y: float) -> PackedFloat32Array:
 	r.resize(ROUND)
 	r.fill(0.12)
 	if band.size() > 0:
+		# the slice's convex outline, measured along each direction from the middle (owner, 26 Dec 2026: skirts
+		# jutted out in front). The body's furthest reach in each direction used as a radius made a shape bigger
+		# than the body wherever the middle is off-centre in the slice: 3 cm in front of the belly at the waist.
+		var flat := PackedVector2Array()
+		for q in band:
+			flat.append(Vector2(q.x, q.z))
+		var hull := Geometry2D.convex_hull(flat)
 		for k in ROUND:
 			var a := TAU * k / ROUND
 			var d := Vector2(sin(a), -cos(a))
-			var best := 0.0
-			for q in band:
-				best = maxf(best, q.x * d.x + q.z * d.y)
+			var best := -1.0
+			for i in hull.size():
+				var p0: Vector2 = hull[i]
+				var e: Vector2 = hull[(i + 1) % hull.size()] - p0
+				var den := d.x * e.y - d.y * e.x
+				if absf(den) < 1e-9:
+					continue
+				var t := (p0.x * e.y - p0.y * e.x) / den
+				var u := (p0.x * d.y - p0.y * d.x) / den
+				if u >= -1e-6 and u <= 1.0 + 1e-6 and t > best:
+					best = t
+			if best <= 0.0:                     # the middle outside the slice: its furthest reach instead
+				for q in band:
+					best = maxf(best, q.x * d.x + q.z * d.y)
 			r[k] = best
 	_outline_cache[key] = r
 	return r
@@ -316,6 +343,39 @@ static func surface_point(fig: Node3D, y: float, a: float, e := 0.0) -> Vector3:
 	var k := int(f)
 	var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + e
 	return Vector3(sin(a) * rad, y, -cos(a) * rad)
+
+
+## n points round the body at height y, eased out by e, evenly spaced along the way round (equal angles were
+## bunched where the outline is off-centre: Flora's collar beads, owner 26 Dec 2026), starting in front.
+static func ring_even(fig: Node3D, y: float, n: int, e := 0.0) -> PackedVector3Array:
+	var dense := PackedVector3Array()
+	var m := 128
+	for i in m:
+		dense.append(surface_point(fig, y, TAU * i / m, e))
+	var cum := PackedFloat32Array([0.0])
+	for i in m:
+		cum.append(cum[i] + dense[i].distance_to(dense[(i + 1) % m]))
+	var total := cum[m]
+	var out := PackedVector3Array()
+	var j := 0
+	for k in n:
+		var want := total * k / n
+		while j < m - 1 and cum[j + 1] < want:
+			j += 1
+		var f := (want - cum[j]) / maxf(cum[j + 1] - cum[j], 1e-6)
+		out.append(dense[j].lerp(dense[(j + 1) % m], f))
+	return out
+
+
+## The length of the way round the body at height y, eased out by e.
+static func girth(fig: Node3D, y: float, e := 0.0) -> float:
+	var total := 0.0
+	var prev := surface_point(fig, y, 0.0, e)
+	for i in range(1, 129):
+		var p := surface_point(fig, y, TAU * i / 128.0, e)
+		total += prev.distance_to(p)
+		prev = p
+	return total
 
 
 ## A garment that hangs from y_top to y_hem round the body, as close as `ease`, widening by `flare` at the hem
@@ -357,7 +417,12 @@ static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 
 			var f := fposmod(a / TAU * ROUND, ROUND)
 			var k := int(f)
 			var tf := clampf((t - flare_from) / maxf(1.0 - flare_from, 0.01), 0.0, 1.0)
-			var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + ease + layer * LAYER + flare * tf * tf
+			# close at the waist, easing out over the hips (owner, 26 Dec 2026: "fit just on top of the waist")
+			var e := ease * (0.35 + 0.65 * clampf(t / 0.25, 0.0, 1.0))
+			# room for the legs below the hips: the true outline is closer than the old furthest-reach one, and the
+			# legs showed through skirts and robes as the figure shifts its weight
+			e += 0.02 * clampf((t - 0.06) / 0.2, 0.0, 1.0)
+			var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + e + layer * LAYER + flare * tf * tf
 			row.append(Vector3(sin(a) * rad, y, -cos(a) * rad))
 		grid.append(row)
 	var st := SurfaceTool.new()
@@ -928,23 +993,70 @@ static func turtleneck(fig: Node3D, col: Color, thick := 0.011) -> Node3D:
 	return n
 
 
-## Where a hat sits: on the head over the hair, its band just above the hairline (fixed heights left hats
-## floating over short people and sunk into tall ones). Returns [centre at the band, the head's radius there].
+## Where a hat sits: on the head over the hair, its band at the hairline (fixed heights left hats floating over
+## short people and sunk into tall ones). The crown holds the whole head and hair above the band (owner, 26 Dec
+## 2026: hats overlapped the skull, hair showing through their crowns): it is as wide as the widest of them, and
+## as tall. Returns [centre at the band, radius at the band, top of the head and hair, radius needed near the top].
 static func hat_seat(fig: Node3D) -> Array:
 	var pts := head_points(fig)
-	var y := hairline(fig) + 0.03
-	var c := Vector3.ZERO
-	var k := 0
+	var y := hairline(fig) - 0.004
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
 	for q in pts:
-		if absf(q.y - y) < 0.01:
-			c += q
-			k += 1
-	c = c / maxf(k, 1)
+		if q.y > y - 0.01 and q.y < y + 0.03:
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.z))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.z))
+	var c := Vector3((lo.x + hi.x) * 0.5, y, (lo.y + hi.y) * 0.5)
 	var r := 0.0
+	var top := y + 0.05
 	for q in pts:
-		if absf(q.y - y) < 0.01:
-			var pr := Vector2(q.x - c.x, q.z - c.z).length()
-			if pr < 0.14:
-				r = maxf(r, pr)
-	c.y = y
-	return [c, maxf(r, 0.08)]
+		var pr := Vector2(q.x - c.x, q.z - c.z).length()
+		if q.y >= y and pr < 0.16:
+			r = maxf(r, pr)
+			top = maxf(top, q.y)
+	var r_top := 0.0
+	for q in pts:
+		var pr := Vector2(q.x - c.x, q.z - c.z).length()
+		if q.y >= y + (top - y) * 0.6 and pr < 0.16:
+			r_top = maxf(r_top, pr)
+	return [c, maxf(r, 0.08), top, r_top]
+
+
+## A hat that fits (hat_seat): a crown at least min_h tall that holds the head and hair, narrowing toward its top
+## by `taper` only as far as the hair allows, and a brim brim_out wide. Returns the hat's node.
+static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper := 0.9, brim_th := 0.015, sides := 20) -> Node3D:
+	var seat := hat_seat(fig)
+	var c: Vector3 = seat[0]
+	var rb: float = seat[1] + 0.006
+	var h := maxf(min_h, float(seat[2]) - c.y + 0.012)
+	var rt := maxf(rb * taper, float(seat[3]) + 0.006)
+	var n := Node3D.new()
+	n.name = "hat"
+	var cm := CylinderMesh.new()
+	cm.top_radius = rt
+	cm.bottom_radius = rb
+	cm.height = h
+	cm.radial_segments = sides
+	cm.rings = 1
+	var crown := MeshInstance3D.new()
+	crown.name = "hat_crown"
+	crown.mesh = cm
+	crown.position = c + Vector3(0, h * 0.5, 0)
+	crown.set_meta("hat_crown", [rb, rt, h])
+	var bm := CylinderMesh.new()
+	bm.top_radius = rb + brim_out
+	bm.bottom_radius = rb + brim_out
+	bm.height = brim_th
+	bm.radial_segments = sides
+	bm.rings = 1
+	var brim := MeshInstance3D.new()
+	brim.name = "hat_brim"
+	brim.mesh = bm
+	brim.position = c + Vector3(0, brim_th * 0.5, 0)
+	for m in [crown, brim]:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		mat.roughness = 0.85
+		(m as MeshInstance3D).material_override = mat
+		n.add_child(m)
+	return n

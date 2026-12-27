@@ -210,8 +210,8 @@
     "body": "m_thin",
     "hair_style": "pixie",
     "beard": "short",
-    "skin": 0,
-    "hair": 2,
+    "skin": 2,
+    "hair": 1,
     "eyes": 2,
     "clothes_hex": "b8322e"
    },
@@ -219,7 +219,7 @@
    "age": "adult",
    "skills": "Mine, Forester, Ranch, Healer, Bard",
    "clothes": "norwegian red",
-   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: brown; skin tone: 1; eyes: hazel; clothes colour: norwegian red",
+   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: dark brown; skin tone: 3; eyes: hazel; clothes colour: norwegian red",
    "proposed": true
   },
   "Flora Fauna": {

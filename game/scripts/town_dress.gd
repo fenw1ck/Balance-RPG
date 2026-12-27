@@ -58,7 +58,14 @@ static func stand_apart(fig: Node3D, avoid: Array) -> void:
 			if v is Color:
 				var lift := 0.64 if part == "top_col" else 1.0     # the top's tint multiplies its knit (a 0.64 grey)
 				var seen := Color(v.r * lift, v.g * lift, v.b * lift)
-				var fixed := Appearance.distinct(seen, avoid)
+				# and from what it touches (owner, 26 Dec 2026: shoes and trousers too close to tell apart): the
+				# trousers from the top above them, the boots from the trousers
+				var touching: Array = avoid.duplicate()
+				if part == "trouser_col":
+					touching.append(seen_col(sm, "top_col"))
+				elif part == "boot_col":
+					touching.append(seen_col(sm, "trouser_col"))
+				var fixed := Appearance.distinct(seen, touching)
 				if fixed != seen:
 					sm.set_shader_parameter(part, Color(minf(fixed.r / lift, 1.0), minf(fixed.g / lift, 1.0), minf(fixed.b / lift, 1.0)))
 	for kit in fig.get_children():
@@ -68,7 +75,24 @@ static func stand_apart(fig: Node3D, avoid: Array) -> void:
 			var mi := c as MeshInstance3D
 			if mi.material_override is BaseMaterial3D:
 				var m := mi.material_override as BaseMaterial3D
-				var fixed := Appearance.distinct(m.albedo_color, avoid)
+				var near: Array = avoid.duplicate()
+				# a garment of its own colour on the body (a coat's skirts) apart from the top and trousers it meets
+				if mi.name == &"fitted" and not mi.has_meta("garment") and not mi.has_meta("garment_shade") and sm:
+					near.append_array([seen_col(sm, "top_col"), seen_col(sm, "trouser_col")])
+				var fixed := Appearance.distinct(m.albedo_color, near)
+				if mi.has_meta("choices"):            # the first of its own choices that stands apart, else the furthest
+					var far := -1.0
+					for h in mi.get_meta("choices"):
+						var cc := Color(String(h))
+						var dmin := INF
+						for a in near:
+							dmin = minf(dmin, Appearance.oklab(cc).distance_to(Appearance.oklab(a)))
+						if dmin >= 0.13:
+							fixed = cc
+							break
+						if dmin > far:
+							far = dmin
+							fixed = cc
 				if fixed != m.albedo_color:
 					m = m.duplicate() as BaseMaterial3D
 					m.albedo_color = fixed
@@ -122,6 +146,15 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 				var sh := float(mi.get_meta("garment_shade", 0.0))
 				m.albedo_color = col.lightened(sh) if sh >= 0.0 else col.darkened(-sh)
 				mi.material_override = m
+
+
+## A painted layer's colour as it is seen (the top's tint multiplies its 0.64 knit).
+static func seen_col(sm: ShaderMaterial, part: String) -> Color:
+	var v = sm.get_shader_parameter(part)
+	if not (v is Color):
+		return Color(0.5, 0.5, 0.5)
+	var lift := 0.64 if part == "top_col" else 1.0
+	return Color(v.r * lift, v.g * lift, v.b * lift)
 
 
 static var _people: Dictionary = {}

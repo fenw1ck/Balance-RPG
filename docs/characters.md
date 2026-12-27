@@ -175,3 +175,12 @@ in the game's own light, with the face terms sheet.
 - **One design focus per character:** each new character brings one element to get right; the list lives in
   Art-Assets `engine/people/RULES.md` ("Working through the cast").
 - **Approved as final:** Terry Awhile; Walter Log (trousers a brown lighter than his boots).
+- **Approved as final (26 Dec 2026, evening):** Ash Phoenix and Laura DeWilde, locked in data/character_approved.json.
+- **Third round (26 Dec 2026):** long hair is laid by gravity, falling straight until it meets the body and then lying
+  on it with no gap, carried by the neck and spine bones beside it; the pixie starts at the crown with a side part; side
+  braid; curls hang onto the neck. Skirts and coats sit on the waist: the body's outline is now its real outline (the
+  old one bulged 3 cm in front of the belly). Hats hold the whole head and hair. Painted collars slope from the nape
+  hairline down to just above the Adam's apple. Touching garments (top and trousers, trousers and boots, a coat's
+  skirts) stand clearly apart in colour. Basket's coat skirts are their own leather or cloth colour. Dustin Mai-i is
+  White and Asian (skin 3, dark brown hair on the sheet). Each card says what's new on that person
+  (data/character_focus.json).

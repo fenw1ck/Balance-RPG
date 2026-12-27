@@ -44,6 +44,17 @@ def card(src, name, p):
     x, y = 750, 108
     f = ImageFont.truetype(FONT, 21)
     fb = ImageFont.truetype(BOLD, 21)
+    focus = {}
+    fp = os.path.join(os.path.dirname(__file__), "..", "data", "character_focus.json")
+    if os.path.exists(fp):
+        focus = json.load(open(fp))["people"]
+    if focus.get(name):
+        d.text((x, y), "New this round:", fill=(150, 40, 20), font=fb)
+        y += 30
+        for ln in textwrap.wrap(focus[name], 30):
+            d.text((x, y), ln, fill=(150, 40, 20), font=f)
+            y += 27
+        y += 14
     for part in p["summary"].split("; "):
         d.text((x, y), part, fill=(40, 40, 40), font=f)
         y += 28

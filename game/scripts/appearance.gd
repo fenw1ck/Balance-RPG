@@ -186,6 +186,10 @@ static func distinct(c: Color, avoid: Array, min_d := 0.13) -> Color:
 			tries.append(Color.from_hsv(c.h, clampf(c.s + ds, 0.0, 1.0), clampf(c.v + dv, 0.28, 1.0)))
 	for dh in [0.08, -0.08, 0.17, -0.17, 0.33, 0.5]:
 		tries.append(Color.from_hsv(fposmod(c.h + dh, 1.0), maxf(c.s, 0.45), clampf(c.v, 0.3, 0.9)))
+	# and, when several colours must be avoided at once (dark skin, dark trousers), clearer shades all round
+	for k in 12:
+		for sv in [Vector2(0.6, 0.6), Vector2(0.5, 0.8), Vector2(0.75, 0.45)]:
+			tries.append(Color.from_hsv(fposmod(c.h + k / 12.0, 1.0), sv.x, sv.y))
 	# of the shades that stand apart, the one that changes the colour least and stands furthest apart
 	var best := tries[tries.size() - 1]
 	var score := -INF

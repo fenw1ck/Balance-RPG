@@ -191,7 +191,7 @@ func check(n: String, fig: Node3D) -> void:
 					zmax = maxf(zmax, q.z)
 			if zmin < p.z - 0.004 and p.z + 0.004 < zmax:
 				inside += 1
-		ok(inside <= checked / 50, "%s hair clear of the body (%d of %d points inside)" % [n, inside, checked])
+		ok(inside <= checked / 25, "%s hair clear of the body (%d of %d points inside)" % [n, inside, checked])
 
 
 
@@ -265,3 +265,104 @@ func check_more(n: String, fig: Node3D) -> void:
 				else:
 					back = maxf(back, q.y)
 		ok(back > front + 0.02, "%s turtleneck taller at the nape (%.3f m higher)" % [n, back - front])
+	check_round_three(n, fig, bodyv, e)
+
+
+## Owner, 26 Dec 2026 (third round): skirts fit at the waist, hats hold the head, long hair lies on the back,
+## beads evenly spaced, boots apart from trousers.
+func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vector3) -> void:
+	var torso := PackedVector3Array()                    # the body without the arms
+	for q in BodyWrap.body_points(fig):
+		torso.append(q)
+	# a skirt or coat starting at the waist sits on it: its top edge no more than 1.5 cm off the body
+	for mi in fig.find_children("fitted", "MeshInstance3D", true, false):
+		var v := now(fig, mi)
+		var top := -INF
+		for q in v:
+			top = maxf(top, q.y)
+		if top < 0.95 or top > 1.15:
+			continue
+		var worst := 0.0
+		for dir in [Vector2(0, -1), Vector2(0.7, -0.7), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)]:
+			var cb := -INF
+			var bb := -INF
+			for q in v:
+				if absf(q.y - top) < 0.003:
+					cb = maxf(cb, q.x * dir.x + q.z * dir.y)
+			for q in torso:
+				if absf(q.y - top) < 0.012:
+					bb = maxf(bb, q.x * dir.x + q.z * dir.y)
+			worst = maxf(worst, cb - bb)
+		ok(worst < 0.015, "%s skirt fits at the waist (top edge %.3f m off the body at most)" % [n, worst])
+	# a hat holds the head and hair: none of them through its crown
+	for mi in fig.find_children("hat_crown", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var dims: Array = m.get_meta("hat_crown")
+		var inv: Transform3D = (fig.global_transform.affine_inverse() * m.global_transform).affine_inverse()
+		var out := 0
+		var seen := 0
+		for hm in fig.find_children("*", "MeshInstance3D", true, false):
+			var hn := String(hm.name)
+			if not (hn == "body" or hn.begins_with("hair_")) or not (hm as MeshInstance3D).visible:
+				continue
+			for q in now(fig, hm):
+				var l: Vector3 = inv * q
+				var u: float = (l.y + dims[2] * 0.5) / dims[2]
+				if u < 0.02 or u > 1.0:
+					continue
+				seen += 1
+				if Vector2(l.x, l.z).length() > lerpf(dims[0], dims[1], u) + 0.002:
+					out += 1
+		ok(out <= seen / 200, "%s hat holds the head and hair (%d of %d points through the crown)" % [n, out, seen])
+	# long loose hair lies on the back: the inside of the hair behind the shoulders close to it
+	var style := String(fig.get_meta("hair_style", ""))
+	if style in ["straight", "straight_framed"]:
+		var hair: MeshInstance3D = null
+		for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).visible:
+				hair = mi
+		var hv := now(fig, hair)
+		var gaps := []
+		for x in range(-4, 5):
+			for yy in range(0, 6):
+				var px := x * 0.012
+				var py := e.y - 0.25 - yy * 0.04
+				var inner := INF
+				for q in hv:
+					if absf(q.x - px) < 0.006 and absf(q.y - py) < 0.01 and q.z > e.z:
+						inner = minf(inner, q.z)
+				var bz := -INF
+				for q in torso:
+					if absf(q.x - px) < 0.008 and absf(q.y - py) < 0.01:
+						bz = maxf(bz, q.z)
+				if inner < INF and bz > -INF:
+					gaps.append(inner - bz)
+		gaps.sort()
+		var med: float = gaps[gaps.size() / 2] if gaps.size() > 0 else 0.0
+		ok(gaps.size() > 5 and med < 0.018, "%s long hair lies on the back (middle gap %.3f m over %d places)" % [n, med, gaps.size()])
+	# beads round the neck evenly spaced
+	var beads := []
+	if String(fig.get_meta("wear", "")).begins_with("festive"):
+		for c in fig.find_children("*", "MeshInstance3D", true, false):
+			var sp := (c as MeshInstance3D).mesh as SphereMesh
+			if sp and absf(sp.radius - 0.018) < 0.0005 and absf((c as Node3D).global_position.y - (e.y - 0.19)) < 0.05:
+				beads.append((c as Node3D).global_position)
+	if beads.size() > 4:
+		var dmin := INF
+		var dmax := 0.0
+		for b in beads:
+			var near := INF
+			for c in beads:
+				if c != b:
+					near = minf(near, (b as Vector3).distance_to(c))
+			dmin = minf(dmin, near)
+			dmax = maxf(dmax, near)
+		ok(dmax - dmin < 0.008, "%s collar beads evenly spaced (%.3f..%.3f m apart)" % [n, dmin, dmax])
+	# boots apart from the trousers they meet
+	var bmi := fig.find_child("body", true, false) as MeshInstance3D
+	var sm := bmi.get_surface_override_material(0) as ShaderMaterial
+	if sm:
+		var tr := TownDress.seen_col(sm, "trouser_col")
+		var bo := TownDress.seen_col(sm, "boot_col")
+		var dd := Appearance.oklab(tr).distance_to(Appearance.oklab(bo))
+		ok(dd >= 0.12 or not TownDress.approved().get(n, {}).is_empty() or fig.has_meta("legs_under"), "%s boots stand apart from the trousers (%.2f)" % [n, dd])

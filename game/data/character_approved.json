@@ -43,6 +43,18 @@
       "trousers": "7a5a40",
       "boots": "4a3426",
       "note": "trousers a brown lighter than his boots (owner)"
+    },
+    "Ash Phoenix": {
+      "approved": "2026-12-26",
+      "top": "6a4a32",
+      "trousers": "5a3f2b",
+      "boots": "4a3426"
+    },
+    "Laura DeWilde": {
+      "approved": "2026-12-26",
+      "top": "6b6b3a",
+      "trousers": "7b7979",
+      "boots": "c8343a"
     }
   }
 }

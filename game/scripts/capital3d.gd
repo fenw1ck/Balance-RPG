@@ -280,11 +280,7 @@ static func dress(fig: Node3D, k: int) -> void:
 			tails.set_meta("garment", true)
 			kit.add_child(tails)
 			kit.add_child(BodyWrap.skirt(fig, 1.36, 1.04, Color("a8323a"), 0.0, 0.006, INF, INF, 1.1))   # the waistcoat
-			var seat := BodyWrap.hat_seat(fig)       # the top hat on the head, over the hair
-			kit.add_child(A.cyl(seat[1] + 0.008, seat[1] + 0.012, 0.2, Color("1a1a22"), 16))
-			kit.get_child(-1).position = seat[0] + Vector3(0, 0.1, 0)
-			kit.add_child(A.cyl(seat[1] + 0.06, seat[1] + 0.06, 0.015, Color("1a1a22"), 16))
-			kit.get_child(-1).position = seat[0]
+			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.04, 0.015, 16))   # the top hat
 			fig.set_meta("wear", "Edwardian: frock coat with tails, red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")

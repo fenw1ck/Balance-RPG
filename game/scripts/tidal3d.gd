@@ -251,8 +251,4 @@ static func dress(fig: Node3D, k: int) -> void:
 		shirt.set_meta("garment", true)
 		kit.add_child(shirt)
 		fig.set_meta("wear", "long loose linen shirt; wide linen trousers; sun hat")
-	var seat := BodyWrap.hat_seat(fig)                                 # a sun hat, on the head
-	kit.add_child(A.cyl(seat[1] + 0.14, seat[1] + 0.14, 0.015, Color("e8d08a"), 18))
-	kit.get_child(-1).position = seat[0]
-	kit.add_child(A.cyl(seat[1] * 0.8, seat[1] + 0.01, 0.08, Color("e8d08a"), 16))
-	kit.get_child(-1).position = seat[0] + Vector3(0, 0.045, 0)
+	kit.add_child(BodyWrap.hat(fig, Color("e8d08a"), 0.13, 0.08, 0.8, 0.015, 18))      # a sun hat, on the head
