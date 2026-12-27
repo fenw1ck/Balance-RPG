@@ -362,7 +362,9 @@ static func band(fig: Node3D, y0: float, y1: float, col: Color, ease := 0.01) ->
 ## A ring resting on the head, over the hair (a garland, a crown): `n` points round it, higher at the front
 ## than the back, as a wreath sits (owner, 26 Dec 2026: the garland went into the head). drop: how far below
 ## the top of the hair it sits at the front and at the back.
-static func head_ring(fig: Node3D, n := 12, drop_front := 0.045, drop_back := 0.085, ease := 0.012) -> PackedVector3Array:
+## The ring sits on the hair's own surface, so the garland is attached to the hairstyle (owner, 26 Dec 2026),
+## its flowers nestled into it rather than standing off it.
+static func head_ring(fig: Node3D, n := 12, drop_front := 0.045, drop_back := 0.085, ease := -0.004) -> PackedVector3Array:
 	var pts := PackedVector3Array()
 	for mi in fig.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -492,34 +494,115 @@ static func ring_at(fig: Node3D, y: float, y_back: float, n := 24, e := 0.006) -
 	return out
 
 
-## Goggles: up on the hair just above the hairline, or down over the eyes (lenses on the eyes); the strap
-## round the head, close to it.
+## The skull as it stands: the body's head points only (no hair), for things worn on the head itself.
+static func skull_points(fig: Node3D) -> PackedVector3Array:
+	var key := "skull|" + String(fig.get_meta("body", "")) + "|" + _key(fig)
+	if _cache.has(key):
+		return _cache[key]
+	var eyes := eye_centres(fig)
+	var neck: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.12
+	var pts := PackedVector3Array()
+	for mi in fig.find_children("body", "MeshInstance3D", true, false):
+		for q in posed(fig, mi):
+			if q.y > neck and absf(q.x) < 0.14:
+				pts.append(q)
+	_cache[key] = pts
+	return pts
+
+
+## Goggles (owner, 26 Dec 2026): in front of the eyes, the cups covering from just below the brows to the
+## cheekbones; or up on the hair just above the hairline. The band runs from each cup just above the ear and
+## round the back of the head on the head itself: over the base layer of hair, under a ponytail or bun, never
+## round the hairstyle.
 static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Color("6ab0c8")) -> Node3D:
 	var n := Node3D.new()
 	n.name = "goggles"
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
-	var y := hairline(fig) + 0.025 if up else ey
-	var ring := ring_at(fig, y, y - (0.0 if up else 0.03), 36, 0.004)
-	var loop := PackedVector3Array(ring)
-	loop.append(ring[0])
-	n.add_child(tube(loop, 0.007, frame))
+	var front_z := 0.0                                   # the eyes' front
+	for mi in fig.find_children("eyes", "MeshInstance3D", true, false):
+		for q in posed(fig, mi):
+			front_z = minf(front_z, q.z)
+	var cy := ey - 0.004                                 # brows to cheekbones, round the eye
+	var cz := front_z - 0.014
+	var tilt := 0.0
+	if up:
+		cy = hairline(fig) + 0.022
+		var hz := 0.0
+		for q in head_points(fig):
+			if absf(q.y - cy) < 0.01 and absf(q.x) < 0.05:
+				hz = minf(hz, q.z)
+		cz = hz - 0.008
+		tilt = -0.5                                      # resting on the head, facing up a little
+	var cups: Array[Vector3] = []
 	for e in eyes:
-		var ang := atan2(e.x, -e.z)                  # 0 the front
-		var j := int(round(fposmod(ang, TAU) / TAU * ring.size())) % ring.size()
-		var at := ring[j]
-		at.x = e.x
-		at.y = y
-		var outv := Vector3(sin(ang), 0, -cos(ang))
-		var lens := A_cyl(0.024, 0.016, frame)
-		lens.position = at + outv * 0.008
-		lens.basis = Basis(Quaternion(Vector3.UP, outv))
-		n.add_child(lens)
-		var g := A_cyl(0.018, 0.018, glass)
-		g.position = at + outv * 0.01
-		g.basis = lens.basis
+		var c := Vector3(e.x * 1.05, cy, cz)
+		cups.append(c)
+		var cup := A_cyl(0.021, 0.016, frame)
+		cup.rotation = Vector3(PI * 0.5 + tilt, 0, 0)
+		cup.position = c
+		n.add_child(cup)
+		var g := A_cyl(0.017, 0.004, glass)
+		g.rotation = cup.rotation
+		g.position = c + Vector3(0, sin(tilt) * -0.009, -0.009 * cos(tilt))
 		n.add_child(g)
+	n.add_child(rod_between(cups[0] + Vector3(0.018, 0, 0), cups[1] - Vector3(0.018, 0, 0), 0.004, frame))   # the bridge
+	# the band: from the outer edge of each cup, just above the ears, round the back on the head: a smooth oval
+	# fitted to the skull above the ears (not the ears, not the hairstyle), over the base layer of hair
+	var skull := skull_points(fig)
+	var hb := ey + 0.045 if not up else cy
+	# in the head's own frame (the idle turns the head a little): across from eye to eye, and back
+	var right: Vector3 = (eyes[1] - eyes[0])
+	right.y = 0.0
+	right = right.normalized()
+	var back := right.cross(Vector3.UP).normalized()                 # +z when the head faces -z
+	var c := Vector3.ZERO
+	var nc := 0
+	for q in skull:
+		if absf(q.y - hb) < 0.015:
+			c += q
+			nc += 1
+	c = c / maxf(nc, 1)
+	var xs := 0.0
+	var zf := INF
+	var zb := -INF
+	for q in skull:
+		if absf(q.y - hb) < 0.015:
+			var lx := (q - c).dot(right)
+			if absf(lx) < 0.085:
+				xs = maxf(xs, absf(lx))
+				var lz := (q - c).dot(back)
+				zf = minf(zf, lz)
+				zb = maxf(zb, lz)
+	if xs == 0.0:
+		xs = 0.075
+		zf = -0.1
+		zb = 0.1
+	var zc := (zf + zb) * 0.5
+	var ra := xs + 0.013
+	var rb := (zb - zf) * 0.5 + 0.013
+	var oval := func(a: float, h: float) -> Vector3:
+		var p := c + right * (sin(a) * ra) + back * (zc - cos(a) * rb)
+		p.y = h
+		return p
+	var band := PackedVector3Array()
+	band.append(cups[1] + right * 0.019 + back * 0.004)
+	var a0 := asin(clampf(((cups[1] - c).dot(right) + 0.022) / ra, -1.0, 1.0))
+	var steps := 30
+	for i in steps + 1:
+		var a := lerpf(a0, PI, float(i) / steps)
+		band.append(oval.call(a, lerpf(cy, hb, minf(float(i) / (steps * 0.3), 1.0))))
+	var a1 := asin(clampf((-(cups[0] - c).dot(right) + 0.022) / ra, -1.0, 1.0))
+	for i in range(steps - 1, -1, -1):
+		var a := lerpf(a1, PI, float(i) / steps)
+		band.append(oval.call(-a, lerpf(cy, hb, minf(float(i) / (steps * 0.3), 1.0))))
+	band.append(cups[0] - right * 0.019 + back * 0.004)
+	n.add_child(tube(band, 0.0045, frame))
 	return n
+
+
+static func rod_between(a: Vector3, b: Vector3, r: float, c: Color) -> MeshInstance3D:
+	return tube(PackedVector3Array([a, b]), r, c)
 
 
 static func A_cyl(r: float, h: float, c: Color) -> MeshInstance3D:
@@ -603,7 +686,8 @@ static func hood_down(fig: Node3D, col: Color) -> Node3D:
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
 	var y0 := ey - 0.2
-	n.add_child(skirt(fig, y0, y0 - 0.2, col, 0.025, 0.02, INF, INF, 2.0, PI))
-	var rim := skirt(fig, y0, y0 - 0.2, col.darkened(0.12), 0.025, 0.03, y0 - 0.005, y0 - 0.035, 2.2, PI)
+	# within the body's outline (it showed past the shoulder in the three-quarter view)
+	n.add_child(skirt(fig, y0, y0 - 0.2, col, 0.004, 0.008, INF, INF, 1.2, PI))
+	var rim := skirt(fig, y0, y0 - 0.2, col.darkened(0.12), 0.004, 0.013, y0 - 0.005, y0 - 0.03, 1.25, PI)
 	n.add_child(rim)
 	return n
