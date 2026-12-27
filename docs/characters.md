@@ -169,3 +169,4 @@ in the game's own light, with the face terms sheet.
   Art-Assets `engine/people/RULES.md`: hair zones measured from the ear, beards from the jawline, painted
   clothes with fitted shapes for the outline, accessories with up and down states (goggles, hoods), the
   colour rule, the review sheet's six views with what each person wears, and the checks before a sheet goes out.
+- **Approved as final (26 Dec 2026):** Hope Springs and Molly Tauve, locked in data/character_approved.json.

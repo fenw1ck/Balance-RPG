@@ -523,33 +523,47 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 	for mi in fig.find_children("eyes", "MeshInstance3D", true, false):
 		for q in posed(fig, mi):
 			front_z = minf(front_z, q.z)
-	var cy := ey - 0.004                                 # brows to cheekbones, round the eye
-	var cz := front_z - 0.014
-	var tilt := 0.0
+	# the cups: bigger than the eyeballs, covering from just below the brows to the cheekbones, their lenses in
+	# the plane through the brows and cheekbones (the face's own tilt), in front of the eyes, the nose and the
+	# bridge of the nose (owner, 26 Dec 2026)
+	var skull := skull_points(fig)
+	var front_of := func(x0: float, y0: float, w: float) -> float:
+		var z := INF
+		for q in skull:
+			if absf(q.x - x0) < w and absf(q.y - y0) < 0.006:
+				z = minf(z, q.z)
+		return z if z < INF else front_z
+	var cy := ey - 0.003
+	var brow_z: float = front_of.call(eyes[1].x, ey + 0.022, 0.012)
+	var cheek_z: float = front_of.call(eyes[1].x, ey - 0.028, 0.012)
+	var tilt := atan2(cheek_z - brow_z, 0.05)            # >0: the brows stand further forward than the cheeks
+	var nose_z: float = front_of.call(0.0, ey - 0.002, 0.01)
+	var cz: float = minf(minf(brow_z, cheek_z), front_z) - 0.012
 	if up:
-		cy = hairline(fig) + 0.022
+		cy = hairline(fig) + 0.024
 		var hz := 0.0
 		for q in head_points(fig):
 			if absf(q.y - cy) < 0.01 and absf(q.x) < 0.05:
 				hz = minf(hz, q.z)
-		cz = hz - 0.008
-		tilt = -0.5                                      # resting on the head, facing up a little
+		cz = hz - 0.01
+		tilt = -0.6                                      # resting on the head, facing up and out
 	var cups: Array[Vector3] = []
 	for e in eyes:
-		var c := Vector3(e.x * 1.05, cy, cz)
+		var c := Vector3(e.x * 1.08, cy, cz)
 		cups.append(c)
-		var cup := A_cyl(0.021, 0.016, frame)
-		cup.rotation = Vector3(PI * 0.5 + tilt, 0, 0)
+		var cup := A_cyl(0.026, 0.018, frame)
+		cup.rotation = Vector3(PI * 0.5 - tilt, 0, 0)
 		cup.position = c
 		n.add_child(cup)
-		var g := A_cyl(0.017, 0.004, glass)
+		var g := A_cyl(0.021, 0.004, glass)
 		g.rotation = cup.rotation
-		g.position = c + Vector3(0, sin(tilt) * -0.009, -0.009 * cos(tilt))
+		g.position = c + cup.basis * Vector3(0, -0.01, 0)
 		n.add_child(g)
-	n.add_child(rod_between(cups[0] + Vector3(0.018, 0, 0), cups[1] - Vector3(0.018, 0, 0), 0.004, frame))   # the bridge
+	var bz := minf(nose_z - 0.008, cz) if not up else cz
+	var bridge := PackedVector3Array([cups[0] + Vector3(0.024, 0.004, 0), Vector3(0, cy + 0.008, bz), cups[1] - Vector3(0.024, -0.004, 0)])
+	n.add_child(tube(bridge, 0.0045, frame))
 	# the band: from the outer edge of each cup, just above the ears, round the back on the head: a smooth oval
 	# fitted to the skull above the ears (not the ears, not the hairstyle), over the base layer of hair
-	var skull := skull_points(fig)
 	var hb := ey + 0.045 if not up else cy
 	# in the head's own frame (the idle turns the head a little): across from eye to eye, and back
 	var right: Vector3 = (eyes[1] - eyes[0])
@@ -563,40 +577,54 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 			c += q
 			nc += 1
 	c = c / maxf(nc, 1)
-	var xs := 0.0
-	var zf := INF
-	var zb := -INF
+	# the head's own radius in each direction round (the points nearest that direction, not the farthest
+	# reach, which held the band off the back of the head), smoothed, without the ears
+	var bins := 48
+	var rad := PackedFloat32Array()
+	rad.resize(bins)
+	rad.fill(0.0)
 	for q in skull:
-		if absf(q.y - hb) < 0.015:
+		if absf(q.y - hb) < 0.012:
 			var lx := (q - c).dot(right)
-			if absf(lx) < 0.085:
-				xs = maxf(xs, absf(lx))
-				var lz := (q - c).dot(back)
-				zf = minf(zf, lz)
-				zb = maxf(zb, lz)
-	if xs == 0.0:
-		xs = 0.075
-		zf = -0.1
-		zb = 0.1
-	var zc := (zf + zb) * 0.5
-	var ra := xs + 0.013
-	var rb := (zb - zf) * 0.5 + 0.013
+			var lz := (q - c).dot(back)
+			if absf(lx) > 0.085:
+				continue
+			var k := int(fposmod(atan2(lx, -lz) / TAU * bins, bins))
+			rad[k] = maxf(rad[k], Vector2(lx, lz).length())
+	for _pass in 2:
+		var sm := rad.duplicate()
+		for k in bins:
+			var vals := [rad[(k + bins - 1) % bins], rad[k], rad[(k + 1) % bins]]
+			var tot := 0.0
+			var cnt := 0
+			for v in vals:
+				if v > 0.0:
+					tot += v
+					cnt += 1
+			sm[k] = tot / cnt if cnt > 0 else 0.0
+		rad = sm
+	var zc := 0.0
+	var ra := 0.0
+	var rb := 0.0
 	var oval := func(a: float, h: float) -> Vector3:
-		var p := c + right * (sin(a) * ra) + back * (zc - cos(a) * rb)
+		var r: float = rad[int(fposmod(a / TAU * bins, bins))]
+		if r <= 0.0:
+			r = 0.08
+		var p := c + right * (sin(a) * (r + 0.012)) + back * (-cos(a) * (r + 0.012))
 		p.y = h
 		return p
 	var band := PackedVector3Array()
-	band.append(cups[1] + right * 0.019 + back * 0.004)
-	var a0 := asin(clampf(((cups[1] - c).dot(right) + 0.022) / ra, -1.0, 1.0))
+	band.append(cups[1] + right * 0.025 + back * 0.006)
+	var a0 := atan2((cups[1] - c).dot(right) + 0.026, -(cups[1] - c).dot(back))
 	var steps := 30
 	for i in steps + 1:
 		var a := lerpf(a0, PI, float(i) / steps)
 		band.append(oval.call(a, lerpf(cy, hb, minf(float(i) / (steps * 0.3), 1.0))))
-	var a1 := asin(clampf((-(cups[0] - c).dot(right) + 0.022) / ra, -1.0, 1.0))
+	var a1 := atan2(-(cups[0] - c).dot(right) + 0.026, -(cups[0] - c).dot(back))
 	for i in range(steps - 1, -1, -1):
 		var a := lerpf(a1, PI, float(i) / steps)
 		band.append(oval.call(-a, lerpf(cy, hb, minf(float(i) / (steps * 0.3), 1.0))))
-	band.append(cups[0] - right * 0.019 + back * 0.004)
+	band.append(cups[0] - right * 0.025 + back * 0.006)
 	n.add_child(tube(band, 0.0045, frame))
 	return n
 
