@@ -98,17 +98,23 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
   forged at Ida's anvil; a Rod / Net / Trap button switches between them by the water. Fish added: eulachon
   (net), Dungeness crab (crab pot). Proposed numbers, for the owner to tune.
 
-## Griffins (owner, 22 Dec 2026)
+## Cliff swallows (owner, 22 Dec 2026; the mount changed from the griffin to the cliff swallow 26 Dec 2026)
+
+- **The mount is a cliff swallow** (owner, 26 Dec 2026: "rather than the griffin"): an imagined species,
+  large enough for a person to ride, but otherwise a cliff swallow in every way (look, flight, mud nests on
+  the cliffs, colonies). It is why Bird is called Bird. Everything below that was decided for griffins now holds
+  for the cliff swallows. Open for the owner: their food (real cliff swallows eat flying insects; the
+  griffin's slop is kept until decided).
 
 - **The only flying creature, and the only way to fly** (no planes or machines). Pilot is the skill.
 - **Affinity works as it does for the dogs** (docs/dogsledding.md).
-- **HP:** a griffin starts at 200 HP (higher than a dog) and can rise to 500 HP by being ridden, fed slop
+- **HP:** a cliff swallow starts at 200 HP (higher than a dog) and can rise to 500 HP by being ridden, fed slop
   that is not rancid, groomed, given housing upgrades, or praised (one praise a day counts).
-- **Food:** griffins eat slop, with the same HP values as for the dogs.
-- **Named griffins:** Solar (Jen Errator's, grimed with her at Bird) and Swell (Ben Lookin's, grimed after Ben;
+- **Food:** cliff swallows eat slop, with the same HP values as for the dogs.
+- **Named cliff swallows:** Solar (Jen Errator's, grimed with her at Bird) and Swell (Ben Lookin's, grimed after Ben;
   he flew home to Bird).
-- **Griffin platforms** open griffin travel to a place: 400 wood or 400 stone, plus 10 Iron Bar, at Ruby, Bird,
-  the Research Station and Coldspot. Cured Jen opens the remaining places for griffin travel.
+- **Cliff swallow platforms** open cliff swallow travel to a place: 400 wood or 400 stone, plus 10 Iron Bar, at Ruby, Bird,
+  the Research Station and Coldspot. Cured Jen opens the remaining places for cliff swallow travel.
 
 ## Town clothes that do something (owner, 22 Dec 2026)
 

@@ -65,12 +65,12 @@ var gh_a := Vector3.ZERO            # the corridor: from the first dome's wall t
 var gh_b := Vector3.ZERO
 ## Part four (owner's step, 17 Dec 2026): more of the station opens, each room's door unlocked by what a
 ## cured worker knows. The greenhouse (Jess Talkinn's code), the galley (Pete Moss's key; Juan Daysoon),
-## the roost (Juan's code; Ben Lookin and his griffin Swell's empty stall; owner, 22 Dec 2026: no planes, only griffins). Curing Ben starts Liberate Bird (docs/story.md).
+## the roost (Juan's code; Ben Lookin and his cliff swallow Swell's empty roost; owner, 22 Dec 2026: no planes, only cliff swallows (owner, 26 Dec 2026: the mount is a giant cliff swallow, not a griffin)). Curing Ben starts Liberate Bird (docs/story.md).
 const ROOMS := [
 	{"id": "greenhouse", "at": Vector3(-20, 0, -18), "r": 6.0, "key": "Greenhouse code", "door": "4f7a5a", "floor": "3f5a3a", "event": "door:2",
 		"open": "1-2-0-9. The keypad blinks green and the door hisses open on a corridor; at its end, purple grow lights."},
 	{"id": "hangar", "at": Vector3(18, 0, -22), "r": 5.6, "key": "Roost code", "door": "4a5a7a", "floor": "50545c", "event": "door:hangar",
-		"open": "Juan's code: the roost door grinds up. Inside, a griffin's stall: straw, a perch, a saddle on its rack. No griffin."},
+		"open": "Juan's code: the roost door grinds up. Inside, a giant cliff swallow's roost: a mud nest on the wall, a perch, a saddle on its rack. No swallow."},
 	{"id": "galley", "at": Vector3(-6, 0, -36), "r": 5.2, "key": "Galley key", "door": "7a5a3a", "floor": "5a4a3a", "event": "door:galley",
 		"open": "Pete's key turns. The galley: tables, a cold stove, and a pantry that smells of bread gone hard."},
 ]
@@ -720,7 +720,7 @@ func on_cured(who: String) -> void:
 		var st := q.start("Liberate Bird")
 		pages("Ben Lookin", ["\"Jen flew to Bird on Solar when the Grime came. Bird's the source, or near it, and she never came back.\"",
 			"\"I'd fly you there myself, but Swell's gone. The Grime took him after it took me, and he went home to Bird. I don't know where he is now.\"",
-			"\"So we walk. Bird's choked with it. Liberate Bird, and the griffins there will carry you anywhere: no more summer passage.\"",
+			"\"So we walk. Bird's choked with it. Liberate Bird, and the cliff swallows there will carry you anywhere: no more summer passage.\"",
 			"\"You'll want willow bark, kelp and garlic. You'll find them on the way.\"" + ("  " + st if st != "" else "")], "I'll go", close_panel)
 
 

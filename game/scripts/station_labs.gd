@@ -121,7 +121,7 @@ func setup_galley(centre: Vector3) -> void:
 	_worker(centre + Vector3(0.3, 0, -0.5), 3)
 
 
-## The roost (part four; owner, 22 Dec 2026: no planes, only griffins): Ben Lookin's griffin Swell's stall,
+## The roost (part four; owner, 22 Dec 2026: no planes, only cliff swallows): Ben Lookin's cliff swallow Swell's roost,
 ## empty (Swell was grimed after Ben and flew home to Bird): straw, a perch beam, a feed trough, a saddle on its
 ## rack, claw marks. Ben, grimed, beside it.
 func setup_hangar(centre: Vector3) -> void:

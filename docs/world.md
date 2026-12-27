@@ -170,8 +170,8 @@ Every town's buildings look different, so a player knows where they are from one
      and the owner of the house gains friendship with you when they find out.
 - **The Research Station's domes (owner, 22 Dec 2026):** five sleeping quarters (small; singles, or bunk beds
   where the single has a desk under the upper bunk), and larger shared rooms: a community room, a kitchen, the
-  lab, the animal room, the greenhouse, the library, and the griffin's stable: a dome with an outdoor wooden
-  platform where the griffin lands.
+  lab, the animal room, the greenhouse, the library, and the cliff swallow's stable: a dome with an outdoor wooden
+  platform where the cliff swallow lands.
 - **Clothes elsewhere (owner, 22 Dec 2026):** Tidal: bathing suits with wraps and flowing loose linens. Coldspot:
   wide skirts with aprons and ribbon at the bottom edge. Pirate's Cove: the classic pirate (red sash, curved
   sword, eye patch), or Tidal's bathing suits in bolder colours with flashy accessories.

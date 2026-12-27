@@ -74,9 +74,9 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
    bag's Fish tab of silhouettes.
 
 10. **Liberate Bird** (owner, 17 Dec 2026): cured Ben Lookin asks it; willow, kelp and garlic foraged on the way;
-    tier II of the cure and beekeeping found at Bird (the west thinks the bees died out); Bird opens griffin
+    tier II of the cure and beekeeping found at Bird (the west thinks the bees died out); Bird opens cliff swallow
     fast travel between the continents. Owner's answers (22 Dec 2026; docs/story.md "Liberate Bird"): the
-    flying creature is the griffin; Jen Errator went full Grime at Bird with her griffin Solar; Ben's griffin
+    flying creature is the cliff swallow; Jen Errator went full Grime at Bird with her cliff swallow Solar; Ben's cliff swallow
     Swell went home to Bird and was grimed, so you walk; Bird is 6 cliff apartments, 4 houses on the moor
     above and the dock house with four fishing boats.
 11. **Tidal's seafaring** (owner, 17 Dec 2026): opens Pirate's Cove and another way of fast travel.
@@ -84,6 +84,10 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
     hand-built art, one palette and toon finish, the long view blocked, dialogue in Dialogue Manager files.
     Done: the packs, the finish, the blocking in the 3D scenes, Bess's and Ken's lines, the waterfront and
     inland chunks in 3D. Next: talking and quests in 3D, the people's 3D builds, the roads and the towns.
+13. **Cliff swallows, the mount** (owner, 26 Dec 2026): the flying mount is a giant cliff swallow, not a
+    griffin: an imagined species big enough to ride, otherwise a true cliff swallow (mud nests on the cliffs,
+    colonies), which is why the town is called Bird. Replaces the griffin everywhere (Pilot, Solar and Swell,
+    the platforms, fast travel). To do: the model and rig (Art-Assets bird pipeline), nests at Bird, riding.
 
 ## B: deepening what is built
 

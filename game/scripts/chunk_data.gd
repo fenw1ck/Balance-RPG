@@ -753,7 +753,7 @@ const TOWN_ROADS := {
 	"Crystal": "Ruby (south); the summer passage beyond the town",
 	"Research Station": "Basket (south); the summer passage back to Crystal",
 	"Basket": "the Research Station (north), Bird (east), Tidal (south)",
-	"Bird": "Basket (west); the griffins fly to Good Road, the Capital, Crystal and Tidal",
+	"Bird": "Basket (west); the cliff swallows fly to Good Road, the Capital, Crystal and Tidal",
 	"Tidal": "Basket (north), Coldspot (south); by sea to Pirate's Cove",
 	"Coldspot": "Tidal (north); by sea to Good Road",
 	"Pirate's Cove": "by sea only: the Capital, Tidal",

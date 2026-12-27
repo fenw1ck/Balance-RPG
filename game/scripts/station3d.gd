@@ -2,7 +2,7 @@ class_name Station3D
 extends RefCounted
 ## The Research Station from outside, from the owner's notes (docs/world.md): about ten domes on the ice, joined
 ## by corridors on the ground. Five small sleeping quarters, the greenhouse (glazed), the labs, the galley and the
-## griffin roost (owner, 22 Dec 2026). The way in leads into the station itself (scenes/station.tscn).
+## cliff swallow roost (owner, 22 Dec 2026). The way in leads into the station itself (scenes/station.tscn).
 
 const A := preload("res://scripts/acorn3d.gd")      # the shared toon pieces (box, cyl, rod, ball, mat)
 const SHELL := Color("b8c6d0")
