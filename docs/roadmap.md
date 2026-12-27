@@ -87,7 +87,9 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
 13. **Cliff swallows, the mount** (owner, 26 Dec 2026): the flying mount is a giant cliff swallow, not a
     griffin: an imagined species big enough to ride, otherwise a true cliff swallow (mud nests on the cliffs,
     colonies), which is why the town is called Bird. Replaces the griffin everywhere (Pilot, Solar and Swell,
-    the platforms, fast travel). To do: the model and rig (Art-Assets bird pipeline), nests at Bird, riding.
+    the platforms, fast travel). They eat flying insects (owner, 26 Dec 2026), so feeding them needs an insect
+    catch (nets, or a swarm to fly through). To do: the model and rig (Art-Assets bird pipeline), nests at Bird,
+    riding, insect food.
 
 ## B: deepening what is built
 

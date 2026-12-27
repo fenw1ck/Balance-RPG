@@ -9,13 +9,13 @@
     "skin": 8,
     "hair": 3,
     "eyes": 6,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "3f7a4a"
    },
    "town": "Acorn",
    "age": "adult",
    "skills": "Farmer",
-   "clothes": "bark brown",
-   "summary": "Age: adult; body: female, large; hair style: curly; hair colour: auburn; skin tone: 9; eyes: grey; clothes colour: bark brown",
+   "clothes": "green",
+   "summary": "Age: adult; body: female, large; hair style: curly; hair colour: auburn; skin tone: 9; eyes: grey; clothes colour: green",
    "proposed": true
   },
   "Ash Phoenix": {
@@ -43,13 +43,13 @@
     "skin": 2,
     "hair": 6,
     "eyes": 6,
-    "clothes_hex": "f07a1a"
+    "clothes_hex": "a8243a"
    },
    "town": "Acorn",
    "age": "elder",
    "skills": "Researcher, Bard, Tinker",
-   "clothes": "high-vis orange",
-   "summary": "Age: elder; body: female, large; hair style: curly; hair colour: grey; skin tone: 3; eyes: grey; clothes colour: high-vis orange",
+   "clothes": "crimson",
+   "summary": "Age: elder; body: female, large; hair style: curly; hair colour: grey; skin tone: 3; eyes: grey; clothes colour: crimson",
    "proposed": true
   },
   "Hinta DeWilde": {
@@ -60,13 +60,13 @@
     "skin": 0,
     "hair": 0,
     "eyes": 3,
-    "clothes_hex": "f07a1a"
+    "clothes_hex": "a84a20"
    },
    "town": "Acorn",
    "age": "adult",
    "skills": "Ranch, beekeeper",
-   "clothes": "high-vis orange",
-   "summary": "Age: adult; body: female, thin; hair style: bun; hair colour: black; skin tone: 1; eyes: amber; clothes colour: high-vis orange",
+   "clothes": "rust",
+   "summary": "Age: adult; body: female, thin; hair style: bun; hair colour: black; skin tone: 1; eyes: amber; clothes colour: rust",
    "proposed": true
   },
   "Hope Springs": {
@@ -77,13 +77,13 @@
     "skin": 9,
     "hair": 2,
     "eyes": 1,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "2a4ab8"
    },
    "town": "Acorn",
    "age": "adult",
    "skills": "Healer, Chef",
-   "clothes": "bark brown",
-   "summary": "Age: adult; body: female, medium; hair style: straight; hair colour: brown; skin tone: 10; eyes: dark; clothes colour: bark brown",
+   "clothes": "cobalt",
+   "summary": "Age: adult; body: female, medium; hair style: straight; hair colour: brown; skin tone: 10; eyes: dark; clothes colour: cobalt",
    "proposed": true
   },
   "Laura DeWilde": {
@@ -94,13 +94,13 @@
     "skin": 9,
     "hair": 5,
     "eyes": 4,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "6b6b3a"
    },
    "town": "Bird",
    "age": "adult",
    "skills": "Animal Handling, Pilot",
-   "clothes": "bark brown",
-   "summary": "Age: adult; body: female, large; hair style: ponytail; hair colour: blonde; skin tone: 10; eyes: green; clothes colour: bark brown",
+   "clothes": "olive",
+   "summary": "Age: adult; body: female, large; hair style: ponytail; hair colour: blonde; skin tone: 10; eyes: green; clothes colour: olive",
    "proposed": true
   },
   "Molly Tauve": {
@@ -111,13 +111,13 @@
     "skin": 8,
     "hair": 3,
     "eyes": 3,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "3f7a4a"
    },
    "town": "Acorn",
    "age": "adult",
    "skills": "Mine, Blacksmith",
-   "clothes": "bark brown",
-   "summary": "Age: adult; body: female, thin; hair style: ponytail; hair colour: auburn; skin tone: 9; eyes: amber; clothes colour: bark brown",
+   "clothes": "green",
+   "summary": "Age: adult; body: female, thin; hair style: ponytail; hair colour: auburn; skin tone: 9; eyes: amber; clothes colour: green",
    "proposed": true
   },
   "Sue Shi": {
@@ -125,7 +125,7 @@
     "body": "f_thin",
     "hair_style": "pixie",
     "beard": "none",
-    "skin": 4,
+    "skin": 6,
     "hair": 0,
     "eyes": 1,
     "clothes_hex": "5a7a3a"
@@ -134,7 +134,7 @@
    "age": "adult",
    "skills": "Chef, Fish",
    "clothes": "moss green",
-   "summary": "Age: adult; body: female, thin; hair style: pixie; hair colour: black; skin tone: 5; eyes: dark; clothes colour: moss green",
+   "summary": "Age: adult; body: female, thin; hair style: pixie; hair colour: black; skin tone: 7; eyes: dark; clothes colour: moss green",
    "proposed": true
   },
   "Terry Awhile": {
@@ -145,13 +145,13 @@
     "skin": 8,
     "hair": 7,
     "eyes": 2,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "6b6b3a"
    },
    "town": "Acorn",
    "age": "elder",
    "skills": "Grocer, Jeweller, Healer",
-   "clothes": "bark brown",
-   "summary": "Age: elder; body: female, medium; hair style: curly; hair colour: white; skin tone: 9; eyes: hazel; clothes colour: bark brown",
+   "clothes": "olive",
+   "summary": "Age: elder; body: female, medium; hair style: curly; hair colour: white; skin tone: 9; eyes: hazel; clothes colour: olive",
    "proposed": true
   },
   "Tuck Enroll": {
@@ -179,13 +179,13 @@
     "skin": 5,
     "hair": 3,
     "eyes": 4,
-    "clothes_hex": "6b6b3a"
+    "clothes_hex": "3f7a4a"
    },
    "town": "Acorn",
    "age": "adult",
    "skills": "Captain, seafarer, carpenter, cutter",
-   "clothes": "olive",
-   "summary": "Age: adult; body: male, medium, short beard; hair style: short curls; hair colour: auburn; skin tone: 6; eyes: green; clothes colour: olive",
+   "clothes": "green",
+   "summary": "Age: adult; body: male, medium, short beard; hair style: short curls; hair colour: auburn; skin tone: 6; eyes: green; clothes colour: green",
    "proposed": true
   },
   "Buck Tradition": {
@@ -213,13 +213,13 @@
     "skin": 0,
     "hair": 2,
     "eyes": 2,
-    "clothes_hex": "8e2a24"
+    "clothes_hex": "b8322e"
    },
    "town": "Basket",
    "age": "adult",
    "skills": "Mine, Forester, Ranch, Healer, Bard",
-   "clothes": "barn red",
-   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: brown; skin tone: 1; eyes: hazel; clothes colour: barn red",
+   "clothes": "norwegian red",
+   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: brown; skin tone: 1; eyes: hazel; clothes colour: norwegian red",
    "proposed": true
   },
   "Flora Fauna": {
@@ -281,13 +281,13 @@
     "skin": 5,
     "hair": 6,
     "eyes": 5,
-    "clothes_hex": "b89a70"
+    "clothes_hex": "c8a020"
    },
    "town": "Basket",
    "age": "elder",
    "skills": "Captain, Fish, seafarer, arborist, researcher",
-   "clothes": "tan",
-   "summary": "Age: elder; body: male, thin, short beard; hair style: bun; hair colour: grey; skin tone: 6; eyes: blue; clothes colour: tan",
+   "clothes": "mustard",
+   "summary": "Age: elder; body: male, thin, short beard; hair style: bun; hair colour: grey; skin tone: 6; eyes: blue; clothes colour: mustard",
    "proposed": true
   },
   "Pear Swell": {
@@ -485,13 +485,13 @@
     "skin": 4,
     "hair": 2,
     "eyes": 4,
-    "clothes_hex": "7f8c94"
+    "clothes_hex": "2aa8a8"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Bard, Healer, Grocer",
-   "clothes": "sea grey",
-   "summary": "Age: adult; body: female, large; hair style: pixie; hair colour: brown; skin tone: 5; eyes: green; clothes colour: sea grey",
+   "clothes": "turquoise",
+   "summary": "Age: adult; body: female, large; hair style: pixie; hair colour: brown; skin tone: 5; eyes: green; clothes colour: turquoise",
    "proposed": true
   },
   "Dawn Knight": {
@@ -587,13 +587,13 @@
     "skin": 9,
     "hair": 7,
     "eyes": 3,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "2e2a6a"
    },
    "town": "Capital",
    "age": "elder",
    "skills": "Researcher",
-   "clothes": "black",
-   "summary": "Age: elder; body: male, large, full beard; hair style: spiked; hair colour: white; skin tone: 10; eyes: amber; clothes colour: black",
+   "clothes": "indigo",
+   "summary": "Age: elder; body: male, large, full beard; hair style: spiked; hair colour: white; skin tone: 10; eyes: amber; clothes colour: indigo",
    "proposed": true
   },
   "Austin Tachin": {
@@ -604,13 +604,13 @@
     "skin": 6,
     "hair": 2,
     "eyes": 3,
-    "clothes_hex": "a8243a"
+    "clothes_hex": "a8247a"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Pilot, Animal Handling, Captain, Seafarer",
-   "clothes": "crimson",
-   "summary": "Age: adult; body: male, thin; hair style: pixie; hair colour: brown; skin tone: 7; eyes: amber; clothes colour: crimson",
+   "clothes": "magenta",
+   "summary": "Age: adult; body: male, thin; hair style: pixie; hair colour: brown; skin tone: 7; eyes: amber; clothes colour: magenta",
    "proposed": true
   },
   "Bambi Lion": {
@@ -638,13 +638,13 @@
     "skin": 0,
     "hair": 1,
     "eyes": 1,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "64646e"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Grocer, Captain, Mine, Healer",
-   "clothes": "black",
-   "summary": "Age: adult; body: female, thin; hair style: braided; hair colour: dark brown; skin tone: 1; eyes: dark; clothes colour: black",
+   "clothes": "slate grey",
+   "summary": "Age: adult; body: female, thin; hair style: braided; hair colour: dark brown; skin tone: 1; eyes: dark; clothes colour: slate grey",
    "proposed": true
   },
   "Chey Bold": {
@@ -723,13 +723,13 @@
     "skin": 3,
     "hair": 1,
     "eyes": 1,
-    "clothes_hex": "c8a040"
+    "clothes_hex": "9ac83a"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Carpenter, Jeweler, Blacksmith",
-   "clothes": "gold",
-   "summary": "Age: adult; body: male, large; hair style: straight; hair colour: dark brown; skin tone: 4; eyes: dark; clothes colour: gold",
+   "clothes": "lime",
+   "summary": "Age: adult; body: male, large; hair style: straight; hair colour: dark brown; skin tone: 4; eyes: dark; clothes colour: lime",
    "proposed": true
   },
   "Phil Harmonic": {
@@ -774,13 +774,13 @@
     "skin": 2,
     "hair": 0,
     "eyes": 6,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "2a3a5a"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Fish, tinker, cutter",
-   "clothes": "black",
-   "summary": "Age: adult; body: female, large; hair style: straight; hair colour: black; skin tone: 3; eyes: grey; clothes colour: black",
+   "clothes": "navy",
+   "summary": "Age: adult; body: female, large; hair style: straight; hair colour: black; skin tone: 3; eyes: grey; clothes colour: navy",
    "proposed": true
   },
   "Claire Lee-Wright": {
@@ -791,13 +791,13 @@
     "skin": 8,
     "hair": 0,
     "eyes": 1,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "2e2a6a"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Researcher, Bard, Tinker",
-   "clothes": "black",
-   "summary": "Age: adult; body: female, large; hair style: pixie; hair colour: black; skin tone: 9; eyes: dark; clothes colour: black",
+   "clothes": "indigo",
+   "summary": "Age: adult; body: female, large; hair style: pixie; hair colour: black; skin tone: 9; eyes: dark; clothes colour: indigo",
    "proposed": true
   },
   "Ella Gant": {
@@ -859,13 +859,13 @@
     "skin": 1,
     "hair": 4,
     "eyes": 1,
-    "clothes_hex": "c8343a"
+    "clothes_hex": "a8247a"
    },
    "town": "Coldspot",
    "age": "adult",
    "skills": "Bard, Lumberjack",
-   "clothes": "ribbon red",
-   "summary": "Age: adult; body: male, large; hair style: ponytail; hair colour: copper; skin tone: 2; eyes: dark; clothes colour: ribbon red",
+   "clothes": "magenta",
+   "summary": "Age: adult; body: male, large; hair style: ponytail; hair colour: copper; skin tone: 2; eyes: dark; clothes colour: magenta",
    "proposed": true
   },
   "Clay Potter": {
@@ -927,13 +927,13 @@
     "skin": 6,
     "hair": 4,
     "eyes": 1,
-    "clothes_hex": "c8343a"
+    "clothes_hex": "a8247a"
    },
    "town": "Coldspot",
    "age": "adult",
    "skills": "Cutter, carpenter, jeweler, lumberjack",
-   "clothes": "ribbon red",
-   "summary": "Age: adult; body: female, large; hair style: pixie; hair colour: copper; skin tone: 7; eyes: dark; clothes colour: ribbon red",
+   "clothes": "magenta",
+   "summary": "Age: adult; body: female, large; hair style: pixie; hair colour: copper; skin tone: 7; eyes: dark; clothes colour: magenta",
    "proposed": true
   },
   "Harry Fish": {
@@ -961,13 +961,13 @@
     "skin": 3,
     "hair": 3,
     "eyes": 2,
-    "clothes_hex": "c8a040"
+    "clothes_hex": "9ac83a"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Jeweler, Lumberjack",
-   "clothes": "gold",
-   "summary": "Age: adult; body: female, medium; hair style: straight; hair colour: auburn; skin tone: 4; eyes: hazel; clothes colour: gold",
+   "clothes": "lime",
+   "summary": "Age: adult; body: female, medium; hair style: straight; hair colour: auburn; skin tone: 4; eyes: hazel; clothes colour: lime",
    "proposed": true
   },
   "Paris Stalsis": {
@@ -978,13 +978,13 @@
     "skin": 6,
     "hair": 5,
     "eyes": 5,
-    "clothes_hex": "c8a040"
+    "clothes_hex": "5f8f3a"
    },
    "town": "Ruby",
    "age": "adult",
    "skills": "Healer",
-   "clothes": "gold",
-   "summary": "Age: adult; body: female, large; hair style: curly; hair colour: blonde; skin tone: 7; eyes: blue; clothes colour: gold",
+   "clothes": "leaf green",
+   "summary": "Age: adult; body: female, large; hair style: curly; hair colour: blonde; skin tone: 7; eyes: blue; clothes colour: leaf green",
    "proposed": true
   },
   "Piping Hawkins": {
@@ -1063,13 +1063,13 @@
     "skin": 3,
     "hair": 5,
     "eyes": 6,
-    "clothes_hex": "c0643e"
+    "clothes_hex": "b8322e"
    },
    "town": "Acorn",
    "age": "adult",
    "skills": "Researcher, Cutter, Lumberjack",
-   "clothes": "terracotta",
-   "summary": "Age: adult; body: female, large; hair style: bun; hair colour: blonde; skin tone: 4; eyes: grey; clothes colour: terracotta",
+   "clothes": "norwegian red",
+   "summary": "Age: adult; body: female, large; hair style: bun; hair colour: blonde; skin tone: 4; eyes: grey; clothes colour: norwegian red",
    "proposed": true
   },
   "Gus Tow": {
@@ -1131,13 +1131,13 @@
     "skin": 5,
     "hair": 2,
     "eyes": 2,
-    "clothes_hex": "c0643e"
+    "clothes_hex": "f34700"
    },
    "town": "Cotyledon",
    "age": "adult",
    "skills": "Beekeeper, Carpenter",
-   "clothes": "terracotta",
-   "summary": "Age: adult; body: female, large; hair style: straight; hair colour: brown; skin tone: 6; eyes: hazel; clothes colour: terracotta",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: female, large; hair style: straight; hair colour: brown; skin tone: 6; eyes: hazel; clothes colour: bright orange",
    "proposed": true
   },
   "Peeta Patter": {
@@ -1182,13 +1182,13 @@
     "skin": 2,
     "hair": 3,
     "eyes": 1,
-    "clothes_hex": "b8322e"
+    "clothes_hex": "e8381b"
    },
    "town": "Crystal",
    "age": "adult",
    "skills": "Mine, Blacksmith",
-   "clothes": "norwegian red",
-   "summary": "Age: adult; body: female, large; hair style: straight; hair colour: auburn; skin tone: 3; eyes: dark; clothes colour: Norwegian red",
+   "clothes": "scarlet",
+   "summary": "Age: adult; body: female, large; hair style: straight; hair colour: auburn; skin tone: 3; eyes: dark; clothes colour: scarlet",
    "proposed": true
   },
   "Chance Encounter": {
@@ -1216,13 +1216,13 @@
     "skin": 5,
     "hair": 5,
     "eyes": 1,
-    "clothes_hex": "e8c040"
+    "clothes_hex": "a8e0c0"
    },
    "town": "Basket",
    "age": "adult",
    "skills": "Farmer, Fish",
-   "clothes": "yellow",
-   "summary": "Age: adult; body: female, large; hair style: ponytail; hair colour: blonde; skin tone: 6; eyes: dark; clothes colour: yellow",
+   "clothes": "mint",
+   "summary": "Age: adult; body: female, large; hair style: ponytail; hair colour: blonde; skin tone: 6; eyes: dark; clothes colour: mint",
    "proposed": true
   },
   "Douglas Fir": {
@@ -1284,13 +1284,13 @@
     "skin": 2,
     "hair": 3,
     "eyes": 1,
-    "clothes_hex": "b8322e"
+    "clothes_hex": "e8381b"
    },
    "town": "Crystal",
    "age": "adult",
    "skills": "Healer, Animal Handling (vet)",
-   "clothes": "norwegian red",
-   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: auburn; skin tone: 3; eyes: dark; clothes colour: Norwegian red",
+   "clothes": "scarlet",
+   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: auburn; skin tone: 3; eyes: dark; clothes colour: scarlet",
    "proposed": true
   },
   "Ken Nell": {
@@ -1301,13 +1301,13 @@
     "skin": 1,
     "hair": 3,
     "eyes": 6,
-    "clothes_hex": "e8c040"
+    "clothes_hex": "9ac83a"
    },
    "town": "Crystal",
    "age": "adult",
    "skills": "Musher, Animal Handling (dog breeder)",
-   "clothes": "yellow",
-   "summary": "Age: adult; body: male, large, full beard; hair style: braided; hair colour: auburn; skin tone: 2; eyes: grey; clothes colour: yellow",
+   "clothes": "lime",
+   "summary": "Age: adult; body: male, large, full beard; hair style: braided; hair colour: auburn; skin tone: 2; eyes: grey; clothes colour: lime",
    "proposed": true
   },
   "Sunny Skies": {
@@ -1318,13 +1318,13 @@
     "skin": 6,
     "hair": 1,
     "eyes": 6,
-    "clothes_hex": "b8322e"
+    "clothes_hex": "e8381b"
    },
    "town": "Bird",
    "age": "adult",
    "skills": "Pilot, Animal Handling",
-   "clothes": "norwegian red",
-   "summary": "Age: adult; body: female, large; hair style: bun; hair colour: dark brown; skin tone: 7; eyes: grey; clothes colour: Norwegian red",
+   "clothes": "scarlet",
+   "summary": "Age: adult; body: female, large; hair style: bun; hair colour: dark brown; skin tone: 7; eyes: grey; clothes colour: scarlet",
    "proposed": true
   },
   "Bon Chance": {
@@ -1352,13 +1352,13 @@
     "skin": 4,
     "hair": 2,
     "eyes": 2,
-    "clothes_hex": "6b6b3a"
+    "clothes_hex": "2a7a7a"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Farmer, arborist, beekeeper, healer",
-   "clothes": "olive",
-   "summary": "Age: adult; body: male, large, full beard; hair style: short curls; hair colour: brown; skin tone: 5; eyes: hazel; clothes colour: olive",
+   "clothes": "teal",
+   "summary": "Age: adult; body: male, large, full beard; hair style: short curls; hair colour: brown; skin tone: 5; eyes: hazel; clothes colour: teal",
    "proposed": true
   },
   "Dale Ease": {
@@ -1369,13 +1369,13 @@
     "skin": 3,
     "hair": 5,
     "eyes": 0,
-    "clothes_hex": "c89a3a"
+    "clothes_hex": "5f8f3a"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Grocer, Mine, Lumber, Tinker",
-   "clothes": "ochre",
-   "summary": "Age: adult; body: male, medium, short beard; hair style: straight; hair colour: blonde; skin tone: 4; eyes: brown; clothes colour: ochre",
+   "clothes": "leaf green",
+   "summary": "Age: adult; body: male, medium, short beard; hair style: straight; hair colour: blonde; skin tone: 4; eyes: brown; clothes colour: leaf green",
    "proposed": true
   },
   "Hank O’Hare": {
@@ -1403,13 +1403,13 @@
     "skin": 5,
     "hair": 3,
     "eyes": 3,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "2f5a34"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Blacksmithing, Mine, Chef",
-   "clothes": "brown",
-   "summary": "Age: adult; body: female, large; hair style: braided; hair colour: auburn; skin tone: 6; eyes: amber; clothes colour: brown",
+   "clothes": "forest green",
+   "summary": "Age: adult; body: female, large; hair style: braided; hair colour: auburn; skin tone: 6; eyes: amber; clothes colour: forest green",
    "proposed": true
   },
   "Lee Starbeard": {
@@ -1420,13 +1420,13 @@
     "skin": 2,
     "hair": 1,
     "eyes": 5,
-    "clothes_hex": "2a3a5a"
+    "clothes_hex": "2e2a6a"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Captain, fish, pilot",
-   "clothes": "navy",
-   "summary": "Age: adult; body: male, medium, full beard; hair style: ponytail; hair colour: dark brown; skin tone: 3; eyes: blue; clothes colour: navy",
+   "clothes": "indigo",
+   "summary": "Age: adult; body: male, medium, full beard; hair style: ponytail; hair colour: dark brown; skin tone: 3; eyes: blue; clothes colour: indigo",
    "proposed": true
   },
   "Quinn Tuple": {
@@ -1454,13 +1454,13 @@
     "skin": 1,
     "hair": 0,
     "eyes": 5,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "2a3a5a"
    },
    "town": "Pirate's Cove",
    "age": "adult",
    "skills": "Tinker, Pilot, Jeweller, Carpenter, Bard",
-   "clothes": "black",
-   "summary": "Age: adult; body: female, medium; hair style: ponytail; hair colour: black; skin tone: 2; eyes: blue; clothes colour: black",
+   "clothes": "navy",
+   "summary": "Age: adult; body: female, medium; hair style: ponytail; hair colour: black; skin tone: 2; eyes: blue; clothes colour: navy",
    "proposed": true
   },
   "Beau Stern": {
@@ -1573,13 +1573,13 @@
     "skin": 7,
     "hair": 1,
     "eyes": 0,
-    "clothes_hex": "6a4a32"
+    "clothes_hex": "4a6a8f"
    },
    "town": "Bird",
    "age": "adult",
    "skills": "Pilot, Animal Handling, Research, seafarer",
-   "clothes": "brown",
-   "summary": "Age: adult; body: male, large, full beard; hair style: pixie; hair colour: dark brown; skin tone: 8; eyes: brown; clothes colour: brown",
+   "clothes": "denim",
+   "summary": "Age: adult; body: male, large, full beard; hair style: pixie; hair colour: dark brown; skin tone: 8; eyes: brown; clothes colour: denim",
    "proposed": true
   },
   "Bess Friend": {
@@ -1794,13 +1794,13 @@
     "skin": 7,
     "hair": 4,
     "eyes": 6,
-    "clothes_hex": "e0602a"
+    "clothes_hex": "f07a1a"
    },
    "town": "Ruby",
    "age": "adult",
    "skills": "Lumberjack, Carpenter, Mine",
-   "clothes": "lava orange",
-   "summary": "Age: adult; body: female, thin; hair style: ponytail; hair colour: copper; skin tone: 8; eyes: grey; clothes colour: lava orange",
+   "clothes": "high-vis orange",
+   "summary": "Age: adult; body: female, thin; hair style: ponytail; hair colour: copper; skin tone: 8; eyes: grey; clothes colour: high-vis orange",
    "proposed": true
   },
   "Sam Witch": {
@@ -1811,13 +1811,13 @@
     "skin": 3,
     "hair": 5,
     "eyes": 6,
-    "clothes_hex": "e0602a"
+    "clothes_hex": "f34700"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Chef, Grocer",
-   "clothes": "lava orange",
-   "summary": "Age: adult; body: male, large; hair style: straight; hair colour: blonde; skin tone: 4; eyes: grey; clothes colour: lava orange",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: male, large; hair style: straight; hair colour: blonde; skin tone: 4; eyes: grey; clothes colour: bright orange",
    "proposed": true
   },
   "Graham Crust": {
@@ -1828,13 +1828,13 @@
     "skin": 9,
     "hair": 1,
     "eyes": 2,
-    "clothes_hex": "4a4a4e"
+    "clothes_hex": "4a6a8f"
    },
    "town": "Ruby",
    "age": "adult",
    "skills": "Chef, Mine, Researcher",
-   "clothes": "soot grey",
-   "summary": "Age: adult; body: male, large, full beard; hair style: straight; hair colour: dark brown; skin tone: 10; eyes: hazel; clothes colour: soot grey",
+   "clothes": "denim",
+   "summary": "Age: adult; body: male, large, full beard; hair style: straight; hair colour: dark brown; skin tone: 10; eyes: hazel; clothes colour: denim",
    "proposed": true
   },
   "Woody Quarry": {
@@ -1845,13 +1845,13 @@
     "skin": 7,
     "hair": 2,
     "eyes": 6,
-    "clothes_hex": "4a4a4e"
+    "clothes_hex": "2a3a5a"
    },
    "town": "Ruby",
    "age": "adult",
    "skills": "Mine, Carpenter, Lumberjack",
-   "clothes": "soot grey",
-   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: brown; skin tone: 8; eyes: grey; clothes colour: soot grey",
+   "clothes": "navy",
+   "summary": "Age: adult; body: male, thin, short beard; hair style: pixie; hair colour: brown; skin tone: 8; eyes: grey; clothes colour: navy",
    "proposed": true
   },
   "Albert Ross": {
@@ -1862,13 +1862,13 @@
     "skin": 4,
     "hair": 3,
     "eyes": 6,
-    "clothes_hex": "e87a6a"
+    "clothes_hex": "f34700"
    },
    "town": "Bird",
    "age": "adult",
    "skills": "Pilot, Animal Handling, Captain, Seafarer",
-   "clothes": "coral",
-   "summary": "Age: adult; body: male, medium; hair style: short curls; hair colour: auburn; skin tone: 5; eyes: grey; clothes colour: coral",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: male, medium; hair style: short curls; hair colour: auburn; skin tone: 5; eyes: grey; clothes colour: bright orange",
    "proposed": true
   },
   "Honey Saltwater": {
@@ -1930,13 +1930,13 @@
     "skin": 0,
     "hair": 0,
     "eyes": 1,
-    "clothes_hex": "d8c49a"
+    "clothes_hex": "9ac83a"
    },
    "town": "Cotyledon",
    "age": "adult",
    "skills": "Farmer, Rancher",
-   "clothes": "sand",
-   "summary": "Age: adult; body: female, thin; hair style: short curls; hair colour: black; skin tone: 1; eyes: dark; clothes colour: sand",
+   "clothes": "lime",
+   "summary": "Age: adult; body: female, thin; hair style: short curls; hair colour: black; skin tone: 1; eyes: dark; clothes colour: lime",
    "proposed": true
   },
   "Reed Carefully": {
@@ -1947,13 +1947,13 @@
     "skin": 4,
     "hair": 2,
     "eyes": 2,
-    "clothes_hex": "e87a6a"
+    "clothes_hex": "f34700"
    },
    "town": "Research Station",
    "age": "adult",
    "skills": "Fish, Research",
-   "clothes": "coral",
-   "summary": "Age: adult; body: male, large, short beard; hair style: spiked; hair colour: brown; skin tone: 5; eyes: hazel; clothes colour: coral",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: male, large, short beard; hair style: spiked; hair colour: brown; skin tone: 5; eyes: hazel; clothes colour: bright orange",
    "proposed": true
   },
   "Vin Number": {
@@ -1981,13 +1981,13 @@
     "skin": 3,
     "hair": 2,
     "eyes": 4,
-    "clothes_hex": "e87a6a"
+    "clothes_hex": "f34700"
    },
    "town": "Good Road",
    "age": "adult",
    "skills": "Fish, Seafarer, Captain",
-   "clothes": "coral",
-   "summary": "Age: adult; body: male, medium; hair style: short curls; hair colour: brown; skin tone: 4; eyes: green; clothes colour: coral",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: male, medium; hair style: short curls; hair colour: brown; skin tone: 4; eyes: green; clothes colour: bright orange",
    "proposed": true
   },
   "Robyn Banks": {
@@ -2066,13 +2066,13 @@
     "skin": 9,
     "hair": 6,
     "eyes": 0,
-    "clothes_hex": "c8a040"
+    "clothes_hex": "e8b020"
    },
    "town": "Capital",
    "age": "elder",
    "skills": "Chef, Grocer",
-   "clothes": "gold",
-   "summary": "Age: elder; body: male, medium, short beard; hair style: short curls; hair colour: grey; skin tone: 10; eyes: brown; clothes colour: gold",
+   "clothes": "oilskin yellow",
+   "summary": "Age: elder; body: male, medium, short beard; hair style: short curls; hair colour: grey; skin tone: 10; eyes: brown; clothes colour: oilskin yellow",
    "proposed": true
   },
   "Penny Spent": {
@@ -2117,13 +2117,13 @@
     "skin": 9,
     "hair": 1,
     "eyes": 4,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "64646e"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Chef, Farmer",
-   "clothes": "black",
-   "summary": "Age: adult; body: male, thin; hair style: bun; hair colour: dark brown; skin tone: 10; eyes: green; clothes colour: black",
+   "clothes": "slate grey",
+   "summary": "Age: adult; body: male, thin; hair style: bun; hair colour: dark brown; skin tone: 10; eyes: green; clothes colour: slate grey",
    "proposed": true
   },
   "Ivy Leg": {
@@ -2134,13 +2134,13 @@
     "skin": 9,
     "hair": 6,
     "eyes": 2,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "2e2a6a"
    },
    "town": "Capital",
    "age": "elder",
    "skills": "Researcher, Healer",
-   "clothes": "black",
-   "summary": "Age: elder; body: female, thin; hair style: pixie; hair colour: grey; skin tone: 10; eyes: hazel; clothes colour: black",
+   "clothes": "indigo",
+   "summary": "Age: elder; body: female, thin; hair style: pixie; hair colour: grey; skin tone: 10; eyes: hazel; clothes colour: indigo",
    "proposed": true
   },
   "Bea Holder": {
@@ -2185,13 +2185,13 @@
     "skin": 3,
     "hair": 3,
     "eyes": 2,
-    "clothes_hex": "c0643e"
+    "clothes_hex": "f34700"
    },
    "town": "Cotyledon",
    "age": "adult",
    "skills": "Rancher, Blacksmith, Carpenter",
-   "clothes": "terracotta",
-   "summary": "Age: adult; body: female, large; hair style: braided; hair colour: auburn; skin tone: 4; eyes: hazel; clothes colour: terracotta",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: female, large; hair style: braided; hair colour: auburn; skin tone: 4; eyes: hazel; clothes colour: bright orange",
    "proposed": true
   },
   "Hazel Nutt": {
@@ -2236,13 +2236,13 @@
     "skin": 6,
     "hair": 1,
     "eyes": 0,
-    "clothes_hex": "c0643e"
+    "clothes_hex": "f34700"
    },
    "town": "Cotyledon",
    "age": "adult",
    "skills": "Chef, Rancher, Carpenter, Animal Handling",
-   "clothes": "terracotta",
-   "summary": "Age: adult; body: male, large, full beard; hair style: straight; hair colour: dark brown; skin tone: 7; eyes: brown; clothes colour: terracotta",
+   "clothes": "bright orange",
+   "summary": "Age: adult; body: male, large, full beard; hair style: straight; hair colour: dark brown; skin tone: 7; eyes: brown; clothes colour: bright orange",
    "proposed": true
   },
   "Cy Lowe": {
@@ -2287,13 +2287,13 @@
     "skin": 3,
     "hair": 0,
     "eyes": 4,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "2a3a5a"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Jeweler, Tinker, Mine",
-   "clothes": "black",
-   "summary": "Age: adult; body: female, thin; hair style: pixie; hair colour: black; skin tone: 4; eyes: green; clothes colour: black",
+   "clothes": "navy",
+   "summary": "Age: adult; body: female, thin; hair style: pixie; hair colour: black; skin tone: 4; eyes: green; clothes colour: navy",
    "proposed": true
   },
   "Rich Patron": {
@@ -2304,13 +2304,13 @@
     "skin": 2,
     "hair": 6,
     "eyes": 5,
-    "clothes_hex": "c8a040"
+    "clothes_hex": "9ac83a"
    },
    "town": "Capital",
    "age": "elder",
    "skills": "Grocer, Bard, Researcher",
-   "clothes": "gold",
-   "summary": "Age: elder; body: male, large; hair style: straight; hair colour: grey; skin tone: 3; eyes: blue; clothes colour: gold",
+   "clothes": "lime",
+   "summary": "Age: elder; body: male, large; hair style: straight; hair colour: grey; skin tone: 3; eyes: blue; clothes colour: lime",
    "proposed": true
   },
   "Otto Graf": {
@@ -2321,13 +2321,13 @@
     "skin": 4,
     "hair": 3,
     "eyes": 2,
-    "clothes_hex": "a8243a"
+    "clothes_hex": "a8247a"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Bard, Researcher, Tinker",
-   "clothes": "crimson",
-   "summary": "Age: adult; body: male, medium, short beard; hair style: ponytail; hair colour: auburn; skin tone: 5; eyes: hazel; clothes colour: crimson",
+   "clothes": "magenta",
+   "summary": "Age: adult; body: male, medium, short beard; hair style: ponytail; hair colour: auburn; skin tone: 5; eyes: hazel; clothes colour: magenta",
    "proposed": true
   },
   "Ana Lyst": {
@@ -2338,13 +2338,13 @@
     "skin": 5,
     "hair": 1,
     "eyes": 0,
-    "clothes_hex": "2a2a2e"
+    "clothes_hex": "64646e"
    },
    "town": "Capital",
    "age": "adult",
    "skills": "Researcher, Grocer",
-   "clothes": "black",
-   "summary": "Age: adult; body: female, medium; hair style: straight; hair colour: dark brown; skin tone: 6; eyes: brown; clothes colour: black",
+   "clothes": "slate grey",
+   "summary": "Age: adult; body: female, medium; hair style: straight; hair colour: dark brown; skin tone: 6; eyes: brown; clothes colour: slate grey",
    "proposed": true
   },
   "Bart Ender": {

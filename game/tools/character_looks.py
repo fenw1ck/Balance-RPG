@@ -21,7 +21,11 @@ CLOTHES = {
     "sand": "d8c49a", "high-vis orange": "f07a1a", "moss green": "5a7a3a", "olive": "6b6b3a", "tan": "b89a70",
     "yellow": "e8c040", "wine": "6a2438", "brown": "6a4a32", "navy": "2a3a5a", "green": "3f7a4a",
     "oilskin yellow": "e8b020", "blue": "3f6aa0", "ochre": "c89a3a", "grey": "8a8a8a", "glow blue": "5ac8f0",
-    "turquoise": "2aa8a8",
+    "turquoise": "2aa8a8", "slate grey": "64646e", "indigo": "2e2a6a", "magenta": "a8247a", "scarlet": "e8381b",
+    "plum": "5a2a5a", "forest green": "2f5a34", "teal": "2a7a7a", "rust": "a84a20", "charcoal": "3a3a40",
+    "steel blue": "4a7aa8", "mustard": "c8a020", "mint": "a8e0c0", "lavender": "b8a8e0", "maroon": "6a1a24",
+    "sky blue": "7ab8e8", "rose": "e07a98", "cobalt": "2a4ab8", "bright orange": "f34700", "pine green": "23503a",
+    "periwinkle": "8a8ae0", "lime": "9ac83a", "berry": "8a2450",
 }
 
 

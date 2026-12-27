@@ -21,6 +21,8 @@ static func figure(name: String) -> Node3D:
 	var col := Appearance.distinct(Color(String(look.get("clothes_hex", "6b7d3a"))), [skin, hair])
 	dress(fig, town, name.length(), col)
 	stand_apart(fig, [skin, hair])
+	if fig.has_meta("legs_under"):              # legs under a long skirt or robe wear its colour, so a step never
+		Appearance.paint(fig, "trouser_col", col.darkened(0.15))   # shows a different colour through it
 	var ok: Dictionary = approved().get(name, {})
 	if not ok.is_empty():                       # approved as final: exactly the colours the owner saw
 		var body := fig.find_child("body", true, false) as MeshInstance3D
@@ -30,6 +32,7 @@ static func figure(name: String) -> Node3D:
 			sm.set_shader_parameter("top_col", Color(minf(t.r / 0.64, 1.0), minf(t.g / 0.64, 1.0), minf(t.b / 0.64, 1.0)))
 			sm.set_shader_parameter("trouser_col", Color(String(ok.trousers)))
 			sm.set_shader_parameter("boot_col", Color(String(ok.boots)))
+	BodyWrap.bind_kit(fig)                     # everything worn follows the bone it sits on
 	return fig
 
 

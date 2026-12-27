@@ -27,7 +27,7 @@ static func torso_points(fig: Node3D) -> PackedVector3Array:
 
 ## A mesh's vertices as the figure stands (skinned by its skeleton's pose: the bind pose is a T-pose, the
 ## figure stands with its arms down), in the figure's space.
-static func posed(fig: Node3D, m: MeshInstance3D) -> PackedVector3Array:
+static func posed(fig: Node3D, m: MeshInstance3D, idle := true) -> PackedVector3Array:
 	var t := Transform3D()
 	var node: Node = m
 	while node != null and node != fig:
@@ -39,8 +39,31 @@ static func posed(fig: Node3D, m: MeshInstance3D) -> PackedVector3Array:
 	var skel := m.get_node_or_null(m.skeleton) as Skeleton3D if m.skeleton != NodePath() else null
 	var out := PackedVector3Array()
 	if skel == null or m.skin == null or arr[Mesh.ARRAY_BONES] == null:
+		# a mesh hung on a bone (hair on the head): out of the scene its attachment hasn't moved with the
+		# pose yet, so place it by the bone's own pose (the garland went round the hair where it wasn't)
+		var tb := Transform3D()
+		node = m
+		while node != null and node != fig:
+			if node is BoneAttachment3D and node.get_parent() is Skeleton3D:
+				var sk := node.get_parent() as Skeleton3D
+				if idle:
+					_idle_pose(fig, sk)
+				var bi := sk.find_bone((node as BoneAttachment3D).bone_name)
+				var tsk := Transform3D()
+				var n2: Node = sk
+				while n2 != null and n2 != fig:
+					if n2 is Node3D:
+						tsk = (n2 as Node3D).transform * tsk
+					n2 = n2.get_parent()
+				tb = tsk * (sk.get_bone_global_pose(bi) if bi >= 0 else Transform3D()) * tb
+				break
+			if node is Node3D:
+				tb = (node as Node3D).transform * tb
+			node = node.get_parent()
+			if node == fig:
+				tb = tb
 		for p in v:
-			out.append(t * p)
+			out.append(tb * p)
 		return out
 	# the skeleton's transform, not the mesh's own: skinned vertices are placed by the bones
 	var ts := Transform3D()
@@ -49,7 +72,8 @@ static func posed(fig: Node3D, m: MeshInstance3D) -> PackedVector3Array:
 		if node is Node3D:
 			ts = (node as Node3D).transform * ts
 		node = node.get_parent()
-	_idle_pose(fig, skel)
+	if idle:
+		_idle_pose(fig, skel)
 	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 	var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 	var per := bones.size() / v.size()
@@ -297,15 +321,34 @@ static func surface_point(fig: Node3D, y: float, a: float, e := 0.0) -> Vector3:
 ## A garment that hangs from y_top to y_hem round the body, as close as `ease`, widening by `flare` at the hem
 ## (more toward the bottom). y_from..y_to draws only part of it (a ribbon on a skirt, an apron's band) on the
 ## same shape; arc < TAU makes a panel centred at `facing` (0 the front, PI the back).
-static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 0.0, ease := 0.012,
-		y_from := INF, y_to := INF, arc := TAU, facing := 0.0) -> MeshInstance3D:
+## Layers (owner, 26 Dec 2026: "a circle defined for the waist that corresponds to the vertex map, and then the
+## depth of each item"): every piece of one garment shares its outline (the body's, hung from y_top) and its
+## flare; `layer` puts a piece one LAYER deeper out than the one under it, so a ribbon or ruffle lies on the skirt
+## beneath it instead of hovering off it or sinking into it. `flare_from`: how far down (0 the top, 1 the hem)
+## the flare begins, so a skirt can be fitted to the knee and flare below.
+const LAYER := 0.006
+
+static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 0.0, ease := 0.008,
+		y_from := INF, y_to := INF, arc := TAU, facing := 0.0, layer := 0, flare_from := 0.0) -> MeshInstance3D:
 	var y0 := y_top if y_from == INF else y_from
 	var y1 := y_hem if y_to == INF else y_to
-	var rows := maxi(2, int(absf(y0 - y1) / 0.03) + 1)
+	# rows on one grid from y_top, so every layer of a garment has its rows at the same heights
+	var ys: Array[float] = [y0]
+	var kk := 1
+	while true:
+		var yy := y_top - kk * 0.03
+		kk += 1
+		if yy >= y0 - 0.001:
+			continue
+		if yy <= y1 + 0.001:
+			break
+		ys.append(yy)
+	ys.append(y1)
+	var rows := ys.size()
 	var cols := ROUND if arc >= TAU - 0.001 else maxi(3, int(ROUND * arc / TAU) + 1)
 	var grid := []
 	for i in rows:
-		var y := lerpf(y0, y1, float(i) / (rows - 1))
+		var y: float = ys[i]
 		var t := clampf((y_top - y) / maxf(y_top - y_hem, 0.01), 0.0, 1.0)
 		var r := hang(fig, y_top, y_hem, y)
 		var row := []
@@ -313,7 +356,8 @@ static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 
 			var a := facing + (TAU * j / ROUND if arc >= TAU - 0.001 else lerpf(-arc * 0.5, arc * 0.5, float(j) / (cols - 1)))
 			var f := fposmod(a / TAU * ROUND, ROUND)
 			var k := int(f)
-			var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + ease + flare * t * t
+			var tf := clampf((t - flare_from) / maxf(1.0 - flare_from, 0.01), 0.0, 1.0)
+			var rad := lerpf(r[k], r[(k + 1) % ROUND], f - k) + ease + layer * LAYER + flare * tf * tf
 			row.append(Vector3(sin(a) * rad, y, -cos(a) * rad))
 		grid.append(row)
 	var st := SurfaceTool.new()
@@ -355,8 +399,8 @@ static func hang(fig: Node3D, y_top: float, y_hem: float, y: float) -> PackedFlo
 
 
 ## A band round the body (a sash, an obi), close to it.
-static func band(fig: Node3D, y0: float, y1: float, col: Color, ease := 0.01) -> MeshInstance3D:
-	return skirt(fig, y1, y0, col, 0.0, ease)
+static func band(fig: Node3D, y0: float, y1: float, col: Color, ease := 0.008, layer := 1) -> MeshInstance3D:
+	return skirt(fig, y1, y0, col, 0.0, ease, INF, INF, TAU, 0.0, layer)
 
 
 ## A ring resting on the head, over the hair (a garland, a crown): `n` points round it, higher at the front
@@ -401,9 +445,13 @@ static func head_ring(fig: Node3D, n := 12, drop_front := 0.045, drop_back := 0.
 			near += 1
 	cx /= maxf(near, 1)
 	cz /= maxf(near, 1)
+	# on the hair all the way round: its front a little above the hairline, never on the bare forehead
+	var hl := hairline(fig)
+	var front_h := minf(top - drop_front, maxf(hl + 0.02, top - 0.09))
+	var back_h := front_h - (drop_back - drop_front)
 	for i in n:
 		var a := TAU * i / n                       # 0 the front (-z)
-		var h := top - lerpf(drop_front, drop_back, (1.0 - cos(a)) * 0.5)
+		var h := lerpf(front_h, back_h, (1.0 - cos(a)) * 0.5)
 		var d := Vector2(sin(a), -cos(a))
 		var best := 0.06
 		for q in pts:
@@ -719,3 +767,74 @@ static func hood_down(fig: Node3D, col: Color) -> Node3D:
 	var rim := skirt(fig, y0, y0 - 0.2, col.darkened(0.12), 0.004, 0.013, y0 - 0.005, y0 - 0.03, 1.25, PI)
 	n.add_child(rim)
 	return n
+
+
+# ---------- worn things follow the body (owner, 26 Dec 2026: the goggles "can't find where they need to be"):
+# each piece is built against the idle's first frame, then attached to the bone it sits on, so the head's and
+# the hips' movement carries it instead of leaving it behind ----------
+
+## Attach every piece of the figure's town kit to its bone: things on the head to the head, things on the chest
+## to the upper spine, things at the waist and below to the pelvis.
+static func bind_kit(fig: Node3D) -> void:
+	var skel := fig.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null:
+		return
+	_idle_pose(fig, skel)
+	var ts := Transform3D()
+	var node: Node = skel
+	while node != null and node != fig:
+		if node is Node3D:
+			ts = (node as Node3D).transform * ts
+		node = node.get_parent()
+	var eyes := eye_centres(fig)
+	var neck_y: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.12
+	for kit in fig.get_children():
+		if not String(kit.name).ends_with("Kit"):
+			continue
+		for c in kit.get_children():
+			if not (c is Node3D):
+				continue
+			var cy := _centre_y(c as Node3D)
+			var bone := "Head" if cy > neck_y else ("spine_03" if cy > 1.2 else "pelvis")
+			var bi := _find_bone(skel, bone)
+			if bi < 0:
+				continue
+			var ba := skel.get_node_or_null("Wear_" + bone) as BoneAttachment3D
+			if ba == null:
+				ba = BoneAttachment3D.new()
+				ba.name = "Wear_" + bone
+				ba.bone_name = skel.get_bone_name(bi)
+				skel.add_child(ba)
+			var in_fig := (kit as Node3D).transform * (c as Node3D).transform
+			kit.remove_child(c)
+			ba.add_child(c)
+			(c as Node3D).transform = skel.get_bone_global_pose(bi).affine_inverse() * ts.affine_inverse() * in_fig
+
+
+static func _find_bone(skel: Skeleton3D, name: String) -> int:
+	var bi := skel.find_bone(name)
+	if bi >= 0:
+		return bi
+	for b in skel.get_bone_count():
+		if skel.get_bone_name(b).to_lower() == name.to_lower():
+			return b
+	return -1
+
+
+## The middle height of a piece (its meshes' bounds), in the figure's space.
+static func _centre_y(n: Node3D) -> float:
+	var lo := INF
+	var hi := -INF
+	var stack: Array = [[n, n.transform]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var nd: Node3D = item[0]
+		var t: Transform3D = item[1]
+		if nd is MeshInstance3D and (nd as MeshInstance3D).mesh:
+			var ab := t * (nd as MeshInstance3D).mesh.get_aabb()
+			lo = minf(lo, ab.position.y)
+			hi = maxf(hi, ab.end.y)
+		for ch in nd.get_children():
+			if ch is Node3D:
+				stack.append([ch, t * (ch as Node3D).transform])
+	return (lo + hi) * 0.5 if lo < INF else n.transform.origin.y

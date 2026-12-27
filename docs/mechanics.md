@@ -103,14 +103,15 @@ Perishable food has a clock: fish, fresh produce and cooked dishes each keep a f
 - **The mount is a cliff swallow** (owner, 26 Dec 2026: "rather than the griffin"): an imagined species,
   large enough for a person to ride, but otherwise a cliff swallow in every way (look, flight, mud nests on
   the cliffs, colonies). It is why Bird is called Bird. Everything below that was decided for griffins now holds
-  for the cliff swallows. Open for the owner: their food (real cliff swallows eat flying insects; the
-  griffin's slop is kept until decided).
+  for the cliff swallows. They eat flying insects, as real cliff swallows do (owner, 26 Dec
+  2026), not slop.
 
 - **The only flying creature, and the only way to fly** (no planes or machines). Pilot is the skill.
 - **Affinity works as it does for the dogs** (docs/dogsledding.md).
 - **HP:** a cliff swallow starts at 200 HP (higher than a dog) and can rise to 500 HP by being ridden, fed slop
   that is not rancid, groomed, given housing upgrades, or praised (one praise a day counts).
-- **Food:** cliff swallows eat slop, with the same HP values as for the dogs.
+- **Food:** cliff swallows eat flying insects (owner, 26 Dec 2026), with the same HP values the dogs' slop has
+  until tuned.
 - **Named cliff swallows:** Solar (Jen Errator's, grimed with her at Bird) and Swell (Ben Lookin's, grimed after Ben;
   he flew home to Bird).
 - **Cliff swallow platforms** open cliff swallow travel to a place: 400 wood or 400 stone, plus 10 Iron Bar, at Ruby, Bird,
