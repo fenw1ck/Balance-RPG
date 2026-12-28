@@ -217,3 +217,10 @@ Dustin Mai-i and Martha Merrier approved, with the long coat. The coat is a sing
 
 Checked by the character tests and by tools/run_garment_check.sh (measured, from an identification render). Next: the Henley and trousers as sewn pieces, then the other towns' outfits, then hair as a layer, then fresh cards for rounds 14–16.
 Rule change (28 Dec 2026): one person may show several new items when none lies beneath or touches another new item (hair with trousers, boots with a shirt).
+Plan for the next rounds (owner, 28 Dec 2026):
+1. Rusty: the sewn Henley and his bun as a hair layer.
+2. Mark: once Rusty's Henley passes, his braid as a layer and the sewn trousers.
+3. A first town outfit: its boots and shirt together, with the bald hairstyle.
+4. Short hair (a bob just above the shoulders) until town clothes are approved; long hair after that.
+
+People from rounds 14–16 come back as their items come up.
