@@ -1,8 +1,8 @@
 {
  "_note": "What is new on each person this round, shown on their card (owner, 26 Dec 2026), and states chosen so each new person has only one thing not yet approved (owner, 27 Dec 2026). Update every round.",
  "people": {
-  "Dustin Mai-i": "The coat as the outer layer over the approved Henley and trousers: nothing cuts into the body, collar held outside the coat, waist edges matched",
-  "Martha Merrier": "The coat as the outer layer over the approved Henley and trousers: nothing cuts into the body, collar held outside the coat, waist edges matched",
+  "Dustin Mai-i": "Coat: shoulder crests filled (cut by a ring round the neck), collar shaded darker inside with a crease at the fold, no seam line at the sleeves",
+  "Martha Merrier": "Coat: shoulder crests filled (cut by a ring round the neck), collar shaded darker inside with a crease at the fold, no seam line at the sleeves",
   "Dawn Knight": "Hooded sweater as one item: the hood's teardrop opening is its only V; it lies out onto the shoulders; smoother edges",
   "Sharp Tern": "Spikes each placed, angled and sized a little differently",
   "Angus Prime": "Bun three times the size (its base as before); bangs across, above the brows, a little higher in the middle",
@@ -11,9 +11,7 @@
   "Dusty Days": "Crystal's kuspuk with its trim",
   "Boyd Howdy": "Cotyledon's clothes",
   "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
-  "Malcolm Tent": "Good Road's knit turtleneck sweater",
-  "Rusty Razor": "Trousers now their own garment too, under the Henley's hem",
-  "Mark King": "Trousers now their own garment too, under the Henley's hem"
+  "Malcolm Tent": "Good Road's knit turtleneck sweater"
  },
  "states": {
   "Cliff Hanger": {

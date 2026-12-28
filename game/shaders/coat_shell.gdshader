@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform sampler2D extra_tex : filter_linear_mipmap;
+uniform sampler2D extra_tex : filter_nearest;   // (blended, the sleeve edge passed through the cuffs' value and drew dark dots along it)
 uniform vec4 coat_col : source_color = vec4(0.42, 0.26, 0.16, 1.0);
 uniform float cuff_layer = 0.0;
 

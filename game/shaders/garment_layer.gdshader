@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform sampler2D garment_tex : filter_linear_mipmap;
+uniform sampler2D garment_tex : filter_linear;   // (no mipmaps: averaged across UV seams, they cut cracks)
 uniform vec4 col : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 // a layer over this one (the coat over the Henley): where it covers fully (its map's B), this isn't drawn
 uniform sampler2D hide_tex : filter_nearest;

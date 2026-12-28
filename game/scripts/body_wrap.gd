@@ -1026,6 +1026,10 @@ static func bind_kit(fig: Node3D) -> void:
 				open_front(c as MeshInstance3D, col, fig)
 				if fig.has_meta("coat_shell"):
 					# its body and sleeves the outer layer, over the Henley and trousers; the cuffs above that
+					# its collar in the colour its skirts were given
+					for cc in fig.find_children("collar*", "MeshInstance3D", true, false):
+						if cc.has_meta("coat_collar") and cc.material_override is ShaderMaterial:
+							(cc.material_override as ShaderMaterial).set_shader_parameter("albedo", col)
 					var cl := layer_shell(fig, "coat", col, "outer")
 					if cl:
 						cl.set_meta("coat", true)
@@ -1079,6 +1083,48 @@ const LAYER_GAP := {"base": 0.003, "mid": 0.006, "outer": 0.013}
 const OVER := {"henley": 0.002}
 ## the colour each garment takes from the body's colour rule
 const LAYER_COL := {"henley": "top_col", "trousers": "trouser_col"}
+## Points within 2.5 mm of each other moved together, with one normal (the body is stitched from parts whose
+## points along the seams aren't quite on top of each other, each with its own normal: pushed out apart, they
+## opened a dotted crack where the sleeves meet the body). Changes v; returns the normals.
+static func welded_normals(v: PackedVector3Array, nrm: PackedVector3Array, rep := PackedInt32Array()) -> PackedVector3Array:
+	var cell := 0.0025
+	var grid := {}
+	for i in v.size():
+		var key := Vector3i((v[i] / cell).floor())
+		if not grid.has(key):
+			grid[key] = PackedInt32Array()
+		grid[key].append(i)
+	var out := PackedVector3Array()
+	out.resize(v.size())
+	var moved := PackedVector3Array()
+	moved.resize(v.size())
+	for i in v.size():
+		var k := Vector3i((v[i] / cell).floor())
+		var sp := Vector3.ZERO
+		var sn := Vector3.ZERO
+		var cnt := 0
+		var first := i
+		for dx in [-1, 0, 1]:
+			for dy in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					var g = grid.get(k + Vector3i(dx, dy, dz))
+					if g == null:
+						continue
+					for j in g:
+						if v[j].distance_to(v[i]) < cell:
+							first = mini(first, j)
+							sp += v[j]
+							sn += nrm[j]
+							cnt += 1
+		moved[i] = sp / cnt
+		out[i] = sn.normalized()
+		if rep.size() == v.size():
+			rep[i] = first
+	for i in v.size():
+		v[i] = moved[i]
+	return out
+
+
 static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base") -> MeshInstance3D:
 	var body := fig.find_child("body", true, false) as MeshInstance3D
 	var path := "res://assets/people/kit/garment_%s_%s.png" % [garment, String(fig.get_meta("body", "f_medium"))]
@@ -1088,8 +1134,25 @@ static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base"
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var gap: float = LAYER_GAP.get(slot, 0.003) + OVER.get(garment, 0.0)
+	# one normal for every copy of a point (the body's points are doubled along its UV seams, with their own
+	# normals: pushed out apart, they opened a dotted crack where the sleeves meet the body)
+	var rep := PackedInt32Array()
+	rep.resize(v.size())
+	var nrm2 := welded_normals(v, nrm, rep)
 	for i in v.size():
-		v[i] += nrm[i] * gap
+		v[i] += nrm2[i] * gap
+	# and one set of bone weights, so the copies don't part when the body moves
+	var bones = arr[Mesh.ARRAY_BONES]
+	var wts = arr[Mesh.ARRAY_WEIGHTS]
+	if bones != null and wts != null:
+		var per: int = bones.size() / v.size()
+		for i in v.size():
+			if rep[i] != i:
+				for b in per:
+					bones[i * per + b] = bones[rep[i] * per + b]
+					wts[i * per + b] = wts[rep[i] * per + b]
+		arr[Mesh.ARRAY_BONES] = bones
+		arr[Mesh.ARRAY_WEIGHTS] = wts
 	arr[Mesh.ARRAY_VERTEX] = v
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, body.mesh.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
@@ -1206,9 +1269,10 @@ static func coat_shell(fig: Node3D, col: Color) -> Array:
 		var arr := body.mesh.surface_get_arrays(0)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var wn := welded_normals(arr[Mesh.ARRAY_VERTEX], nrm)
 		var off := 0.013 if layer == 0 else 0.019        # (the topmost layer: clear of the shirt under it)
 		for i in v.size():
-			v[i] += nrm[i] * off
+			v[i] += wn[i] * off
 		arr[Mesh.ARRAY_VERTEX] = v
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, body.mesh.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
@@ -1290,11 +1354,8 @@ static func coat_edges(fig: Node3D) -> Dictionary:
 	var img: Image = (load(path) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
-	# the top edge from the coat's body alone (its sleeves reached up onto the shoulders and pulled the collar's
-	# ends out there)
-	var ximg: Image = (load("res://assets/people/kit/extra_%s.png" % String(fig.get_meta("body", "f_medium"))) as Texture2D).get_image()
-	if ximg.is_compressed():
-		ximg.decompress()
+	# the top edge from the coat's body alone (A 1; its sleeves, 0.9, reached up onto the shoulders and pulled the
+	# collar's ends out there)
 	var sz := Vector2(img.get_width() - 1, img.get_height() - 1)
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
@@ -1327,7 +1388,7 @@ static func coat_edges(fig: Node3D) -> Dictionary:
 				var tuv := uv[ia] + (uv[ib] - uv[ia]) * u + (uv[ic] - uv[ia]) * w
 				var c := img.get_pixelv(Vector2i(clampi(int(tuv.x * sz.x), 0, int(sz.x)), clampi(int(tuv.y * sz.y), 0, int(sz.y))))
 				var px := Vector2i(clampi(int(tuv.x * sz.x), 0, int(sz.x)), clampi(int(tuv.y * sz.y), 0, int(sz.y)))
-				if near_neck and ximg.get_pixelv(px).g > 0.5 and q.y > ey - 0.34 and Vector2(q.x, q.z).length() < 0.16:
+				if near_neck and c.r > 0.5 and c.a > 0.95 and q.y > ey - 0.34 and Vector2(q.x, q.z).length() < 0.16:
 					var a := fposmod(atan2(q.x, -q.z), TAU)
 					var k := int(a / TAU * 64.0) % 64
 					if top[k] == null or q.y > (top[k] as Vector3).y:
@@ -1414,18 +1475,22 @@ static func coat_collar(fig: Node3D, col: Color, coat_off := 0.013) -> MeshInsta
 			var a1: Vector3 = cols_[i][j + 1]
 			var b0: Vector3 = cols_[i + 1][j]
 			var b1: Vector3 = cols_[i + 1][j + 1]
-			for v in [a0, b0, a1, a1, b0, b1]:
-				st.add_vertex(v)
+			var u0 := float(j) * 0.5
+			var u1 := float(j + 1) * 0.5
+			for vu in [[a0, u0], [b0, u0], [a1, u1], [a1, u1], [b0, u0], [b1, u1]]:
+				st.set_uv(Vector2(float(i) / n, vu[1]))
+				st.add_vertex(vu[0])
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "collar"
 	mi.mesh = st.commit()
 	mi.set_meta("skin_to_body", true)
 	mi.set_meta("coat_collar", true)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.roughness = 0.85
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# its own shading (owner, 27 Dec 2026): the side facing the neck darker, for depth; a crease along the fold and
+	# a line along the loose edge, for definition; matte, so it never reads white
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/collar.gdshader")
+	mat.set_shader_parameter("albedo", col)
 	mi.material_override = mat
 	return mi
 
