@@ -1218,6 +1218,7 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 	var v := PackedVector3Array()
 	var nr := PackedVector3Array()
 	var cl := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var bo := PackedInt32Array()
 	var we := PackedFloat32Array()
 	for i in d.vertex.size():
@@ -1226,6 +1227,7 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 		var q: Array = d.normal[i]
 		nr.append(Vector3(q[0], q[1], q[2]))
 		cl.append(Color(float(d.shade[i]), float(d.crease[i]), float(d.inside[i]) if d.has("inside") else 0.72))
+		uvs.append(Vector2(d.uv[i][0], d.uv[i][1]) if d.has("uv") else Vector2.ZERO)
 		for k in 4:
 			bo.append(int(bind.get(String(d.bones[i][k]), 0)))
 			we.append(float(d.weights[i][k]))
@@ -1234,6 +1236,7 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = nr
 	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_TEX_UV] = uvs
 	arr[Mesh.ARRAY_BONES] = bo
 	arr[Mesh.ARRAY_WEIGHTS] = we
 	arr[Mesh.ARRAY_INDEX] = PackedInt32Array(d.index)
@@ -1253,6 +1256,11 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 	mi.set_meta("layer", "outer")
 	mi.set_meta("garment_gap", 0.013)
 	mi.set_meta("tips", d.get("tips", []))
+	# the collar's shadow on the coat's own body, a map in the body's texture (garments.py)
+	var sp := "res://assets/people/kit/garment_%s_shadow_%s.png" % [garment, String(fig.get_meta("body", "f_medium"))]
+	if ResourceLoader.exists(sp):
+		sm.set_shader_parameter("shadow_tex", load(sp))
+		sm.set_shader_parameter("shadow_on", 1.0)
 	mi.set_meta("arm", d.get("arm", []))
 	return mi
 
