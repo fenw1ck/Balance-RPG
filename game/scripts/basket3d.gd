@@ -254,8 +254,8 @@ static func dress(fig: Node3D, k: int) -> void:
 		# darker leather cuffs a layer above, its skirts open in front to match, and a folded collar; it all moves
 		# with the body
 		var choices := ["6a4228", "8a6a48", "5a3a2a", "7a2a2a", "2e4a6a", "6a7a8a", "3a4a3a"]
-		Appearance.shirt(fig, false)
-		Appearance.coat_neck(fig)
+		# garments as layers (owner, 27 Dec 2026): the approved Henley and trousers beneath, the coat over them
+		fig.set_meta("layers", ["trousers", "henley"])
 		fig.set_meta("coat_shell", true)
 		BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
 		# its skirts start exactly where the coat's body ends, as far off the body (one garment, no hitch)
@@ -265,28 +265,21 @@ static func dress(fig: Node3D, k: int) -> void:
 		coat.set_meta("open_front", true)
 		kit.add_child(coat)
 		var collar := BodyWrap.coat_collar(fig, Color(choices[0]))
+		collar.set_meta("backstop", 0.013 + 0.003)    # outside the coat's own body
 		collar.set_meta("choices", choices)
 		collar.set_meta("coat", true)
 		kit.add_child(collar)
-		# the shirt's own folded collar, under the coat's, open at the neck
-		# (small and close to the neck, inside the coat's collar: it showed over it)
-		# (only its front parts, which show in the coat's opening: round the back it showed as a line under the
-		# coat's collar)
-		var sc := BodyWrap.fold_collar(fig, Color(1, 1, 1), 0.135, 0.185, 0.3, 0.015, 0.002, 0.28)
-		sc.set_meta("garment", true)
-		kit.add_child(sc)
+		# (a Henley has no collar of its own: the coat's folded collar is the only one)
 		var eyes := BodyWrap.eye_centres(fig)
 		var ey: float = (eyes[0].y + eyes[1].y) * 0.5
-		for i in 4:                                   # the shirt's buttons, below its open neck
-			kit.add_child(A.ball(0.008, Color("f4f0e8"), BodyWrap.surface_point(fig, ey - 0.29 - i * 0.08, 0.0, 0.003)))
-		fig.set_meta("wear", "long coat open over a button-down shirt (top buttons open); wide-brimmed hat; trousers; boots")
+		# (its buttons are on the Henley itself, on its placket: placed across the figure they sat off it)
+		fig.set_meta("wear", "long coat open over a Henley (top buttons open); wide-brimmed hat; trousers; boots")
 	else:                                            # chaps and a button-down long-sleeved shirt
 		var shirt: Color = [Color("c8d8e8"), Color("e8d8b0"), Color("b84a3a")][k % 3]
 		Appearance.paint(fig, "top_col", shirt)
 		Appearance.paint(fig, "trouser_col", Color("6a3a1e"))       # the chaps
-		fig.set_meta("layers", ["henley"])            # a Henley, its own garment over the body (the base layer)
-		fig.set_meta("wear", "Henley (long sleeves, top buttons open); leather chaps; boots")
+		fig.set_meta("layers", ["trousers", "henley"])            # a Henley, its own garment over the body (the base layer)
+		fig.set_meta("wear", "Henley (long sleeves, top buttons open); trousers; boots")
 		var eyes := BodyWrap.eye_centres(fig)
 		var ey: float = (eyes[0].y + eyes[1].y) * 0.5
-		for i in 3:                                   # a Henley's short row of buttons, below the open neck, on it
-			kit.add_child(A.ball(0.007, Color("f4f0e8"), BodyWrap.surface_point(fig, ey - 0.27 - i * 0.05, 0.0, 0.007)))
+		# (its buttons are on the Henley itself, on its placket: placed across the figure they sat off it)

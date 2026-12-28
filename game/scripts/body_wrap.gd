@@ -1014,7 +1014,7 @@ static func bind_kit(fig: Node3D) -> void:
 		var bmi := fig.find_child("body", true, false) as MeshInstance3D
 		var bsm := bmi.get_surface_override_material(0) as ShaderMaterial if bmi else null
 		if bsm:
-			layer_shell(fig, String(g), bsm.get_shader_parameter("top_col"), "base")
+			layer_shell(fig, String(g), bsm.get_shader_parameter(LAYER_COL.get(String(g), "top_col")), "base")
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
 	# skirts were given (after the colour rule has run)
 	for kit in fig.get_children():
@@ -1025,6 +1025,10 @@ static func bind_kit(fig: Node3D) -> void:
 				var col := ((c as MeshInstance3D).material_override as BaseMaterial3D).albedo_color
 				open_front(c as MeshInstance3D, col, fig)
 				if fig.has_meta("coat_shell"):
+					# its body and sleeves the outer layer, over the Henley and trousers; the cuffs above that
+					var cl := layer_shell(fig, "coat", col, "outer")
+					if cl:
+						cl.set_meta("coat", true)
 					coat_shell(fig, col)
 	for kit in fig.get_children():
 		if not String(kit.name).ends_with("Kit"):
@@ -1032,6 +1036,10 @@ static func bind_kit(fig: Node3D) -> void:
 		for c in kit.get_children():
 			if not (c is Node3D):
 				continue
+			# held outside the layer beneath (a backstop): no point of it closer to the body than that layer's
+			# gap plus its own (the coat collar's loose edge sank into the shoulder, owner 27 Dec 2026)
+			if c is MeshInstance3D and c.has_meta("backstop"):
+				backstop(fig, c as MeshInstance3D, (kit as Node3D).transform * (c as Node3D).transform, float(c.get_meta("backstop")))
 			# garments on the body move with the skin under them, sharing its bone weights (owner, 27 Dec 2026:
 			# "the hair and shirt tied to the same locations"), not carried rigidly by one bone
 			if c is MeshInstance3D and (String(c.name) == "fitted" or c.has_meta("skin_to_body")):
@@ -1066,6 +1074,11 @@ static func bind_kit(fig: Node3D) -> void:
 ## moves exactly with it; its edges come from its map. Where it fully covers the body the body isn't drawn, so
 ## nothing beneath can show through. Added beside the body; returns it.
 const LAYER_GAP := {"base": 0.003, "mid": 0.006, "outer": 0.013}
+## within the base slot, garments that lie over another (an untucked shirt over the trousers' waistband) sit a
+## little further out
+const OVER := {"henley": 0.002}
+## the colour each garment takes from the body's colour rule
+const LAYER_COL := {"henley": "top_col", "trousers": "trouser_col"}
 static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base") -> MeshInstance3D:
 	var body := fig.find_child("body", true, false) as MeshInstance3D
 	var path := "res://assets/people/kit/garment_%s_%s.png" % [garment, String(fig.get_meta("body", "f_medium"))]
@@ -1074,7 +1087,7 @@ static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base"
 	var arr := body.mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var gap: float = LAYER_GAP.get(slot, 0.003)
+	var gap: float = LAYER_GAP.get(slot, 0.003) + OVER.get(garment, 0.0)
 	for i in v.size():
 		v[i] += nrm[i] * gap
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -1094,14 +1107,91 @@ static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base"
 	mi.skeleton = mi.get_path_to(body.get_node(body.skeleton))
 	mi.set_meta("layer", slot)
 	mi.set_meta("garment_gap", gap)
-	# the body beneath not drawn where it's covered
+	# what's beneath not drawn where it's covered: the layers already on, or the body itself
 	var bsm := body.get_surface_override_material(0) as ShaderMaterial
+	if slot != "base":
+		var hid := false
+		for o in body.get_parent().get_children():
+			if o != mi and String(o.name).begins_with("layer_") and o.material_override is ShaderMaterial:
+				(o.material_override as ShaderMaterial).set_shader_parameter("hide_tex", tex)
+				(o.material_override as ShaderMaterial).set_shader_parameter("hide_on", 1.0)
+				hid = true
+		if hid or bsm == null or float(bsm.get_shader_parameter("hide_on")) > 0.5:
+			return mi
 	if bsm:
-		bsm.set_shader_parameter("hide_tex", tex)
-		bsm.set_shader_parameter("hide_on", 1.0)
-		if slot == "base" and garment in ["henley"]:
-			bsm.set_shader_parameter("top_off", 1.0)
+		var second := garment == "trousers"
+		bsm.set_shader_parameter("hide_tex2" if second else "hide_tex", tex)
+		bsm.set_shader_parameter("hide_on2" if second else "hide_on", 1.0)
+		bsm.set_shader_parameter("trousers_off" if second else "top_off", 1.0)
 	return mi
+
+
+## A backstop (owner, 27 Dec 2026): every point of a mesh at least `off` out from the body's surface as it
+## stands (along the surface's own normal), so a garment never sinks into the layers beneath it. xf: the mesh's
+## transform into the figure's space.
+static func backstop(fig: Node3D, mi: MeshInstance3D, xf: Transform3D, off: float) -> void:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	if body == null:
+		return
+	var bp := posed(fig, body)
+	var barr := body.mesh.surface_get_arrays(0)
+	var idx: PackedInt32Array = barr[Mesh.ARRAY_INDEX]
+	var bn := PackedVector3Array()
+	bn.resize(bp.size())
+	for t in range(0, idx.size(), 3):
+		var fn := (bp[idx[t + 1]] - bp[idx[t]]).cross(bp[idx[t + 2]] - bp[idx[t]])
+		for k in 3:
+			bn[idx[t + k]] += fn
+	# only against the shoulders and chest: round the neck the collar stands off on its own (pushed off the
+	# neck it crumpled)
+	var eyes := eye_centres(fig)
+	var y_neck: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.17
+	var cell := 0.04
+	var grid := {}
+	for i in bp.size():
+		if bp[i].y > y_neck:
+			continue
+		var key := Vector3i((bp[i] / cell).floor())
+		if not grid.has(key):
+			grid[key] = PackedInt32Array()
+		grid[key].append(i)
+	var inv := xf.affine_inverse()
+	var am := ArrayMesh.new()
+	for si in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for vi in v.size():
+			var q := xf * v[vi]
+			var kq := Vector3i((q / cell).floor())
+			# a smooth surface under it: the body's points within 4 cm, weighted by nearness (the coarse body's
+			# own faces gave a push that jumped from point to point and tore the collar)
+			var sp := Vector3.ZERO
+			var sn := Vector3.ZERO
+			var sw := 0.0
+			for dx in [-1, 0, 1]:
+				for dy in [-1, 0, 1]:
+					for dz in [-1, 0, 1]:
+						var g = grid.get(kq + Vector3i(dx, dy, dz))
+						if g == null:
+							continue
+						for j in g:
+							var d := q.distance_to(bp[j])
+							if d < 0.04:
+								var w := 1.0 / (d + 0.005)
+								sp += bp[j] * w
+								sn += bn[j].normalized() * w
+								sw += w
+			if sw <= 0.0:
+				continue
+			var p := sp / sw
+			var n := sn.normalized()
+			var h := (q - p).dot(n)
+			if h < off:
+				v[vi] = inv * (q + n * (off - h))
+		arr[Mesh.ARRAY_VERTEX] = v
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(si, mi.mesh.surface_get_material(si))
+	mi.mesh = am
 
 
 ## A long coat's body and sleeves (and its cuffs a layer above) as shells just over the body, from its own
@@ -1112,7 +1202,7 @@ static func coat_shell(fig: Node3D, col: Color) -> Array:
 	if body == null or body.skin == null or not ResourceLoader.exists(path):
 		return []
 	var out := []
-	for layer in [0, 1]:
+	for layer in [1]:                                    # (its body and sleeves are now layer_shell "coat")
 		var arr := body.mesh.surface_get_arrays(0)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -1142,6 +1232,7 @@ static func coat_shell(fig: Node3D, col: Color) -> Array:
 ## A garment hanging below a coat's waist, open in front like the coat above it (open_front.gdshader).
 static func open_front(mi: MeshInstance3D, col: Color, fig: Node3D = null) -> void:
 	var am := ArrayMesh.new()
+	var z_mid := waist_mid(fig) if fig else 0.0
 	for si in mi.mesh.get_surface_count():
 		var arr := mi.mesh.surface_get_arrays(si)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -1150,7 +1241,7 @@ static func open_front(mi: MeshInstance3D, col: Color, fig: Node3D = null) -> vo
 		for p in v:
 			var q := mi.transform * p
 			uv2.append(Vector2(q.x, q.y))
-			cols.append(Color(1, 0, 0) if q.z < 0.0 else Color(0, 0, 0))
+			cols.append(Color(1, 0, 0) if q.z < z_mid else Color(0, 0, 0))
 		arr[Mesh.ARRAY_TEX_UV2] = uv2
 		arr[Mesh.ARRAY_COLOR] = cols
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -1163,6 +1254,20 @@ static func open_front(mi: MeshInstance3D, col: Color, fig: Node3D = null) -> vo
 		sm.set_shader_parameter("edge_l", ed["left"])
 		sm.set_shader_parameter("edge_r", ed["right"])
 	mi.material_override = sm
+
+
+## The middle of the body front to back at the waist, as it stands.
+static func waist_mid(fig: Node3D) -> float:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	if body == null:
+		return 0.0
+	var lo := INF
+	var hi := -INF
+	for q in posed(fig, body):
+		if absf(q.y - 1.03) < 0.02 and absf(q.x) < 0.1:
+			lo = minf(lo, q.z)
+			hi = maxf(hi, q.z)
+	return (lo + hi) * 0.5 if lo < INF else 0.0
 
 
 ## A folded collar (owner, 27 Dec 2026): it rises from the base of the neck to a fold, folds over on itself and
@@ -1178,13 +1283,18 @@ static func coat_edges(fig: Node3D) -> Dictionary:
 	if _cache.has(key):
 		return _cache[key]
 	var body := fig.find_child("body", true, false) as MeshInstance3D
-	var path := "res://assets/people/kit/extra_%s.png" % String(fig.get_meta("body", "f_medium"))
+	var path := "res://assets/people/kit/garment_coat_%s.png" % String(fig.get_meta("body", "f_medium"))
 	var out := {"top": [], "left": -0.08, "right": 0.08}
 	if body == null or not ResourceLoader.exists(path):
 		return out
 	var img: Image = (load(path) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
+	# the top edge from the coat's body alone (its sleeves reached up onto the shoulders and pulled the collar's
+	# ends out there)
+	var ximg: Image = (load("res://assets/people/kit/extra_%s.png" % String(fig.get_meta("body", "f_medium"))) as Texture2D).get_image()
+	if ximg.is_compressed():
+		ximg.decompress()
 	var sz := Vector2(img.get_width() - 1, img.get_height() - 1)
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
@@ -1194,8 +1304,10 @@ static func coat_edges(fig: Node3D) -> Dictionary:
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var top := []
 	top.resize(64)
-	var left := -INF
-	var right := INF
+	var lefts := PackedFloat32Array()
+	var rights := PackedFloat32Array()
+	# in front of the body's middle there (the figure's middle isn't at z = 0: the right front edge was never found)
+	var z_mid := waist_mid(fig)
 	for t in range(0, idx.size(), 3):
 		var ia: int = idx[t]
 		var ib: int = idx[t + 1]
@@ -1214,27 +1326,35 @@ static func coat_edges(fig: Node3D) -> Dictionary:
 				var q := p[ia] + (p[ib] - p[ia]) * u + (p[ic] - p[ia]) * w
 				var tuv := uv[ia] + (uv[ib] - uv[ia]) * u + (uv[ic] - uv[ia]) * w
 				var c := img.get_pixelv(Vector2i(clampi(int(tuv.x * sz.x), 0, int(sz.x)), clampi(int(tuv.y * sz.y), 0, int(sz.y))))
-				if c.g < 0.5:
-					continue
-				if near_neck and q.y > ey - 0.34 and Vector2(q.x, q.z).length() < 0.16:
+				var px := Vector2i(clampi(int(tuv.x * sz.x), 0, int(sz.x)), clampi(int(tuv.y * sz.y), 0, int(sz.y)))
+				if near_neck and ximg.get_pixelv(px).g > 0.5 and q.y > ey - 0.34 and Vector2(q.x, q.z).length() < 0.16:
 					var a := fposmod(atan2(q.x, -q.z), TAU)
 					var k := int(a / TAU * 64.0) % 64
 					if top[k] == null or q.y > (top[k] as Vector3).y:
 						top[k] = q
-				if near_waist and absf(q.y - 1.04) < 0.02 and q.z < 0.0:
+				if c.r > 0.5 and near_waist and absf(q.y - 1.03) < 0.015 and q.z < z_mid and absf(q.x) < 0.2:
 					if q.x > 0.0:
-						right = minf(right, q.x)
+						rights.append(q.x)
 					else:
-						left = maxf(left, q.x)
+						lefts.append(-q.x)
 	var tops := []
 	for k in 64:
 		if top[k] != null:
 			tops.append([TAU * (k + 0.5) / 64.0, top[k]])
 	out["top"] = tops
-	if left > -INF:
-		out["left"] = left
-	if right < INF:
-		out["right"] = right
+	# the edge as most of the coat's points there have it (the nearest single point was a stray, and left a
+	# 2 cm step at the waist, owner 27 Dec 2026); one side missing takes the other's, mirrored
+	lefts.sort()
+	rights.sort()
+	var lv := lefts[int(lefts.size() * 0.03)] if lefts.size() > 10 else -1.0
+	var rv := rights[int(rights.size() * 0.03)] if rights.size() > 10 else -1.0
+	if lv < 0.0:
+		lv = rv
+	if rv < 0.0:
+		rv = lv
+	if lv > 0.0:
+		out["left"] = -lv
+		out["right"] = rv
 	_cache[key] = out
 	return out
 

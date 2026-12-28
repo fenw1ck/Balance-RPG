@@ -6,10 +6,15 @@ render_mode cull_disabled;
 
 uniform sampler2D garment_tex : filter_linear_mipmap;
 uniform vec4 col : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+// a layer over this one (the coat over the Henley): where it covers fully (its map's B), this isn't drawn
+uniform sampler2D hide_tex : filter_nearest;
+uniform float hide_on = 0.0;
 
 void fragment() {
 	vec4 g = texture(garment_tex, UV);
 	if (g.r < 0.5) discard;
+	if (hide_on > 0.5 && texture(hide_tex, UV).b > 0.5) discard;
 	ALBEDO = col.rgb * g.g;
+	if (g.a < 0.75) ALBEDO = vec3(0.96, 0.94, 0.9);     // its buttons
 	ROUGHNESS = 0.85;
 }

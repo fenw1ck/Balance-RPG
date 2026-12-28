@@ -439,8 +439,8 @@ func check_coat(n: String, fig: Node3D, e: Vector3) -> void:
 ## Garments as layers (owner, 27 Dec 2026): through the idle, every point of a layer stays outside the body by most
 ## of its gap (it moves with the body, sharing its weights), and the body is hidden where the layer covers it.
 func check_layers(n: String, fig: Node3D) -> void:
-	var body := fig.find_child("body", true, false) as MeshInstance3D
 	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var body := fig.find_child("body", true, false) as MeshInstance3D
 	for c in fig.find_children("layer_*", "MeshInstance3D", true, false):
 		var layer := c as MeshInstance3D
 		var gap: float = layer.get_meta("garment_gap", 0.003)
@@ -456,3 +456,16 @@ func check_layers(n: String, fig: Node3D) -> void:
 		ok(worst > gap * 0.5, "%s %s stays outside the body through the idle (%.4f m at least, its gap %.3f)" % [n, layer.name, worst, gap])
 		var bsm := body.get_surface_override_material(0) as ShaderMaterial
 		ok(bsm != null and float(bsm.get_shader_parameter("hide_on")) > 0.5, "%s body hidden under %s" % [n, layer.name])
+	# a garment over another in the same slot (the Henley over the trousers' waistband) stays outside it too
+	var hen := fig.find_child("layer_henley", true, false) as MeshInstance3D
+	var tro := fig.find_child("layer_trousers", true, false) as MeshInstance3D
+	if hen and tro:
+		var worst2 := INF
+		for t in [0.0, 0.9, 1.8]:
+			if ap and ap.current_animation != "":
+				ap.seek(t, true)
+			var hp := BodyWrap.posed(fig, hen, false)
+			var tp := BodyWrap.posed(fig, tro, false)
+			for i in mini(hp.size(), tp.size()):
+				worst2 = minf(worst2, (hp[i] - tp[i]).length())
+		ok(worst2 > 0.001, "%s Henley lies over the trousers through the idle (%.4f m at least)" % [n, worst2])

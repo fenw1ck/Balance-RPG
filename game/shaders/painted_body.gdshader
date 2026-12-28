@@ -27,10 +27,14 @@ uniform float coat_neck = 0.0;
 // drawn, and with top_off the top is no longer painted on (it's a layer of its own)
 uniform sampler2D hide_tex : filter_nearest;
 uniform float hide_on = 0.0;
-uniform float top_off = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
+uniform float top_off = 0.0;
+uniform sampler2D hide_tex2 : filter_nearest;      // a second layer over the body (trousers)
+uniform float hide_on2 = 0.0;
+uniform float trousers_off = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
 
 void fragment() {
 	if (hide_on > 0.5 && texture(hide_tex, UV).b > 0.5) discard;
+	if (hide_on2 > 0.5 && texture(hide_tex2, UV).b > 0.5) discard;
 	vec3 c = texture(skin_tex, UV).rgb * skin_tint.rgb;
 	vec4 m = texture(mask_tex, UV) * use_mask;
 	vec4 x = texture(extra_tex, UV);
@@ -44,7 +48,7 @@ void fragment() {
 	float coat_w = m.r * coat_mode * max(x.g, step(0.25, x.r));
 	vec3 cc = coat_col.rgb * mix(1.0, 0.62, step(0.25, x.r) * (1.0 - step(0.75, x.r)));
 	c = mix(c, cc, coat_w);
-	c = mix(c, trouser_col.rgb, m.g);
+	c = mix(c, trouser_col.rgb, m.g * (1.0 - trousers_off));
 	c = mix(c, boot_col.rgb * texture(mask_tex, UV).a / 0.64, m.b);
 	vec4 o = texture(over_tex, UV);
 	c = mix(c, o.rgb, o.a * use_over);
