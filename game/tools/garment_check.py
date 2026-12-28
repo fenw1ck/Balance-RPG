@@ -12,7 +12,8 @@ view it reports:
   bleed  - pixels of a layer beneath or the body in a sliver no more than 3 px wide with garment on both sides of
            it, enclosed by the garment (something showing through a seam or gap; the background between an arm and
            the side, and the tip of the opening's own corner, don't count).
-A garment passes when dark is under 1.5% of its pixels there and bleed is 0.
+A garment passes when dark is under 1.5% of its pixels there and bleed is 0. With a third render of the garment's own
+baked shade (PORTRAITS_ID=2), shadows baked in on purpose (under the lapels, in folds) aren't counted as dark.
 """
 import sys
 
@@ -27,7 +28,7 @@ def masks(id_path):
     return g, under
 
 
-def check(path, id_path):
+def check(path, id_path, shade_path=None):
     sh = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255
     g, under = masks(id_path)
     ys, xs = np.nonzero(g)
@@ -45,6 +46,11 @@ def check(path, id_path):
     inner = g.copy()
     inner[1:] &= g[:-1]; inner[:-1] &= g[1:]; inner[:, 1:] &= g[:, :-1]; inner[:, :-1] &= g[:, 1:]
     dark = garm & inner & (v < 0.62 * med)
+    if shade_path:
+        # (where the garment's own baked shadow is meant to be dark, under a lapel or in a fold, it isn't a mistake:
+        # only dark pixels where the baked shade is light count)
+        bs = np.asarray(Image.open(shade_path).convert("RGB")).astype(np.float32) / 255
+        dark &= bs[..., 0] * bs[..., 1] > 0.8
     h, w = g.shape
     other = under & region                                       # (the space between an arm and the side isn't)
     bleed = np.zeros_like(g)
@@ -72,7 +78,8 @@ if __name__ == "__main__":
     d, did, names = sys.argv[1], sys.argv[2], sys.argv[3].split("|")
     bad = 0
     for nm in names:
-        n, dk, bl, dark, bleed = check("%s/%s_full.png" % (d, nm), "%s/%s_full.png" % (did, nm))
+        sp = "%s/%s_full.png" % (sys.argv[5], nm) if len(sys.argv) > 5 else None
+        n, dk, bl, dark, bleed = check("%s/%s_full.png" % (d, nm), "%s/%s_full.png" % (did, nm), sp)
         ok = n > 0 and dk / max(n, 1) < 0.015 and bl == 0
         bad += 0 if ok else 1
         print("%s %s: garment %d px, dark %d (%.1f%%), bleed %d" % ("ok  " if ok else "FAIL", nm, n, dk, 100.0 * dk / max(n, 1), bl))

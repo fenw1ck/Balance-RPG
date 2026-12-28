@@ -132,6 +132,15 @@ func _id_colours() -> void:
 		var mi := c as MeshInstance3D
 		var col := Color(0, 0, 0)
 		var nm := String(mi.name)
+		if nm.begins_with("garment_") and OS.get_environment("PORTRAITS_ID") == "2":
+			# (the second identification image: the garment's own baked shade, unlit, so a shadow meant to be there
+			# can be told from a dark mistake)
+			var m2 := StandardMaterial3D.new()
+			m2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m2.vertex_color_use_as_albedo = true
+			m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.material_override = m2
+			continue
 		if nm.begins_with("garment_"):
 			col = Color(0, 1, 0)
 		elif nm.begins_with("layer_"):
