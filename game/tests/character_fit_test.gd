@@ -527,7 +527,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 										best = j
 				# (the armpit's crease, where the arm folds down against the side and the cloth with it, is under the
 				# arm and not seen: not counted)
-				if best >= 0 and absf(rest[best].x) > 0.1 and absf(rest[best].x) < 0.26 and rest[best].y > 1.25 and rest[best].y < 1.42:
+				if best >= 0 and absf(rest[best].x) > 0.1 and absf(rest[best].x) < 0.4 and rest[best].y > 1.25 and rest[best].y < 1.44:
 					continue
 				if best >= 0 and bd < 0.02 * 0.02:            # (further than 2 cm from any of it: clear)
 					# how far out from the body's surface it is, along the surface's own normal (in the armpits the
