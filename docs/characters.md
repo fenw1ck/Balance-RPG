@@ -224,3 +224,10 @@ Plan for the next rounds (owner, 28 Dec 2026):
 4. Short hair (a bob just above the shoulders) until town clothes are approved; long hair after that.
 
 People from rounds 14–16 come back as their items come up.
+
+## Round: sewn Henley and trousers, hair as layers (28 Dec 2026)
+
+- Rusty Razor: the Henley as one sewn piece (`garment_henley_<body>.json`, Art-Assets `garments.py henley()`), his man-bun as its own hair layer (`garment_hair_bun_<body>.json`). Same looks and colours as approved.
+- Mark King: his braid as a hair layer lying on the Henley (`garment_hair_braid_<body>.json`), and the trousers as one sewn piece (`garment_trousers_<body>.json`). Mark's braid is tested only after Rusty's Henley passed (RULES 81).
+- `BodyWrap.kit_garment` reads a garment's approved map (`map`): its detail drawn by the body's texture coordinates (`garment_mesh.gdshader` detail_tex), the body hidden under it (hide_tex, or hide_tex2 for trousers, with `hide_erode` keeping the body drawn a few texels in from the edge), and the painted garment switched off. A stand-in's `kit_colour` gives the garment the colour rule's colour for that part, or the hair's.
+- Checks: `character_fit_test` measures a hairstyle by its place on the head through the idle (within 1 mm) and its clearance over the Henley where it lies on it; `garment_check.py` adds holes (background in a sliver by a garment, every view) and skin showing through hair. Each was checked for sensitivity (hair pinned to the spine drifted 18 mm; a braid at 3 mm failed; cuffs without the erosion showed 46 hole pixels).
