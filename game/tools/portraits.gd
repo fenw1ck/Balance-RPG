@@ -75,6 +75,8 @@ func _process(_d) -> bool:
 		return false
 	f += 1
 	var fn := "%s/%s" % [out, String(names[i]).validate_filename()]
+	if f == 2 and OS.get_environment("PORTRAITS_ID") != "":
+		_id_colours()
 	if f == 2:                                               # square to the way the body faces (the idle turns a little)
 		turn = Vector3(0, 0, -1).signed_angle_to(_facing(), Vector3.UP)
 		_info(fn)
@@ -120,3 +122,24 @@ func _facing() -> Vector3:
 			acc += skel.global_transform.basis * (delta * Vector3(0, 0, 1))
 	var d := Vector3(acc.x, 0, acc.z)
 	return d.normalized() if d.length() > 0.01 else Vector3(0, 0, -1)
+
+
+## The identification pass (PORTRAITS_ID=1; owner 28 Dec 2026): every garment in one flat, unlit colour (green for
+## garments built as one piece, blue for layers on the body, red for the body, black for the rest), so
+## tools/garment_check.py knows exactly which pixels are which, instead of guessing from the shaded colours.
+func _id_colours() -> void:
+	for c in fig.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var col := Color(0, 0, 0)
+		var nm := String(mi.name)
+		if nm.begins_with("garment_"):
+			col = Color(0, 1, 0)
+		elif nm.begins_with("layer_"):
+			col = Color(0, 0, 1)
+		elif nm == "body":
+			col = Color(1, 0, 0)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = col
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = m

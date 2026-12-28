@@ -1225,7 +1225,7 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 		v.append(Vector3(p[0], p[1], p[2]))
 		var q: Array = d.normal[i]
 		nr.append(Vector3(q[0], q[1], q[2]))
-		cl.append(Color(float(d.shade[i]), float(d.crease[i]), 1.0))
+		cl.append(Color(float(d.shade[i]), float(d.crease[i]), float(d.inside[i]) if d.has("inside") else 0.72))
 		for k in 4:
 			bo.append(int(bind.get(String(d.bones[i][k]), 0)))
 			we.append(float(d.weights[i][k]))

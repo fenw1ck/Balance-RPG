@@ -1,102 +1,109 @@
 {
-  "_note": "Characters the owner approved as final (their pictures in tools/portraits.gd), with the colours they were approved in. The figure for an approved person always uses these, whatever the sheet or the colour rule would give later.",
-  "people": {
-    "Amber Aubergine": {
-      "approved": "2026-12-26",
-      "top": "516a32",
-      "trousers": "ff7a1a",
-      "boots": "170b04"
-    },
-    "Cora Memory": {
-      "approved": "2026-12-26",
-      "top": "a31216",
-      "trousers": "ff4f6a",
-      "boots": "4a3426"
-    },
-    "Hinta DeWilde": {
-      "approved": "2026-12-26",
-      "top": "a35312",
-      "trousers": "e8f03a",
-      "boots": "4d4827"
-    },
-    "Hope Springs": {
-      "approved": "2026-12-27",
-      "top": "005a9d",
-      "trousers": "6b7d3a",
-      "boots": "273e4d"
-    },
-    "Molly Tauve": {
-      "approved": "2026-12-26",
-      "top": "516a32",
-      "trousers": "ff4f6a",
-      "boots": "273e4d"
-    },
-    "Terry Awhile": {
-      "approved": "2026-12-26",
-      "top": "516a32",
-      "trousers": "6b7d3a",
-      "boots": "273e4d"
-    },
-    "Walter Log": {
-      "approved": "2026-12-26",
-      "top": "3f7a4a",
-      "trousers": "7a5a40",
-      "boots": "4a3426",
-      "note": "trousers a brown lighter than his boots (owner)"
-    },
-    "Ash Phoenix": {
-      "approved": "2026-12-26",
-      "top": "6a4a32",
-      "trousers": "5a3f2b",
-      "boots": "4a3426"
-    },
-    "Laura DeWilde": {
-      "approved": "2026-12-26",
-      "top": "6b6b3a",
-      "trousers": "7b7979",
-      "boots": "c8343a"
-    },
-    "Tuck Enroll": {
-      "approved": "2026-12-27",
-      "top": "5a7a3a",
-      "trousers": "4d6831",
-      "boots": "1d2673"
-    },
-    "Mark King": {
-      "approved": "2026-12-27",
-      "top": "4a6a8f",
-      "trousers": "6a1e50",
-      "boots": "273e4d"
-    },
-    "Sue Shi": {
-      "approved": "2026-12-27",
-      "top": "3b7a3a",
-      "trousers": "326831",
-      "boots": "731d26"
-    },
-    "Flora Fauna": {
-      "approved": "2026-12-27",
-      "top": "4a6a8f",
-      "trousers": "2a2a3a",
-      "boots": "1d5173"
-    },
-    "Rusty Razor": {
-      "approved": "2026-12-27",
-      "top": "82a31a",
-      "trousers": "6a3a1e",
-      "boots": "1d2673"
-    },
-    "Buck Tradition": {
-      "approved": "2026-12-27",
-      "top": "4a6a8f",
-      "trousers": "1d1d73",
-      "boots": "c8343a"
-    },
-    "Cliff Hanger": {
-      "approved": "2026-12-27",
-      "top": "7a5a8a",
-      "trousers": "3b3a3a",
-      "boots": "c83481"
-    }
+ "_note": "Characters the owner approved as final (their pictures in tools/portraits.gd), with the colours they were approved in. The figure for an approved person always uses these, whatever the sheet or the colour rule would give later.",
+ "people": {
+  "Amber Aubergine": {
+   "approved": "2026-12-26",
+   "top": "516a32",
+   "trousers": "ff7a1a",
+   "boots": "170b04"
+  },
+  "Cora Memory": {
+   "approved": "2026-12-26",
+   "top": "a31216",
+   "trousers": "ff4f6a",
+   "boots": "4a3426"
+  },
+  "Hinta DeWilde": {
+   "approved": "2026-12-26",
+   "top": "a35312",
+   "trousers": "e8f03a",
+   "boots": "4d4827"
+  },
+  "Hope Springs": {
+   "approved": "2026-12-27",
+   "top": "005a9d",
+   "trousers": "6b7d3a",
+   "boots": "273e4d"
+  },
+  "Molly Tauve": {
+   "approved": "2026-12-26",
+   "top": "516a32",
+   "trousers": "ff4f6a",
+   "boots": "273e4d"
+  },
+  "Terry Awhile": {
+   "approved": "2026-12-26",
+   "top": "516a32",
+   "trousers": "6b7d3a",
+   "boots": "273e4d"
+  },
+  "Walter Log": {
+   "approved": "2026-12-26",
+   "top": "3f7a4a",
+   "trousers": "7a5a40",
+   "boots": "4a3426",
+   "note": "trousers a brown lighter than his boots (owner)"
+  },
+  "Ash Phoenix": {
+   "approved": "2026-12-26",
+   "top": "6a4a32",
+   "trousers": "5a3f2b",
+   "boots": "4a3426"
+  },
+  "Laura DeWilde": {
+   "approved": "2026-12-26",
+   "top": "6b6b3a",
+   "trousers": "7b7979",
+   "boots": "c8343a"
+  },
+  "Tuck Enroll": {
+   "approved": "2026-12-27",
+   "top": "5a7a3a",
+   "trousers": "4d6831",
+   "boots": "1d2673"
+  },
+  "Mark King": {
+   "approved": "2026-12-27",
+   "top": "4a6a8f",
+   "trousers": "6a1e50",
+   "boots": "273e4d"
+  },
+  "Sue Shi": {
+   "approved": "2026-12-27",
+   "top": "3b7a3a",
+   "trousers": "326831",
+   "boots": "731d26"
+  },
+  "Flora Fauna": {
+   "approved": "2026-12-27",
+   "top": "4a6a8f",
+   "trousers": "2a2a3a",
+   "boots": "1d5173"
+  },
+  "Rusty Razor": {
+   "approved": "2026-12-27",
+   "top": "82a31a",
+   "trousers": "6a3a1e",
+   "boots": "1d2673"
+  },
+  "Buck Tradition": {
+   "approved": "2026-12-27",
+   "top": "4a6a8f",
+   "trousers": "1d1d73",
+   "boots": "c8343a"
+  },
+  "Cliff Hanger": {
+   "approved": "2026-12-27",
+   "top": "7a5a8a",
+   "trousers": "3b3a3a",
+   "boots": "c83481"
+  },
+  "Martha Merrier": {
+   "approved": "2026-12-28",
+   "top": "4a6a8f",
+   "trousers": "1d1d73",
+   "boots": "1d5173",
+   "coat": "approved (sewn long coat)"
   }
+ }
 }
