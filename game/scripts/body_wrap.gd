@@ -1017,7 +1017,7 @@ static func bind_kit(fig: Node3D) -> void:
 		for c in kit.get_children():
 			if c is MeshInstance3D and c.has_meta("open_front") and (c as MeshInstance3D).material_override is BaseMaterial3D:
 				var col := ((c as MeshInstance3D).material_override as BaseMaterial3D).albedo_color
-				open_front(c as MeshInstance3D, col)
+				open_front(c as MeshInstance3D, col, fig)
 				if fig.has_meta("coat_shell"):
 					coat_shell(fig, col)
 	for kit in fig.get_children():
@@ -1090,7 +1090,7 @@ static func coat_shell(fig: Node3D, col: Color) -> Array:
 
 
 ## A garment hanging below a coat's waist, open in front like the coat above it (open_front.gdshader).
-static func open_front(mi: MeshInstance3D, col: Color) -> void:
+static func open_front(mi: MeshInstance3D, col: Color, fig: Node3D = null) -> void:
 	var am := ArrayMesh.new()
 	for si in mi.mesh.get_surface_count():
 		var arr := mi.mesh.surface_get_arrays(si)
@@ -1108,6 +1108,10 @@ static func open_front(mi: MeshInstance3D, col: Color) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/open_front.gdshader")
 	sm.set_shader_parameter("albedo", col)
+	if fig:
+		var ed := coat_edges(fig)
+		sm.set_shader_parameter("edge_l", ed["left"])
+		sm.set_shader_parameter("edge_r", ed["right"])
 	mi.material_override = sm
 
 
@@ -1115,6 +1119,76 @@ static func open_front(mi: MeshInstance3D, col: Color) -> void:
 ## lies down outward onto the shoulders, its two ends coming to pointed tips that touch the garment at the
 ## collarbone. back_top: how high it reaches at the nape (below the eyes); base: the base of the neck; open_a: the
 ## angle round from the front where its ends are.
+## Where the long coat's body really ends, measured from the body's surface and the coat's own map (so the collar
+## and skirts meet it exactly; guessed heights left a strip of shirt showing at the back, owner 27 Dec 2026):
+## "top", the coat's top edge round the neck as [angle round from the front, point] in 64 directions (only where
+## the coat is); "left" and "right", its front edges across the figure at the waist.
+static func coat_edges(fig: Node3D) -> Dictionary:
+	var key := "coatedges|" + String(fig.get_meta("body", "")) + "|" + _key(fig)
+	if _cache.has(key):
+		return _cache[key]
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/extra_%s.png" % String(fig.get_meta("body", "f_medium"))
+	var out := {"top": [], "left": -0.08, "right": 0.08}
+	if body == null or not ResourceLoader.exists(path):
+		return out
+	var img: Image = (load(path) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var sz := Vector2(img.get_width() - 1, img.get_height() - 1)
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var p := posed(fig, body)
+	var arr := body.mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var top := []
+	top.resize(64)
+	var left := -INF
+	var right := INF
+	for t in range(0, idx.size(), 3):
+		var ia: int = idx[t]
+		var ib: int = idx[t + 1]
+		var ic: int = idx[t + 2]
+		var ya := minf(p[ia].y, minf(p[ib].y, p[ic].y))
+		var yb := maxf(p[ia].y, maxf(p[ib].y, p[ic].y))
+		var near_neck := yb > ey - 0.34 and ya < ey - 0.08
+		var near_waist := yb > 1.0 and ya < 1.08
+		if not (near_neck or near_waist):
+			continue
+		var n := 8
+		for i in n + 1:
+			for j in n + 1 - i:
+				var u := float(i) / n
+				var w := float(j) / n
+				var q := p[ia] + (p[ib] - p[ia]) * u + (p[ic] - p[ia]) * w
+				var tuv := uv[ia] + (uv[ib] - uv[ia]) * u + (uv[ic] - uv[ia]) * w
+				var c := img.get_pixelv(Vector2i(clampi(int(tuv.x * sz.x), 0, int(sz.x)), clampi(int(tuv.y * sz.y), 0, int(sz.y))))
+				if c.g < 0.5:
+					continue
+				if near_neck and q.y > ey - 0.34 and Vector2(q.x, q.z).length() < 0.16:
+					var a := fposmod(atan2(q.x, -q.z), TAU)
+					var k := int(a / TAU * 64.0) % 64
+					if top[k] == null or q.y > (top[k] as Vector3).y:
+						top[k] = q
+				if near_waist and absf(q.y - 1.04) < 0.02 and q.z < 0.0:
+					if q.x > 0.0:
+						right = minf(right, q.x)
+					else:
+						left = maxf(left, q.x)
+	var tops := []
+	for k in 64:
+		if top[k] != null:
+			tops.append([TAU * (k + 0.5) / 64.0, top[k]])
+	out["top"] = tops
+	if left > -INF:
+		out["left"] = left
+	if right < INF:
+		out["right"] = right
+	_cache[key] = out
+	return out
+
+
 ## A coat's folded collar (owner, 27 Dec 2026): the fold's base is joined to the coat's top edge all the way
 ## round, from one front edge to the other; it rises a little away from the neck to the fold, and its outer half
 ## falls back down and outward, its loose edge resting on the coat nearer the shoulders than the neck, so all the
@@ -1122,39 +1196,46 @@ static func open_front(mi: MeshInstance3D, col: Color) -> void:
 static func coat_collar(fig: Node3D, col: Color, coat_off := 0.013) -> MeshInstance3D:
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
-	var y_front := ey - 0.19                       # the coat's top edge: the base of the neck, a little higher behind
-	var y_back := ey - 0.15
 	var y_fold_back := ey - 0.105                  # the fold's highest point, at the hairline of the nape
-	var base_y := func(a: float) -> float: return lerpf(y_front, y_back, (1.0 - cos(a)) * 0.5)
-	# its ends where the coat's front edges are at that height (the coat's opening there, about 8.7 cm each side)
-	var a_end := 0.3
-	for i in 60:
-		var a := 0.05 + i * 0.02
-		if absf(surface_point(fig, base_y.call(a), a, coat_off).x) >= 0.087:
-			a_end = a
-			break
-	var n := 32
+	# its base on the coat's own top edge, all the way round from one front edge to the other (measured)
+	var edge: Array = coat_edges(fig)["top"]
+	# the edge's points in order from the right front edge round the back to the left one: the gap in front
+	# (the opening) is where the angle jumps
+	var pts := []
+	if edge.size() > 4:
+		var gap_i := 0
+		var gap := 0.0
+		for i in edge.size():
+			var a0: float = edge[i][0]
+			var a1: float = edge[(i + 1) % edge.size()][0] + (TAU if i == edge.size() - 1 else 0.0)
+			if a1 - a0 > gap:
+				gap = a1 - a0
+				gap_i = i
+		for j in edge.size():
+			pts.append(edge[(gap_i + 1 + j) % edge.size()])
 	var cols_ := []
-	for i in n + 1:
-		var t := -1.0 + 2.0 * i / n
-		var s_ := 1.0 if t >= 0.0 else -1.0
-		var a := s_ * (a_end + (PI - a_end) * (1.0 - absf(t)))
+	var n := pts.size()
+	for i in n:
+		var a: float = pts[i][0]
+		var t := float(i) / maxf(n - 1, 1)                  # 0 at one front edge, 1 at the other
 		var b := (1.0 - cos(a)) * 0.5                       # 0 in front, 1 at the back
-		var by: float = base_y.call(a)
-		var B := surface_point(fig, by, a, coat_off + 0.002)
-		var out := Vector3(B.x, 0, B.z).normalized()
-		var fy := lerpf(by + 0.03, y_fold_back, b)
-		var F := B + Vector3(0, fy - by, 0) + out * 0.02    # leaning away from the neck
-		var drop := (fy - by) + lerpf(0.035, 0.04, b)
+		var E: Vector3 = pts[i][1]
+		var out := Vector3(E.x, 0, E.z).normalized()
+		var B := E + out * (coat_off + 0.002) - Vector3(0, 0.004, 0)   # (a little under the edge: no shirt between)
+		var fy := lerpf(B.y + 0.03, maxf(y_fold_back, B.y + 0.03), b)
+		var F := B + Vector3(0, fy - B.y, 0) + out * 0.02    # leaning away from the neck
+		var drop := (fy - B.y) + lerpf(0.035, 0.04, b)
 		var L := surface_point(fig, fy - drop, a, coat_off + 0.005)
 		# the loose edge further out than the base, toward the shoulders
-		var gap := Vector2(L.x, L.z).length() - (Vector2(B.x, B.z).length() + 0.045)
-		if gap < 0.0:
-			L -= out * gap
-		if absf(t) > 0.92:                                  # the square tips, down onto the collarbone
-			var tip := surface_point(fig, ey - 0.225, s_ * a_end * 0.9, coat_off + 0.005)
-			L = L.lerp(tip, (absf(t) - 0.92) / 0.08)
+		var gap2 := Vector2(L.x, L.z).length() - (Vector2(B.x, B.z).length() + 0.045)
+		if gap2 < 0.0:
+			L -= out * gap2
+		var ends := minf(t, 1.0 - t) * n                    # how many points from an end
+		if ends < 1.5:                                       # the square tips, down onto the collarbone
+			var tip := surface_point(fig, ey - 0.225, a, coat_off + 0.005)
+			L = L.lerp(tip, 1.0 - ends / 1.5)
 		cols_.append([B, F, L])
+	n = cols_.size() - 1
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:
@@ -1179,7 +1260,7 @@ static func coat_collar(fig: Node3D, col: Color, coat_off := 0.013) -> MeshInsta
 	return mi
 
 
-static func fold_collar(fig: Node3D, col: Color, back_top := 0.105, back_base := 0.19, open_a := 0.55, fall := 0.035, e0 := 0.006) -> MeshInstance3D:
+static func fold_collar(fig: Node3D, col: Color, back_top := 0.105, back_base := 0.19, open_a := 0.55, fall := 0.035, e0 := 0.006, span := 1.0) -> MeshInstance3D:
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
 	var n := 24
@@ -1202,6 +1283,10 @@ static func fold_collar(fig: Node3D, col: Color, back_top := 0.105, back_base :=
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:
+		# (span < 1: only the parts by the front ends, as for a shirt's collar inside a coat's)
+		var tm := absf(-1.0 + 2.0 * (i + 0.5) / n)
+		if tm < 1.0 - span:
+			continue
 		for j in 3:
 			var a0: Vector3 = cols_[i][j]
 			var a1: Vector3 = cols_[i][j + 1]

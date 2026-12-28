@@ -239,6 +239,18 @@ static func neckline(fig: Node, kind: String) -> void:
 		sm.set_shader_parameter("neck_mode", 2.0 if kind == "v" else 1.0)
 
 
+## Under a long coat: the shirt painted only up to the coat's top edge, except in the coat's open front.
+static func coat_neck(fig: Node) -> void:
+	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/neck_%s.png" % String(fig.get_meta("body", "f_medium"))
+	if body_mi == null or not ResourceLoader.exists(path):
+		return
+	var sm := body_mi.get_surface_override_material(0) as ShaderMaterial
+	if sm:
+		sm.set_shader_parameter("neck_tex", load(path))
+		sm.set_shader_parameter("coat_neck", 1.0)
+
+
 static func overlay(fig: Node, layer: String) -> void:
 	var body_mi := fig.find_child("body", true, false) as MeshInstance3D
 	var path := "res://assets/people/kit/%s_%s.png" % [layer, String(fig.get_meta("body", "f_medium"))]

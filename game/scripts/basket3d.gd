@@ -255,6 +255,7 @@ static func dress(fig: Node3D, k: int) -> void:
 		# with the body
 		var choices := ["6a4228", "8a6a48", "5a3a2a", "7a2a2a", "2e4a6a", "6a7a8a", "3a4a3a"]
 		Appearance.shirt(fig, false)
+		Appearance.coat_neck(fig)
 		fig.set_meta("coat_shell", true)
 		BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
 		# its skirts start exactly where the coat's body ends, as far off the body (one garment, no hitch)
@@ -269,7 +270,9 @@ static func dress(fig: Node3D, k: int) -> void:
 		kit.add_child(collar)
 		# the shirt's own folded collar, under the coat's, open at the neck
 		# (small and close to the neck, inside the coat's collar: it showed over it)
-		var sc := BodyWrap.fold_collar(fig, Color(1, 1, 1), 0.135, 0.185, 0.3, 0.01, 0.003)
+		# (only its front parts, which show in the coat's opening: round the back it showed as a line under the
+		# coat's collar)
+		var sc := BodyWrap.fold_collar(fig, Color(1, 1, 1), 0.135, 0.185, 0.3, 0.015, 0.002, 0.28)
 		sc.set_meta("garment", true)
 		kit.add_child(sc)
 		var eyes := BodyWrap.eye_centres(fig)
