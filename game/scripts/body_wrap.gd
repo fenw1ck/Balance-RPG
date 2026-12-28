@@ -416,7 +416,7 @@ static func girth(fig: Node3D, y: float, e := 0.0) -> float:
 const LAYER := 0.006
 
 static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 0.0, ease := 0.008,
-		y_from := INF, y_to := INF, arc := TAU, facing := 0.0, layer := 0, flare_from := 0.0, room := true) -> MeshInstance3D:
+		y_from := INF, y_to := INF, arc := TAU, facing := 0.0, layer := 0, flare_from := 0.0, room := true, top_e := -1.0) -> MeshInstance3D:
 	var y0 := y_top if y_from == INF else y_from
 	var y1 := y_hem if y_to == INF else y_to
 	# rows on one grid from y_top, so every layer of a garment has its rows at the same heights
@@ -445,7 +445,8 @@ static func skirt(fig: Node3D, y_top: float, y_hem: float, col: Color, flare := 
 			var k := int(f)
 			var tf := clampf((t - flare_from) / maxf(1.0 - flare_from, 0.01), 0.0, 1.0)
 			# close at the waist, easing out over the hips (owner, 26 Dec 2026: "fit just on top of the waist")
-			var e := ease * (0.35 + 0.65 * clampf(t / 0.25, 0.0, 1.0)) if room else ease
+			var e0 := ease * 0.35 if top_e < 0.0 else top_e
+			var e := lerpf(e0, ease, clampf(t / 0.25, 0.0, 1.0)) if room else ease
 			# room for the legs below the hips: the true outline is closer than the old furthest-reach one, and the
 			# legs showed through skirts and robes as the figure shifts its weight (not for a band: an obi sits
 			# close on the waist, as a skirt's top does, owner 27 Dec 2026)
@@ -1114,6 +1115,70 @@ static func open_front(mi: MeshInstance3D, col: Color) -> void:
 ## lies down outward onto the shoulders, its two ends coming to pointed tips that touch the garment at the
 ## collarbone. back_top: how high it reaches at the nape (below the eyes); base: the base of the neck; open_a: the
 ## angle round from the front where its ends are.
+## A coat's folded collar (owner, 27 Dec 2026): the fold's base is joined to the coat's top edge all the way
+## round, from one front edge to the other; it rises a little away from the neck to the fold, and its outer half
+## falls back down and outward, its loose edge resting on the coat nearer the shoulders than the neck, so all the
+## way round it is a V standing off the neck. Its square tips come down onto the collarbone.
+static func coat_collar(fig: Node3D, col: Color, coat_off := 0.013) -> MeshInstance3D:
+	var eyes := eye_centres(fig)
+	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
+	var y_front := ey - 0.19                       # the coat's top edge: the base of the neck, a little higher behind
+	var y_back := ey - 0.15
+	var y_fold_back := ey - 0.105                  # the fold's highest point, at the hairline of the nape
+	var base_y := func(a: float) -> float: return lerpf(y_front, y_back, (1.0 - cos(a)) * 0.5)
+	# its ends where the coat's front edges are at that height (the coat's opening there, about 8.7 cm each side)
+	var a_end := 0.3
+	for i in 60:
+		var a := 0.05 + i * 0.02
+		if absf(surface_point(fig, base_y.call(a), a, coat_off).x) >= 0.087:
+			a_end = a
+			break
+	var n := 32
+	var cols_ := []
+	for i in n + 1:
+		var t := -1.0 + 2.0 * i / n
+		var s_ := 1.0 if t >= 0.0 else -1.0
+		var a := s_ * (a_end + (PI - a_end) * (1.0 - absf(t)))
+		var b := (1.0 - cos(a)) * 0.5                       # 0 in front, 1 at the back
+		var by: float = base_y.call(a)
+		var B := surface_point(fig, by, a, coat_off + 0.002)
+		var out := Vector3(B.x, 0, B.z).normalized()
+		var fy := lerpf(by + 0.03, y_fold_back, b)
+		var F := B + Vector3(0, fy - by, 0) + out * 0.02    # leaning away from the neck
+		var drop := (fy - by) + lerpf(0.035, 0.04, b)
+		var L := surface_point(fig, fy - drop, a, coat_off + 0.005)
+		# the loose edge further out than the base, toward the shoulders
+		var gap := Vector2(L.x, L.z).length() - (Vector2(B.x, B.z).length() + 0.045)
+		if gap < 0.0:
+			L -= out * gap
+		if absf(t) > 0.92:                                  # the square tips, down onto the collarbone
+			var tip := surface_point(fig, ey - 0.225, s_ * a_end * 0.9, coat_off + 0.005)
+			L = L.lerp(tip, (absf(t) - 0.92) / 0.08)
+		cols_.append([B, F, L])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		for j in 2:
+			var a0: Vector3 = cols_[i][j]
+			var a1: Vector3 = cols_[i][j + 1]
+			var b0: Vector3 = cols_[i + 1][j]
+			var b1: Vector3 = cols_[i + 1][j + 1]
+			for v in [a0, b0, a1, a1, b0, b1]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "collar"
+	mi.mesh = st.commit()
+	mi.set_meta("skin_to_body", true)
+	mi.set_meta("coat_collar", true)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.85
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	return mi
+
+
 static func fold_collar(fig: Node3D, col: Color, back_top := 0.105, back_base := 0.19, open_a := 0.55, fall := 0.035, e0 := 0.006) -> MeshInstance3D:
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5

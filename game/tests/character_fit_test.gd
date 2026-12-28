@@ -389,3 +389,47 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 		var bo := TownDress.seen_col(sm, "boot_col")
 		var dd := Appearance.oklab(tr).distance_to(Appearance.oklab(bo))
 		ok(dd >= 0.12 or not TownDress.approved().get(n, {}).is_empty() or fig.has_meta("legs_under"), "%s boots stand apart from the trousers (%.2f)" % [n, dd])
+	check_coat(n, fig, e)
+
+
+## The long coat as one garment (owner, 27 Dec 2026): its skirts start as far off the body as the coat above them
+## (no hitch at the waist); its collar stands off the neck in a V, its loose edge nearer the shoulders than its base.
+func check_coat(n: String, fig: Node3D, e: Vector3) -> void:
+	if not fig.has_meta("coat_shell"):
+		return
+	var torso := BodyWrap.body_points(fig)
+	for mi in fig.find_children("fitted*", "MeshInstance3D", true, false):
+		if not mi.has_meta("open_front"):
+			continue
+		var v := now(fig, mi)
+		var top := -INF
+		for q in v:
+			top = maxf(top, q.y)
+		var offs := []
+		for dir in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0.7, 0.7), Vector2(-0.7, 0.7)]:
+			var cb := -INF
+			var bb := -INF
+			for q in v:
+				if absf(q.y - top) < 0.003:
+					cb = maxf(cb, q.x * dir.x + q.z * dir.y)
+			for q in torso:
+				if absf(q.y - top) < 0.012:
+					bb = maxf(bb, q.x * dir.x + q.z * dir.y)
+			offs.append(cb - bb)
+		var lo := 1.0
+		var hi := -1.0
+		for o in offs:
+			lo = minf(lo, o)
+			hi = maxf(hi, o)
+		ok(lo > 0.006 and hi < 0.022, "%s coat skirts start as far off the body as the coat above (%.3f..%.3f m, the coat at 0.013)" % [n, lo, hi])
+	for mi in fig.find_children("collar*", "MeshInstance3D", true, false):
+		if not mi.has_meta("coat_collar"):
+			continue
+		var v := now(fig, mi)
+		var near_neck := INF
+		for q in v:
+			if q.y > e.y - 0.16:                     # the fold, up by the neck
+				for b in torso:
+					if absf(b.y - q.y) < 0.01:
+						near_neck = minf(near_neck, q.distance_to(b))
+		ok(near_neck > 0.008, "%s coat collar stands off the neck (%.3f m at its closest)" % [n, near_neck])
