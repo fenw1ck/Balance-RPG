@@ -284,9 +284,9 @@ static func dress(fig: Node3D, k: int) -> void:
 		var shirt: Color = [Color("c8d8e8"), Color("e8d8b0"), Color("b84a3a")][k % 3]
 		Appearance.paint(fig, "top_col", shirt)
 		Appearance.paint(fig, "trouser_col", Color("6a3a1e"))       # the chaps
-		Appearance.shirt(fig)                         # a Henley: placket, yoke, pockets; top buttons open
+		fig.set_meta("layers", ["henley"])            # a Henley, its own garment over the body (the base layer)
 		fig.set_meta("wear", "Henley (long sleeves, top buttons open); leather chaps; boots")
 		var eyes := BodyWrap.eye_centres(fig)
 		var ey: float = (eyes[0].y + eyes[1].y) * 0.5
-		for i in 3:                                   # a Henley's short row of buttons, below the open neck
-			kit.add_child(A.ball(0.008, Color("f4f0e8"), BodyWrap.surface_point(fig, ey - 0.27 - i * 0.05, 0.0, 0.003)))
+		for i in 3:                                   # a Henley's short row of buttons, below the open neck, on it
+			kit.add_child(A.ball(0.007, Color("f4f0e8"), BodyWrap.surface_point(fig, ey - 0.27 - i * 0.05, 0.0, 0.007)))

@@ -390,6 +390,7 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 		var dd := Appearance.oklab(tr).distance_to(Appearance.oklab(bo))
 		ok(dd >= 0.12 or not TownDress.approved().get(n, {}).is_empty() or fig.has_meta("legs_under"), "%s boots stand apart from the trousers (%.2f)" % [n, dd])
 	check_coat(n, fig, e)
+	check_layers(n, fig)
 
 
 ## The long coat as one garment (owner, 27 Dec 2026): its skirts start as far off the body as the coat above them
@@ -433,3 +434,25 @@ func check_coat(n: String, fig: Node3D, e: Vector3) -> void:
 					if absf(b.y - q.y) < 0.01:
 						near_neck = minf(near_neck, q.distance_to(b))
 		ok(near_neck > 0.008, "%s coat collar stands off the neck (%.3f m at its closest)" % [n, near_neck])
+
+
+## Garments as layers (owner, 27 Dec 2026): through the idle, every point of a layer stays outside the body by most
+## of its gap (it moves with the body, sharing its weights), and the body is hidden where the layer covers it.
+func check_layers(n: String, fig: Node3D) -> void:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	for c in fig.find_children("layer_*", "MeshInstance3D", true, false):
+		var layer := c as MeshInstance3D
+		var gap: float = layer.get_meta("garment_gap", 0.003)
+		var worst := INF
+		for t in [0.0, 0.6, 1.2, 1.8]:
+			if ap and ap.current_animation != "":
+				ap.seek(t, true)
+			var bp := BodyWrap.posed(fig, body, false)
+			var lp := BodyWrap.posed(fig, layer, false)
+			var bn: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+			for i in mini(bp.size(), lp.size()):
+				worst = minf(worst, (lp[i] - bp[i]).length())
+		ok(worst > gap * 0.5, "%s %s stays outside the body through the idle (%.4f m at least, its gap %.3f)" % [n, layer.name, worst, gap])
+		var bsm := body.get_surface_override_material(0) as ShaderMaterial
+		ok(bsm != null and float(bsm.get_shader_parameter("hide_on")) > 0.5, "%s body hidden under %s" % [n, layer.name])

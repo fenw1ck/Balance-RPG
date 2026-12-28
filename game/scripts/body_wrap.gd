@@ -1009,6 +1009,12 @@ static func bind_kit(fig: Node3D) -> void:
 		node = node.get_parent()
 	var eyes := eye_centres(fig)
 	var neck_y: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.12
+	# garments as layers, in the colours the colour rule has settled on (the top's paint colour, now its own)
+	for g in fig.get_meta("layers", []):
+		var bmi := fig.find_child("body", true, false) as MeshInstance3D
+		var bsm := bmi.get_surface_override_material(0) as ShaderMaterial if bmi else null
+		if bsm:
+			layer_shell(fig, String(g), bsm.get_shader_parameter("top_col"), "base")
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
 	# skirts were given (after the colour rule has run)
 	for kit in fig.get_children():
@@ -1052,6 +1058,50 @@ static func bind_kit(fig: Node3D) -> void:
 			kit.remove_child(c)
 			ba.add_child(c)
 			(c as Node3D).transform = _gp(skel, bi).affine_inverse() * ts.affine_inverse() * in_fig
+
+
+## GARMENTS AS LAYERS (owner, 27 Dec 2026). Slots from the skin out: base (shirt, trousers), mid (sweater,
+## waistcoat), outer (coat), then accessories. A garment fitting the body is a shell over the layer beneath, made
+## from the body's own surface pushed out by `gap` (about 3 mm a layer), with the body's own bone weights, so it
+## moves exactly with it; its edges come from its map. Where it fully covers the body the body isn't drawn, so
+## nothing beneath can show through. Added beside the body; returns it.
+const LAYER_GAP := {"base": 0.003, "mid": 0.006, "outer": 0.013}
+static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base") -> MeshInstance3D:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/garment_%s_%s.png" % [garment, String(fig.get_meta("body", "f_medium"))]
+	if body == null or body.skin == null or not ResourceLoader.exists(path):
+		return null
+	var arr := body.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var gap: float = LAYER_GAP.get(slot, 0.003)
+	for i in v.size():
+		v[i] += nrm[i] * gap
+	arr[Mesh.ARRAY_VERTEX] = v
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, body.mesh.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	var mi := MeshInstance3D.new()
+	mi.name = "layer_" + garment
+	mi.mesh = am
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/garment_layer.gdshader")
+	var tex: Texture2D = load(path)
+	sm.set_shader_parameter("garment_tex", tex)
+	sm.set_shader_parameter("col", col)
+	mi.material_override = sm
+	mi.skin = body.skin
+	body.get_parent().add_child(mi)
+	mi.skeleton = mi.get_path_to(body.get_node(body.skeleton))
+	mi.set_meta("layer", slot)
+	mi.set_meta("garment_gap", gap)
+	# the body beneath not drawn where it's covered
+	var bsm := body.get_surface_override_material(0) as ShaderMaterial
+	if bsm:
+		bsm.set_shader_parameter("hide_tex", tex)
+		bsm.set_shader_parameter("hide_on", 1.0)
+		if slot == "base" and garment in ["henley"]:
+			bsm.set_shader_parameter("top_off", 1.0)
+	return mi
 
 
 ## A long coat's body and sleeves (and its cuffs a layer above) as shells just over the body, from its own

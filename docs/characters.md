@@ -202,3 +202,6 @@ in the game's own light, with the face terms sheet.
   hood's opening is its only V and it lies onto the shoulders. Spikes vary; a man's bun is three times the size with
   bangs across. Next six, one new thing each: Wren Fair (Edwardian), Paris Stalsis (Ruby work), Dusty Days (Crystal
   kuspuk), Boyd Howdy (Cotyledon), Buster Mauve (Coldspot), Malcolm Tent (Good Road sweater).
+
+## Garments as layers (27 Dec 2026)
+The owner asked for a rethink of how clothes are built, after the same faults (cutting into the body, gaps, steps) kept coming back. Decision: clothes are layers in fixed slots (base, mid, outer, accessories), each fitted over the layer beneath with a set gap. Fitted garments are shells made from the body's own surface with the body's weights, and the body isn't drawn under them. Built from the inside out, one garment at a time. Stage one drape (shapes that move with the body) now; real cloth movement can come later on the same touchpoint data. First garment: the Basket Henley (BodyWrap.layer_shell, shaders/garment_layer.gdshader), shown on Rusty and Mark.

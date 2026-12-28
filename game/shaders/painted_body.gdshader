@@ -22,14 +22,20 @@ uniform vec4 coat_col : source_color = vec4(0.42, 0.26, 0.16, 1.0);
 // necklines (owner, 27 Dec 2026): R a clean scoop, G a V in front; neck_mode 1 scoop, 2 V
 uniform sampler2D neck_tex : filter_linear_mipmap;
 uniform float neck_mode = 0.0;
-uniform float coat_neck = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
+uniform float coat_neck = 0.0;
+// garments as layers (owner, 27 Dec 2026): where a layer over the body covers it fully (hide_tex B) the body isn't
+// drawn, and with top_off the top is no longer painted on (it's a layer of its own)
+uniform sampler2D hide_tex : filter_nearest;
+uniform float hide_on = 0.0;
+uniform float top_off = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
 
 void fragment() {
+	if (hide_on > 0.5 && texture(hide_tex, UV).b > 0.5) discard;
 	vec3 c = texture(skin_tex, UV).rgb * skin_tint.rgb;
 	vec4 m = texture(mask_tex, UV) * use_mask;
 	vec4 x = texture(extra_tex, UV);
 	float det = mix(texture(mask_tex, UV).a, x.a, shirt_mode);
-	float shirt_w = m.r * (1.0 - x.b * shirt_mode);                 // the open neck shows the skin
+	float shirt_w = m.r * (1.0 - x.b * shirt_mode) * (1.0 - top_off);   // the open neck shows the skin
 	vec4 nk = texture(neck_tex, UV);
 	shirt_w *= 1.0 - step(0.5, neck_mode) * (1.0 - step(1.5, neck_mode)) * nk.r - step(1.5, neck_mode) * nk.g;
 	shirt_w *= 1.0 - coat_neck * nk.b;

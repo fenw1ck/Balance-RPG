@@ -1,36 +1,38 @@
 {
-  "_note": "What is new on each person this round, shown on their card (owner, 26 Dec 2026), and states chosen so each new person has only one thing not yet approved (owner, 27 Dec 2026). Update every round.",
-  "people": {
-    "Dustin Mai-i": "Long coat as its own top layer, standing clear of the shirt under it",
-    "Martha Merrier": "Long coat as its own top layer, standing clear of the shirt under it",
-    "Dawn Knight": "Hooded sweater as one item: the hood's teardrop opening is its only V; it lies out onto the shoulders; smoother edges",
-    "Sharp Tern": "Spikes each placed, angled and sized a little differently",
-    "Angus Prime": "Bun three times the size (its base as before); bangs across, above the brows, a little higher in the middle",
-    "Wren Fair": "Capital's Edwardian dress: frock coat with tails, red waistcoat, top hat",
-    "Paris Stalsis": "Ruby's work clothes: fitted apron, soot, glowing thread at the neck",
-    "Dusty Days": "Crystal's kuspuk with its trim",
-    "Boyd Howdy": "Cotyledon's clothes",
-    "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
-    "Malcolm Tent": "Good Road's knit turtleneck sweater"
+ "_note": "What is new on each person this round, shown on their card (owner, 26 Dec 2026), and states chosen so each new person has only one thing not yet approved (owner, 27 Dec 2026). Update every round.",
+ "people": {
+  "Dustin Mai-i": "Long coat as its own top layer, standing clear of the shirt under it",
+  "Martha Merrier": "Long coat as its own top layer, standing clear of the shirt under it",
+  "Dawn Knight": "Hooded sweater as one item: the hood's teardrop opening is its only V; it lies out onto the shoulders; smoother edges",
+  "Sharp Tern": "Spikes each placed, angled and sized a little differently",
+  "Angus Prime": "Bun three times the size (its base as before); bangs across, above the brows, a little higher in the middle",
+  "Wren Fair": "Capital's Edwardian dress: frock coat with tails, red waistcoat, top hat",
+  "Paris Stalsis": "Ruby's work clothes: fitted apron, soot, glowing thread at the neck",
+  "Dusty Days": "Crystal's kuspuk with its trim",
+  "Boyd Howdy": "Cotyledon's clothes",
+  "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
+  "Malcolm Tent": "Good Road's knit turtleneck sweater",
+  "Rusty Razor": "The Henley is now its own garment, a layer over the body (not painted on): crew neck all round, level hem, body hidden under it",
+  "Mark King": "The Henley is now its own garment, a layer over the body (not painted on): crew neck all round, level hem, body hidden under it"
+ },
+ "states": {
+  "Cliff Hanger": {
+   "goggles": "down"
   },
-  "states": {
-    "Cliff Hanger": {
-      "goggles": "down"
-    },
-    "Sharp Tern": {
-      "goggles": "down",
-      "hood": "down"
-    },
-    "Angus Prime": {
-      "goggles": "down",
-      "hood": "down"
-    },
-    "Dawn Knight": {
-      "goggles": "down",
-      "hood": "up"
-    },
-    "Paris Stalsis": {
-      "festive": false
-    }
+  "Sharp Tern": {
+   "goggles": "down",
+   "hood": "down"
+  },
+  "Angus Prime": {
+   "goggles": "down",
+   "hood": "down"
+  },
+  "Dawn Knight": {
+   "goggles": "down",
+   "hood": "up"
+  },
+  "Paris Stalsis": {
+   "festive": false
   }
+ }
 }
