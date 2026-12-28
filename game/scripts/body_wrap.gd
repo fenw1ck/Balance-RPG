@@ -1087,7 +1087,7 @@ const LAYER_COL := {"henley": "top_col", "trousers": "trouser_col"}
 ## points along the seams aren't quite on top of each other, each with its own normal: pushed out apart, they
 ## opened a dotted crack where the sleeves meet the body). Changes v; returns the normals.
 static func welded_normals(v: PackedVector3Array, nrm: PackedVector3Array, rep := PackedInt32Array()) -> PackedVector3Array:
-	var cell := 0.0025
+	var cell := 0.0001          # (only true copies: moving near points together pulled the shell in at the seams)
 	var grid := {}
 	for i in v.size():
 		var key := Vector3i((v[i] / cell).floor())
@@ -1211,8 +1211,17 @@ static func backstop(fig: Node3D, mi: MeshInstance3D, xf: Transform3D, off: floa
 	var y_neck: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.17
 	var cell := 0.04
 	var grid := {}
+	# the neck's axis there; the tops of the shoulders (the trapezius rises high behind) still count, the neck not
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in bp:
+		if q.y > y_neck + 0.02 and q.y < y_neck + 0.05 and absf(q.x) < 0.07:
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.z))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.z))
+	var axis := (lo + hi) * 0.5 if lo.x < INF else Vector2.ZERO
+	var r_neck := maxf(hi.x - lo.x, hi.y - lo.y) * 0.5 + 0.012 if lo.x < INF else 0.07
 	for i in bp.size():
-		if bp[i].y > y_neck:
+		if bp[i].y > y_neck and Vector2(bp[i].x, bp[i].z).distance_to(axis) < r_neck:
 			continue
 		var key := Vector3i((bp[i] / cell).floor())
 		if not grid.has(key):
@@ -1454,7 +1463,7 @@ static func coat_collar(fig: Node3D, col: Color, coat_off := 0.013) -> MeshInsta
 		var out := Vector3(E.x, 0, E.z).normalized()
 		var B := E + out * (coat_off + 0.002) - Vector3(0, 0.004, 0)   # (a little under the edge: no shirt between)
 		var fy := lerpf(B.y + 0.03, maxf(y_fold_back, B.y + 0.03), b)
-		var F := B + Vector3(0, fy - B.y, 0) + out * 0.02    # leaning away from the neck
+		var F := B + Vector3(0, fy - B.y, 0) + out * 0.026   # leaning away from the neck
 		var drop := (fy - B.y) + lerpf(0.035, 0.04, b)
 		var L := surface_point(fig, fy - drop, a, coat_off + 0.005)
 		# the loose edge further out than the base, toward the shoulders
