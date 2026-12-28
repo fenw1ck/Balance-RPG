@@ -256,19 +256,18 @@ static func dress(fig: Node3D, k: int) -> void:
 		var choices := ["6a4228", "8a6a48", "5a3a2a", "7a2a2a", "2e4a6a", "6a7a8a", "3a4a3a"]
 		# garments as layers (owner, 27 Dec 2026): the approved Henley and trousers beneath, the coat over them
 		fig.set_meta("layers", ["trousers", "henley"])
-		fig.set_meta("coat_shell", true)
-		BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
-		# its skirts start exactly where the coat's body ends, as far off the body (one garment, no hitch)
-		var coat := BodyWrap.skirt(fig, 1.02, 0.32, Color(choices[0]), 0.08, 0.026, INF, INF, TAU, 0.0, 0, 0.0, true, 0.013)
+		BodyWrap.narrow_stance(fig)                    # a long coat: feet a little closer together
+		# the long coat: one garment, sewn in Blender (body, sleeves, cuffs, skirts and collar in one piece); here a
+		# stand-in for the colour rule to colour, put on as the garment when the figure is bound
+		var coat := MeshInstance3D.new()
+		coat.name = "coat"
+		var cm := StandardMaterial3D.new()
+		cm.albedo_color = Color(choices[0])
+		coat.material_override = cm
 		coat.set_meta("choices", choices)
 		coat.set_meta("coat", true)
-		coat.set_meta("open_front", true)
+		coat.set_meta("kit_garment", "coat")
 		kit.add_child(coat)
-		var collar := BodyWrap.coat_collar(fig, Color(choices[0]))
-		collar.set_meta("backstop", 0.013 + 0.003)    # outside the coat's own body
-		collar.set_meta("choices", choices)
-		collar.set_meta("coat", true)
-		kit.add_child(collar)
 		# (a Henley has no collar of its own: the coat's folded collar is the only one)
 		var eyes := BodyWrap.eye_centres(fig)
 		var ey: float = (eyes[0].y + eyes[1].y) * 0.5

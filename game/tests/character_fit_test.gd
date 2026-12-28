@@ -391,6 +391,7 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 		ok(dd >= 0.12 or not TownDress.approved().get(n, {}).is_empty() or fig.has_meta("legs_under"), "%s boots stand apart from the trousers (%.2f)" % [n, dd])
 	check_coat(n, fig, e)
 	check_layers(n, fig)
+	check_kit_garments(n, fig)
 
 
 ## The long coat as one garment (owner, 27 Dec 2026): its skirts start as far off the body as the coat above them
@@ -469,3 +470,72 @@ func check_layers(n: String, fig: Node3D) -> void:
 			for i in mini(hp.size(), tp.size()):
 				worst2 = minf(worst2, (hp[i] - tp[i]).length())
 		ok(worst2 > 0.001, "%s Henley lies over the trousers through the idle (%.4f m at least)" % [n, worst2])
+
+
+## Garments built as single sewn pieces (owner, 27 Dec 2026): through the idle, every point outside the body by most
+## of the gap the layers beneath take, and the collar's two tips level with each other.
+func check_kit_garments(n: String, fig: Node3D) -> void:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var barr := body.mesh.surface_get_arrays(0)
+	var rest: PackedVector3Array = barr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = barr[Mesh.ARRAY_INDEX]
+	for c in fig.find_children("garment_*", "MeshInstance3D", true, false):
+		var g := c as MeshInstance3D
+		var worst := INF
+		var tip_dy := 0.0
+		for t in [0.0, 0.6, 1.2, 1.8]:
+			if ap and ap.current_animation != "":
+				ap.seek(t, true)
+			var bp := BodyWrap.posed(fig, body, false)
+			var gp := BodyWrap.posed(fig, g, false)
+			var bn := PackedVector3Array()
+			bn.resize(bp.size())
+			for k in range(0, idx.size(), 3):
+				var fn := (bp[idx[k + 2]] - bp[idx[k]]).cross(bp[idx[k + 1]] - bp[idx[k]])   # (Godot's triangles run clockwise)
+				for m in 3:
+					bn[idx[k + m]] += fn
+			# each point against the part of the body it lies over: a sleeve against the arm, the rest against the
+			# torso and legs (in the armpits a sleeve lies against the side, as cloth does; the hands rest against
+			# the coat's skirts)
+			var cell := 0.03
+			var grids := [{}, {}]
+			for i in bp.size():
+				if absf(rest[i].x) > 0.64:            # (not the hands)
+					continue
+				var part := 1 if absf(rest[i].x) > 0.2 and rest[i].y > 1.2 else 0
+				var k := Vector3i((bp[i] / cell).floor())
+				if not grids[part].has(k):
+					grids[part][k] = PackedInt32Array()
+				grids[part][k].append(i)
+			var arm: Array = g.get_meta("arm", [])
+			for gi in gp.size():
+				var q := gp[gi]
+				var grid: Dictionary = grids[int(arm[gi]) if gi < arm.size() else 0]
+				var k := Vector3i((q / cell).floor())
+				var best := -1
+				var bd := INF
+				for dx in [-1, 0, 1]:
+					for dy in [-1, 0, 1]:
+						for dz in [-1, 0, 1]:
+							var gg = grid.get(k + Vector3i(dx, dy, dz))
+							if gg != null:
+								for j in gg:
+									var d := q.distance_squared_to(bp[j])
+									if d < bd:
+										bd = d
+										best = j
+				# (the armpit's crease, where the arm folds down against the side and the cloth with it, is under the
+				# arm and not seen: not counted)
+				if best >= 0 and absf(rest[best].x) > 0.1 and absf(rest[best].x) < 0.26 and rest[best].y > 1.25 and rest[best].y < 1.42:
+					continue
+				if best >= 0 and bd < 0.02 * 0.02:            # (further than 2 cm from any of it: clear)
+					# how far out from the body's surface it is, along the surface's own normal (in the armpits the
+					# arm lies against the side: there the nearest point can be either, both count)
+					worst = minf(worst, (q - bp[best]).dot(bn[best].normalized()))
+			var tips: Array = g.get_meta("tips", [])
+			if tips.size() == 2:
+				tip_dy = maxf(tip_dy, absf(gp[int(tips[0])].y - gp[int(tips[1])].y))
+		ok(worst > 0.005, "%s %s stays outside the body and the Henley on it through the idle (%.4f m out at its least)" % [n, g.name, worst])
+		if g.has_meta("tips"):
+			ok(tip_dy < 0.01, "%s %s collar tips level with each other (%.3f m apart in height)" % [n, g.name, tip_dy])

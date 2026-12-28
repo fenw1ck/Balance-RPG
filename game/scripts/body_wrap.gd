@@ -1015,6 +1015,16 @@ static func bind_kit(fig: Node3D) -> void:
 		var bsm := bmi.get_surface_override_material(0) as ShaderMaterial if bmi else null
 		if bsm:
 			layer_shell(fig, String(g), bsm.get_shader_parameter(LAYER_COL.get(String(g), "top_col")), "base")
+	# garments built in Blender as single sewn pieces, in the colour the colour rule gave their stand-in (after the
+	# base layers: they go on over them)
+	for kit in fig.get_children():
+		if not String(kit.name).ends_with("Kit"):
+			continue
+		for c in kit.get_children():
+			if c is MeshInstance3D and c.has_meta("kit_garment") and (c as MeshInstance3D).material_override is BaseMaterial3D:
+				var gcol: Color = ((c as MeshInstance3D).material_override as BaseMaterial3D).albedo_color
+				kit_garment(fig, String(c.get_meta("kit_garment")), gcol)
+				(c as Node3D).visible = false
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
 	# skirts were given (after the colour rule has run)
 	for kit in fig.get_children():
@@ -1186,6 +1196,64 @@ static func layer_shell(fig: Node3D, garment: String, col: Color, slot := "base"
 		bsm.set_shader_parameter("hide_tex2" if second else "hide_tex", tex)
 		bsm.set_shader_parameter("hide_on2" if second else "hide_on", 1.0)
 		bsm.set_shader_parameter("trousers_off" if second else "top_off", 1.0)
+	return mi
+
+
+## A garment built in Blender as one sewn piece (owner, 27 Dec 2026: RULES "How garments are built"), put on the
+## body: its points carry the body's bone names and weights, bound here to the body's own skin, so it moves with it.
+## The game doesn't build or place any of its parts. Added beside the body; returns it.
+static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstance3D:
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var path := "res://assets/people/kit/garment_%s_%s.json" % [garment, String(fig.get_meta("body", "f_medium"))]
+	if body == null or body.skin == null or not FileAccess.file_exists(path):
+		return null
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var skel := body.get_node(body.skeleton) as Skeleton3D
+	var bind := {}
+	for j in body.skin.get_bind_count():
+		var nm := String(body.skin.get_bind_name(j))
+		if nm == "" and body.skin.get_bind_bone(j) >= 0:
+			nm = skel.get_bone_name(body.skin.get_bind_bone(j))
+		bind[nm] = j
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var cl := PackedColorArray()
+	var bo := PackedInt32Array()
+	var we := PackedFloat32Array()
+	for i in d.vertex.size():
+		var p: Array = d.vertex[i]
+		v.append(Vector3(p[0], p[1], p[2]))
+		var q: Array = d.normal[i]
+		nr.append(Vector3(q[0], q[1], q[2]))
+		cl.append(Color(float(d.shade[i]), float(d.crease[i]), 1.0))
+		for k in 4:
+			bo.append(int(bind.get(String(d.bones[i][k]), 0)))
+			we.append(float(d.weights[i][k]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_BONES] = bo
+	arr[Mesh.ARRAY_WEIGHTS] = we
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array(d.index)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "garment_" + garment
+	mi.mesh = am
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/garment_mesh.gdshader")
+	sm.set_shader_parameter("col", col)
+	mi.material_override = sm
+	mi.skin = body.skin
+	body.get_parent().add_child(mi)
+	mi.transform = body.transform
+	mi.skeleton = mi.get_path_to(skel)
+	mi.set_meta("layer", "outer")
+	mi.set_meta("garment_gap", 0.013)
+	mi.set_meta("tips", d.get("tips", []))
+	mi.set_meta("arm", d.get("arm", []))
 	return mi
 
 
