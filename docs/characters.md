@@ -207,3 +207,12 @@ in the game's own light, with the face terms sheet.
 The owner asked for a rethink of how clothes are built, after the same faults (cutting into the body, gaps, steps) kept coming back. Decision: clothes are layers in fixed slots (base, mid, outer, accessories), each fitted over the layer beneath with a set gap. Fitted garments are shells made from the body's own surface with the body's weights, and the body isn't drawn under them. Built from the inside out, one garment at a time. Stage one drape (shapes that move with the body) now; real cloth movement can come later on the same touchpoint data. First garment: the Basket Henley (BodyWrap.layer_shell, shaders/garment_layer.gdshader), shown on Rusty and Mark.
 Henley and trousers approved as base-layer garments the same evening. The coat followed as the outer layer over them (Dustin, Martha). The collar has a backstop against the coat, the coat's waist edges are measured from the body's real middle, and the Henley's buttons are painted on its placket. Next: the coat collar's right tip, then each town's outfits, then hair as a layer, then fresh cards for everyone in rounds 14–16.
 Later on 27 Dec: garments are built as single sewn pieces in Blender (Art-Assets engine/people/garments.py), as games build them. Parts are pattern pieces sewn along shared rows of points, built on one half and mirrored, held outside the layers beneath by a backstop against the true surface, and saved with the body's bone weights (assets/people/kit/garment_<name>_<body>.json). The game only puts them on (BodyWrap.kit_garment). First: the long coat. New tests: every point outside the body through the idle (by part, the armpit crease excepted), and the collar tips level.
+
+## The long coat approved (28 Dec 2026)
+Dustin Mai-i and Martha Merrier approved, with the long coat. The coat is a single sewn garment from Art-Assets engine/people/garments.py, built on the idle's arms-down body and mirrored:
+- a collar with a teardrop neck, its tips on the collarbones and parting from the front edges;
+- the collar's shadow as two triangles on the coat;
+- panels that hang, hips eased, and rolled facings;
+- seam points that stay put.
+
+Checked by the character tests and by tools/run_garment_check.sh (measured, from an identification render). Next: the Henley and trousers as sewn pieces, then the other towns' outfits, then hair as a layer, then fresh cards for rounds 14–16.

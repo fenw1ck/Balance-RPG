@@ -103,7 +103,14 @@
    "top": "4a6a8f",
    "trousers": "1d1d73",
    "boots": "1d5173",
-   "coat": "approved (sewn long coat)"
+   "coat": "approved (sewn long coat, collar shadow)"
+  },
+  "Dustin Mai-i": {
+   "approved": "2026-12-28",
+   "top": "a32c29",
+   "trousers": "1d4873",
+   "boots": "731d51",
+   "coat": "approved (sewn long coat, collar shadow)"
   }
  }
 }
