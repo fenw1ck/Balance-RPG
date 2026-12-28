@@ -480,6 +480,26 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 	var barr := body.mesh.surface_get_arrays(0)
 	var rest: PackedVector3Array = barr[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = barr[Mesh.ARRAY_INDEX]
+	# which body points are the arms', by their bone weights (as the coat's own points are marked)
+	var skel := body.get_node(body.skeleton) as Skeleton3D
+	var arm_binds := {}
+	for j in body.skin.get_bind_count():
+		var nm := String(body.skin.get_bind_name(j))
+		if nm == "" and body.skin.get_bind_bone(j) >= 0:
+			nm = skel.get_bone_name(body.skin.get_bind_bone(j))
+		if nm.begins_with("upperarm") or nm.begins_with("lowerarm") or nm.begins_with("hand"):
+			arm_binds[j] = true
+	var bb: PackedInt32Array = barr[Mesh.ARRAY_BONES]
+	var bw: PackedFloat32Array = barr[Mesh.ARRAY_WEIGHTS]
+	var per := bb.size() / rest.size()
+	var is_arm := PackedByteArray()
+	is_arm.resize(rest.size())
+	for i in rest.size():
+		var aw := 0.0
+		for k in per:
+			if arm_binds.has(bb[i * per + k]):
+				aw += bw[i * per + k]
+		is_arm[i] = 1 if aw > 0.5 else 0
 	for c in fig.find_children("garment_*", "MeshInstance3D", true, false):
 		var g := c as MeshInstance3D
 		var worst := INF
@@ -503,7 +523,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 			for i in bp.size():
 				if absf(rest[i].x) > 0.64:            # (not the hands)
 					continue
-				var part := 1 if absf(rest[i].x) > 0.2 and rest[i].y > 1.2 else 0
+				var part := int(is_arm[i])
 				var k := Vector3i((bp[i] / cell).floor())
 				if not grids[part].has(k):
 					grids[part][k] = PackedInt32Array()
@@ -525,9 +545,9 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 									if d < bd:
 										bd = d
 										best = j
-				# (the armpit's crease, where the arm folds down against the side and the cloth with it, is under the
-				# arm and not seen: not counted)
-				if best >= 0 and absf(rest[best].x) > 0.1 and absf(rest[best].x) < 0.4 and rest[best].y > 1.25 and rest[best].y < 1.44:
+				# (where the arm lies against the side, closer than the coat's two layers (2 x 13 mm) can fit between, the cloth
+				# is pressed between the two: there it isn't counted; it's under the arm and not seen)
+				if best >= 0 and _near(grids[1 - (int(arm[gi]) if gi < arm.size() else 0)], q, bp, 0.026):
 					continue
 				if best >= 0 and bd < 0.02 * 0.02:            # (further than 2 cm from any of it: clear)
 					# how far out from the body's surface it is, along the surface's own normal (in the armpits the
@@ -539,3 +559,16 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		ok(worst > 0.005, "%s %s stays outside the body and the Henley on it through the idle (%.4f m out at its least)" % [n, g.name, worst])
 		if g.has_meta("tips"):
 			ok(tip_dy < 0.01, "%s %s collar tips level with each other (%.3f m apart in height)" % [n, g.name, tip_dy])
+
+
+func _near(grid: Dictionary, q: Vector3, bp: PackedVector3Array, d: float) -> bool:
+	var k := Vector3i((q / 0.03).floor())
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var gg = grid.get(k + Vector3i(dx, dy, dz))
+				if gg != null:
+					for j in gg:
+						if q.distance_to(bp[j]) < d:
+							return true
+	return false
