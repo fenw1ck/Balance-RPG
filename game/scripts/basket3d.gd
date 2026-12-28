@@ -277,7 +277,31 @@ static func dress(fig: Node3D, k: int) -> void:
 		var shirt: Color = [Color("c8d8e8"), Color("e8d8b0"), Color("b84a3a")][k % 3]
 		Appearance.paint(fig, "top_col", shirt)
 		Appearance.paint(fig, "trouser_col", Color("6a3a1e"))       # the chaps
-		fig.set_meta("layers", ["trousers", "henley"])            # a Henley, its own garment over the body (the base layer)
+		# the Henley as one sewn piece (owner, 28 Dec 2026), over the trousers (still a layer; sewn too, under a
+		# braid: Mark King's round, after the Henley's)
+		var hst := String(fig.get_meta("hair_style", ""))
+		fig.set_meta("layers", [] if hst == "braid" else ["trousers"])
+		if hst == "braid":
+			var tro := MeshInstance3D.new()
+			tro.name = "trousers"
+			tro.material_override = StandardMaterial3D.new()
+			tro.set_meta("kit_garment", "trousers")
+			tro.set_meta("kit_colour", "trouser_col")
+			kit.add_child(tro)
+		var hen := MeshInstance3D.new()
+		hen.name = "henley"
+		hen.material_override = StandardMaterial3D.new()
+		hen.set_meta("kit_garment", "henley")
+		hen.set_meta("kit_colour", "top_col")
+		kit.add_child(hen)
+		# a bun or a braid as its own layer (owner, 28 Dec 2026)
+		if hst in ["bun", "braid"]:
+			var hl := MeshInstance3D.new()
+			hl.name = "hair"
+			hl.material_override = StandardMaterial3D.new()
+			hl.set_meta("kit_garment", "hair_" + hst)
+			hl.set_meta("kit_colour", "hair")
+			kit.add_child(hl)
 		fig.set_meta("wear", "Henley (long sleeves, top buttons open); trousers; boots")
 		var eyes := BodyWrap.eye_centres(fig)
 		var ey: float = (eyes[0].y + eyes[1].y) * 0.5

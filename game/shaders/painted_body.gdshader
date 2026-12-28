@@ -27,14 +27,29 @@ uniform float coat_neck = 0.0;
 // drawn, and with top_off the top is no longer painted on (it's a layer of its own)
 uniform sampler2D hide_tex : filter_nearest;
 uniform float hide_on = 0.0;
+// how far in from the hidden part's edge the body stays drawn, in texels of hide_tex (a sewn garment, which stands
+// off the body, needs it: seen at a slant its edge doesn't reach the edge of what it hides; owner 28 Dec 2026)
+uniform float hide_erode = 0.0;
 uniform float top_off = 0.0;
 uniform sampler2D hide_tex2 : filter_nearest;      // a second layer over the body (trousers)
 uniform float hide_on2 = 0.0;
 uniform float trousers_off = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
 
 void fragment() {
-	if (hide_on > 0.5 && texture(hide_tex, UV).b > 0.5) discard;
-	if (hide_on2 > 0.5 && texture(hide_tex2, UV).b > 0.5) discard;
+	if (hide_on > 0.5 && texture(hide_tex, UV).b > 0.5) {
+		if (hide_erode <= 0.0) discard;
+		vec2 tx = hide_erode / vec2(textureSize(hide_tex, 0));
+		if (texture(hide_tex, UV + vec2(tx.x, 0.0)).b > 0.5 && texture(hide_tex, UV - vec2(tx.x, 0.0)).b > 0.5
+				&& texture(hide_tex, UV + vec2(0.0, tx.y)).b > 0.5 && texture(hide_tex, UV - vec2(0.0, tx.y)).b > 0.5)
+			discard;
+	}
+	if (hide_on2 > 0.5 && texture(hide_tex2, UV).b > 0.5) {
+		if (hide_erode <= 0.0) discard;
+		vec2 tx2 = hide_erode / vec2(textureSize(hide_tex2, 0));
+		if (texture(hide_tex2, UV + vec2(tx2.x, 0.0)).b > 0.5 && texture(hide_tex2, UV - vec2(tx2.x, 0.0)).b > 0.5
+				&& texture(hide_tex2, UV + vec2(0.0, tx2.y)).b > 0.5 && texture(hide_tex2, UV - vec2(0.0, tx2.y)).b > 0.5)
+			discard;
+	}
 	vec3 c = texture(skin_tex, UV).rgb * skin_tint.rgb;
 	vec4 m = texture(mask_tex, UV) * use_mask;
 	vec4 x = texture(extra_tex, UV);

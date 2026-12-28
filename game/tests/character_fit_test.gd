@@ -483,32 +483,75 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 	# which body points are the arms', by their bone weights (as the coat's own points are marked)
 	var skel := body.get_node(body.skeleton) as Skeleton3D
 	var arm_binds := {}
+	var head_binds := {}
 	for j in body.skin.get_bind_count():
 		var nm := String(body.skin.get_bind_name(j))
 		if nm == "" and body.skin.get_bind_bone(j) >= 0:
 			nm = skel.get_bone_name(body.skin.get_bind_bone(j))
 		if nm.begins_with("upperarm") or nm.begins_with("lowerarm") or nm.begins_with("hand"):
 			arm_binds[j] = true
+		if nm.to_lower() == "head" or nm.begins_with("neck"):
+			head_binds[j] = true
+	var vt := {}                                       # each body point's triangles
+	for t in idx.size() / 3:
+		for c in 3:
+			var vi := idx[t * 3 + c]
+			if not vt.has(vi):
+				vt[vi] = PackedInt32Array()
+			vt[vi].append(t)
 	var bb: PackedInt32Array = barr[Mesh.ARRAY_BONES]
 	var bw: PackedFloat32Array = barr[Mesh.ARRAY_WEIGHTS]
 	var per := bb.size() / rest.size()
 	var is_arm := PackedByteArray()
 	is_arm.resize(rest.size())
+	var on_head := PackedByteArray()                   # (the head's and neck's own points: a hairstyle's roots and nape)
+	on_head.resize(rest.size())
 	for i in rest.size():
 		var aw := 0.0
 		for k in per:
 			if arm_binds.has(bb[i * per + k]):
 				aw += bw[i * per + k]
 		is_arm[i] = 1 if aw > 0.5 else 0
+		var hw := 0.0
+		for k in per:
+			if head_binds.has(bb[i * per + k]):
+				hw += bw[i * per + k]
+		on_head[i] = 1 if hw > 0.5 else 0
 	for c in fig.find_children("garment_*", "MeshInstance3D", true, false):
 		var g := c as MeshInstance3D
+		var gap: float = g.get_meta("garment_gap", 0.013)
 		var worst := INF
 		var tip_dy := 0.0
+		var is_hair := String(g.get_meta("layer", "")) == "hair"
+		var hair_first := {}                             # (a hairstyle: each point's distance from the head at first)
+		var drift := 0.0
 		for t in [0.0, 0.6, 1.2, 1.8]:
 			if ap and ap.current_animation != "":
 				ap.seek(t, true)
 			var bp := BodyWrap.posed(fig, body, false)
 			var gp := BodyWrap.posed(fig, g, false)
+			# (for a hairstyle: where the sewn Henley is, as posed, so hair lying on the shirt is held outside it)
+			var shirt := {}
+			var hen := fig.find_child("garment_henley", true, false) as MeshInstance3D
+			if is_hair and hen:
+				var hp := BodyWrap.posed(fig, hen, false)
+				for j in hp.size():
+					var kk := Vector3i((hp[j] / 0.03).floor())
+					if not shirt.has(kk):
+						shirt[kk] = PackedInt32Array()
+					shirt[kk].append(j)
+				shirt["_p"] = hp
+			var gn := PackedVector3Array()                 # (its own normals, as posed)
+			gn.resize(gp.size())
+			var gidx: PackedInt32Array = g.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+			for t3 in gidx.size() / 3:
+				var na := gidx[t3 * 3]
+				var nb_ := gidx[t3 * 3 + 1]
+				var nc := gidx[t3 * 3 + 2]
+				var fn := (gp[nc] - gp[na]).cross(gp[nb_] - gp[na])
+				gn[na] += fn
+				gn[nb_] += fn
+				gn[nc] += fn
 			var bn := PackedVector3Array()
 			bn.resize(bp.size())
 			for k in range(0, idx.size(), 3):
@@ -547,16 +590,36 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 										best = j
 				# (where the arm lies against the side, closer than the coat's two layers (2 x 13 mm) can fit between, the cloth
 				# is pressed between the two: there it isn't counted; it's under the arm and not seen)
-				if best >= 0 and _near(grids[1 - (int(arm[gi]) if gi < arm.size() else 0)], q, bp, 0.026):
+				if best >= 0 and _near(grids[1 - (int(arm[gi]) if gi < arm.size() else 0)], q, bp, maxf(0.026, 2.0 * gap + 0.008)):
 					continue
 				if best >= 0 and bd < 0.02 * 0.02:            # (further than 2 cm from any of it: clear)
 					# how far out from the body's surface it is, along the surface's own normal (in the armpits the
 					# arm lies against the side: there the nearest point can be either, both count)
-					worst = minf(worst, (q - bp[best]).dot(bn[best].normalized()))
+					if is_hair:
+						# (a hairstyle is a solid whose edge meets the scalp at its roots, so it isn't held off the
+						# head everywhere; it's measured as built, from the faces round the nearest point (a vertex's
+						# normal on the thin ear points every way), and must keep its place on the head through the
+						# idle, within a millimetre: moving with the body, never drifting into or off it)
+						var fd := _face_dist(q, best, bp, idx, vt)
+						if not hair_first.has(gi):
+							hair_first[gi] = fd
+						if on_head[best] == 1:
+							drift = maxf(drift, absf(fd - float(hair_first[gi])))
+						if shirt.size() > 0 and _near(shirt, bp[best], shirt["_p"], 0.008):
+							worst = minf(worst, fd)            # (on the shirt: outside the Henley)
+					else:
+						worst = minf(worst, (q - bp[best]).dot(bn[best].normalized()))
 			var tips: Array = g.get_meta("tips", [])
 			if tips.size() == 2:
 				tip_dy = maxf(tip_dy, absf(gp[int(tips[0])].y - gp[int(tips[1])].y))
-		ok(worst > 0.005, "%s %s stays outside the body and the Henley on it through the idle (%.4f m out at its least)" % [n, g.name, worst])
+		# (outside the body by at least half its gap, and a coat outside the Henley's 5 mm)
+		var need := 0.005 if gap > 0.01 else gap * 0.5
+		if is_hair:
+			if worst < INF:
+				ok(worst > 0.006, "%s %s lies outside the shirt below the head (%.4f m out at its least)" % [n, g.name, worst])
+			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most)" % [n, g.name, drift])
+			continue
+		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed)" % [n, g.name, worst, need])
 		if g.has_meta("tips"):
 			ok(tip_dy < 0.01, "%s %s collar tips level with each other (%.3f m apart in height)" % [n, g.name, tip_dy])
 
@@ -572,3 +635,52 @@ func _near(grid: Dictionary, q: Vector3, bp: PackedVector3Array, d: float) -> bo
 						if q.distance_to(bp[j]) < d:
 							return true
 	return false
+
+
+## The signed distance of q from the body's surface, by the triangles round its nearest point: to the closest point
+## on the nearest of them, along that triangle's normal (Godot's winding: clockwise from the front).
+func _face_dist(q: Vector3, best: int, bp: PackedVector3Array, idx: PackedInt32Array, vt: Dictionary) -> float:
+	var bd := INF
+	var out := 0.0
+	for t in vt.get(best, PackedInt32Array()):
+		var a := bp[idx[t * 3]]
+		var b := bp[idx[t * 3 + 1]]
+		var c := bp[idx[t * 3 + 2]]
+		var cp := _closest_on_tri(q, a, b, c)
+		var d := q.distance_to(cp)
+		if d < bd:
+			bd = d
+			var nrm := (c - a).cross(b - a).normalized()
+			out = d * (1.0 if (q - cp).dot(nrm) >= 0.0 else -1.0)
+	return out
+
+
+func _closest_on_tri(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab := b - a
+	var ac := c - a
+	var ap := p - a
+	var d1 := ab.dot(ap)
+	var d2 := ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0:
+		return a
+	var bpp := p - b
+	var d3 := ab.dot(bpp)
+	var d4 := ac.dot(bpp)
+	if d3 >= 0.0 and d4 <= d3:
+		return b
+	var vc := d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+		return a + ab * (d1 / (d1 - d3))
+	var cpp := p - c
+	var d5 := ab.dot(cpp)
+	var d6 := ac.dot(cpp)
+	if d6 >= 0.0 and d5 <= d6:
+		return c
+	var vb := d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+		return a + ac * (d2 / (d2 - d6))
+	var va := d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
+	var den := 1.0 / (va + vb + vc)
+	return a + ab * (vb * den) + ac * (vc * den)

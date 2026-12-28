@@ -141,9 +141,21 @@ func _id_colours() -> void:
 			m2.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mi.material_override = m2
 			continue
-		if nm.begins_with("garment_"):
+		if nm.begins_with("garment_hair"):
+			col = Color(0, 1, 1)                             # (a hairstyle as a layer: its own colour, not a garment's)
+		elif nm.begins_with("garment_"):
 			col = Color(0, 1, 0)
 		elif nm.begins_with("layer_"):
+			var lm := mi.get_surface_override_material(0) as ShaderMaterial
+			if lm == null:
+				lm = mi.material_override as ShaderMaterial
+			if lm:                                           # (only where it's drawn)
+				var im := ShaderMaterial.new()
+				im.shader = load("res://shaders/id_layer.gdshader")
+				for p in ["garment_tex", "hide_tex", "hide_on"]:
+					im.set_shader_parameter(p, lm.get_shader_parameter(p))
+				mi.material_override = im
+				continue
 			col = Color(0, 0, 1)
 		elif nm == "body":
 			col = Color(1, 0, 0)

@@ -12,7 +12,10 @@ view it reports:
   bleed  - pixels of a layer beneath or the body in a sliver no more than 3 px wide with garment on both sides of
            it, enclosed by the garment (something showing through a seam or gap; the background between an arm and
            the side, and the tip of the opening's own corner, don't count).
-A garment passes when dark is under 1.5% of its pixels there and bleed is 0. With a third render of the garment's own
+  holes  - in every view, background seen through a sliver no more than 3 px across by the garment (within 3 px),
+           with the figure on both sides of it: body the garment hides that nothing covers (a sleeve stopping
+           short of the skin it hides; 28 Dec 2026, a pale tick by Mark King's cuff).
+A garment passes when dark is under 1.5% of its pixels there and bleed and holes are 0. With a third render of the garment's own
 baked shade (PORTRAITS_ID=2), shadows baked in on purpose (under the lapels, in folds) aren't counted as dark.
 """
 import sys
@@ -74,15 +77,86 @@ def check(path, id_path, shade_path=None):
     return int(garm.sum()), int(dark.sum()), int(bleed.sum()), dark, bleed
 
 
+def holes(path, id_path):
+    from scipy.ndimage import binary_dilation, label
+    a = np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
+    g, under = masks(id_path)
+    bg = a[2, 2]                                                  # the background's colour, at a corner
+    empty = np.abs(a - bg).sum(-1) < 12
+    fig = ~empty
+    # (in the shaded render alone, as the identification render's idle can be a pixel off from it: background in a
+    # sliver at most 3 px across with the figure on both sides of it, by the garment)
+    sl = np.zeros_like(empty)
+    for ax in (0, 1):
+        lo = np.zeros_like(empty)
+        hi = np.zeros_like(empty)
+        for k in range(1, 4):
+            lo |= np.roll(fig, k, axis=ax)
+            hi |= np.roll(fig, -k, axis=ax)
+        sl |= lo & hi
+    # (between the garment and the body: a gap beside hair or a hand that isn't the body is that thing's own)
+    h = empty & sl & binary_dilation(g, iterations=3) & binary_dilation(under, iterations=2)
+    # (the narrow tip of a wider stretch of background, as between the arm and the side, isn't a hole)
+    near_open = binary_dilation(empty & ~sl, iterations=1)
+    lab, n_ = label(empty & sl, structure=np.ones((3, 3)))
+    for k in range(1, n_ + 1):
+        comp = lab == k
+        if (comp & near_open).any() or (comp & h).sum() < 2:     # (nor a lone pixel of antialiasing)
+            h[comp] = False
+    return int(h.sum()), h
+
+
+def hair_bleed(id_path):
+    """A hairstyle as a layer (cyan in the identification render): the body seen through it, in a sliver at most
+    3 px across with hair on both sides (the scalp showing through the hair)."""
+    from scipy.ndimage import label
+    a = np.asarray(Image.open(id_path).convert("RGB")).astype(np.int16)
+    hair = (a[..., 1] > 180) & (a[..., 2] > 180) & (a[..., 0] < 80)
+    body = (a[..., 0] > 180) & (a[..., 1] < 80) & (a[..., 2] < 80)
+    if not hair.any():
+        return 0
+    sl = np.zeros_like(hair)
+    for ax in (0, 1):
+        lo = np.zeros_like(hair)
+        hi = np.zeros_like(hair)
+        for k in range(1, 4):
+            lo |= np.roll(hair, k, axis=ax)
+            hi |= np.roll(hair, -k, axis=ax)
+        sl |= lo & hi
+    h = body & sl
+    lab, n_ = label(body, structure=np.ones((3, 3)))
+    for k in range(1, n_ + 1):                                   # (not the edge of a wider stretch of skin: the ear, the face)
+        comp = lab == k
+        if (comp & ~sl).sum() > 0:
+            h[comp] = False
+    return int(h.sum())
+
+
+VIEWS = ("full", "profile", "back", "side")
+
+
 if __name__ == "__main__":
     d, did, names = sys.argv[1], sys.argv[2], sys.argv[3].split("|")
     bad = 0
     for nm in names:
         sp = "%s/%s_full.png" % (sys.argv[5], nm) if len(sys.argv) > 5 else None
         n, dk, bl, dark, bleed = check("%s/%s_full.png" % (d, nm), "%s/%s_full.png" % (did, nm), sp)
-        ok = n > 0 and dk / max(n, 1) < 0.015 and bl == 0
+        ho = {}
+        for v in VIEWS:
+            try:
+                ho[v], hm = holes("%s/%s_%s.png" % (d, nm, v), "%s/%s_%s.png" % (did, nm, v))
+            except FileNotFoundError:
+                continue
+            if ho[v] and len(sys.argv) > 4:
+                im = np.asarray(Image.open("%s/%s_%s.png" % (d, nm, v)).convert("RGB")).copy()
+                im[hm] = [255, 0, 0]
+                Image.fromarray(im).save("%s/%s_%s_holes.png" % (sys.argv[4], nm, v))
+        nh = sum(ho.values())
+        hb = sum(hair_bleed("%s/%s_%s.png" % (did, nm, v)) for v in VIEWS + ("face",) if __import__("os").path.exists("%s/%s_%s.png" % (did, nm, v)))
+        nh += hb
+        ok = n > 0 and dk / max(n, 1) < 0.015 and bl == 0 and nh == 0
         bad += 0 if ok else 1
-        print("%s %s: garment %d px, dark %d (%.1f%%), bleed %d" % ("ok  " if ok else "FAIL", nm, n, dk, 100.0 * dk / max(n, 1), bl))
+        print("%s %s: garment %d px, dark %d (%.1f%%), bleed %d, holes %d %s" % ("ok  " if ok else "FAIL", nm, n, dk, 100.0 * dk / max(n, 1), bl, nh, dict({k: v for k, v in ho.items() if v}, **({"hair": hb} if hb else {}))))
         if len(sys.argv) > 4:                                  # an overlay: dark blue, bleed magenta
             im = np.asarray(Image.open("%s/%s_full.png" % (d, nm)).convert("RGB")).copy()
             im[dark] = [0, 0, 255]

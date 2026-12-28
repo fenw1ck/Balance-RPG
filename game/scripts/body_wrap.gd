@@ -1023,6 +1023,22 @@ static func bind_kit(fig: Node3D) -> void:
 		for c in kit.get_children():
 			if c is MeshInstance3D and c.has_meta("kit_garment") and (c as MeshInstance3D).material_override is BaseMaterial3D:
 				var gcol: Color = ((c as MeshInstance3D).material_override as BaseMaterial3D).albedo_color
+				if c.has_meta("kit_colour") and String(c.get_meta("kit_colour")) == "hair":
+					# a hairstyle as its own layer (owner, 28 Dec 2026): in the hair's colour, in place of the
+					# kit's own mesh of that style
+					var st := String(fig.get_meta("hair_style", ""))
+					for hm in fig.find_children("hair_%s_*" % st, "MeshInstance3D", true, false):
+						var hmi := hm as MeshInstance3D
+						var om := hmi.get_surface_override_material(0) as BaseMaterial3D
+						if om:
+							gcol = om.albedo_color
+						hmi.visible = false
+						hmi.set_meta("as_layer", true)
+				elif c.has_meta("kit_colour"):                # (in the colour the colour rule gave that part)
+					var bmi2 := fig.find_child("body", true, false) as MeshInstance3D
+					var bsm2 := bmi2.get_surface_override_material(0) as ShaderMaterial if bmi2 else null
+					if bsm2:
+						gcol = bsm2.get_shader_parameter(String(c.get_meta("kit_colour")))
 				kit_garment(fig, String(c.get_meta("kit_garment")), gcol)
 				(c as Node3D).visible = false
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
@@ -1256,6 +1272,25 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 	mi.set_meta("layer", "outer")
 	mi.set_meta("garment_gap", 0.013)
 	mi.set_meta("tips", d.get("tips", []))
+	# its approved map: its drawn detail, and where it covers the body (which then isn't drawn, and no longer has
+	# that garment painted on)
+	if d.has("map"):
+		var mp := "res://assets/people/kit/%s_%s.png" % [String(d.map), String(fig.get_meta("body", "f_medium"))]
+		if ResourceLoader.exists(mp):
+			var mtex: Texture2D = load(mp)
+			sm.set_shader_parameter("detail_tex", mtex)
+			sm.set_shader_parameter("detail_on", 1.0)
+			sm.set_shader_parameter("detail_plain", float(d.get("plain", 0.64)))
+			var bsm := body.get_surface_override_material(0) as ShaderMaterial
+			if bsm:
+				var tr := String(d.get("hides", "")) == "trousers"   # (trousers: the body's second hidden part)
+				bsm.set_shader_parameter("hide_tex2" if tr else "hide_tex", mtex)
+				bsm.set_shader_parameter("hide_on2" if tr else "hide_on", 1.0)
+				bsm.set_shader_parameter("hide_erode", float(d.get("hide_erode", 6.0)))
+				bsm.set_shader_parameter("trousers_off" if tr else "top_off", 1.0)
+	if d.has("gap"):
+		mi.set_meta("garment_gap", float(d.gap))
+		mi.set_meta("layer", String(d.get("slot", "outer")))
 	# the collar's shadow on the coat's own body, a map in the body's texture (garments.py)
 	var sp := "res://assets/people/kit/garment_%s_shadow_%s.png" % [garment, String(fig.get_meta("body", "f_medium"))]
 	if ResourceLoader.exists(sp):
