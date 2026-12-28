@@ -216,3 +216,4 @@ Dustin Mai-i and Martha Merrier approved, with the long coat. The coat is a sing
 - seam points that stay put.
 
 Checked by the character tests and by tools/run_garment_check.sh (measured, from an identification render). Next: the Henley and trousers as sewn pieces, then the other towns' outfits, then hair as a layer, then fresh cards for rounds 14–16.
+Rule change (28 Dec 2026): one person may show several new items when none lies beneath or touches another new item (hair with trousers, boots with a shirt).
