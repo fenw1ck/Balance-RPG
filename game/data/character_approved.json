@@ -20,7 +20,7 @@
       "boots": "4d4827"
     },
     "Hope Springs": {
-      "approved": "2026-12-26",
+      "approved": "2026-12-27",
       "top": "005a9d",
       "trousers": "6b7d3a",
       "boots": "273e4d"
@@ -67,6 +67,36 @@
       "top": "4a6a8f",
       "trousers": "6a1e50",
       "boots": "273e4d"
+    },
+    "Sue Shi": {
+      "approved": "2026-12-27",
+      "top": "3b7a3a",
+      "trousers": "326831",
+      "boots": "731d26"
+    },
+    "Flora Fauna": {
+      "approved": "2026-12-27",
+      "top": "4a6a8f",
+      "trousers": "2a2a3a",
+      "boots": "1d5173"
+    },
+    "Rusty Razor": {
+      "approved": "2026-12-27",
+      "top": "82a31a",
+      "trousers": "6a3a1e",
+      "boots": "1d2673"
+    },
+    "Buck Tradition": {
+      "approved": "2026-12-27",
+      "top": "4a6a8f",
+      "trousers": "1d1d73",
+      "boots": "c8343a"
+    },
+    "Cliff Hanger": {
+      "approved": "2026-12-27",
+      "top": "7a5a8a",
+      "trousers": "3b3a3a",
+      "boots": "c83481"
     }
   }
 }

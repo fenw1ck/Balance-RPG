@@ -241,6 +241,8 @@ static func mine_head() -> Node3D:
 ## flourishes (odd k). Work clothes still carry one glowing thread: a miner's pride.
 static func dress(fig: Node3D, k: int) -> void:
 	var festive := k % 2 == 1
+	if fig.has_meta("state_festive"):              # chosen for this person (data/character_focus.json)
+		festive = bool(fig.get_meta("state_festive"))
 	var top: Color = Color("6a3a5a") if festive else Color("5a4a3a")
 	var bottom: Color = Color("2a2a3a") if festive else Color("4a4440")
 	for mi in fig.find_children("*", "MeshInstance3D", true, false):

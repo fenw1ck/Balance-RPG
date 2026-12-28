@@ -197,3 +197,8 @@ in the game's own light, with the face terms sheet.
   vertices with cuffs a layer above, open skirts lined up with it, folded collars on coat and shirt. Basket's shirt
   is a Henley. Hats tilt up in front. Bird's sweater has a clean scoop neck; with the hood up, a V that the hood
   joins. Mark King and Tuck Enroll are approved.
+- **Sixth round (27 Dec 2026):** approved Hope Springs, Sue Shi, Flora Fauna, Rusty Razor, Buck Tradition and Cliff
+  Hanger. The long coat is the topmost layer, standing clear of the shirt. Bird's hooded sweater is one item: the
+  hood's opening is its only V and it lies onto the shoulders. Spikes vary; a man's bun is three times the size with
+  bangs across. Next six, one new thing each: Wren Fair (Edwardian), Paris Stalsis (Ruby work), Dusty Days (Crystal
+  kuspuk), Boyd Howdy (Cotyledon), Buster Mauve (Coldspot), Malcolm Tent (Good Road sweater).

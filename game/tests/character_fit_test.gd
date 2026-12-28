@@ -18,7 +18,8 @@ var figs := {}
 var frame := 0
 const NAMES := ["Laura DeWilde", "Hope Springs", "Sue Shi", "Tuck Enroll", "Molly Tauve", "Ash Phoenix", "Walter Log",
 	"Buck Tradition", "Dustin Mai-i", "Flora Fauna", "Mark King", "Martha Merrier", "Rusty Razor",
-	"Cliff Hanger", "Sharp Tern", "Angus Prime", "Dawn Knight"]
+	"Cliff Hanger", "Sharp Tern", "Angus Prime", "Dawn Knight",
+	"Wren Fair", "Paris Stalsis", "Dusty Days", "Boyd Howdy", "Buster Mauve", "Malcolm Tent"]
 
 
 func ok(cond: bool, what: String) -> void:

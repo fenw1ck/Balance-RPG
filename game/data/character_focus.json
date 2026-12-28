@@ -1,17 +1,17 @@
 {
   "_note": "What is new on each person this round, shown on their card (owner, 26 Dec 2026), and states chosen so each new person has only one thing not yet approved (owner, 27 Dec 2026). Update every round.",
   "people": {
-    "Hope Springs": "Hair moves with the body (shares the skin's weights); small strand to the jawline in front of the ear; smoother V; garland ribbon over the hair",
-    "Sue Shi": "Narrower stance for the long skirt; skirt moves with the body",
-    "Dustin Mai-i": "Long coat as one garment (shell from the shoulders, open skirts matching), darker cuffs a layer above, folded collars on coat and shirt; hat tilted up",
-    "Flora Fauna": "Collar beads low on the neck in a smile's curve, under the hair",
-    "Rusty Razor": "Henley: larger pockets higher and further out",
-    "Martha Merrier": "Hat tilted up to show the face; long coat as one garment with a folded collar",
-    "Buck Tradition": "No ponytail flicks; goggles up resting on the head's slope; clean scoop neck and cuffs",
-    "Cliff Hanger": "Back much fuller from the crown down; lock to the collarbone; small strand to the jaw; scoop neck and cuffs",
-    "Sharp Tern": "More spikes in the middle and out at the sides; no dimple at the hairline; scoop neck and cuffs",
-    "Angus Prime": "Bun knot defined, tight at its band; bangs all the way across; scoop neck and cuffs",
-    "Dawn Knight": "Hood: teardrop opening joined at the sternum, one piece with the sweater down to its V neckline"
+    "Dustin Mai-i": "Long coat as its own top layer, standing clear of the shirt under it",
+    "Martha Merrier": "Long coat as its own top layer, standing clear of the shirt under it",
+    "Dawn Knight": "Hooded sweater as one item: the hood's teardrop opening is its only V; it lies out onto the shoulders; smoother edges",
+    "Sharp Tern": "Spikes each placed, angled and sized a little differently",
+    "Angus Prime": "Bun three times the size (its base as before); bangs across, above the brows, a little higher in the middle",
+    "Wren Fair": "Capital's Edwardian dress: frock coat with tails, red waistcoat, top hat",
+    "Paris Stalsis": "Ruby's work clothes: fitted apron, soot, glowing thread at the neck",
+    "Dusty Days": "Crystal's kuspuk with its trim",
+    "Boyd Howdy": "Cotyledon's clothes",
+    "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
+    "Malcolm Tent": "Good Road's knit turtleneck sweater"
   },
   "states": {
     "Cliff Hanger": {
@@ -28,6 +28,9 @@
     "Dawn Knight": {
       "goggles": "down",
       "hood": "up"
+    },
+    "Paris Stalsis": {
+      "festive": false
     }
   }
 }

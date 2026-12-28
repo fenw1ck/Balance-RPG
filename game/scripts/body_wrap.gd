@@ -865,8 +865,9 @@ static func A_cyl(r: float, h: float, c: Color) -> MeshInstance3D:
 ## open round the face, down to the neck.
 static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
 	# (owner, 27 Dec 2026) round over the top and back of the head; in front a teardrop opening, round over the
-	# forehead, down the sides of the face, its two edges joining where the sternum starts; below the head it
-	# comes down over the neck to the shoulders and meets the sweater's neckline all round, as one piece with it
+	# forehead, down the sides of the face, its two edges joining where the sternum starts: the sweater's only V.
+	# Below the head it comes down over the neck and out onto the shoulders, lying on them, so hood and sweater
+	# are one item, one layer
 	var pts := head_points(fig)
 	var eyes := eye_centres(fig)
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
@@ -874,14 +875,14 @@ static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
 	for q in pts:
 		top = maxf(top, q.y)
 	var low_pts := PackedVector3Array()
-	for mi in fig.find_children("body", "MeshInstance3D", true, false):
-		for q in posed(fig, mi):
-			if q.y < ey - 0.08 and q.y > ey - 0.34 and absf(q.x) < 0.11:
-				low_pts.append(q)
+	for q in body_points(fig):                            # (not the arms: they made the hood hang in sheets)
+		if q.y < ey - 0.06 and q.y > ey - 0.34 and absf(q.x) < 0.2:
+			low_pts.append(q)
 	var edge := hairline(fig) + 0.018                     # a band of hair shows under the hood's front edge
-	var y_s := ey - 0.22                                  # where the opening's edges join, at the top of the sternum
-	var bottom := ey - 0.235
-	var rows := 22
+	var y_s := ey - 0.245                                 # where the opening's edges join, at the top of the sternum
+	var bottom := ey - 0.275                              # out on the shoulders
+	var rows := 40
+	var cols := 64
 	var cx := 0.0
 	var cz := 0.0
 	var c := 0
@@ -900,27 +901,36 @@ static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
 		for q in src:
 			if absf(q.y - y) < 0.012:
 				flat.append(Vector2(q.x - cx, q.z - cz))
-		var rr := hull_radii(flat)
+		var rr := hull_radii(flat, cols)
 		var e := lerpf(ease, 0.004, clampf((ey - 0.1 - y) / 0.15, 0.0, 1.0))
 		var row := []
-		for k in ROUND:
-			var a := TAU * k / ROUND
+		for k in cols:
+			var a := TAU * k / cols
 			var d := Vector2(sin(a), -cos(a))
 			var best: float = 0.0 if i == 0 else rr[k]
 			row.append(Vector3(cx + d.x * (best + e), y, cz + d.y * (best + e)))
 		grid.append(row)
+	# smooth each ring a little, so the hull's corners don't show as steps
+	for i in range(1, rows + 1):
+		var row: Array = grid[i]
+		var sm := []
+		for k in cols:
+			sm.append((row[(k - 1 + cols) % cols] + row[k] * 2.0 + row[(k + 1) % cols]) * 0.25)
+		grid[i] = sm
+	var hw_at := func(y: float) -> float:
+		if y >= edge or y <= y_s:
+			return -1.0
+		var u := (edge - y) / (edge - y_s)
+		return 1.3 * sqrt(maxf(0.0, 1.0 - pow((0.3 - u) / 0.3, 2.0))) if u < 0.3 else 1.3 * (1.0 - (u - 0.3) / 0.7)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows:
-		for k in ROUND:
-			var a := absf(wrapf(TAU * (k + 0.5) / ROUND, -PI, PI))
+		for k in cols:
+			var a := absf(wrapf(TAU * (k + 0.5) / cols, -PI, PI))
 			var y: float = ((grid[i][k] as Vector3).y + (grid[i + 1][k] as Vector3).y) * 0.5
-			if y < edge and y > y_s:
-				var u := (edge - y) / (edge - y_s)
-				var hw := 1.3 * sqrt(maxf(0.0, 1.0 - pow((0.3 - u) / 0.3, 2.0))) if u < 0.3 else 1.3 * (1.0 - (u - 0.3) / 0.7)
-				if a < hw:
-					continue
-			var k2 := (k + 1) % ROUND
+			if a < hw_at.call(y):
+				continue
+			var k2 := (k + 1) % cols
 			for v in [grid[i][k], grid[i][k2], grid[i + 1][k], grid[i][k2], grid[i + 1][k2], grid[i + 1][k]]:
 				st.add_vertex(v)
 	st.generate_normals()
@@ -937,15 +947,15 @@ static func hood_up(fig: Node3D, col: Color, ease := 0.012) -> MeshInstance3D:
 
 
 ## The distance from (0, 0) to the convex outline of these points in each of the ROUND directions (0 in front, -z).
-static func hull_radii(flat: PackedVector2Array) -> PackedFloat32Array:
+static func hull_radii(flat: PackedVector2Array, n := ROUND) -> PackedFloat32Array:
 	var r := PackedFloat32Array()
-	r.resize(ROUND)
+	r.resize(n)
 	r.fill(0.08)
 	if flat.size() < 3:
 		return r
 	var hull := Geometry2D.convex_hull(flat)
-	for k in ROUND:
-		var a := TAU * k / ROUND
+	for k in n:
+		var a := TAU * k / n
 		var d := Vector2(sin(a), -cos(a))
 		var best := -1.0
 		for i in hull.size():
@@ -1055,7 +1065,7 @@ static func coat_shell(fig: Node3D, col: Color) -> Array:
 		var arr := body.mesh.surface_get_arrays(0)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var off := 0.007 if layer == 0 else 0.012
+		var off := 0.013 if layer == 0 else 0.019        # (the topmost layer: clear of the shirt under it)
 		for i in v.size():
 			v[i] += nrm[i] * off
 		arr[Mesh.ARRAY_VERTEX] = v

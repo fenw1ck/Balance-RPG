@@ -276,7 +276,8 @@ static func dress(fig: Node3D, k: int) -> void:
 			var coat := Color("2a2a3a")
 			Appearance.paint(fig, "top_col", coat)
 			Appearance.paint(fig, "trouser_col", Color("3a3a40"))
-			var tails := BodyWrap.skirt(fig, 1.02, 0.52, coat, 0.04)
+			# tails: behind only, open in front (a full skirt read as a dress)
+			var tails := BodyWrap.skirt(fig, 1.02, 0.52, coat, 0.02, 0.012, INF, INF, TAU - 2.2, PI)
 			tails.set_meta("garment", true)
 			kit.add_child(tails)
 			kit.add_child(BodyWrap.skirt(fig, 1.36, 1.04, Color("a8323a"), 0.0, 0.006, INF, INF, 1.1))   # the waistcoat
