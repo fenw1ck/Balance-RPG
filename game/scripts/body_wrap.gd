@@ -1283,11 +1283,14 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 			sm.set_shader_parameter("detail_plain", float(d.get("plain", 0.64)))
 			var bsm := body.get_surface_override_material(0) as ShaderMaterial
 			if bsm:
-				var tr := String(d.get("hides", "")) == "trousers"   # (trousers: the body's second hidden part)
+				# (trousers and boots: the body's second hidden part; the shirt's the first)
+				var hd := String(d.get("hides", ""))
+				var tr := hd in ["trousers", "boots"]
 				bsm.set_shader_parameter("hide_tex2" if tr else "hide_tex", mtex)
 				bsm.set_shader_parameter("hide_on2" if tr else "hide_on", 1.0)
 				bsm.set_shader_parameter("hide_erode", float(d.get("hide_erode", 6.0)))
-				bsm.set_shader_parameter("trousers_off" if tr else "top_off", 1.0)
+				if hd != "boots":
+					bsm.set_shader_parameter("trousers_off" if tr else "top_off", 1.0)
 	if d.has("gap"):
 		mi.set_meta("garment_gap", float(d.gap))
 		mi.set_meta("layer", String(d.get("slot", "outer")))

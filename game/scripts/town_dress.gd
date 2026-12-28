@@ -13,6 +13,11 @@ static func figure(name: String) -> Node3D:
 	var p: Dictionary = people().get(name, {})
 	var look: Dictionary = Appearance.default_look()
 	look.merge(p.get("look", {}), true)
+	# a hairstyle chosen for this round (data/character_focus.json): short hair until the town's clothes are
+	# approved (owner, 28 Dec 2026)
+	var st0: Dictionary = focus_states().get(name, {})
+	if st0.has("hair_style"):
+		look["hair_style"] = String(st0["hair_style"])
 	var town := String(p.get("town", "Good Road"))
 	look["outfit"] = "crystal" if town in ["Crystal", "Research Station"] else "goodroad"
 	var fig := Appearance.make(look)
@@ -142,7 +147,23 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 			# the kit's knit is a mid grey (0.64): lift the colour to match, keeping its hue (an orange stays orange)
 			var k2 := minf(1.0 / 0.64, 1.0 / maxf(maxf(col.r, col.g), maxf(col.b, 0.01)))
 			Appearance._tint(mi, Color(col.r * k2, col.g * k2, col.b * k2))
-	if "turtleneck" in String(fig.get_meta("wear", "")):                 # a turtleneck's thick collar, taller behind
+	if town == "Good Road":
+		# Good Road's sweater and boots as single sewn pieces (owner, 28 Dec 2026): the turtleneck is the sweater's
+		# own, sewn on; stand-ins coloured by the colour rule, put on when the figure is bound
+		var gk := Node3D.new()
+		gk.name = "GoodRoadKit"
+		fig.add_child(gk)
+		var gl: Array = [["sweater", "top_col"], ["boots", "boot_col"]]
+		if String(fig.get_meta("hair_style", "")) in ["bob"]:            # (a hairstyle as its own layer)
+			gl.append(["hair_" + String(fig.get_meta("hair_style")), "hair"])
+		for g in gl:
+			var st := MeshInstance3D.new()
+			st.name = String(g[0])
+			st.material_override = StandardMaterial3D.new()
+			st.set_meta("kit_garment", String(g[0]))
+			st.set_meta("kit_colour", String(g[1]))
+			gk.add_child(st)
+	elif "turtleneck" in String(fig.get_meta("wear", "")):               # a turtleneck's thick collar, taller behind
 		var holder: Node3D = null
 		for c in fig.get_children():
 			if String(c.name).ends_with("Kit"):

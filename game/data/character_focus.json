@@ -9,9 +9,10 @@
   "Dusty Days": "Crystal's kuspuk with its trim",
   "Boyd Howdy": "Cotyledon's clothes",
   "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
-  "Malcolm Tent": "Good Road's knit turtleneck sweater",
+  "Malcolm Tent": "A bob just above the shoulders (short hair until Good Road's clothes are approved), on the sweater once it passed on Dale",
   "Rusty Razor": "The Henley rebuilt as one sewn piece (same look as approved), and his man-bun rebuilt as its own hair layer that moves with the body",
-  "Mark King": "His braid rebuilt as its own hair layer lying on the Henley, and the trousers rebuilt as one sewn piece (same looks as approved)"
+  "Mark King": "His braid rebuilt as its own hair layer lying on the Henley, and the trousers rebuilt as one sewn piece (same looks as approved)",
+  "Dale Ease": "Bald (a new hairstyle, set on the sheet), with Good Road's sweater and boots rebuilt as single sewn pieces: the turtleneck sewn on, taller at the nape, its top rolled"
  },
  "states": {
   "Cliff Hanger": {
@@ -31,6 +32,9 @@
   },
   "Paris Stalsis": {
    "festive": false
+  },
+  "Malcolm Tent": {
+   "hair_style": "bob"
   }
  }
 }

@@ -1364,7 +1364,7 @@
   "Dale Ease": {
    "look": {
     "body": "m_medium",
-    "hair_style": "straight",
+    "hair_style": "bald",
     "beard": "short",
     "skin": 3,
     "hair": 5,
@@ -1375,7 +1375,7 @@
    "age": "adult",
    "skills": "Grocer, Mine, Lumber, Tinker",
    "clothes": "leaf green",
-   "summary": "Age: adult; body: male, medium, short beard; hair style: straight; hair colour: blonde; skin tone: 4; eyes: brown; clothes colour: leaf green",
+   "summary": "Age: adult; body: male, medium, short beard; hair style: bald; hair colour: blonde; skin tone: 4; eyes: brown; clothes colour: leaf green",
    "proposed": true
   },
   "Hank O’Hare": {

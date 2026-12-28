@@ -524,6 +524,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		var tip_dy := 0.0
 		var is_hair := String(g.get_meta("layer", "")) == "hair"
 		var hair_first := {}                             # (a hairstyle: each point's distance from the head at first)
+		var hair_best := {}
 		var drift := 0.0
 		for t in [0.0, 0.6, 1.2, 1.8]:
 			if ap and ap.current_animation != "":
@@ -533,6 +534,8 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 			# (for a hairstyle: where the sewn Henley is, as posed, so hair lying on the shirt is held outside it)
 			var shirt := {}
 			var hen := fig.find_child("garment_henley", true, false) as MeshInstance3D
+			if hen == null:                             # (or the sweater, its turtleneck: hair lies outside it)
+				hen = fig.find_child("garment_sweater", true, false) as MeshInstance3D
 			if is_hair and hen:
 				var hp := BodyWrap.posed(fig, hen, false)
 				for j in hp.size():
@@ -600,10 +603,14 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 						# head everywhere; it's measured as built, from the faces round the nearest point (a vertex's
 						# normal on the thin ear points every way), and must keep its place on the head through the
 						# idle, within a millimetre: moving with the body, never drifting into or off it)
-						var fd := _face_dist(q, best, bp, idx, vt)
+						# (from the same body point each frame: the nearest one can change hands as the neck turns)
 						if not hair_first.has(gi):
-							hair_first[gi] = fd
-						if on_head[best] == 1:
+							hair_first[gi] = _face_dist(q, best, bp, idx, vt)
+							hair_best[gi] = best
+						var fd := _face_dist(q, int(hair_best[gi]), bp, idx, vt)
+						# (where it lies on the head, within a centimetre of it; hair hanging free from it, as a bob's
+						# ends, swings a little as the neck turns, as hair does)
+						if on_head[best] == 1 and absf(float(hair_first[gi])) < 0.01:
 							drift = maxf(drift, absf(fd - float(hair_first[gi])))
 						if shirt.size() > 0 and _near(shirt, bp[best], shirt["_p"], 0.008):
 							worst = minf(worst, fd)            # (on the shirt: outside the Henley)
@@ -616,7 +623,8 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		var need := 0.005 if gap > 0.01 else gap * 0.5
 		if is_hair:
 			if worst < INF:
-				ok(worst > 0.006, "%s %s lies outside the shirt below the head (%.4f m out at its least)" % [n, g.name, worst])
+				var shirt_gap := 0.006 if fig.find_child("garment_henley", true, false) else 0.012
+				ok(worst > shirt_gap, "%s %s lies outside the shirt below the head (%.4f m out at its least)" % [n, g.name, worst])
 			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most)" % [n, g.name, drift])
 			continue
 		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed)" % [n, g.name, worst, need])

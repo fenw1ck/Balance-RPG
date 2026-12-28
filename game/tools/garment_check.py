@@ -95,7 +95,9 @@ def holes(path, id_path):
             hi |= np.roll(fig, -k, axis=ax)
         sl |= lo & hi
     # (between the garment and the body: a gap beside hair or a hand that isn't the body is that thing's own)
-    h = empty & sl & binary_dilation(g, iterations=3) & binary_dilation(under, iterations=2)
+    # (and where the identification render has the body at that pixel: a gap the body is behind, not
+    # the background between an arm and the hip)
+    h = empty & sl & binary_dilation(g, iterations=3) & under
     # (the narrow tip of a wider stretch of background, as between the arm and the side, isn't a hole)
     near_open = binary_dilation(empty & ~sl, iterations=1)
     lab, n_ = label(empty & sl, structure=np.ones((3, 3)))

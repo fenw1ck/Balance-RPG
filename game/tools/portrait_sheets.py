@@ -45,9 +45,11 @@ def card(src, name, p):
     f = ImageFont.truetype(FONT, 21)
     fb = ImageFont.truetype(BOLD, 21)
     focus = {}
+    states = {}
     fp = os.path.join(os.path.dirname(__file__), "..", "data", "character_focus.json")
     if os.path.exists(fp):
         focus = json.load(open(fp))["people"]
+        states = json.load(open(fp)).get("states", {}).get(name, {})
     if focus.get(name):
         d.text((x, y), "New this round:", fill=(150, 40, 20), font=fb)
         y += 30
@@ -56,6 +58,8 @@ def card(src, name, p):
             y += 27
         y += 14
     for part in p["summary"].split("; "):
+        if part.startswith("hair style:") and states.get("hair_style"):     # (a hairstyle for this round)
+            part = "hair style: %s (sheet: %s)" % (states["hair_style"], part.split(": ", 1)[1])
         d.text((x, y), part, fill=(40, 40, 40), font=f)
         y += 28
     info = {}
