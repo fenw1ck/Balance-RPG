@@ -1237,13 +1237,18 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 	var uvs := PackedVector2Array()
 	var bo := PackedInt32Array()
 	var we := PackedFloat32Array()
+	var uv2s := PackedVector2Array()
 	for i in d.vertex.size():
 		var p: Array = d.vertex[i]
 		v.append(Vector3(p[0], p[1], p[2]))
 		var q: Array = d.normal[i]
 		nr.append(Vector3(q[0], q[1], q[2]))
-		cl.append(Color(float(d.shade[i]), float(d.crease[i]), float(d.inside[i]) if d.has("inside") else 0.72))
+		# (alpha: whether it takes the collar's shadow map: the sweater does, its fold and curls don't)
+		cl.append(Color(float(d.shade[i]), float(d.crease[i]), float(d.inside[i]) if d.has("inside") else 0.72,
+				float(d.shadowed[i]) if d.has("shadowed") else 1.0))
 		uvs.append(Vector2(d.uv[i][0], d.uv[i][1]) if d.has("uv") else Vector2.ZERO)
+		if d.has("rib"):                                  # (where it's ribbed: its place round, and a flag)
+			uv2s.append(Vector2(d.rib[i][0], d.rib[i][1]))
 		for k in 4:
 			bo.append(int(bind.get(String(d.bones[i][k]), 0)))
 			we.append(float(d.weights[i][k]))
@@ -1253,6 +1258,8 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 	arr[Mesh.ARRAY_NORMAL] = nr
 	arr[Mesh.ARRAY_COLOR] = cl
 	arr[Mesh.ARRAY_TEX_UV] = uvs
+	if uv2s.size() == v.size():
+		arr[Mesh.ARRAY_TEX_UV2] = uv2s
 	arr[Mesh.ARRAY_BONES] = bo
 	arr[Mesh.ARRAY_WEIGHTS] = we
 	arr[Mesh.ARRAY_INDEX] = PackedInt32Array(d.index)
