@@ -271,30 +271,24 @@ static func dress(fig: Node3D, k: int) -> void:
 	kit.name = "CapitalKit"
 	fig.add_child(kit)
 	# clothes close to the body (owner, 26 Dec 2026): the coat and dress painted on, their skirts fitted shapes
+	TownDress.sewn_hair(fig)
 	match k % 3:
 		0:                                            # Edwardian: a frock coat with tails, a red waistcoat
 			var coat := Color("2a2a3a")
 			Appearance.paint(fig, "top_col", coat)
 			Appearance.paint(fig, "trouser_col", Color("3a3a40"))
 			# tails: behind only, open in front (a full skirt read as a dress)
-			var tails := BodyWrap.skirt(fig, 1.02, 0.52, coat, 0.02, 0.012, INF, INF, TAU - 2.2, PI)
-			tails.set_meta("garment", true)
-			kit.add_child(tails)
-			kit.add_child(BodyWrap.skirt(fig, 1.36, 1.04, Color("a8323a"), 0.0, 0.006, INF, INF, 1.1))   # the waistcoat
+			# sewn (owner, 29 Dec 2026): the coat's body, its tails behind, the waistcoat over it, the trousers
+			TownDress.sewn(fig, [["shirt", coat], ["tails", coat], ["waistcoat", Color("a8323a")], ["trousers", "trouser_col"]])
 			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.0, 0.003, 16))   # the top hat
 			fig.set_meta("wear", "Edwardian: frock coat with tails, red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
 			Appearance.paint(fig, "top_col", red)
 			BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
-			var sk := BodyWrap.skirt(fig, 1.02, 0.12, red, 0.14, 0.012, INF, INF, TAU, 0.0, 0, 0.5)
 			fig.set_meta("legs_under", true)
-			sk.set_meta("garment", true)
-			kit.add_child(sk)
-			for r in 2:                               # ruffles round the lower skirt, a shade of it
-				var ruffle := BodyWrap.skirt(fig, 1.02, 0.12, red.lightened(0.25) if r == 0 else red.darkened(0.2), 0.14, 0.012, 0.42 - r * 0.2, 0.34 - r * 0.2, TAU, 0.0, 1, 0.5)
-				ruffle.set_meta("garment_shade", 0.25 if r == 0 else -0.2)
-				kit.add_child(ruffle)
+			# sewn (owner, 29 Dec 2026): the bodice, the skirt, its two ruffles a shade lighter and darker
+			TownDress.sewn(fig, [["bodice", red], ["flamenco", red], ["ruffle1", red.lightened(0.25)], ["ruffle2", red.darkened(0.2)]])
 			var ring := BodyWrap.head_ring(fig, 12)  # the flower tucked into the hair above the ear
 			kit.add_child(A.ball(0.05, Color("e8304a"), ring[3]))
 			fig.set_meta("wear", "flamenco dress: fitted bodice, skirt with two ruffles; a flower in the hair")
@@ -303,10 +297,8 @@ static func dress(fig: Node3D, k: int) -> void:
 			Appearance.paint(fig, "top_col", kc)
 			Appearance.paint(fig, "trouser_col", kc)
 			BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
-			var robe := BodyWrap.skirt(fig, 1.0, 0.1, kc, 0.015, 0.014)      # room for the legs as they shift
 			fig.set_meta("legs_under", true)
-			robe.set_meta("garment", true)
-			kit.add_child(robe)
-			kit.add_child(BodyWrap.band(fig, 0.98, 1.12, Color("e8c040"), 0.006, 1))   # the obi, close on the waist over the robe
+			# sewn (owner, 29 Dec 2026): the kimono's body crossed in a V, its robe to the ankle, the obi over it
+			TownDress.sewn(fig, [["vshirt", kc], ["robe", kc], ["sash", Color("e8c040")]])
 			kit.add_child(A.box(Vector3(0.16, 0.1, 0.04), Color("e8c040"), BodyWrap.surface_point(fig, 1.05, PI, 0.03)))
 			fig.set_meta("wear", "kimono with an obi, tied in a bow at the back")

@@ -447,20 +447,18 @@ static func dress(fig: Node3D, k: int) -> void:
 	if fig.has_meta("state_hood"):                 # a state chosen for this person (data/character_focus.json)
 		hood_up = String(fig.get_meta("state_hood")) == "up"
 	hood_up = hood_up and style in ["pixie", "spiked", "curly_short", "bald"]
-	# (a hood down is not drawn: its fold on the back read as a block, owner 26 Dec 2026)
 	# the sweater's neckline (owner, 27 Dec 2026): a clean scoop; with the hood up, a V in front that the hood
 	# joins, hood and sweater one piece in one colour
-	if not hood_up:                                # (with the hood up, the hood's opening is the only V)
-		Appearance.neckline(fig, "scoop")
-	if hood_up:
-		var hood := BodyWrap.hood_up(fig, cc)
-		hood.set_meta("garment", true)
-		kit.add_child(hood)
+	# sewn (owner, 29 Dec 2026): the climbing coat's knit body with its hood, up over the head or down on the
+	# back, one piece; the trousers
+	TownDress.sewn(fig, [["knittop_hoodup" if hood_up else "knittop_hooddown", cc], ["trousers", "trouser_col"]])
+	if not hood_up:
+		TownDress.sewn_hair(fig)
 	var up := k % 2 == 0
 	if fig.has_meta("state_goggles"):
 		up = String(fig.get_meta("state_goggles")) == "up"
 	kit.add_child(BodyWrap.goggles(fig, up))
-	fig.set_meta("wear", "climbing coat; hood %s; goggles %s (%s); red climbing shoes" % ["up" if hood_up else "down (not shown)",
+	fig.set_meta("wear", "climbing coat; hood %s; goggles %s (%s); red climbing shoes" % ["up" if hood_up else "down",
 		"up" if up else "down", "on the hair above the hairline" if up else "over the eyes"])
 
 

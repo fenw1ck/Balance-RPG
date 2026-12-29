@@ -34,6 +34,8 @@ static func posed(fig: Node3D, m: MeshInstance3D, idle := true) -> PackedVector3
 		if node is Node3D:
 			t = (node as Node3D).transform * t
 		node = node.get_parent()
+	if m.mesh == null:                                  # (a worn layer whose mesh is built later)
+		return PackedVector3Array()
 	var arr := m.mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var skel := m.get_node_or_null(m.skeleton) as Skeleton3D if m.skeleton != NodePath() else null
@@ -622,7 +624,7 @@ static func hairline(fig: Node3D) -> float:
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
 	var best := ey + 0.09
 	for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
-		if not (mi as MeshInstance3D).visible:
+		if not (mi as MeshInstance3D).visible or (mi as MeshInstance3D).mesh == null:
 			continue
 		for q in posed(fig, mi):
 			if absf(q.x) < 0.025 and q.z < eyes[0].z + 0.03 and q.y > ey + 0.015:
@@ -1036,11 +1038,16 @@ static func bind_kit(fig: Node3D) -> void:
 							gcol = om.albedo_color
 						hmi.visible = false
 						hmi.set_meta("as_layer", true)
+				elif c.has_meta("kit_colour") and String(c.get_meta("kit_colour")).begins_with("#"):
+					gcol = Color(String(c.get_meta("kit_colour")))   # (a colour of its own: a sash, an apron)
 				elif c.has_meta("kit_colour"):                # (in the colour the colour rule gave that part)
 					var bmi2 := fig.find_child("body", true, false) as MeshInstance3D
 					var bsm2 := bmi2.get_surface_override_material(0) as ShaderMaterial if bmi2 else null
+					var kc := String(c.get_meta("kit_colour")).split(":")
 					if bsm2:
-						gcol = bsm2.get_shader_parameter(String(c.get_meta("kit_colour")))
+						gcol = bsm2.get_shader_parameter(kc[0])
+						if kc.size() > 1:                     # (a shade of it: a kuspuk's trim)
+							gcol = gcol.darkened(0.35) if kc[1] == "dark" else gcol.lightened(0.25)
 				kit_garment(fig, String(c.get_meta("kit_garment")), gcol)
 				(c as Node3D).visible = false
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
@@ -1294,12 +1301,16 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 			if bsm:
 				# (trousers and boots: the body's second hidden part; the shirt's the first)
 				var hd := String(d.get("hides", ""))
-				var tr := hd in ["trousers", "boots"]
-				bsm.set_shader_parameter("hide_tex2" if tr else "hide_tex", mtex)
-				bsm.set_shader_parameter("hide_on2" if tr else "hide_on", 1.0)
-				bsm.set_shader_parameter("hide_erode", float(d.get("hide_erode", 6.0)))
+				# (each part's own slot: the top's, the trousers', the boots'; a boot over painted trousers shares
+				# the trousers' slot as before)
+				var slot := "" if hd == "top" or hd == "" else ("2" if hd == "trousers" else "3")
+				if hd == "boots" and (0.0 if bsm.get_shader_parameter("hide_on2") == null else float(bsm.get_shader_parameter("hide_on2"))) < 0.5 and not fig.has_meta("sewn_trousers"):
+					slot = "2"
+				bsm.set_shader_parameter("hide_tex" + slot, mtex)
+				bsm.set_shader_parameter("hide_on" + slot, 1.0)
+				bsm.set_shader_parameter("hide_erode", maxf(float(bsm.get_shader_parameter("hide_erode")) if bsm.get_shader_parameter("hide_erode") != null else 0.0, float(d.get("hide_erode", 6.0))))
 				if hd != "boots":
-					bsm.set_shader_parameter("trousers_off" if tr else "top_off", 1.0)
+					bsm.set_shader_parameter("trousers_off" if hd == "trousers" else "top_off", 1.0)
 	if d.has("gap"):
 		mi.set_meta("garment_gap", float(d.gap))
 		mi.set_meta("layer", String(d.get("slot", "outer")))

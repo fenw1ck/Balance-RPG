@@ -118,7 +118,7 @@
    "trousers": "3b3a3a",
    "boots": "731d51",
    "hair": "bald",
-   "sweater": "approved (sewn turtleneck sweater, collar shadow, ribbing)"
+   "top_note": "sewn turtleneck sweater"
   },
   "Malcolm Tent": {
    "approved": "2026-12-28",
@@ -126,7 +126,22 @@
    "trousers": "1d4873",
    "boots": "731d51",
    "hair": "bob (for now; the sheet says straight)",
-   "sweater": "approved (sewn turtleneck sweater, collar shadow, ribbing)"
+   "top_note": "sewn turtleneck sweater"
+  },
+  "Lee Starbeard": {
+   "approved": "2026-12-29",
+   "top": "2e2a6a",
+   "trousers": "1d7373",
+   "boots": "731d51",
+   "hair": "ponytail (layer, over the sweater)"
+  },
+  "Ollie Oxen": {
+   "approved": "2026-12-29",
+   "top": "9fa35a",
+   "trousers": "6a3a1e",
+   "boots": "1d2673",
+   "hair": "pixie (layer)",
+   "outfit": "Basket shirt and chaps"
   }
  }
 }

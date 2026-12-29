@@ -245,3 +245,18 @@ Approved first: Good Road's turtleneck sweater, Dale Ease, Malcolm Tent. The pri
 - Ollie Oxen: pixie, on the Henley and trousers; Basket's shirt chosen for the round (`states: basket_outfit`) so it shows clear of the hat.
 - Every Basket shirt-and-chaps person now wears the sewn trousers; `Appearance.LAYER_HAIR` lists the styles built as layers.
 - Left to test: straight hair framing the face (only Cliff Hanger wears it, in Bird, whose clothes aren't approved yet), and every other town's clothes with their hoods and goggles up and down.
+
+## Round: every town's clothes as sewn pieces, hair notes (29 Dec 2026)
+
+Approved: Lee Starbeard, the ponytail over the sweater, Ollie Oxen, the pixie.
+
+- Hair (owner's notes): long straight hair is one smooth shell from the crown into the sides, in fine strands, with thin tendrils joined in front of the ears (Tina Sardines). Spikes all reach one sphere round the head and grow all round, down to the jaw and at the back (Bon Chance). Curly bangs sit up off the brows, and the nape is filled so the collar no longer shows through (Hank O’Hare). Short curls run down to the hairline everywhere (Gil Netter). A new style, half up (Ida Knot, a state for this round). Art rules 102–109.
+- The garment check now counts anything seen through the hair ("through hair"). It caught Hank's collar (884 px), which is now down to between 0 and about 40 px depending on the run.
+- Fixed: a hair layer had picked up a second style's mesh whose name began the same way ("straight" also took "straight_framed", "curly" took "curly_short").
+- Every other town's clothes are now sewn pieces (Art-Assets engine/people/sewn.py), first drafts on test people with approved hair:
+  - tops: shirt, V-neck shirt, work shirt, linen shirt, warm top, knit top with its hood up or down, tunic, kuspuk with its hood up or down, bodice, waistcoat, bathing suit, bib;
+  - skirts and sheets: bell skirt, ribbon, apron, flamenco skirt and two ruffles, tails, wrap, sash, leather apron, kuspuk skirt and trim, tunic skirt, robe.
+- Data: data/character_focus.json "states" can choose any town's outfit by number ("k"), and a hood or goggles state.
+- Known gaps:
+  - The fit test still fails 32 clearance checks on the new pieces. Hoods and long skirts are the worst, where the hands hanging at the sides pass through skirts and aprons. A few boots, trousers and work shirts miss by a millimetre.
+  - Acorn's vines are hidden under the sweater.

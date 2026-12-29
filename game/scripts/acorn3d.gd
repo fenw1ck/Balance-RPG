@@ -436,6 +436,11 @@ static func dress(fig: Node3D, k: int) -> void:
 	kit.name = "AcornKit"
 	fig.add_child(kit)
 	fig.set_meta("wear", "knit turtleneck sweater with two vine loops; high-vis leggings; flower-and-acorn garland with a ribbon; boots")
+	# sewn (owner, 29 Dec 2026): the approved turtleneck sweater, the leggings (the sewn trousers), the boots
+	var top_c: Color = tree_col if k % 2 == 1 else vis
+	var leg_c: Color = vis if k % 2 == 1 else tree_col
+	TownDress.sewn(fig, [["sweater", top_c], ["trousers", leg_c], ["boots", "boot_col"]])
+	TownDress.sewn_hair(fig, "sweater")
 	Appearance.overlay(fig, "vines")      # vine straps from each hip over the opposite shoulder, painted on
 	var flowers := [Color("f2c94c"), Color("e86a8a"), Color("f4f0e8"), Color("b77ad8")]
 	var ring := BodyWrap.head_ring(fig, 12)  # the garland resting on the hair, not through the head (owner, 26 Dec 2026)

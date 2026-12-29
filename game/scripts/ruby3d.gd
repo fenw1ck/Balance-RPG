@@ -253,6 +253,9 @@ static func dress(fig: Node3D, k: int) -> void:
 	kit.name = "RubyKit"
 	fig.add_child(kit)
 	var g: Color = GLOW[k % GLOW.size()]
+	# sewn (owner, 29 Dec 2026): the work shirt and trousers; at work, the leather apron over them
+	TownDress.sewn(fig, [["workshirt", top], ["trousers", bottom]] + ([] if festive else [["leatherapron", Color("3a2a1e")]]))
+	TownDress.sewn_hair(fig)
 	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather apron; soot; a glowing thread at the collar")
 	if festive:                           # glowing trim: collar, cuffs and a sash
 		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
@@ -306,10 +309,8 @@ static func dress(fig: Node3D, k: int) -> void:
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar
 		# the apron: a fitted panel from the chest to the knee, on the front; soot on it; a glowing thread at the
 		# collar following the neck
-		var apron := BodyWrap.skirt(fig, 1.32, 0.55, Color("3a2a1e"), 0.03, 0.012, INF, INF, 1.5, 0.0, 1)
-		kit.add_child(apron)
-		for i in 3:
-			kit.add_child(A.ball(0.02, Color("2a2420"), BodyWrap.surface_point(fig, 1.2 - i * 0.07, -0.3 + i * 0.3, 0.02)))
+		for i in 3:                       # (soot on the apron)
+			kit.add_child(A.ball(0.02, Color("2a2420"), BodyWrap.surface_point(fig, 1.2 - i * 0.07, -0.3 + i * 0.3, 0.03)))
 		var eyes := BodyWrap.eye_centres(fig)
 		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.19
 		var arc := PackedVector3Array()

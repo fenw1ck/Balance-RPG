@@ -259,15 +259,16 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	# close to the body (owner, 26 Dec 2026): the bib and the tunic's hem fitted, pockets on the surface
 	fig.set_meta("wear", "shirt; denim overalls with a bib pocket; boots" if overalls else "tunic with many pockets; trousers; boots")
+	TownDress.sewn_hair(fig)
 	if overalls:                          # the bib and two straps
-		kit.add_child(BodyWrap.skirt(fig, 1.36, 1.0, denim, 0.0, 0.006, INF, INF, 1.2))
+		# sewn (owner, 29 Dec 2026): the shirt, the denim trousers and the bib over them
+		TownDress.sewn(fig, [["shirt", Color("e8dcc0")], ["trousers", denim], ["bib", denim]])
 		for s in [-1.0, 1.0]:
 			kit.add_child(BodyWrap.strap(fig, s, 0.014, denim, 1.3, -0.09 * s * s))
 		kit.add_child(A.box(Vector3(0.1, 0.08, 0.015), denim.darkened(0.2), BodyWrap.surface_point(fig, 1.25, 0.0, 0.012)))   # the bib pocket
 	else:                                 # the tunic's hem and its many pockets
-		var hem := BodyWrap.skirt(fig, 1.02, 0.8, tunic, 0.03)
-		hem.set_meta("garment", true)
-		kit.add_child(hem)
+		# sewn (owner, 29 Dec 2026): the tunic, its skirt to mid-thigh, the trousers
+		TownDress.sewn(fig, [["tunic", tunic], ["tunicskirt", tunic], ["trousers", tunic.darkened(0.3)]])
 		var pk := tunic.darkened(0.25)
 		for p in [Vector2(1.3, -0.45), Vector2(1.3, 0.45), Vector2(0.95, -0.5), Vector2(0.95, 0.5), Vector2(0.93, 0.0),
 				Vector2(0.9, -1.3), Vector2(0.9, 1.3)]:

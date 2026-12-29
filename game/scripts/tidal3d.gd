@@ -239,16 +239,14 @@ static func dress(fig: Node3D, k: int) -> void:
 		var suit: Color = [Color("e85a6a"), Color("2aa0a8"), Color("f2c94c")][k % 3]
 		Appearance.paint(fig, "top_col", suit)
 		Appearance.paint(fig, "trouser_col", suit.darkened(0.2))
-		var wrap := BodyWrap.skirt(fig, 1.02, 0.7, suit.lightened(0.15), 0.03)
-		wrap.set_meta("garment", true)
-		kit.add_child(wrap)
+		# sewn (owner, 29 Dec 2026): the bathing suit and the wrap at the hips
+		TownDress.sewn(fig, [["swimsuit", suit], ["wrap", suit.lightened(0.15)]])
 		kit.add_child(A.ball(0.045, Color("f4f0e8"), BodyWrap.surface_point(fig, 0.98, 0.9, 0.02)))   # its knot
 		fig.set_meta("wear", "bathing suit; a wrap at the hips tied in a knot; sun hat")
 	else:                                            # flowing loose linen: a long light shirt and wide trousers
 		Appearance.paint(fig, "top_col", Color("efe6d2"))
 		Appearance.paint(fig, "trouser_col", Color("d8ccb0"))
-		var shirt := BodyWrap.skirt(fig, 1.02, 0.72, Color("efe6d2"), 0.03)
-		shirt.set_meta("garment", true)
-		kit.add_child(shirt)
+		# sewn (owner, 29 Dec 2026): the long loose linen shirt and the trousers
+		TownDress.sewn(fig, [["linenshirt", Color("efe6d2")], ["trousers", Color("d8ccb0")]])
 		fig.set_meta("wear", "long loose linen shirt; wide linen trousers; sun hat")
 	kit.add_child(BodyWrap.hat(fig, Color("e8d08a"), 0.13, 0.08, 1.0, 0.003, 18))      # a sun hat, on the head

@@ -148,11 +148,10 @@ static func dress(fig: Node3D, k: int) -> void:
 	# close to the body (owner, 26 Dec 2026): a bell skirt fitted at the waist, its ribbon and the apron on it
 	var sc: Color = [Color("3a5a8a"), Color("8a2f3a"), Color("2f6a4a"), Color("5a3a6a")][k % 4]
 	BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
-	var skirt := BodyWrap.skirt(fig, 1.02, 0.12, sc, 0.16, 0.012)
 	fig.set_meta("legs_under", true)
-	skirt.set_meta("garment", true)
-	kit.add_child(skirt)
-	kit.add_child(BodyWrap.skirt(fig, 1.02, 0.12, [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3], 0.16, 0.012, 0.26, 0.2, TAU, 0.0, 1))
-	kit.add_child(BodyWrap.skirt(fig, 1.02, 0.12, Color("f2ece0"), 0.16, 0.012, 0.98, 0.45, 1.3, 0.0, 1))   # the apron
+	# all sewn (owner, 29 Dec 2026): the warm top, the bell skirt, its ribbon and the apron on it
+	TownDress.sewn(fig, [["warmtop", Color("e8e0d0")], ["bellskirt", sc],
+		["ribbon", [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3]], ["apron", Color("f2ece0")]])
+	TownDress.sewn_hair(fig)
 	fig.set_meta("wear", "warm top; bell skirt with a ribbon at the hem; apron")
 	Appearance.paint(fig, "top_col", Color("e8e0d0"))                                                 # a warm top

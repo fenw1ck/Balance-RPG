@@ -134,6 +134,27 @@ def hair_bleed(id_path):
     return int(h.sum())
 
 
+def through_hair(id_path):
+    """A garment seen through a hairstyle (owner, 29 Dec 2026: Hank O'Hare's turtleneck showed through his curls
+    at the back): a patch of garment, 4 px or more, shut in by hair all round, apart from the rest of it."""
+    from scipy.ndimage import label, binary_dilation
+    a = np.asarray(Image.open(id_path).convert("RGB")).astype(np.int16)
+    hair = (a[..., 1] > 180) & (a[..., 2] > 180) & (a[..., 0] < 80)
+    g = (a[..., 1] > 180) & (a[..., 0] < 80) & (a[..., 2] < 80)
+    if not hair.any():
+        return 0
+    lab, n_ = label(g, structure=np.ones((3, 3)))
+    bad = 0
+    for k in range(1, n_ + 1):
+        comp = lab == k
+        if comp.sum() < 4:
+            continue
+        ring = binary_dilation(comp, iterations=2) & ~comp
+        if ring.any() and (hair[ring].mean() > 0.9):
+            bad += int(comp.sum())
+    return bad
+
+
 VIEWS = ("full", "profile", "back", "side")
 
 
@@ -154,6 +175,10 @@ if __name__ == "__main__":
                 im[hm] = [255, 0, 0]
                 Image.fromarray(im).save("%s/%s_%s_holes.png" % (sys.argv[4], nm, v))
         nh = sum(ho.values())
+        th = sum(through_hair("%s/%s_%s.png" % (did, nm, v)) for v in VIEWS + ("face",) if __import__("os").path.exists("%s/%s_%s.png" % (did, nm, v)))
+        if th:
+            ho["through hair"] = th
+            nh += th
         hb = sum(hair_bleed("%s/%s_%s.png" % (did, nm, v)) for v in VIEWS + ("face",) if __import__("os").path.exists("%s/%s_%s.png" % (did, nm, v)))
         nh += hb
         ok = n > 0 and dk / max(n, 1) < 0.015 and bl == 0 and nh == 0

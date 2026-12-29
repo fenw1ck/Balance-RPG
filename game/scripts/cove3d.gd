@@ -104,7 +104,9 @@ static func dress(fig: Node3D, k: int) -> void:
 	kit.name = "PirateKit"
 	fig.add_child(kit)
 	fig.set_meta("wear", "pirate: shirt, red sash, cutlass at the hip, eye patch, tricorn hat")
-	kit.add_child(BodyWrap.band(fig, 0.95, 1.07, Color("c8243a"), 0.012))   # the sash, close to the body (26 Dec 2026)
+	# sewn (owner, 29 Dec 2026): the open shirt, the sash over it, the trousers
+	TownDress.sewn(fig, [["vshirt", "top_col"], ["sash", Color("c8243a")], ["trousers", "trouser_col"]])
+	TownDress.sewn_hair(fig)
 	var sword := A.box(Vector3(0.04, 0.7, 0.08), Color("c8c8d0"), BodyWrap.surface_point(fig, 0.75, PI * 0.5, 0.04))
 	sword.rotation.z = 0.25
 	kit.add_child(sword)

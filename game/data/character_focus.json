@@ -4,21 +4,35 @@
   "Dawn Knight": "Hooded sweater as one item: the hood's teardrop opening is its only V; it lies out onto the shoulders; smoother edges",
   "Sharp Tern": "Spikes each placed, angled and sized a little differently",
   "Angus Prime": "Bun three times the size (its base as before); bangs across, above the brows, a little higher in the middle",
-  "Wren Fair": "Capital's Edwardian dress: frock coat with tails, red waistcoat, top hat",
+  "Wren Fair": "Capital's Edwardian clothes as sewn pieces: shirt, tails, waistcoat, trousers",
   "Paris Stalsis": "Ruby's work clothes: fitted apron, soot, glowing thread at the neck",
   "Dusty Days": "Crystal's kuspuk with its trim",
-  "Boyd Howdy": "Cotyledon's clothes",
+  "Boyd Howdy": "Cotyledon's overalls as sewn pieces: shirt, denim trousers and the bib",
   "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
   "Malcolm Tent": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed",
   "Rusty Razor": "The Henley rebuilt as one sewn piece (same look as approved), and his man-bun rebuilt as its own hair layer that moves with the body",
   "Mark King": "His braid rebuilt as its own hair layer lying on the Henley, and the trousers rebuilt as one sewn piece (same looks as approved)",
   "Dale Ease": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed",
   "Ollie Oxen": "His pixie as its own hair layer, on the approved Henley and trousers (shown without the hat this round)",
-  "Tina Sardines": "Her long straight hair as its own layer, lying over the approved turtleneck sweater",
-  "Hank O’Hare": "His long curly hair as its own layer, lying over the approved turtleneck sweater",
-  "Gil Netter": "His short curls as their own hair layer, on the approved turtleneck sweater",
+  "Tina Sardines": "Long straight hair redone: one smooth shell from the crown into the sides, finer strands, thinner tendrils in front of the ears; the sweater's hem level",
+  "Hank O’Hare": "Curls redone: the bangs up off the brows; nothing of the collar shows through the hair at the back",
+  "Gil Netter": "Short curls redone: curls all the way down to the hairline, in front of the ears, at the sides, the back and the front",
   "Lee Starbeard": "His ponytail as its own hair layer, over the approved turtleneck sweater",
-  "Bon Chance": "His spiked hair as its own hair layer, on the approved turtleneck sweater"
+  "Bon Chance": "Spikes redone: every tip on one sphere round his head, spikes all round, down the sides to the jaw and at the back",
+  "Carla DeWilde": "Acorn's clothes as sewn pieces: the approved sweater, trousers and boots; her bun as its own layer over the sweater",
+  "Ember Frosts": "Coldspot's clothes as sewn pieces: the warm top, bell skirt, its ribbon and the apron",
+  "Alice Well": "Capital's flamenco dress as sewn pieces: the bodice, the skirt fitted to the knee and its two ruffles",
+  "Ash Phoenix": "Capital's kimono as sewn pieces: the robe, its V neck and the sash",
+  "Joyce Everywhere": "Cotyledon's tunic as sewn pieces: the tunic, its skirt and the trousers",
+  "Kim Patient": "Pirate's Cove clothes as sewn pieces: V-neck shirt, sash and trousers",
+  "Woody Quarry": "Ruby's work clothes as sewn pieces: work shirt, trousers and the leather apron",
+  "Joy Walking": "Tidal's bathing suit and hip wrap as sewn pieces",
+  "Beau Stern": "Tidal's linen shirt and trousers as sewn pieces",
+  "Arya Peckish": "Bird's knit climbing top with its hood up, one sewn piece; goggles down over the eyes",
+  "Doris Open": "Bird's knit climbing top with its hood down on the back, one sewn piece; goggles up on the hair",
+  "Hugh Mane": "Crystal's kuspuk as sewn pieces with its hood up: body and sleeves, skirt, trim; trousers",
+  "Bess Friend": "Research Station's kuspuk as sewn pieces with its hood down on the back",
+  "Ida Knot": "A new hairstyle, half up: long hair with its upper half drawn back to a knot behind the crown, on the approved sweater"
  },
  "states": {
   "Cliff Hanger": {
@@ -44,6 +58,47 @@
   },
   "Ollie Oxen": {
    "basket_outfit": "shirt"
+  },
+  "Wren Fair": {
+   "k": 3
+  },
+  "Alice Well": {
+   "k": 1
+  },
+  "Ash Phoenix": {
+   "k": 2
+  },
+  "Boyd Howdy": {
+   "k": 1
+  },
+  "Joyce Everywhere": {
+   "k": 0
+  },
+  "Woody Quarry": {
+   "festive": false
+  },
+  "Joy Walking": {
+   "k": 0
+  },
+  "Beau Stern": {
+   "k": 1
+  },
+  "Arya Peckish": {
+   "hood": "up",
+   "goggles": "down"
+  },
+  "Doris Open": {
+   "hood": "down",
+   "goggles": "up"
+  },
+  "Hugh Mane": {
+   "hood": "up"
+  },
+  "Bess Friend": {
+   "hood": "down"
+  },
+  "Ida Knot": {
+   "hair_style": "half_up"
   }
  }
 }

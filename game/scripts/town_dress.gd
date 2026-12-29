@@ -125,6 +125,8 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 	# (an outfit chosen for the round: Basket's shirt and chaps, so a new hairstyle shows clear of the hat)
 	if String(fig.get_meta("state_basket_outfit", "")) == "shirt":
 		k = k | 1
+	if fig.has_meta("state_k"):                  # (any town's outfit chosen for the round by its number)
+		k = int(fig.get_meta("state_k"))
 	match town:
 		"Acorn":
 			Acorn3D.dress(fig, k)
@@ -150,7 +152,20 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 			# the kit's knit is a mid grey (0.64): lift the colour to match, keeping its hue (an orange stays orange)
 			var k2 := minf(1.0 / 0.64, 1.0 / maxf(maxf(col.r, col.g), maxf(col.b, 0.01)))
 			Appearance._tint(mi, Color(col.r * k2, col.g * k2, col.b * k2))
-	if town == "Good Road":
+	if town in ["Crystal", "Research Station"]:
+		# the kuspuk as one sewn piece (owner, 29 Dec 2026): its body and sleeves, its skirt to mid-thigh with the
+		# trim at its hem; the trousers
+		# its hood up (over short hair only) or down on the back (owner, 26 Dec 2026: two states each)
+		var hood_up := (k / 2) % 2 == 0
+		if fig.has_meta("state_hood"):
+			hood_up = String(fig.get_meta("state_hood")) == "up"
+		hood_up = hood_up and String(fig.get_meta("hair_style", "")) in ["pixie", "spiked", "curly_short", "bald"]
+		TownDress.sewn(fig, [["kuspuk_hoodup" if hood_up else "kuspuk_hooddown", "top_col"], ["kuspukskirt", "top_col"],
+			["kuspuktrim", "top_col:dark"], ["trousers", "trouser_col"]])
+		if not hood_up:
+			TownDress.sewn_hair(fig)
+		fig.set_meta("wear", "kuspuk with its trim, hood %s; trousers; boots" % ("up" if hood_up else "down"))
+	if town == "Good Road" or not town in ["Acorn", "Cotyledon", "Ruby", "Capital", "Bird", "Tidal", "Basket", "Coldspot", "Pirate's Cove", "Crystal", "Research Station"]:
 		# Good Road's sweater and boots as single sewn pieces (owner, 28 Dec 2026): the turtleneck is the sweater's
 		# own, sewn on; stand-ins coloured by the colour rule, put on when the figure is bound
 		var gk := Node3D.new()
@@ -210,3 +225,36 @@ static func people() -> Dictionary:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/character_looks.json"))
 		_people = d.people if d else {}
 	return _people
+
+
+## Sewn garments put on a figure (owner, 29 Dec 2026: every town's clothes as single sewn pieces, Art-Assets
+## sewn.py): each [kit garment's name, its colour: a part of the colour rule ("top_col", "trouser_col",
+## "boot_col"), or a colour of its own], as stand-ins the binding puts on. "trousers" marks the sewn trousers worn.
+static func sewn(fig: Node3D, items: Array) -> void:
+	var holder := fig.find_child("SewnKit", false, false) as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "SewnKit"
+		fig.add_child(holder)
+	for it in items:
+		var st := MeshInstance3D.new()
+		st.name = String(it[0])
+		st.material_override = StandardMaterial3D.new()
+		st.set_meta("kit_garment", String(it[0]))
+		var c = it[1]
+		st.set_meta("kit_colour", ("#" + (c as Color).to_html(false)) if c is Color else String(c))
+		holder.add_child(st)
+		if String(it[0]) == "trousers":
+			fig.set_meta("sewn_trousers", true)
+	fig.set_meta("layers", [])
+
+
+## The hairstyle as its own layer, for any town (owner, 28 Dec 2026), over a garment if one is named.
+static func sewn_hair(fig: Node3D, under: String = "") -> void:
+	var hst := String(fig.get_meta("hair_style", ""))
+	if not hst in Appearance.LAYER_HAIR:
+		return
+	var hk := "hair_%s_%s" % [hst, under] if under != "" else "hair_" + hst
+	if under != "" and not FileAccess.file_exists("res://assets/people/kit/garment_%s_%s.json" % [hk, String(fig.get_meta("body", ""))]):
+		hk = "hair_" + hst
+	sewn(fig, [[hk, "hair"]])

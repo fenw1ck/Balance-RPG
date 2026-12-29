@@ -20,7 +20,9 @@ const NAMES := ["Laura DeWilde", "Hope Springs", "Sue Shi", "Tuck Enroll", "Moll
 	"Buck Tradition", "Dustin Mai-i", "Flora Fauna", "Mark King", "Martha Merrier", "Rusty Razor",
 	"Cliff Hanger", "Sharp Tern", "Angus Prime", "Dawn Knight",
 	"Wren Fair", "Paris Stalsis", "Dusty Days", "Boyd Howdy", "Buster Mauve", "Malcolm Tent", "Dale Ease",
-	"Lee Starbeard", "Bon Chance", "Ollie Oxen", "Tina Sardines", "Hank O’Hare", "Gil Netter"]
+	"Lee Starbeard", "Bon Chance", "Ollie Oxen", "Tina Sardines", "Hank O’Hare", "Gil Netter",
+	"Ida Knot", "Carla DeWilde", "Ember Frosts", "Alice Well", "Joyce Everywhere",
+	"Kim Patient", "Woody Quarry", "Joy Walking", "Beau Stern", "Arya Peckish", "Doris Open", "Hugh Mane", "Bess Friend"]
 
 
 func ok(cond: bool, what: String) -> void:

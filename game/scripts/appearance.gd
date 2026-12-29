@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Hairstyles built as their own layers (Art-Assets garments.py hair_layer, owner 28 Dec 2026): put on in place of
 ## the kit's own mesh of that style
-const LAYER_HAIR := ["bun", "braid", "bob", "ponytail", "spiked", "pixie", "straight", "curly", "curly_short"]
+const LAYER_HAIR := ["bun", "braid", "bob", "ponytail", "spiked", "pixie", "straight", "curly", "curly_short", "half_up"]
 ## A person's look, on the new figures made from the approved 2D designs (owner, 17 Dec 2026; Art-Assets
 ## engine/people/kit.py): a body (female or male; thin, medium or large), a hair style (straight, braided,
 ## pixie, bun, ponytail, curly, short curls, or bald), a beard for men, the town's clothes (Good Road's
@@ -15,7 +15,7 @@ const PAINTED := preload("res://shaders/painted_body.gdshader")
 const BODIES := ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
 const OPTIONS := {
 	"body": BODIES,
-	"hair_style": ["straight", "straight_framed", "braid", "pixie", "spiked", "bun", "ponytail", "curly", "curly_short", "bald"],
+	"hair_style": ["straight", "straight_framed", "braid", "pixie", "spiked", "bun", "ponytail", "curly", "curly_short", "half_up", "bald"],
 	"beard": ["none", "short", "full"],
 	"outfit": ["goodroad", "crystal"],
 }
@@ -39,7 +39,7 @@ static func default_look() -> Dictionary:
 static func label(feature: String, value: String) -> String:
 	return {"f_thin": "female, thin", "f_medium": "female, medium", "f_large": "female, large",
 		"m_thin": "male, thin", "m_medium": "male, medium", "m_large": "male, large",
-		"curly_short": "short curls", "braid": "braided", "goodroad": "Good Road", "crystal": "Crystal",
+		"curly_short": "short curls", "half_up": "half up", "braid": "braided", "goodroad": "Good Road", "crystal": "Crystal",
 		"none": "none"}.get(value, value)
 
 
