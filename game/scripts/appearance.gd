@@ -1,5 +1,10 @@
 class_name Appearance
+
 extends RefCounted
+
+## Hairstyles built as their own layers (Art-Assets garments.py hair_layer, owner 28 Dec 2026): put on in place of
+## the kit's own mesh of that style
+const LAYER_HAIR := ["bun", "braid", "bob", "ponytail", "spiked", "pixie", "straight", "curly", "curly_short"]
 ## A person's look, on the new figures made from the approved 2D designs (owner, 17 Dec 2026; Art-Assets
 ## engine/people/kit.py): a body (female or male; thin, medium or large), a hair style (straight, braided,
 ## pixie, bun, ponytail, curly, short curls, or bald), a beard for men, the town's clothes (Good Road's

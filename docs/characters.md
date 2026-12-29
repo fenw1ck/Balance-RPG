@@ -237,3 +237,11 @@ People from rounds 14–16 come back as their items come up.
 - Dale Ease (set to bald on the Characters tab, the owner's choice): bald, with Good Road's sweater (`garment_sweater_<body>.json`) and boots (`garment_boots_<body>.json`) as single sewn pieces. The turtleneck is the sweater's own cloth carried up the neck, with a rolled top; the boots stand over the trousers' hems. Every Good Road person now wears these (`scripts/town_dress.gd`), in place of the painted sweater and the old turtleneck shell.
 - Malcolm Tent (round 14, back for the sweater): the bob, given for this round in `data/character_focus.json` states (`hair_style`), the sheet unchanged; tested after the sweater passed on Dale (RULES 81). The card shows the round's hairstyle beside the sheet's.
 - Checks: the hair test measures each point from the same body point through the idle and holds hair outside the sweater; the holes check counts only pixels where the body is behind the gap (the background between an arm and the hip isn't one). Re-checked: hiding the body without the erosion still fails it.
+
+## Round: every hairstyle as a layer (28 Dec 2026)
+
+Approved first: Good Road's turtleneck sweater, Dale Ease, Malcolm Tent. The priority now is testing every existing variation of clothing and hair. Each new hairstyle goes first on approved clothes, one per person:
+- Lee Starbeard: ponytail; Bon Chance: spiked; Tina Sardines: long straight; Hank O’Hare: long curly; Gil Netter: short curls (all on Good Road's sweater, each laid over it where it lies on it: `garment_hair_<style>_sweater_<body>.json`).
+- Ollie Oxen: pixie, on the Henley and trousers; Basket's shirt chosen for the round (`states: basket_outfit`) so it shows clear of the hat.
+- Every Basket shirt-and-chaps person now wears the sewn trousers; `Appearance.LAYER_HAIR` lists the styles built as layers.
+- Left to test: straight hair framing the face (only Cliff Hanger wears it, in Bird, whose clothes aren't approved yet), and every other town's clothes with their hoods and goggles up and down.

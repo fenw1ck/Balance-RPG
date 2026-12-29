@@ -12,7 +12,13 @@
   "Malcolm Tent": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed",
   "Rusty Razor": "The Henley rebuilt as one sewn piece (same look as approved), and his man-bun rebuilt as its own hair layer that moves with the body",
   "Mark King": "His braid rebuilt as its own hair layer lying on the Henley, and the trousers rebuilt as one sewn piece (same looks as approved)",
-  "Dale Ease": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed"
+  "Dale Ease": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed",
+  "Ollie Oxen": "His pixie as its own hair layer, on the approved Henley and trousers (shown without the hat this round)",
+  "Tina Sardines": "Her long straight hair as its own layer, lying over the approved turtleneck sweater",
+  "Hank O’Hare": "His long curly hair as its own layer, lying over the approved turtleneck sweater",
+  "Gil Netter": "His short curls as their own hair layer, on the approved turtleneck sweater",
+  "Lee Starbeard": "His ponytail as its own hair layer, over the approved turtleneck sweater",
+  "Bon Chance": "His spiked hair as its own hair layer, on the approved turtleneck sweater"
  },
  "states": {
   "Cliff Hanger": {
@@ -35,6 +41,9 @@
   },
   "Malcolm Tent": {
    "hair_style": "bob"
+  },
+  "Ollie Oxen": {
+   "basket_outfit": "shirt"
   }
  }
 }

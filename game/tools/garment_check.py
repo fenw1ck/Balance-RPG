@@ -127,9 +127,9 @@ def hair_bleed(id_path):
         sl |= lo & hi
     h = body & sl
     lab, n_ = label(body, structure=np.ones((3, 3)))
-    for k in range(1, n_ + 1):                                   # (not the edge of a wider stretch of skin: the ear, the face)
-        comp = lab == k
-        if (comp & ~sl).sum() > 0:
+    for k in range(1, n_ + 1):                                   # (not the edge of a wider stretch of skin: the ear, the face;
+        comp = lab == k                                          # nor a speck under 4 px, as the bleed check: a fringe's tips)
+        if (comp & ~sl).sum() > 0 or comp.sum() < 4:
             h[comp] = False
     return int(h.sum())
 

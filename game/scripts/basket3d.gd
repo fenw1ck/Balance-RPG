@@ -279,9 +279,10 @@ static func dress(fig: Node3D, k: int) -> void:
 		Appearance.paint(fig, "trouser_col", Color("6a3a1e"))       # the chaps
 		# the Henley as one sewn piece (owner, 28 Dec 2026), over the trousers (still a layer; sewn too, under a
 		# braid: Mark King's round, after the Henley's)
+		# (the sewn trousers on everyone now they're approved, owner 28 Dec 2026)
 		var hst := String(fig.get_meta("hair_style", ""))
-		fig.set_meta("layers", [] if hst == "braid" else ["trousers"])
-		if hst == "braid":
+		fig.set_meta("layers", [])
+		if true:
 			var tro := MeshInstance3D.new()
 			tro.name = "trousers"
 			tro.material_override = StandardMaterial3D.new()
@@ -294,8 +295,8 @@ static func dress(fig: Node3D, k: int) -> void:
 		hen.set_meta("kit_garment", "henley")
 		hen.set_meta("kit_colour", "top_col")
 		kit.add_child(hen)
-		# a bun or a braid as its own layer (owner, 28 Dec 2026)
-		if hst in ["bun", "braid"]:
+		# the hairstyle as its own layer (owner, 28 Dec 2026)
+		if hst in Appearance.LAYER_HAIR:
 			var hl := MeshInstance3D.new()
 			hl.name = "hair"
 			hl.material_override = StandardMaterial3D.new()

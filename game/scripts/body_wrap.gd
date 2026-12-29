@@ -1029,6 +1029,8 @@ static func bind_kit(fig: Node3D) -> void:
 					var st := String(fig.get_meta("hair_style", ""))
 					for hm in fig.find_children("hair_%s_*" % st, "MeshInstance3D", true, false):
 						var hmi := hm as MeshInstance3D
+						if not hmi.visible:                     # (only the style worn: "straight" also finds
+							continue                            # "straight_framed")
 						var om := hmi.get_surface_override_material(0) as BaseMaterial3D
 						if om:
 							gcol = om.albedo_color

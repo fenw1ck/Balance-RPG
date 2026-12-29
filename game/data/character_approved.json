@@ -111,6 +111,22 @@
    "trousers": "1d4873",
    "boots": "731d51",
    "coat": "approved (sewn long coat, collar shadow)"
+  },
+  "Dale Ease": {
+   "approved": "2026-12-28",
+   "top": "5f8f3a",
+   "trousers": "3b3a3a",
+   "boots": "731d51",
+   "hair": "bald",
+   "sweater": "approved (sewn turtleneck sweater, collar shadow, ribbing)"
+  },
+  "Malcolm Tent": {
+   "approved": "2026-12-28",
+   "top": "7ea32f",
+   "trousers": "1d4873",
+   "boots": "731d51",
+   "hair": "bob (for now; the sheet says straight)",
+   "sweater": "approved (sewn turtleneck sweater, collar shadow, ribbing)"
   }
  }
 }

@@ -19,7 +19,8 @@ var frame := 0
 const NAMES := ["Laura DeWilde", "Hope Springs", "Sue Shi", "Tuck Enroll", "Molly Tauve", "Ash Phoenix", "Walter Log",
 	"Buck Tradition", "Dustin Mai-i", "Flora Fauna", "Mark King", "Martha Merrier", "Rusty Razor",
 	"Cliff Hanger", "Sharp Tern", "Angus Prime", "Dawn Knight",
-	"Wren Fair", "Paris Stalsis", "Dusty Days", "Boyd Howdy", "Buster Mauve", "Malcolm Tent"]
+	"Wren Fair", "Paris Stalsis", "Dusty Days", "Boyd Howdy", "Buster Mauve", "Malcolm Tent", "Dale Ease",
+	"Lee Starbeard", "Bon Chance", "Ollie Oxen", "Tina Sardines", "Hank O’Hare", "Gil Netter"]
 
 
 func ok(cond: bool, what: String) -> void:
@@ -326,6 +327,8 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 		for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
 			if (mi as MeshInstance3D).visible:
 				hair = mi
+		if hair == null:                          # (a hairstyle as its own layer: check_kit_garments measures it)
+			return
 		var hv0 := now(fig, hair)
 		# points over the hair's faces, not only its corners (its big faces left the inside unmeasured)
 		var hv := PackedVector3Array(hv0)
@@ -544,6 +547,16 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 						shirt[kk] = PackedInt32Array()
 					shirt[kk].append(j)
 				shirt["_p"] = hp
+				var si2: PackedInt32Array = hen.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+				var svt := {}
+				for tt in si2.size() / 3:
+					for cc in 3:
+						var vi := si2[tt * 3 + cc]
+						if not svt.has(vi):
+							svt[vi] = PackedInt32Array()
+						svt[vi].append(tt)
+				shirt["_i"] = si2
+				shirt["_vt"] = svt
 			var gn := PackedVector3Array()                 # (its own normals, as posed)
 			gn.resize(gp.size())
 			var gidx: PackedInt32Array = g.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
@@ -613,7 +626,31 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 						if on_head[best] == 1 and absf(float(hair_first[gi])) < 0.01:
 							drift = maxf(drift, absf(fd - float(hair_first[gi])))
 						if shirt.size() > 0 and _near(shirt, bp[best], shirt["_p"], 0.008):
-							worst = minf(worst, fd)            # (on the shirt: outside the Henley)
+							# (on the shirt: outside it, measured from the shirt's own nearest point, along its
+							# outward side: 1 mm at least)
+							# (the shirt's point over the body point beneath the hair, and the hair's height along
+							# that line past it)
+							# (from the shirt's own faces round its point nearest the hair: to the closest point on
+							# them, along the side away from the body)
+							var sj := _nearest_i(shirt, q, shirt["_p"], 0.03)
+							if sj >= 0:
+								var sd := INF
+								var sv := 0.0
+								for tt in shirt["_vt"].get(sj, PackedInt32Array()):
+									var si: PackedInt32Array = shirt["_i"]
+									var sa: Vector3 = shirt["_p"][si[tt * 3]]
+									var sb: Vector3 = shirt["_p"][si[tt * 3 + 1]]
+									var sc: Vector3 = shirt["_p"][si[tt * 3 + 2]]
+									var cp := _closest_on_tri(q, sa, sb, sc)
+									var dd := q.distance_to(cp)
+									if dd < sd:
+										sd = dd
+										var nrm := (sc - sa).cross(sb - sa).normalized()
+										if nrm.dot(cp - bp[best]) < 0:
+											nrm = -nrm
+										sv = (q - cp).dot(nrm)
+								if sd < INF:
+									worst = minf(worst, sv + 0.006)
 					else:
 						worst = minf(worst, (q - bp[best]).dot(bn[best].normalized()))
 			var tips: Array = g.get_meta("tips", [])
@@ -623,8 +660,8 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		var need := 0.005 if gap > 0.01 else gap * 0.5
 		if is_hair:
 			if worst < INF:
-				var shirt_gap := 0.006 if fig.find_child("garment_henley", true, false) else 0.012
-				ok(worst > shirt_gap, "%s %s lies outside the shirt below the head (%.4f m out at its least)" % [n, g.name, worst])
+				var shirt_gap := 0.007
+				ok(worst > shirt_gap, "%s %s lies at least 1 mm outside the shirt below the head (%.4f m out from it at its least)" % [n, g.name, worst - 0.006])
 			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most)" % [n, g.name, drift])
 			continue
 		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed)" % [n, g.name, worst, need])
@@ -692,3 +729,21 @@ func _closest_on_tri(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
 		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
 	var den := 1.0 / (va + vb + vc)
 	return a + ab * (vb * den) + ac * (vc * den)
+
+
+## The index of the point nearest q in a cell grid of points (cells 3 cm), within r; -1 if none.
+func _nearest_i(grid: Dictionary, q: Vector3, pts: PackedVector3Array, r: float) -> int:
+	var c := Vector3i((q / 0.03).floor())
+	var best := -1
+	var bd := r
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var k := c + Vector3i(dx, dy, dz)
+				if grid.has(k):
+					for j in grid[k]:
+						var d := q.distance_to(pts[j])
+						if d < bd:
+							bd = d
+							best = j
+	return best

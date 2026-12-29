@@ -122,6 +122,9 @@ static func stand_apart(fig: Node3D, avoid: Array) -> void:
 
 static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 	fig.set_meta("wear", "kuspuk with its trim; trousers; boots" if town in ["Crystal", "Research Station"] else "knit turtleneck sweater; trousers; boots")
+	# (an outfit chosen for the round: Basket's shirt and chaps, so a new hairstyle shows clear of the hat)
+	if String(fig.get_meta("state_basket_outfit", "")) == "shirt":
+		k = k | 1
 	match town:
 		"Acorn":
 			Acorn3D.dress(fig, k)
@@ -154,8 +157,13 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 		gk.name = "GoodRoadKit"
 		fig.add_child(gk)
 		var gl: Array = [["sweater", "top_col"], ["boots", "boot_col"]]
-		if String(fig.get_meta("hair_style", "")) in ["bob"]:            # (a hairstyle as its own layer)
-			gl.append(["hair_" + String(fig.get_meta("hair_style")), "hair"])
+		var hst := String(fig.get_meta("hair_style", ""))
+		if hst in Appearance.LAYER_HAIR:                                  # (a hairstyle as its own layer, laid
+			var hk := "hair_%s_sweater" % hst                             # over the sweater where it lies on it)
+			if not ResourceLoader.exists("res://assets/people/kit/garment_%s_%s.json" % [hk, String(fig.get_meta("body", ""))]) \
+					and not FileAccess.file_exists("res://assets/people/kit/garment_%s_%s.json" % [hk, String(fig.get_meta("body", ""))]):
+				hk = "hair_" + hst
+			gl.append([hk, "hair"])
 		for g in gl:
 			var st := MeshInstance3D.new()
 			st.name = String(g[0])
