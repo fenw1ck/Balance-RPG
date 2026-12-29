@@ -114,6 +114,10 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
   people, weapons, flora and terrain; plant families through the seasons.
 - The relationship map builder for character friendships (currencies, quests and skills are done).
 - Rotate the camera in the 2D isometric view (fixed to start; decided 8 Dec 2026).
+- **Catenary arch buildings** (owner, 29 Dec 2026): a building type of mud or earth vaults shaped as a hanging
+  chain turned upside down. Three possible uses, to decide: a few buildings shared by several towns that are off
+  type for their town; an alternative building for Basket; or the buildings of a new desert biome, where mud
+  building makes sense for the climate.
 
 ## Final approvals
 
