@@ -33,6 +33,8 @@ uniform float hide_erode = 0.0;
 uniform float top_off = 0.0;
 uniform sampler2D hide_tex2 : filter_nearest;      // a second layer over the body (trousers)
 uniform float hide_on2 = 0.0;
+uniform sampler2D hide_tex3 : filter_nearest;      // a third (boots, under sewn trousers)
+uniform float hide_on3 = 0.0;
 uniform float trousers_off = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
 
 void fragment() {
@@ -41,6 +43,12 @@ void fragment() {
 		vec2 tx = hide_erode / vec2(textureSize(hide_tex, 0));
 		if (texture(hide_tex, UV + vec2(tx.x, 0.0)).b > 0.5 && texture(hide_tex, UV - vec2(tx.x, 0.0)).b > 0.5
 				&& texture(hide_tex, UV + vec2(0.0, tx.y)).b > 0.5 && texture(hide_tex, UV - vec2(0.0, tx.y)).b > 0.5)
+			discard;
+	}
+	if (hide_on3 > 0.5 && texture(hide_tex3, UV).b > 0.5) {
+		vec2 tx3 = max(hide_erode, 1.0) / vec2(textureSize(hide_tex3, 0));
+		if (texture(hide_tex3, UV + vec2(tx3.x, 0.0)).b > 0.5 && texture(hide_tex3, UV - vec2(tx3.x, 0.0)).b > 0.5
+				&& texture(hide_tex3, UV + vec2(0.0, tx3.y)).b > 0.5 && texture(hide_tex3, UV - vec2(0.0, tx3.y)).b > 0.5)
 			discard;
 	}
 	if (hide_on2 > 0.5 && texture(hide_tex2, UV).b > 0.5) {
