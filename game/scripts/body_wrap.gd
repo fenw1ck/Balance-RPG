@@ -684,16 +684,28 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 	var n := Node3D.new()
 	n.name = "goggles"
 	n.set_meta("up", up)
-	var eyes := eye_centres(fig)
+	# all of it worked out in the head's own frame (owner, 30 Dec 2026: they sat cocked to one side): across from
+	# eye to eye as the head is turned and tipped in the idle, up the head, and back; placed in it at the end
+	var eyes_f := eye_centres(fig)
+	var em: Vector3 = (eyes_f[0] + eyes_f[1]) * 0.5
+	var rx: Vector3 = (eyes_f[1] - eyes_f[0]).normalized()
+	var uy := (Vector3.UP - rx * Vector3.UP.dot(rx)).normalized()
+	var bz_ := rx.cross(uy).normalized()
+	var HT := Transform3D(Basis(rx, uy, bz_), Vector3(0, em.y, 0) + rx * em.dot(rx) * 0.0 + Vector3(em.x, 0, em.z))
+	HT = Transform3D(Basis(rx, uy, bz_), em - Basis(rx, uy, bz_) * Vector3(0, em.y, 0))
+	var HI := HT.affine_inverse()
+	var eyes: Array = [HI * eyes_f[0], HI * eyes_f[1]]
 	var ey: float = (eyes[0].y + eyes[1].y) * 0.5
 	var front_z := 0.0                                   # the eyes' front
 	for mi in fig.find_children("eyes", "MeshInstance3D", true, false):
 		for q in posed(fig, mi):
-			front_z = minf(front_z, q.z)
+			front_z = minf(front_z, (HI * q).z)
 	# the cups: bigger than the eyeballs, covering from just below the brows to the cheekbones, their lenses in
 	# the plane through the brows and cheekbones (the face's own tilt), in front of the eyes, the nose and the
 	# bridge of the nose (owner, 26 Dec 2026)
-	var skull := skull_points(fig)
+	var skull := PackedVector3Array()
+	for q in skull_points(fig):
+		skull.append(HI * q)
 	var front_of := func(x0: float, y0: float, w: float) -> float:
 		var z := INF
 		for q in skull:
@@ -707,7 +719,10 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 	var nose_z: float = front_of.call(0.0, ey - 0.002, 0.01)
 	var cz: float = minf(minf(brow_z, cheek_z), front_z) - 0.012
 	var up_n := Vector3(0, 0, -1)
-	var hp := head_points(fig) if up else PackedVector3Array()
+	var hp := PackedVector3Array()
+	if up:
+		for q in head_points(fig):
+			hp.append(HI * q)
 	var head_front := func(x0: float, y0: float) -> float:
 		var z := INF
 		for q in hp:
@@ -717,7 +732,7 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 	if up:
 		# resting on the head (owner, 27 Dec 2026): the cups' back edges on it, the lenses facing out along the
 		# head's own slope where they sit, not pitched up off it
-		cy = hairline(fig) + 0.024
+		cy = (HI * Vector3(em.x, hairline(fig), em.z)).y + 0.024
 		var x0: float = eyes[1].x * 1.08
 		var z1: float = head_front.call(x0, cy - 0.015)
 		var z2: float = head_front.call(x0, cy + 0.015)
@@ -843,6 +858,7 @@ static func goggles(fig: Node3D, up: bool, frame := Color("2a2a2a"), glass := Co
 		band.append(oval.call(-a, lerpf(cy, hb, minf(float(i) / (steps * 0.3), 1.0))))
 	band.append(cups[0] - right * 0.025 + back * 0.006)
 	n.add_child(tube(band, 0.0045, frame))
+	n.transform = HT
 	return n
 
 
@@ -1050,6 +1066,7 @@ static func bind_kit(fig: Node3D) -> void:
 							gcol = gcol.darkened(0.35) if kc[1] == "dark" else gcol.lightened(0.25)
 				kit_garment(fig, String(c.get_meta("kit_garment")), gcol)
 				(c as Node3D).visible = false
+	hat_press_layers(fig)
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
 	# skirts were given (after the colour rule has run)
 	for kit in fig.get_children():
@@ -1306,11 +1323,22 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 				var slot := "" if hd == "top" or hd == "" else ("2" if hd == "trousers" else "3")
 				if hd == "boots" and (0.0 if bsm.get_shader_parameter("hide_on2") == null else float(bsm.get_shader_parameter("hide_on2"))) < 0.5 and not fig.has_meta("sewn_trousers"):
 					slot = "2"
-				bsm.set_shader_parameter("hide_tex" + slot, mtex)
+				# (several garments in one slot, as a shirt, waistcoat and coat: the body hidden under all of them
+				# together; owner, 30 Dec 2026: the last one's map alone had bared the shirt's sleeves)
+				var prev = bsm.get_shader_parameter("hide_tex" + slot)
+				var on_before := bsm.get_shader_parameter("hide_on" + slot) != null and float(bsm.get_shader_parameter("hide_on" + slot)) > 0.5
+				if on_before and prev is Texture2D and prev != mtex:
+					bsm.set_shader_parameter("hide_tex" + slot, _union_map(prev as Texture2D, mtex))
+				else:
+					bsm.set_shader_parameter("hide_tex" + slot, mtex)
 				bsm.set_shader_parameter("hide_on" + slot, 1.0)
 				bsm.set_shader_parameter("hide_erode", maxf(float(bsm.get_shader_parameter("hide_erode")) if bsm.get_shader_parameter("hide_erode") != null else 0.0, float(d.get("hide_erode", 6.0))))
 				if hd != "boots":
 					bsm.set_shader_parameter("trousers_off" if hd == "trousers" else "top_off", 1.0)
+	if not d.has("map") and d.has("plain"):            # (a skirt the same colour as its top: owner, 30 Dec 2026)
+		sm.set_shader_parameter("flat_plain", float(d.plain))
+	mi.set_meta("under", d.get("under", []))
+	mi.set_meta("edge", d.get("edge", []))             # (its rolled edges, tucked under itself)          # (the garments it's fitted over: the layer check's)
 	if d.has("gap"):
 		mi.set_meta("garment_gap", float(d.gap))
 		mi.set_meta("layer", String(d.get("slot", "outer")))
@@ -1321,6 +1349,31 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 		sm.set_shader_parameter("shadow_on", 1.0)
 	mi.set_meta("arm", d.get("arm", []))
 	return mi
+
+
+## Two garments' maps as one: where either covers the body (red and blue), the first's own cloth (green).
+static func _union_map(a: Texture2D, b: Texture2D) -> Texture2D:
+	var ia := a.get_image()
+	var ib := b.get_image()
+	if ia == null or ib == null:
+		return b
+	ia = ia.duplicate()
+	if ia.is_compressed():
+		ia.decompress()
+	if ib.is_compressed():
+		ib = ib.duplicate()
+		ib.decompress()
+	if ib.get_size() != ia.get_size():
+		ib = ib.duplicate()
+		ib.resize(ia.get_width(), ia.get_height())
+	ia.convert(Image.FORMAT_RGBA8)
+	ib.convert(Image.FORMAT_RGBA8)
+	var da := ia.get_data()
+	var db := ib.get_data()
+	for i in range(0, da.size(), 4):
+		da[i] = maxi(da[i], db[i])
+		da[i + 2] = maxi(da[i + 2], db[i + 2])
+	return ImageTexture.create_from_image(Image.create_from_data(ia.get_width(), ia.get_height(), false, Image.FORMAT_RGBA8, da))
 
 
 ## A backstop (owner, 27 Dec 2026): every point of a mesh at least `off` out from the body's surface as it
@@ -2076,6 +2129,17 @@ static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper :=
 	var rb: float = seat[1] + 0.008
 	var rt := rb * taper
 	var h := min_h
+	# (tall enough for the head and the hair under it, a bun too: owner, 30 Dec 2026, they came through the top)
+	var hinv := Transform3D(seat[2], c).affine_inverse()
+	var tops := PackedVector3Array()
+	tops.append_array(head_points(fig))
+	for hm in fig.find_children("hair_*", "MeshInstance3D", true, false):
+		if (hm as MeshInstance3D).visible and (hm as MeshInstance3D).mesh != null:
+			tops.append_array(posed(fig, hm as MeshInstance3D))
+	for q in tops:
+		var l := hinv * q
+		if Vector2(l.x, l.z).length() < rb:
+			h = maxf(h, l.y + 0.014)
 	var n := Node3D.new()
 	n.name = "hat"
 	n.transform = Transform3D(seat[2], c)
@@ -2111,10 +2175,166 @@ static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper :=
 	return n
 
 
+## A tricorn (owner, 30 Dec 2026): a round crown with its top, holding the head and hair, and a brim 1 mm thin
+## turned up into three sides, its three corners (one in front, two behind) standing out level.
+static func tricorn(fig: Node3D, col: Color) -> Node3D:
+	var seat := hat_seat(fig)
+	var rb: float = seat[1] + 0.008
+	var h := 0.105
+	var n := Node3D.new()
+	n.name = "hat"
+	n.transform = Transform3D(seat[2], seat[0])
+	var cm := CylinderMesh.new()
+	cm.top_radius = rb * 0.9
+	cm.bottom_radius = rb
+	cm.height = h
+	cm.radial_segments = 28
+	cm.rings = 1
+	var crown := MeshInstance3D.new()
+	crown.name = "hat_crown"
+	crown.mesh = cm
+	crown.position = Vector3(0, h * 0.5, 0)
+	crown.set_meta("hat_crown", [rb, rb * 0.9, h])
+	var dome := MeshInstance3D.new()                    # the crown's top, rounded
+	var sm := SphereMesh.new()
+	sm.radius = rb * 0.9
+	sm.height = 0.05
+	sm.is_hemisphere = true
+	dome.mesh = sm
+	dome.position = Vector3(0, h - 0.0005, 0)
+	dome.scale = Vector3(1, 0.6, 1)
+	# the brim: from the crown's foot out, flat near it, then turned up, least at the three corners
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var NA := 72
+	var NRr := 10
+	var grid := []
+	for i in NA + 1:
+		var a := TAU * i / NA                             # 0: the front (-z)
+		var corner := pow(maxf(0.0, cos(3.0 * a)), 4.0)
+		var reach := 0.05 + 0.035 * corner
+		var lift := 1.0 - corner                          # (turned up between the corners)
+		var ring := []
+		var r := rb
+		var y := 0.0
+		var ang := 0.0
+		for k in NRr + 1:
+			var t := float(k) / NRr
+			if k > 0:
+				ang = lift * deg_to_rad(82.0) * clampf((t - 0.25) / 0.35, 0.0, 1.0)
+				r += cos(ang) * reach / NRr
+				y += sin(ang) * reach / NRr
+			ring.append(Vector3(sin(a) * r, y, -cos(a) * r))
+		grid.append(ring)
+	for i in NA:
+		for k in NRr:
+			var p00: Vector3 = grid[i][k]
+			var p10: Vector3 = grid[i + 1][k]
+			var p01: Vector3 = grid[i][k + 1]
+			var p11: Vector3 = grid[i + 1][k + 1]
+			for p in [p00, p10, p11, p00, p11, p01]:
+				st.add_vertex(p)
+	st.generate_normals()
+	var brim := MeshInstance3D.new()
+	brim.name = "hat_brim"
+	brim.mesh = st.commit()
+	for m in [crown, dome, brim]:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		mat.roughness = 0.85
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		(m as MeshInstance3D).material_override = mat
+		n.add_child(m)
+	hat_press(fig, n.transform, rb - 0.003, rb * 0.9 - 0.003, h - 0.004)
+	return n
+
+
+## A cutlass hung at the left hip (owner, 30 Dec 2026: off to one side and clear of the body): a thin curved
+## blade, guard and grip, hanging down and back along the outside of the thigh, held off the body and clothes.
+static func cutlass(fig: Node3D, steel: Color, grip: Color) -> Node3D:
+	var n := Node3D.new()
+	n.name = "cutlass"
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var bp := posed(fig, body)
+	# the hip's outer side at the belt's height, on the left
+	var belt_y := 0.0
+	var hy := 0.0
+	var top := -INF
+	for q in bp:
+		top = maxf(top, q.y)
+	belt_y = top * 0.54
+	var side := 0.0
+	var zc := 0.0
+	var cnt := 0
+	for q in bp:
+		if absf(q.y - belt_y) < 0.03 and q.x > 0.0:
+			side = maxf(side, q.x)
+			zc += q.z
+			cnt += 1
+	zc /= maxf(cnt, 1)
+	hy = belt_y
+	var root := Vector3(side + 0.045, hy, zc + 0.02)
+	n.position = root
+	n.rotation = Vector3(-0.42, 0.0, 0.12)                 # hanging down and back, its tip out from the leg
+	var mk := func(nm: String, size: Vector3, pos: Vector3, c: Color) -> void:
+		var mi := MeshInstance3D.new()
+		mi.name = nm
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		mi.position = pos
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = c
+		mat.metallic = 0.6 if c == steel else 0.0
+		mat.roughness = 0.35 if c == steel else 0.8
+		mi.material_override = mat
+		n.add_child(mi)
+	mk.call("carried_grip", Vector3(0.022, 0.11, 0.022), Vector3(0, 0.07, 0), grip)
+	mk.call("carried_guard", Vector3(0.012, 0.012, 0.075), Vector3(0, 0.012, 0.01), grip.lightened(0.3))
+	# the blade: one thin piece along a gentle curve back, narrowing to its point (no steps along it)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 16
+	var spine := []
+	var edge := []
+	for i in segs + 1:
+		var t := float(i) / segs
+		var y := -0.62 * t
+		var zb := 0.06 * t * t                       # (curving back)
+		var w := 0.034 * (1.0 - 0.6 * t) if i < segs else 0.0
+		spine.append(Vector3(0, y, zb - 0.004))
+		edge.append(Vector3(0, y - (0.02 * t * t if i == segs else 0.0), zb + w - 0.004))
+	for sx in [-0.002, 0.002]:
+		for i in segs:
+			var a: Vector3 = spine[i] + Vector3(sx, 0, 0)
+			var b: Vector3 = spine[i + 1] + Vector3(sx, 0, 0)
+			var c: Vector3 = edge[i + 1] + Vector3(sx * 0.3, 0, 0)
+			var d: Vector3 = edge[i] + Vector3(sx * 0.3, 0, 0)
+			for p in [a, b, c, a, c, d]:
+				st.add_vertex(p)
+	st.generate_normals()
+	var blade := MeshInstance3D.new()
+	blade.name = "carried_blade"
+	blade.mesh = st.commit()
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = steel
+	bmat.metallic = 0.6
+	bmat.roughness = 0.35
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade.material_override = bmat
+	n.add_child(blade)
+	return n
+
+
 ## Hair under a hat pressed into the crown (owner, 27 Dec 2026: "the hair style is smooshed by the hat"): every
 ## point of the visible hair above the band and outside the crown moved in to its wall (or down under its top).
 ## The hair mesh is copied first, so the shared kit isn't changed.
 static func hat_press(fig: Node3D, hat_t: Transform3D, rb: float, rt: float, h: float) -> void:
+	# (a hairstyle worn as its own layer is built after the hats: pressed then too, owner 30 Dec 2026: the head
+	# and hair came through the top hat)
+	var pend: Array = fig.get_meta("hat_presses", [])
+	pend.append([hat_t, rb, rt, h])
+	fig.set_meta("hat_presses", pend)
 	var inv := hat_t.affine_inverse()
 	for mi in fig.find_children("hair_*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -2144,6 +2364,80 @@ static func hat_press(fig: Node3D, hat_t: Transform3D, rb: float, rt: float, h: 
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.mesh.surface_get_format(si) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			am.surface_set_material(si, m.mesh.surface_get_material(si))
 		m.mesh = am
+
+
+## A skinned hair layer pressed into a hat's crown, as hat_press does for the kit's hair: each point above the band
+## and outside the crown moved in to its wall, carried back through its own bones to where it rests.
+static func hat_press_layers(fig: Node3D) -> void:
+	var pend: Array = fig.get_meta("hat_presses", [])
+	if pend.is_empty():
+		return
+	for mi in fig.find_children("garment_hair_*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var skel := m.get_node_or_null(m.skeleton) as Skeleton3D if m.skeleton != NodePath() else null
+		if skel == null or m.skin == null:
+			continue
+		var ts := Transform3D()
+		var node: Node = skel
+		while node != null and node != fig:
+			if node is Node3D:
+				ts = (node as Node3D).transform * ts
+			node = node.get_parent()
+		_idle_pose(fig, skel)
+		var mats := []
+		for b in m.skin.get_bind_count():
+			var bi := m.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(m.skin.get_bind_name(b))
+			mats.append(_gp(skel, bi) * m.skin.get_bind_pose(b) if bi >= 0 else Transform3D())
+		var arr := m.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var per := bones.size() / v.size()
+		var moved := false
+		for i in v.size():
+			var cx := Vector3.ZERO
+			var cy := Vector3.ZERO
+			var cz := Vector3.ZERO
+			var co := Vector3.ZERO
+			var tw := 0.0
+			for j in per:
+				var wt := w[i * per + j]
+				if wt > 0.0:
+					var mm := mats[bones[i * per + j]] as Transform3D
+					cx += mm.basis.x * wt
+					cy += mm.basis.y * wt
+					cz += mm.basis.z * wt
+					co += mm.origin * wt
+					tw += wt
+			if tw <= 0.0:
+				continue
+			var full := ts * Transform3D(Basis(cx / tw, cy / tw, cz / tw), co / tw)
+			var q0 := full * v[i]
+			var q := q0
+			for pr in pend:
+				var ht: Transform3D = pr[0]
+				var l := ht.affine_inverse() * q
+				if l.y < -0.002:
+					continue
+				var hh: float = pr[3]
+				var lim := lerpf(float(pr[1]) - 0.008, float(pr[2]) - 0.008, clampf(l.y / hh, 0.0, 1.0))
+				var flat := Vector2(l.x, l.z)
+				if flat.length() > lim + 0.03:
+					continue                            # (hair beside the hat, not under it)
+				if flat.length() > lim:
+					flat = flat.normalized() * lim
+				l = Vector3(flat.x, minf(l.y, hh - 0.01), flat.y)
+				q = ht * l
+			if q.distance_to(q0) > 1e-6:
+				v[i] = full.affine_inverse() * q
+				moved = true
+		if moved:
+			arr[Mesh.ARRAY_VERTEX] = v
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			m.mesh = am
 
 
 ## Where a mesh hung on a bone (hair on the head) sits in the figure, by the bone's idle pose (see posed()).

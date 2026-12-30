@@ -13,6 +13,7 @@ uniform float shadow_on = 0.0;
 uniform sampler2D detail_tex : filter_linear;
 uniform float detail_on = 0.0;
 uniform float detail_plain = 0.64;       // (the map's plain cloth: past its edge, the piece is that)
+uniform float flat_plain = 1.0;          // (a piece with no map, as a skirt: its cloth as the tops' plain cloth)
 
 // ribbing (owner, 28 Dec 2026: the sweater's collar and cuffs): UV2.x the place round the neck or arm in metres,
 // UV2.y 1 where it's ribbed; soft ribs 7 mm apart, in place of the map's knit
@@ -38,6 +39,8 @@ void fragment() {
 		vec4 dt = texture(detail_tex, UV);
 		c *= dt.r > 0.5 ? dt.g : detail_plain;
 		if (dt.r > 0.97 && dt.a > 0.25 && dt.a < 0.75) c = vec3(0.96, 0.94, 0.9);
+	} else {
+		c *= flat_plain;
 	}
 	if (!FRONT_FACING) c *= COLOR.b;
 	if (shadow_on > 0.5 && FRONT_FACING) c *= mix(1.0, texture(shadow_tex, UV).r, COLOR.a);                          // its inside: the lining darker, a facing barely

@@ -279,14 +279,16 @@ static func dress(fig: Node3D, k: int) -> void:
 			Appearance.paint(fig, "trouser_col", Color("3a3a40"))
 			# tails: behind only, open in front (a full skirt read as a dress)
 			# sewn (owner, 29 Dec 2026): the coat's body, its tails behind, the waistcoat over it, the trousers
-			TownDress.sewn(fig, [["shirt", coat], ["tails", coat], ["waistcoat", Color("a8323a")], ["trousers", "trouser_col"]])
+			# (owner, 30 Dec 2026, inside out: the shirt, the waistcoat to the top of the hips, the frock coat open
+			# down the front over it, its tails sewn on at its hem behind; the trousers)
+			TownDress.sewn(fig, [["trousers", "trouser_col"], ["dressshirt", Color("ece6da")], ["waistcoat", Color("a8323a")],
+				["frockcoat", coat], ["tails", coat]])
 			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.0, 0.003, 16))   # the top hat
 			fig.set_meta("wear", "Edwardian: frock coat with tails, red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
 			Appearance.paint(fig, "top_col", red)
-			BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
-			fig.set_meta("legs_under", true)
+			fig.set_meta("legs_under", true)              # (the stance as the sewn skirt was fitted on)
 			# sewn (owner, 29 Dec 2026): the bodice, the skirt, its two ruffles a shade lighter and darker
 			TownDress.sewn(fig, [["bodice", red], ["flamenco", red], ["ruffle1", red.lightened(0.25)], ["ruffle2", red.darkened(0.2)]])
 			var ring := BodyWrap.head_ring(fig, 12)  # the flower tucked into the hair above the ear
@@ -296,9 +298,10 @@ static func dress(fig: Node3D, k: int) -> void:
 			var kc := Color("3a5aa8") if k % 2 == 0 else Color("d87a9a")
 			Appearance.paint(fig, "top_col", kc)
 			Appearance.paint(fig, "trouser_col", kc)
-			BodyWrap.narrow_stance(fig)                    # a long skirt: feet closer together
-			fig.set_meta("legs_under", true)
+			fig.set_meta("legs_under", true)              # (the stance as the sewn robe was fitted on)
 			# sewn (owner, 29 Dec 2026): the kimono's body crossed in a V, its robe to the ankle, the obi over it
-			TownDress.sewn(fig, [["vshirt", kc], ["robe", kc], ["sash", Color("e8c040")]])
-			kit.add_child(A.box(Vector3(0.16, 0.1, 0.04), Color("e8c040"), BodyWrap.surface_point(fig, 1.05, PI, 0.03)))
+			TownDress.sewn(fig, [["vshirt", kc], ["robe", kc], ["obi", Color("e8c040")]])
+			var bow := A.box(Vector3(0.16, 0.1, 0.03), Color("e8c040"), BodyWrap.surface_point(fig, 1.05, PI, 0.06))
+			bow.name = "carried_bow"
+			kit.add_child(bow)
 			fig.set_meta("wear", "kimono with an obi, tied in a bow at the back")

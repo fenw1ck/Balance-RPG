@@ -105,15 +105,18 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	fig.set_meta("wear", "pirate: shirt, red sash, cutlass at the hip, eye patch, tricorn hat")
 	# sewn (owner, 29 Dec 2026): the open shirt, the sash over it, the trousers
-	TownDress.sewn(fig, [["vshirt", "top_col"], ["sash", Color("c8243a")], ["trousers", "trouser_col"]])
+	TownDress.sewn(fig, [["trousers", "trouser_col"], ["vshirt", "top_col"], ["sash", Color("c8243a")]])
 	TownDress.sewn_hair(fig)
-	var sword := A.box(Vector3(0.04, 0.7, 0.08), Color("c8c8d0"), BodyWrap.surface_point(fig, 0.75, PI * 0.5, 0.04))
-	sword.rotation.z = 0.25
-	kit.add_child(sword)
-	kit.add_child(A.box(Vector3(0.08, 0.06, 0.02), Color("111111"), Vector3(-0.05 if k % 2 else 0.05, 1.69, -0.14)))   # eye patch
-	var seat := BodyWrap.hat_seat(fig)                       # the tricorn on the head, tilted with its band
-	# three-sided: its inner circle (half the corner radius) holds the head; the hair is pressed under it
-	var hat := A.cyl(2.0 * seat[1] + 0.012, 2.0 * seat[1] + 0.02, 0.12, Color("1e1a1a"), 3)
-	hat.transform = Transform3D(seat[2], seat[0]) * Transform3D(Basis(), Vector3(0, 0.06, 0))
-	BodyWrap.hat_press(fig, Transform3D(seat[2], seat[0]), seat[1], seat[1], 0.116)
-	kit.add_child(hat)
+	# the cutlass at the left hip, clear of the body (owner, 30 Dec 2026), and the tricorn: a crown with its top
+	# and a brim 1 mm thin turned up into three corners
+	kit.add_child(BodyWrap.cutlass(fig, Color("c8c8d0"), Color("3a2a1a")))
+	# the eye patch over one eye, on the face (it had floated in front of it)
+	var eyes := BodyWrap.eye_centres(fig)
+	var eye: Vector3 = eyes[0] if k % 2 else eyes[1]
+	var front := INF
+	for q in BodyWrap.skull_points(fig):
+		if absf(q.x - eye.x) < 0.015 and absf(q.y - eye.y) < 0.015:
+			front = minf(front, q.z)
+	var patch := A.box(Vector3(0.045, 0.04, 0.006), Color("111111"), Vector3(eye.x, eye.y, (front if front < INF else eye.z - 0.012) - 0.004))
+	kit.add_child(patch)
+	kit.add_child(BodyWrap.tricorn(fig, Color("1e1a1a")))

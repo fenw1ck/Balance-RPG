@@ -260,16 +260,10 @@ static func dress(fig: Node3D, k: int) -> void:
 	# close to the body (owner, 26 Dec 2026): the bib and the tunic's hem fitted, pockets on the surface
 	fig.set_meta("wear", "shirt; denim overalls with a bib pocket; boots" if overalls else "tunic with many pockets; trousers; boots")
 	TownDress.sewn_hair(fig)
-	if overalls:                          # the bib and two straps
-		# sewn (owner, 29 Dec 2026): the shirt, the denim trousers and the bib over them
-		TownDress.sewn(fig, [["shirt", Color("e8dcc0")], ["trousers", denim], ["bib", denim]])
-		for s in [-1.0, 1.0]:
-			kit.add_child(BodyWrap.strap(fig, s, 0.014, denim, 1.3, -0.09 * s * s))
-		kit.add_child(A.box(Vector3(0.1, 0.08, 0.015), denim.darkened(0.2), BodyWrap.surface_point(fig, 1.25, 0.0, 0.012)))   # the bib pocket
-	else:                                 # the tunic's hem and its many pockets
-		# sewn (owner, 29 Dec 2026): the tunic, its skirt to mid-thigh, the trousers
-		TownDress.sewn(fig, [["tunic", tunic], ["tunicskirt", tunic], ["trousers", tunic.darkened(0.3)]])
-		var pk := tunic.darkened(0.25)
-		for p in [Vector2(1.3, -0.45), Vector2(1.3, 0.45), Vector2(0.95, -0.5), Vector2(0.95, 0.5), Vector2(0.93, 0.0),
-				Vector2(0.9, -1.3), Vector2(0.9, 1.3)]:
-			kit.add_child(A.box(Vector3(0.08, 0.07, 0.015), pk, BodyWrap.surface_point(fig, p.x, p.y, 0.045 if p.x < 1.0 else 0.008)))
+	if overalls:
+		# one garment (owner, 30 Dec 2026): the legs, the bib with its pocket and the straps over the shoulders,
+		# sewn as one piece over the shirt
+		TownDress.sewn(fig, [["shirt", Color("e8dcc0")], ["overalls", denim]])
+	else:
+		# sewn (owner, 29 Dec 2026): the tunic with its pockets drawn flat on it, its skirt sewn on at its hem
+		TownDress.sewn(fig, [["trousers", tunic.darkened(0.3)], ["tunic", tunic], ["tunicskirt", tunic]])

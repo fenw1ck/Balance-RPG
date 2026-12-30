@@ -160,8 +160,13 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 		if fig.has_meta("state_hood"):
 			hood_up = String(fig.get_meta("state_hood")) == "up"
 		hood_up = hood_up and String(fig.get_meta("hair_style", "")) in ["pixie", "spiked", "curly_short", "bald"]
-		TownDress.sewn(fig, [["kuspuk_hoodup" if hood_up else "kuspuk_hooddown", "top_col"], ["kuspukskirt", "top_col"],
-			["kuspuktrim", "top_col:dark"], ["trousers", "trouser_col"]])
+		# (the kit's old kuspuk shapes put away: the sewn kuspuk replaces them; owner, 30 Dec 2026, its skirt
+		# showed through the new one)
+		for om in fig.find_children("outfit_crystal_*", "MeshInstance3D", true, false):
+			if not "boot" in String(om.name):
+				(om as MeshInstance3D).visible = false
+		TownDress.sewn(fig, [["trousers", "trouser_col"], ["kuspuk_hoodup" if hood_up else "kuspuk_hooddown", "top_col"], ["kuspukskirt", "top_col"],
+			["kuspuktrim", "top_col:dark"]])
 		if not hood_up:
 			TownDress.sewn_hair(fig)
 		fig.set_meta("wear", "kuspuk with its trim, hood %s; trousers; boots" % ("up" if hood_up else "down"))

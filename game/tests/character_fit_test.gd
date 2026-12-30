@@ -34,7 +34,10 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _initialize():
+	var only := OS.get_environment("FIT_NAMES")             # (a few people at a time while building: "A|B")
 	for n in NAMES:
+		if only != "" and not n in only.split("|"):
+			continue
 		var f := TownDress.figure(n)
 		root.add_child(f)
 		figs[n] = f
@@ -397,6 +400,247 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 	check_coat(n, fig, e)
 	check_layers(n, fig)
 	check_kit_garments(n, fig)
+	check_over(n, fig)
+	check_solids(n, fig)
+
+
+## A grid of points (3 cm cells) for _nearest_i, with each point's triangles and the mesh's open-edge points.
+func _mesh_grid(pts: PackedVector3Array, idx: PackedInt32Array) -> Dictionary:
+	var g := {}
+	for j in pts.size():
+		var kk := Vector3i((pts[j] / 0.03).floor())
+		if not g.has(kk):
+			g[kk] = PackedInt32Array()
+		g[kk].append(j)
+	var vt := {}
+	var edges := {}
+	for tt in idx.size() / 3:
+		for c in 3:
+			var vi := idx[tt * 3 + c]
+			if not vt.has(vi):
+				vt[vi] = PackedInt32Array()
+			vt[vi].append(tt)
+			var a := idx[tt * 3 + c]
+			var b := idx[tt * 3 + (c + 1) % 3]
+			var e := Vector2i(mini(a, b), maxi(a, b))
+			edges[e] = int(edges.get(e, 0)) + 1
+	var rim := {}
+	for e in edges:
+		if int(edges[e]) == 1:
+			rim[e.x] = true
+			rim[e.y] = true
+	g["_vt"] = vt
+	g["_i"] = idx
+	g["_rim"] = rim
+	return g
+
+
+## Each garment over the ones it's fitted on (owner, 30 Dec 2026: the skirts, aprons and ruffles went through each
+## other and nothing caught it): through the idle, wherever it lies over one of them, every point at least 1 mm
+## outside it, measured from that garment's own faces along their side away from the body. Points beyond the inner
+## garment's edges aren't over it and aren't counted.
+func check_over(n: String, fig: Node3D) -> void:
+	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var bidx: PackedInt32Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	# (which way is out from a garment is told by the body beneath it, its trunk and legs only: beside a skirt the
+	# hanging hand is nearer than the hip and turned the skirt's outside in)
+	var barr := body.mesh.surface_get_arrays(0)
+	var skel := body.get_node(body.skeleton) as Skeleton3D
+	var arm_binds := {}
+	for j in body.skin.get_bind_count():
+		var nm := String(body.skin.get_bind_name(j))
+		if nm == "" and body.skin.get_bind_bone(j) >= 0:
+			nm = skel.get_bone_name(body.skin.get_bind_bone(j))
+		if nm.begins_with("upperarm") or nm.begins_with("lowerarm") or nm.begins_with("hand") \
+				or nm.begins_with("thumb") or nm.begins_with("index") or nm.begins_with("middle") or nm.begins_with("ring") or nm.begins_with("pinky"):
+			arm_binds[j] = true
+	var bb: PackedInt32Array = barr[Mesh.ARRAY_BONES]
+	var bw: PackedFloat32Array = barr[Mesh.ARRAY_WEIGHTS]
+	var nv: int = (barr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var per := bb.size() / nv
+	var trunk := PackedInt32Array()
+	for i in nv:
+		var aw := 0.0
+		for k in per:
+			if arm_binds.has(bb[i * per + k]):
+				aw += bw[i * per + k]
+		if aw < 0.3:
+			trunk.append(i)
+	for c in fig.find_children("garment_*", "MeshInstance3D", true, false):
+		var g := c as MeshInstance3D
+		var under: Array = g.get_meta("under", [])
+		for un in under:
+			var u := fig.find_child("garment_" + String(un), true, false) as MeshInstance3D
+			if u == null:
+				continue
+			var uidx: PackedInt32Array = u.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+			var u0 := BodyWrap.posed(fig, u, false)
+			var ug0 := _mesh_grid(u0, uidx)
+			var rim_near := {}                       # (within 2 cm of its open edge: its roll and hem)
+			var rgrid := {}
+			for j in ug0["_rim"]:
+				var kk := Vector3i((u0[j] / 0.03).floor())
+				if not rgrid.has(kk):
+					rgrid[kk] = PackedInt32Array()
+				rgrid[kk].append(j)
+			for j in u0.size():
+				if _near(rgrid, u0[j], u0, 0.02):
+					rim_near[j] = true
+			var worst := INF
+			var wq := Vector3.ZERO
+			var count := 0
+			for t in [0.0, 0.9, 1.8]:
+				if ap and ap.current_animation != "":
+					ap.seek(t, true)
+				var bp_all := BodyWrap.posed(fig, body, false)
+				var bp := PackedVector3Array()
+				for i in trunk:
+					bp.append(bp_all[i])
+				var bg := _mesh_grid(bp, PackedInt32Array())
+				var up := BodyWrap.posed(fig, u, false)
+				var ug := _mesh_grid(up, uidx)
+				var gp := BodyWrap.posed(fig, g, false)
+				var g_arm: Array = g.get_meta("arm", [])
+				var g_edge: Array = g.get_meta("edge", [])
+				var u_arm: Array = u.get_meta("arm", [])
+				# (each part over the same part: a sleeve over a sleeve, a body over a body; a skirt's side beside
+				# a hanging cuff isn't over it. And not within the inner piece's rolled edge, which turns under)
+				for gi in gp.size():
+					var q := gp[gi]
+					if gi < g_edge.size() and int(g_edge[gi]) == 1:
+						continue                         # (its own rolled edge, turned under itself)
+					var sj := _nearest_i(ug, q, up, 0.03)
+					if sj < 0 or ug["_rim"].has(sj) or rim_near.has(sj):
+						continue
+					var ga := int(g_arm[gi]) if gi < g_arm.size() else 0
+					var ua := int(u_arm[sj]) if sj < u_arm.size() else 0
+					if ga != ua:
+						continue
+					# (in the armpit, where the sleeve beneath presses against the body of the piece over it, as
+					# the body's own test allows: pressed between arm and side, not seen)
+					var pressed := false
+					if ga == 0 and u_arm.size() == up.size():
+						var ckp := Vector3i((q / 0.03).floor())
+						for ddx in [-1, 0, 1]:
+							for ddy in [-1, 0, 1]:
+								for ddz in [-1, 0, 1]:
+									var cellp = ug.get(ckp + Vector3i(ddx, ddy, ddz))
+									if cellp == null:
+										continue
+									for jv in cellp:
+										if int(u_arm[jv]) == 1 and q.distance_to(up[jv]) < 0.035:
+											pressed = true
+					if pressed:
+						continue
+					var sd := INF
+					var sv := 0.0
+					var cpb := Vector3.ZERO
+					# (every triangle round the points near it, not only the nearest point's: on large faces the
+					# closest place on the surface can lie on a face the nearest point isn't part of)
+					var tris := {}
+					var ck := Vector3i((q / 0.03).floor())
+					for ddx in [-1, 0, 1]:
+						for ddy in [-1, 0, 1]:
+							for ddz in [-1, 0, 1]:
+								var cell = ug.get(ck + Vector3i(ddx, ddy, ddz))
+								if cell == null:
+									continue
+								for jv in cell:
+									if q.distance_squared_to(up[jv]) < 0.0016:
+										for tt0 in ug["_vt"].get(jv, PackedInt32Array()):
+											tris[tt0] = true
+					var on_rim := false
+					for tt in tris:
+						var a: Vector3 = up[uidx[tt * 3]]
+						var b: Vector3 = up[uidx[tt * 3 + 1]]
+						var cc: Vector3 = up[uidx[tt * 3 + 2]]
+						var cp := _closest_on_tri(q, a, b, cc)
+						var dd := q.distance_to(cp)
+						if dd < sd:
+							sd = dd
+							cpb = cp
+							on_rim = rim_near.has(uidx[tt * 3]) or rim_near.has(uidx[tt * 3 + 1]) or rim_near.has(uidx[tt * 3 + 2])
+							# (its outside by its own faces' winding, as every sewn piece is built facing out)
+							var nrm := (cc - a).cross(b - a).normalized()
+							sv = (q - cp).dot(nrm)
+					if sd < INF and not on_rim:
+						if sv < worst:
+							worst = sv
+							wq = q
+						if sv < 0.001:
+							count += 1
+			if worst < INF:
+				ok(worst > 0.001, "%s %s lies outside the %s beneath it through the idle (%.4f m out at its least, at %s; %d points not)" % [n, g.name, un, worst, str(wq.snapped(Vector3(0.001, 0.001, 0.001))), count])
+
+
+## Hats and things carried (owner, 30 Dec 2026: a head through the top hat, a sword in the body): a hat holds the
+## whole head and hair inside its crown through the idle; a sword or other thing hung on the figure stays at least
+## 3 mm outside the body and every garment.
+func check_solids(n: String, fig: Node3D) -> void:
+	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var body := fig.find_child("body", true, false) as MeshInstance3D
+	var bidx: PackedInt32Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var crowns := fig.find_children("hat_crown*", "MeshInstance3D", true, false)
+	var carried := fig.find_children("carried_*", "MeshInstance3D", true, false)
+	if crowns.is_empty() and carried.is_empty():
+		return
+	var hairs: Array = []
+	for c in fig.find_children("garment_hair_*", "MeshInstance3D", true, false):
+		hairs.append(c)
+	for c in fig.find_children("hair_*", "MeshInstance3D", true, false):
+		if (c as MeshInstance3D).visible and (c as MeshInstance3D).mesh != null:
+			hairs.append(c)
+	for cr in crowns:
+		var crown := cr as MeshInstance3D
+		var dims: Array = crown.get_meta("hat_crown", [])
+		if dims.size() < 3:
+			continue
+		var worst := INF
+		for t in [0.0, 0.9, 1.8]:
+			if ap and ap.current_animation != "":
+				ap.seek(t, true)
+			var inv := (BodyWrap.mesh_xform(fig, crown) * Transform3D(Basis(), Vector3(0, -float(dims[2]) * 0.5, 0))).affine_inverse()
+			var pts := PackedVector3Array()
+			pts.append_array(BodyWrap.posed(fig, body, false))
+			for h in hairs:
+				pts.append_array(BodyWrap.posed(fig, h as MeshInstance3D, false))
+			for q in pts:
+				var l := inv * q
+				if l.y < 0.0:
+					continue                              # (below the band: not in the hat)
+				var rr := lerpf(float(dims[0]), float(dims[1]), clampf(l.y / float(dims[2]), 0.0, 1.0))
+				var lr := Vector2(l.x, l.z).length()
+				if lr > rr + 0.02:
+					continue                              # (beside the hat, as the ears and shoulders: not under it)
+				worst = minf(worst, minf(rr - lr, float(dims[2]) - l.y))
+		if worst < INF:
+			ok(worst > 0.001, "%s %s holds the head and hair inside it through the idle (%.4f m in at the least)" % [n, crown.name, worst])
+	for cs in carried:
+		var thing := cs as MeshInstance3D
+		var worst2 := INF
+		for t in [0.0, 0.9, 1.8]:
+			if ap and ap.current_animation != "":
+				ap.seek(t, true)
+			var meshes: Array = [body]
+			for c in fig.find_children("garment_*", "MeshInstance3D", true, false):
+				meshes.append(c)
+			var tp := BodyWrap.posed(fig, thing, false)
+			for m in meshes:
+				var mm := m as MeshInstance3D
+				var mp := BodyWrap.posed(fig, mm, false)
+				var mi_: PackedInt32Array = mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+				var mg := _mesh_grid(mp, mi_)
+				for q in tp:
+					var sj := _nearest_i(mg, q, mp, 0.03)
+					if sj < 0:
+						continue
+					var sd := INF
+					for tt in mg["_vt"].get(sj, PackedInt32Array()):
+						var cp := _closest_on_tri(q, mp[mi_[tt * 3]], mp[mi_[tt * 3 + 1]], mp[mi_[tt * 3 + 2]])
+						sd = minf(sd, q.distance_to(cp))
+					worst2 = minf(worst2, sd)
+		ok(worst2 > 0.003, "%s %s stays clear of the body and clothes through the idle (%.4f m at the least)" % [n, thing.name, worst2])
 
 
 ## The long coat as one garment (owner, 27 Dec 2026): its skirts start as far off the body as the coat above them
@@ -526,6 +770,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		var g := c as MeshInstance3D
 		var gap: float = g.get_meta("garment_gap", 0.013)
 		var worst := INF
+		var worst_at := Vector3.ZERO
 		var tip_dy := 0.0
 		var is_hair := String(g.get_meta("layer", "")) == "hair"
 		var hair_first := {}                             # (a hairstyle: each point's distance from the head at first)
@@ -654,7 +899,10 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 								if sd < INF:
 									worst = minf(worst, sv + 0.006)
 					else:
-						worst = minf(worst, (q - bp[best]).dot(bn[best].normalized()))
+						var dv := (q - bp[best]).dot(bn[best].normalized())
+						if dv < worst:
+							worst = dv
+							worst_at = q
 			var tips: Array = g.get_meta("tips", [])
 			if tips.size() == 2:
 				tip_dy = maxf(tip_dy, absf(gp[int(tips[0])].y - gp[int(tips[1])].y))
@@ -666,7 +914,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 				ok(worst > shirt_gap, "%s %s lies at least 1 mm outside the shirt below the head (%.4f m out from it at its least)" % [n, g.name, worst - 0.006])
 			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most)" % [n, g.name, drift])
 			continue
-		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed)" % [n, g.name, worst, need])
+		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed, at %s)" % [n, g.name, worst, need, str(worst_at.snapped(Vector3(0.001, 0.001, 0.001)))])
 		if g.has_meta("tips"):
 			ok(tip_dy < 0.01, "%s %s collar tips level with each other (%.3f m apart in height)" % [n, g.name, tip_dy])
 

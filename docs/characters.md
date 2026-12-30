@@ -260,3 +260,30 @@ Approved: Lee Starbeard, the ponytail over the sweater, Ollie Oxen, the pixie.
 - Known gaps:
   - The fit test still fails 32 clearance checks on the new pieces. Hoods and long skirts are the worst, where the hands hanging at the sides pass through skirts and aprons. A few boots, trousers and work shirts miss by a millimetre.
   - Acorn's vines are hidden under the sweater.
+
+## Round: layers fitted over each other, no onesies, hoods redone (30 Dec 2026)
+
+- Every sewn piece names the pieces it lies over and is fitted over them as they stand in the idle, a sleeve over a sleeve and a body over a body. Where it lies close over one, it takes that one's weights so they move together. Skirts take the body's own weights down to the crotch.
+- New measured checks in `tests/character_fit_test.gd`:
+  - check_over: through the idle, every piece lies at least 1 mm outside each piece beneath it.
+  - check_solids: hats hold the whole head and hair; carried things stay 3 mm clear of the body and clothes.
+  - `FIT_NAMES="A|B"` runs a few people at a time.
+- Tops stop above the crotch. Longer pieces are skirts sewn onto the top's hem: the kuspuk's, the tunic's, the frock coat's tails.
+- Edwardian, inside out: dress shirt, waistcoat front, frock coat open down the front, tails sewn on.
+- Overalls are one garment.
+- Pockets are drawn flat into the map.
+- Skirts are shaded as the tops' plain cloth, so the same colour matches.
+- Scoop necklines sit above the bust, and necklines and armholes are cut clean.
+- Rolled edges are all wound facing out.
+- Loose specks of cloth are removed.
+- Hoods: rising out of the top, falling to the shoulders, a V at the collarbones, a 9 mm rim; up, the back hangs onto the upper back; down, laid round over the shoulders and down the back.
+- Goggles are set in the head's own frame.
+- Tricorn: a crown with its top and a 1 mm brim turned into three corners. The cutlass hangs off the left hip and the eye patch sits on the eye.
+- Hats are tall enough for the hair under them, and layered hair is pressed under the crown.
+- Hair: long straight hair is one sheet round the back and sides; one bun (the man's).
+- Body paint: the kit's old kuspuk shapes are put away under the sewn kuspuk; the hide maps of several tops are joined.
+- Still open:
+  - The hood up comes 1–9 mm into the cheek or upper back as the head moves (Arya, Hugh, Dawn).
+  - Wren's coat dips under the shirt at the armpit.
+  - A few 1–2 mm misses on bodice, warm top, hood down and the kit boots and trousers.
+  - Ash's V neckline edge is still slightly ragged.
