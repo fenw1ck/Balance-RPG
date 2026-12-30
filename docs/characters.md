@@ -287,3 +287,7 @@ Approved: Lee Starbeard, the ponytail over the sweater, Ollie Oxen, the pixie.
   - Wren's coat dips under the shirt at the armpit.
   - A few 1–2 mm misses on bodice, warm top, hood down and the kit boots and trousers.
   - Ash's V neckline edge is still slightly ragged.
+
+## How rounds are shown (owner, 30 Dec 2026)
+
+Cards go to the owner only once every measured check passes for the people on them. Anything still failing gets fixed first. A card is never shown with a known fault on it for the owner to point out again. If something truly can't be fixed yet, it's named on the card itself as a known gap, and those people are held back unless the owner asks to see them.

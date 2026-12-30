@@ -118,6 +118,7 @@ The dogsled minigame (Crystal and the summer passage) is built: the one-third ma
   chain turned upside down. Three possible uses, to decide: a few buildings shared by several towns that are off
   type for their town; an alternative building for Basket; or the buildings of a new desert biome, where mud
   building makes sense for the climate.
+- **Rattan bridges** (owner, 30 Dec 2026): rattan as a building material for making bridges.
 
 ## Final approvals
 
