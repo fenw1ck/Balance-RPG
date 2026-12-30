@@ -596,6 +596,11 @@ func check_over(n: String, fig: Node3D) -> void:
 							# (its outside by its own faces' winding, as every sewn piece is built facing out)
 							var nrm := (cc - a).cross(b - a).normalized()
 							sv = (q - cp).dot(nrm)
+							# (outside it, how far out is the distance to the surface itself: where the nearest place
+							# is a face's edge, as in a fold at the back of the armpit, the face's own normal stands
+							# across the gap and read a coat 14 mm out as 0.7 mm; 30 Dec 2026, Wren Fair)
+							if sv > 0.0:
+								sv = dd
 					if sd < INF and not on_rim:
 						if sv < worst:
 							worst = sv
@@ -904,8 +909,15 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 						# (where it lies on the head, within a centimetre of it; hair hanging free from it, as a bob's
 						# ends, swings a little as the neck turns, as hair does)
 						if on_head[best] == 1 and absf(float(hair_first[gi])) < 0.01:
-							if absf(fd - float(hair_first[gi])) > drift:
-								drift = absf(fd - float(hair_first[gi]))
+							# (beside the thin ear the faces round one point face both ways, so the same distance can
+							# come back with either sign: 30 Dec 2026, Alice Well's braid 8.5 mm off the ear read as
+							# 17 mm of drift. Both well clear of it, on opposite sides, is that, not a move through it)
+							var f0 := float(hair_first[gi])
+							var dd_ := absf(fd - f0)
+							if fd * f0 < 0.0 and absf(fd) > 0.004 and absf(f0) > 0.004:
+								dd_ = absf(absf(fd) - absf(f0))
+							if dd_ > drift:
+								drift = dd_
 								drift_at = q
 						if shirt.size() > 0 and _near(shirt, bp[best], shirt["_p"], 0.008):
 							# (on the shirt: outside it, measured from the shirt's own nearest point, along its
@@ -931,8 +943,9 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 										if nrm.dot(cp - bp[best]) < 0:
 											nrm = -nrm
 										sv = (q - cp).dot(nrm)
-								if sd < INF:
-									worst = minf(worst, sv + 0.006)
+								if sd < INF and sv + 0.006 < worst:
+									worst = sv + 0.006
+									worst_at = q
 					else:
 						var dv := (q - bp[best]).dot(bn[best].normalized())
 						if dv < worst:
@@ -946,7 +959,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		if is_hair:
 			if worst < INF:
 				var shirt_gap := 0.007
-				ok(worst > shirt_gap, "%s %s lies at least 1 mm outside the shirt below the head (%.4f m out from it at its least)" % [n, g.name, worst - 0.006])
+				ok(worst > shirt_gap, "%s %s lies at least 1 mm outside the shirt below the head (%.4f m out from it at its least, at %s)" % [n, g.name, worst - 0.006, str(worst_at.snapped(Vector3(0.001, 0.001, 0.001)))])
 			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most, at %s)" % [n, g.name, drift, str(drift_at.snapped(Vector3(0.001, 0.001, 0.001)))])
 			continue
 		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed, at %s)" % [n, g.name, worst, need, str(worst_at.snapped(Vector3(0.001, 0.001, 0.001)))])

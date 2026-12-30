@@ -188,6 +188,12 @@ func _layer_colours() -> void:
 			key[hx] = {"name": nm.trim_prefix("garment_"), "under": mi.get_meta("under", [])}
 		elif nm.begins_with("garment_hair"):
 			col = Color(0, 1, 1)
+		if nm.begins_with("garment_") and not nm.begins_with("garment_hair"):
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://shaders/id_front.gdshader")
+			sm.set_shader_parameter("col", col)
+			mi.material_override = sm
+			continue
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = col

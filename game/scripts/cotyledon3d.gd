@@ -263,7 +263,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	if overalls:
 		# one garment (owner, 30 Dec 2026): the legs, the bib with its pocket and the straps over the shoulders,
 		# sewn as one piece over the shirt
-		TownDress.sewn(fig, [["shirt", Color("e8dcc0")], ["overalls", denim]])
+		TownDress.sewn(fig, [["tuckshirt", Color("e8dcc0")], ["overalls", denim]])
 	else:
 		# sewn (owner, 29 Dec 2026): the tunic with its pockets drawn flat on it, its skirt sewn on at its hem
 		TownDress.sewn(fig, [["trousers", tunic.darkened(0.3)], ["tunic", tunic], ["tunicskirt", tunic]])

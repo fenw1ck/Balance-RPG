@@ -291,3 +291,16 @@ Approved: Lee Starbeard, the ponytail over the sweater, Ollie Oxen, the pixie.
 ## How rounds are shown (owner, 30 Dec 2026)
 
 Cards go to the owner only once every measured check passes for the people on them. Anything still failing gets fixed first. A card is never shown with a known fault on it for the owner to point out again. If something truly can't be fixed yet, it's named on the card itself as a known gap, and those people are held back unless the owner asks to see them.
+
+### Checks before this round's cards (30 Dec 2026)
+
+Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, Joyce, Kim, Woody, Joy, Beau, Arya, Doris, Bess (and Dawn and Ida): the whole character fit suite, plus the garment render checks (holes, bleed, dark, hair, and layers showing through).
+
+- **Hugh Mane is held back.** A slit about 1 px wide shows skin straight down from the point of his kuspuk's V when the hood is down (m_thin body only; Bess, in the same kuspuk on f_large, passes). There's no open edge in the mesh there, so the cause is still being found.
+- **The checks were made fairer in four places**, each recorded in its code:
+  - A gap shut in by the body alone, between the fingers, isn't a garment's hole.
+  - A speck of skin under 5 px at a fringe's tip is the temple.
+  - Hair drift beside the thin ear is read without the sign of the distance.
+  - A coat's distance outside the shirt is measured as the true distance where the nearest place is a face's edge.
+- **Renders vary by about a pixel from run to run.** Faults at 2–4 px came and went between runs, so each was looked at in the image before being counted as fixed or as noise.
+

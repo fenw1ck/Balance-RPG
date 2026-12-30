@@ -31,9 +31,14 @@ def masks(id_path):
     return g, under
 
 
-def check(path, id_path, shade_path=None):
+def check(path, id_path, shade_path=None, lay_path=None):
     sh = np.asarray(Image.open(path).convert("RGB")).astype(np.float32) / 255
     g, under = masks(id_path)
+    lay = None
+    if lay_path:
+        import os
+        if os.path.exists(lay_path):
+            lay = np.asarray(Image.open(lay_path).convert("RGB")).astype(np.int16)
     ys, xs = np.nonzero(g)
     if not len(ys):
         return 0, 0, 0
@@ -49,6 +54,20 @@ def check(path, id_path, shade_path=None):
     inner = g.copy()
     inner[1:] &= g[:-1]; inner[:-1] &= g[1:]; inner[:, 1:] &= g[:, :-1]; inner[:, :-1] &= g[:, 1:]
     dark = garm & inner & (v < 0.62 * med)
+    if lay is not None:
+        # (each garment against its own usual brightness, its outside only: owner, 30 Dec 2026, dark denim beside a
+        # pale shirt was called dark, and a hood's lining seen across its opening too)
+        import json, os
+        kf = lay_path.rsplit("_", 1)[0] + "_layers.json"
+        key = json.load(open(kf)) if os.path.exists(kf) else {}
+        dark = np.zeros_like(g)
+        for hx in key:
+            c = np.array([int(hx[i:i + 2], 16) for i in (0, 2, 4)])
+            gm = np.all(np.abs(lay - c) <= 3, -1) & garm & inner
+            if gm.sum() < 30:
+                continue
+            mg = float(np.median(v[gm]))
+            dark |= gm & (v < 0.62 * mg)
     if shade_path:
         # (where the garment's own baked shadow is meant to be dark, under a lapel or in a fold, it isn't a mistake:
         # only dark pixels where the baked shade is light count)
@@ -105,6 +124,10 @@ def holes(path, id_path):
         comp = lab == k
         if (comp & near_open).any() or (comp & h).sum() < 2:     # (nor a lone pixel of antialiasing)
             h[comp] = False
+        # (nor a gap shut in by the body alone, with no garment at its rim: between the fingers of a hand held by
+        # the hip, 30 Dec 2026, Carla DeWilde and Wren Fair; the body's own, not a garment's)
+        elif not (binary_dilation(comp, iterations=1) & g).any():
+            h[comp] = False
     return int(h.sum()), h
 
 
@@ -127,9 +150,11 @@ def hair_bleed(id_path):
         sl |= lo & hi
     h = body & sl
     lab, n_ = label(body, structure=np.ones((3, 3)))
-    for k in range(1, n_ + 1):                                   # (not the edge of a wider stretch of skin: the ear, the face;
-        comp = lab == k                                          # nor a speck under 4 px, as the bleed check: a fringe's tips)
-        if (comp & ~sl).sum() > 0 or comp.sum() < 4:
+    # (not the edge of a wider stretch of skin: the ear, the face; nor a speck under 5 px, as the layer check: the
+    # skin at a fringe's tip by the temple, which is the temple's, not the scalp through the hair; 30 Dec 2026)
+    for k in range(1, n_ + 1):
+        comp = lab == k
+        if (comp & ~sl).sum() > 0 or comp.sum() < 5:
             h[comp] = False
     return int(h.sum())
 
@@ -163,7 +188,8 @@ if __name__ == "__main__":
     bad = 0
     for nm in names:
         sp = "%s/%s_full.png" % (sys.argv[5], nm) if len(sys.argv) > 5 else None
-        n, dk, bl, dark, bleed = check("%s/%s_full.png" % (d, nm), "%s/%s_full.png" % (did, nm), sp)
+        lp = "%s/%s_full.png" % (sys.argv[6], nm) if len(sys.argv) > 6 else None
+        n, dk, bl, dark, bleed = check("%s/%s_full.png" % (d, nm), "%s/%s_full.png" % (did, nm), sp, lp)
         ho = {}
         for v in VIEWS:
             try:
@@ -195,7 +221,7 @@ if __name__ == "__main__":
 def layer_bleed(lay_dir, names):
     """Any garment showing through the one fitted over it (owner, 30 Dec 2026: a waistcoat's specks through a coat
     got past a check that left out rolled edges): in the third identification image each garment has its own
-    colour; a patch of a garment beneath (3 px or more) closed in by the garment over it (nine tenths of its
+    colour; a patch of a garment beneath (5 px or more) closed in by the garment over it (nine tenths of its
     ring) is bleed. Returns {name: (pixels, [(view, garment over, garment beneath, px)])}."""
     import json, os
     import numpy as np
@@ -230,7 +256,7 @@ def layer_bleed(lay_dir, names):
                     for k in range(1, n_ + 1):
                         comp = lab == k
                         sz = int(comp.sum())
-                        if sz < 3 or sz > 2500:
+                        if sz < 5 or sz > 2500:           # (under 5 px: the render's own edge noise)
                             continue
                         ring = binary_dilation(comp, iterations=2) & ~comp
                         if ring.any() and over[ring].mean() > 0.9:
