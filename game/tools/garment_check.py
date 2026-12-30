@@ -189,4 +189,61 @@ if __name__ == "__main__":
             im[dark] = [0, 0, 255]
             im[bleed] = [255, 0, 255]
             Image.fromarray(im).save("%s/%s_check.png" % (sys.argv[4], nm))
-    sys.exit(1 if bad else 0)
+    _bad_main = bad
+
+
+def layer_bleed(lay_dir, names):
+    """Any garment showing through the one fitted over it (owner, 30 Dec 2026: a waistcoat's specks through a coat
+    got past a check that left out rolled edges): in the third identification image each garment has its own
+    colour; a patch of a garment beneath (3 px or more) closed in by the garment over it (nine tenths of its
+    ring) is bleed. Returns {name: (pixels, [(view, garment over, garment beneath, px)])}."""
+    import json, os
+    import numpy as np
+    from PIL import Image
+    from scipy.ndimage import label, binary_dilation
+    out = {}
+    for nm in names:
+        fn = os.path.join(lay_dir, "%s_layers.json" % nm)
+        if not os.path.exists(fn):
+            continue
+        key = json.load(open(fn))
+        cols = {k.lower(): v for k, v in key.items()}
+        name_col = {v["name"]: k for k, v in cols.items()}
+        total, where = 0, []
+        for v in VIEWS + ("face",):
+            p = os.path.join(lay_dir, "%s_%s.png" % (nm, v))
+            if not os.path.exists(p):
+                continue
+            a = np.asarray(Image.open(p).convert("RGB")).astype(np.int16)
+            def mask(hx):
+                c = np.array([int(hx[i:i + 2], 16) for i in (0, 2, 4)])
+                return np.all(np.abs(a - c) <= 3, -1)
+            for hx, info in cols.items():
+                over = mask(hx)
+                if not over.any():
+                    continue
+                for un in info.get("under", []):
+                    if un not in name_col:
+                        continue
+                    inner = mask(name_col[un])
+                    lab, n_ = label(inner, structure=np.ones((3, 3)))
+                    for k in range(1, n_ + 1):
+                        comp = lab == k
+                        sz = int(comp.sum())
+                        if sz < 3 or sz > 2500:
+                            continue
+                        ring = binary_dilation(comp, iterations=2) & ~comp
+                        if ring.any() and over[ring].mean() > 0.9:
+                            total += sz
+                            where.append((v, info["name"], un, sz))
+        out[nm] = (total, where)
+    return out
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 6:
+        res = layer_bleed(sys.argv[6], sys.argv[3].split("|"))
+        for nm, (t, w) in res.items():
+            print(("ok  " if t == 0 else "FAIL") + " %s: layers showing through the piece over them %d px %s" % (nm, t, w[:4]))
+            _bad_main = _bad_main or t > 0
+    sys.exit(1 if _bad_main else 0)

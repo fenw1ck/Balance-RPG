@@ -128,6 +128,9 @@ func _facing() -> Vector3:
 ## garments built as one piece, blue for layers on the body, red for the body, black for the rest), so
 ## tools/garment_check.py knows exactly which pixels are which, instead of guessing from the shaded colours.
 func _id_colours() -> void:
+	if OS.get_environment("PORTRAITS_ID") == "3":
+		_layer_colours()
+		return
 	for c in fig.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		var col := Color(0, 0, 0)
@@ -164,3 +167,32 @@ func _id_colours() -> void:
 		m.albedo_color = col
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mi.material_override = m
+
+
+## The third identification pass (PORTRAITS_ID=3; owner, 30 Dec 2026): every garment its own flat colour, with a
+## list of which colour is which and what each is fitted over, so tools/garment_check.py can find any piece showing
+## through the one over it, by eye's measure, rolled edges and all.
+func _layer_colours() -> void:
+	var key := {}
+	var gi := 0
+	for c in fig.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var nm := String(mi.name)
+		var col := Color(0, 0, 0)
+		if nm == "body":
+			col = Color(1, 0, 0)
+		elif nm.begins_with("garment_") and not nm.begins_with("garment_hair"):
+			gi += 1
+			col = Color8((gi * 53) % 200 + 40, (gi * 97) % 200 + 40, (gi * 151) % 200 + 40)
+			var hx := col.to_html(false)
+			key[hx] = {"name": nm.trim_prefix("garment_"), "under": mi.get_meta("under", [])}
+		elif nm.begins_with("garment_hair"):
+			col = Color(0, 1, 1)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = col
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = m
+	var fh := FileAccess.open("%s/%s_layers.json" % [out, String(names[i]).validate_filename()], FileAccess.WRITE)
+	if fh:
+		fh.store_string(JSON.stringify(key))

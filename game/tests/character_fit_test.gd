@@ -497,6 +497,17 @@ func check_over(n: String, fig: Node3D) -> void:
 				var bp := PackedVector3Array()
 				for i in trunk:
 					bp.append(bp_all[i])
+				# (the body's own arms, for the armpit's squeeze, as the body test allows it: within twice the
+				# piece's gap and 8 mm of the arm, a piece's side is pressed between arm and body, not seen)
+				var arm_pts := PackedVector3Array()
+				var tset := {}
+				for i in trunk:
+					tset[i] = true
+				for i in bp_all.size():
+					if not tset.has(i):
+						arm_pts.append(bp_all[i])
+				var ag := _mesh_grid(arm_pts, PackedInt32Array())
+				var squeeze := maxf(0.026, 2.0 * float(g.get_meta("garment_gap", 0.005)) + 0.008)
 				var bg := _mesh_grid(bp, PackedInt32Array())
 				var up := BodyWrap.posed(fig, u, false)
 				var ug := _mesh_grid(up, uidx)
@@ -506,6 +517,17 @@ func check_over(n: String, fig: Node3D) -> void:
 				var u_arm: Array = u.get_meta("arm", [])
 				# (each part over the same part: a sleeve over a sleeve, a body over a body; a skirt's side beside
 				# a hanging cuff isn't over it. And not within the inner piece's rolled edge, which turns under)
+				var og_arm := {}
+				var oap := PackedVector3Array()
+				for gj in gp.size():
+					if gj < g_arm.size() and int(g_arm[gj]) == 1:
+						oap.append(gp[gj])
+				for j in oap.size():
+					var kk := Vector3i((oap[j] / 0.03).floor())
+					if not og_arm.has(kk):
+						og_arm[kk] = PackedInt32Array()
+					og_arm[kk].append(j)
+				og_arm["_p"] = oap
 				for gi in gp.size():
 					var q := gp[gi]
 					if gi < g_edge.size() and int(g_edge[gi]) == 1:
@@ -520,6 +542,9 @@ func check_over(n: String, fig: Node3D) -> void:
 					# (in the armpit, where the sleeve beneath presses against the body of the piece over it, as
 					# the body's own test allows: pressed between arm and side, not seen)
 					var pressed := false
+					# (or where its own sleeve hangs against its side: the coat pressed between arm and body)
+					if ga == 0 and og_arm.size() > 0 and _near(og_arm, q, og_arm["_p"], 0.045):
+						pressed = true
 					if ga == 0 and u_arm.size() == up.size():
 						var ckp := Vector3i((q / 0.03).floor())
 						for ddx in [-1, 0, 1]:
@@ -531,6 +556,10 @@ func check_over(n: String, fig: Node3D) -> void:
 									for jv in cellp:
 										if int(u_arm[jv]) == 1 and q.distance_to(up[jv]) < 0.035:
 											pressed = true
+					if not pressed and ga == 0 and _near(ag, q, arm_pts, squeeze):
+						pressed = true
+					if not pressed and ga == 1 and _near(bg, q, bp, squeeze):
+						pressed = true                    # (a sleeve pressed against the side)
 					if pressed:
 						continue
 					var sd := INF
@@ -547,6 +576,9 @@ func check_over(n: String, fig: Node3D) -> void:
 								if cell == null:
 									continue
 								for jv in cell:
+									# (its own part's faces only: a sleeve against the sleeve, not the side beside it)
+									if jv < u_arm.size() and int(u_arm[jv]) != ga:
+										continue
 									if q.distance_squared_to(up[jv]) < 0.0016:
 										for tt0 in ug["_vt"].get(jv, PackedInt32Array()):
 											tris[tt0] = true
@@ -771,6 +803,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 		var gap: float = g.get_meta("garment_gap", 0.013)
 		var worst := INF
 		var worst_at := Vector3.ZERO
+		var drift_at := Vector3.ZERO
 		var tip_dy := 0.0
 		var is_hair := String(g.get_meta("layer", "")) == "hair"
 		var hair_first := {}                             # (a hairstyle: each point's distance from the head at first)
@@ -871,7 +904,9 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 						# (where it lies on the head, within a centimetre of it; hair hanging free from it, as a bob's
 						# ends, swings a little as the neck turns, as hair does)
 						if on_head[best] == 1 and absf(float(hair_first[gi])) < 0.01:
-							drift = maxf(drift, absf(fd - float(hair_first[gi])))
+							if absf(fd - float(hair_first[gi])) > drift:
+								drift = absf(fd - float(hair_first[gi]))
+								drift_at = q
 						if shirt.size() > 0 and _near(shirt, bp[best], shirt["_p"], 0.008):
 							# (on the shirt: outside it, measured from the shirt's own nearest point, along its
 							# outward side: 1 mm at least)
@@ -912,7 +947,7 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 			if worst < INF:
 				var shirt_gap := 0.007
 				ok(worst > shirt_gap, "%s %s lies at least 1 mm outside the shirt below the head (%.4f m out from it at its least)" % [n, g.name, worst - 0.006])
-			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most)" % [n, g.name, drift])
+			ok(drift < 0.001, "%s %s keeps its place on the head through the idle (%.4f m at most, at %s)" % [n, g.name, drift, str(drift_at.snapped(Vector3(0.001, 0.001, 0.001)))])
 			continue
 		ok(worst > need, "%s %s stays outside the body and the layers beneath through the idle (%.4f m out at its least, %.4f needed, at %s)" % [n, g.name, worst, need, str(worst_at.snapped(Vector3(0.001, 0.001, 0.001)))])
 		if g.has_meta("tips"):
