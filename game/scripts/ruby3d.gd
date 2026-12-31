@@ -254,10 +254,11 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	var g: Color = GLOW[k % GLOW.size()]
 	# sewn (owner, 29 Dec 2026): the work shirt and trousers; at work, the leather apron over them
-	TownDress.sewn(fig, [["workshirt", top], ["trousers", bottom]] + ([] if festive else [["leatherbib", Color("3a2a1e")], ["leatherapron", Color("3a2a1e")]]))
+	TownDress.sewn(fig, [["workshirt", top], ["trousers", bottom]] + ([] if festive else [["leatherbib", Color("3a2a1e")], ["leatherapron", Color("3a2a1e")],
+			["leathertie", Color("3a2a1e")], ["leatherbow", Color("3a2a1e")]]))
 	# (owner, 30 Dec 2026: the forge's apron, leather, fireproof, 4 mm thicker; the same bib, halter and pockets)
 	TownDress.sewn_hair(fig)
-	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather forge apron (fireproof) with a bib, halter neck and pockets, soot on it; headlamp")
+	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather forge apron (fireproof) with a bib, halter neck, pockets and a waist tie in a bow, soot on it; headlamp")
 	if festive:                           # glowing trim: collar, cuffs and a sash
 		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
 		# 2026: they bunched, and from each side they looked different)

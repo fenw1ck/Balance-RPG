@@ -766,21 +766,25 @@ static func eye_patch(fig: Node3D, right: bool, col := Color("111111"), cord := 
 		var t := TAU * i / NO                             # 0 outward, PI/2 up, PI toward the nose
 		var c := cos(t)
 		var sn := sin(t)
-		var ru := 0.029 if c > 0.0 else 0.022             # (rounder and wider out, straighter by the nose)
+		# (rounder and wider out; by the nose, in to its side: the patch touches the nose from the bridge down,
+		# owner 30 Dec 2026 at 20:56)
+		var ru := 0.034 if c > 0.0 else maxf(0.022, absf(eye.x - other.x) * 0.5 - 0.005)
 		# (lower by the nose, down its side before crossing the cheek, so none of the eye shows: owner, 30 Dec 2026)
 		var rv := 0.021 if sn > 0.0 else 0.024 + 0.012 * maxf(0.0, -c)
 		var u := c * ru
 		var v := sn * rv
 		if sn > 0.0:                                      # (the top: the brow's arch, highest a little outside the middle)
 			v = sn * rv * (0.85 + 0.25 * exp(-pow((c - 0.25) / 0.6, 2.0)))
-		if c < -0.6:                                      # (the inner side: straight down the nose's bridge)
-			u = -ru * (0.92 + 0.08 * absf(sn))
-		if sn < 0.0:                                      # (the bottom: the cheekbone, lower toward the outside)
-			v -= 0.004 * maxf(0.0, c)
+		if c < -0.6:                                      # (the inner side: straight down the nose's side, about
+			u = -ru * (0.95 + 0.05 * absf(sn))            # 13 mm below the bridge, then across the cheek)
+		if sn < 0.0:                                      # (the bottom: down the nose's side about 13 mm below the
+			# eye's inner corner, then across to just above the cheekbone's lowest point, lower outward; owner 20:56)
+			var e := clampf((c + 1.0) / 1.3, 0.0, 1.0)
+			v = -(0.019 + 0.009 * e * e * (3.0 - 2.0 * e)) * pow(-sn, 0.35)
 		outline.append(Vector2(u, v))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var RINGS := 4
+	var RINGS := 8
 	var pts := []
 	for k in RINGS + 1:
 		var f := float(k) / RINGS
@@ -792,11 +796,21 @@ static func eye_patch(fig: Node3D, right: bool, col := Color("111111"), cord := 
 			var zf: float = face_z.call(x, y)
 			if zf == INF:
 				zf = eye.z - 0.012
-			ring.append(Vector3(x, y, zf - 0.0045 - 0.002 * (1.0 - f)))
+			# (its rim down on the skin all round, so no eye shows under its edge from any side: 30 Dec 2026, the
+			# inner corner had shown at an angle; its middle standing off over the eyeball)
+			ring.append(Vector3(x, y, zf - lerpf(0.0065, 0.0012, pow(f, 3.0))))
 		pts.append(ring)
 	# (eased round each ring, never in toward the face: the face sampled point by point had left its edge jagged)
+	# (and across the rings, from the middle out, as smooth cloth stretched over the eye, not every bump of the
+	# face under it; 30 Dec 2026)
+	for _pass in 4:
+		for k in range(1, RINGS):
+			for i in NO:
+				var p: Vector3 = pts[k][i]
+				p.z = minf(p.z, (pts[k - 1][i].z + 2.0 * p.z + pts[k + 1][i].z) / 4.0)
+				pts[k][i] = p
 	for k in range(1, RINGS + 1):
-		for _pass in 2:
+		for _pass in 4:
 			var zs := []
 			for i in NO:
 				zs.append(minf((pts[k][(i + NO - 1) % NO].z + 2.0 * pts[k][i].z + pts[k][(i + 1) % NO].z) / 4.0, pts[k][i].z))

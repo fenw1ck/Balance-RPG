@@ -584,6 +584,7 @@ func check_over(n: String, fig: Node3D) -> void:
 										for tt0 in ug["_vt"].get(jv, PackedInt32Array()):
 											tris[tt0] = true
 					var on_rim := false
+					var beyond := false
 					for tt in tris:
 						var a: Vector3 = up[uidx[tt * 3]]
 						var b: Vector3 = up[uidx[tt * 3 + 1]]
@@ -597,15 +598,20 @@ func check_over(n: String, fig: Node3D) -> void:
 							# (its outside by its own faces' winding, as every sewn piece is built facing out)
 							var nrm := (cc - a).cross(b - a).normalized()
 							sv = (q - cp).dot(nrm)
+							# (beyond the piece's edge, not over it: off its face to the side, as a bow's ends hanging
+							# below the obi it's tied on; 30 Dec 2026, Ash Phoenix)
+							beyond = dd > 0.004 and absf(sv) < 0.35 * dd
 							# (outside it, how far out is the distance to the surface itself: where the nearest place
 							# is a face's edge, as in a fold at the back of the armpit, the face's own normal stands
 							# across the gap and read a coat 14 mm out as 0.7 mm; 30 Dec 2026, Wren Fair)
 							if sv > 0.0:
 								sv = dd
-					if sd < INF and not on_rim:
+					if sd < INF and not on_rim and not beyond:
 						if sv < worst:
 							worst = sv
 							wq = q
+							if OS.get_environment("FITDBG") != "":
+								print("  worst ", g.name, " vertex ", gi, " sv ", sv)
 						if sv < 0.001:
 							count += 1
 			if worst < INF:
@@ -633,43 +639,74 @@ func check_eye_patch(n: String, fig: Node3D) -> void:
 	pc /= max(tri.size(), 1)
 	var ecs := BodyWrap.eye_centres(fig)
 	var mine: Vector3 = ecs[0] if Vector2(ecs[0].x - pc.x, ecs[0].y - pc.y).length() < Vector2(ecs[1].x - pc.x, ecs[1].y - pc.y).length() else ecs[1]
-	var near := PackedVector3Array()
-	for em in fig.find_children("eyes", "MeshInstance3D", true, false):
-		for q in BodyWrap.posed(fig, em):
-			if Vector2(q.x - mine.x, q.y - mine.y).length() < 0.017:
-				near.append(q)
-	# (its front half only, the part the face doesn't hide: the eyeball's back is inside the head)
-	var ec := Vector3.ZERO
-	for q in near:
-		ec += q
-	ec /= max(near.size(), 1)
+	# (every bit of the eyeball's surface, not its corners alone: sampled across each triangle, as the white at the
+	# inner corner, where a tear duct would be, lay between its points; 30 Dec 2026, Kim Patient at 20:54)
 	var eye_pts := PackedVector3Array()
-	for q in near:
-		if q.z < ec.z - 0.003:
-			eye_pts.append(q)
+	var ec := Vector3.ZERO
+	var ne := 0
+	for em in fig.find_children("eyes", "MeshInstance3D", true, false):
+		var ep := BodyWrap.posed(fig, em)
+		var ea := (em as MeshInstance3D).mesh.surface_get_arrays(0)
+		var ei: PackedInt32Array = ea[Mesh.ARRAY_INDEX] if ea[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if ei.is_empty():
+			for i in ep.size():
+				ei.append(i)
+		for t in range(0, ei.size(), 3):
+			var A := ep[ei[t]]
+			var B_ := ep[ei[t + 1]]
+			var C := ep[ei[t + 2]]
+			if Vector2((A.x + B_.x + C.x) / 3.0 - mine.x, (A.y + B_.y + C.y) / 3.0 - mine.y).length() > 0.017:
+				continue
+			for w in [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.34, 0.33, 0.33], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6], [0.5, 0.5, 0.0], [0.0, 0.5, 0.5], [0.5, 0.0, 0.5]]:
+				var q: Vector3 = A * w[0] + B_ * w[1] + C * w[2]
+				eye_pts.append(q)
+				ec += q
+				ne += 1
+	ec /= max(ne, 1)
+	if OS.get_environment("PATCHDBG") != "":
+		var mn := Vector3(9, 9, 9)
+		var mx := -mn
+		for q in tri:
+			mn = mn.min(q)
+			mx = mx.max(q)
+		print("eye centres ", ecs, " mine ", mine, " patch ", mn, " .. ", mx)
+	var front := PackedVector3Array()
+	for q in eye_pts:
+		if q.z < ec.z - 0.001:
+			front.append(q)
+	eye_pts = front
+	# (what's in the way: the patch, and the face round the eye, its lids and nose, which hide the eyeball's
+	# back and sides as they do in life)
+	var occ := PackedVector3Array()
+	for t in range(0, idx.size(), 3):
+		occ.append_array([tri[idx[t]], tri[idx[t + 1]], tri[idx[t + 2]]])
+	for bm in fig.find_children("body", "MeshInstance3D", true, false):
+		var bp := BodyWrap.posed(fig, bm)
+		var ba := (bm as MeshInstance3D).mesh.surface_get_arrays(0)
+		var bi: PackedInt32Array = ba[Mesh.ARRAY_INDEX] if ba[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		for t in range(0, bi.size(), 3):
+			var cc := (bp[bi[t]] + bp[bi[t + 1]] + bp[bi[t + 2]]) / 3.0
+			if cc.distance_to(ec) < 0.05:
+				occ.append_array([bp[bi[t]], bp[bi[t + 1]], bp[bi[t + 2]]])
 	var seen := 0
-	for yaw in [-0.45, -0.2, 0.0, 0.2, 0.45]:
-		var dir := Vector3(sin(yaw), 0.0, -cos(yaw))
-		for q in eye_pts:
-			var hit := false
-			for t in range(0, idx.size(), 3):
-				if _ray_tri(q, dir, tri[idx[t]], tri[idx[t + 1]], tri[idx[t + 2]]):
-					hit = true
-					break
-			if not hit:
-				seen += 1
-				if OS.get_environment("PATCHDBG") != "" and yaw == 0.0 and seen % 7 == 0:
-					var best := 9.0
-					var bz := Vector3.ZERO
-					for tq in tri:
-						var dd := Vector2(tq.x - q.x, tq.y - q.y).length()
-						if dd < best:
-							best = dd
-							bz = tq
-					print("  seen ", q.snapped(Vector3(0.001, 0.001, 0.001)), " nearest patch pt ", bz.snapped(Vector3(0.001, 0.001, 0.001)), " xy dist ", best, " tris ", tri.size())
-		if OS.get_environment("PATCHDBG") != "":
-			print("yaw ", yaw, " seen so far ", seen, " patch centre ", pc, " eye centre ", ec)
-	ok(eye_pts.size() > 0 and seen == 0, "%s's eye patch hides the eye from the front and both sides (%d of %d eye points seen)" % [n, seen, eye_pts.size() * 5])
+	var tries := 0
+	# (from the front, both sides and a little above and below: the face card's camera among them)
+	for pitch in [-0.25, 0.0, 0.25]:
+		for yaw in [-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6]:
+			var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
+			for q in eye_pts:
+				tries += 1
+				var o: Vector3 = q + dir * 0.0006
+				var hit := false
+				for t in range(0, occ.size(), 3):
+					if _ray_tri(o, dir, occ[t], occ[t + 1], occ[t + 2]):
+						hit = true
+						break
+				if not hit:
+					seen += 1
+					if OS.get_environment("PATCHDBG") != "" and seen < 12:
+						print("  seen ", q.snapped(Vector3(0.0005, 0.0005, 0.0005)), " yaw ", yaw, " pitch ", pitch, " (eye centre ", ec.snapped(Vector3(0.0005, 0.0005, 0.0005)), ")")
+	ok(eye_pts.size() > 0 and seen == 0, "%s's eye patch hides the eye from the front, both sides, above and below (%d of %d rays reach the eye)" % [n, seen, tries])
 
 
 ## Whether the ray from o along d passes through the triangle a b c (either face).

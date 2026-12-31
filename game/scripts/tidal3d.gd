@@ -241,7 +241,7 @@ static func dress(fig: Node3D, k: int) -> void:
 		Appearance.paint(fig, "trouser_col", suit.darkened(0.2))
 		# sewn (owner, 29 Dec 2026): the bathing suit and the wrap at the hips
 		TownDress.sewn(fig, [["swimsuit", suit], ["wrap", suit.lightened(0.15)], ["wrapknot", suit.lightened(0.15).darkened(0.12)]])
-		fig.set_meta("wear", "bathing suit; a wrap at the hips, knotted at one side; sun hat")
+		fig.set_meta("wear", "bathing suit; a wrap at the hips, open up one leg, tied in a bow at one side; sun hat")
 	else:                                            # flowing loose linen: a long light shirt and wide trousers
 		Appearance.paint(fig, "top_col", Color("efe6d2"))
 		Appearance.paint(fig, "trouser_col", Color("d8ccb0"))

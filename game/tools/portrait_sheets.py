@@ -80,10 +80,24 @@ def card(src, name, p):
         y += 14
         d.text((x, y), "Colours shown:", fill=(20, 20, 20), font=fb)
         y += 32
-        for k, v in worn:
-            d.rectangle((x, y, x + 26, y + 22), fill="#" + v, outline=(60, 60, 60))
-            d.text((x + 36, y), "%s #%s" % (k, v), fill=(40, 40, 40), font=f)
-            y += 30
+        # (in two columns, smaller, when one won't fit the card: 30 Dec 2026, Wren's and Ember's ran off it)
+        rows = max(1, (H - 12 - y) // 30)
+        if len(worn) <= rows:
+            for k, v in worn:
+                d.rectangle((x, y, x + 26, y + 22), fill="#" + v, outline=(60, 60, 60))
+                d.text((x + 36, y), "%s #%s" % (k, v), fill=(40, 40, 40), font=f)
+                y += 30
+        else:
+            fs = ImageFont.truetype(FONT, 17)
+            ncol = 2
+            half = (len(worn) + ncol - 1) // ncol
+            cw = (W - x - 10) // ncol
+            for n, (k, v) in enumerate(worn):
+                xx = x + (n // half) * cw
+                yy = y + (n % half) * 24
+                d.rectangle((xx, yy, xx + 18, yy + 17), fill="#" + v, outline=(60, 60, 60))
+                d.text((xx + 24, yy - 1), "%s #%s" % (k, v), fill=(40, 40, 40), font=fs)
+            y += half * 24
     elif cols:
         y += 14
         d.text((x, y), "Colours shown:", fill=(20, 20, 20), font=fb)

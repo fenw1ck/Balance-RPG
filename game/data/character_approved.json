@@ -154,7 +154,7 @@
     "ruffle1": "373539",
     "ruffle2": "0f0d11"
    },
-   "note": "shoes the colour of the flower in her hair (owner)"
+   "note": "shoes the colour of the flower in her hair (owner); approved again 30 Dec 20:54 with the seams gone"
   },
   "Beau Stern": {
    "approved": "2026-12-30",
@@ -186,6 +186,17 @@
    "worn": {
     "sweater": "5a4030"
    }
+  },
+  "Boyd Howdy": {
+   "approved": "2026-12-30",
+   "top": "5f8f3a",
+   "trousers": "3f5f8a",
+   "boots": "4a3426",
+   "worn": {
+    "tuckshirt": "e8dcc0",
+    "overalls": "3f5f8a"
+   },
+   "note": "overalls approved as a garment (owner, 20:54)"
   }
  }
 }

@@ -391,3 +391,44 @@ Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, 
   - the pink patch was the card's light clipping her skin, now fixed by tone mapping.
 - Tina: the ear speck is gone. Flat front locks replace the tendrils.
 - Checks: the character suite has 0 failures, and the garment checks pass for all 18 test people. The notch where a cuff meets the hand is now counted as part of the outline, not as a hole.
+
+### Owner's notes, 30 Dec 2026 (20:54)
+
+- Approved: Boyd Howdy, the overalls as a garment, Alice Well (again, seams gone).
+- Wren: buttons and a pattern along the coat's edge, as in the velvet coat example. The two sides of the coat spread apart again at the knees, with the top side casting a shadow on the bottom side where they meet. The collar is a thick layer that goes smoothly round the back, not drawn on. The coat's sleeves reach the wrist and cover the shirt, with the white shirt still showing at the edge of the sleeve.
+- Ember: the bib's top joins the outside edges of the apron, so it is a trapezoid, not a square. The apron has a second tie at the waist: a ribbon from the edge of each side, tied with a knot, with two loops that drape and hang and two rectangles that hang (bow reference, uploaded 20:54).
+- Ash: looks the same as before.
+- Joyce: the embroidery runs down the front of her shirt a little in a V and round each wrist. The skirt embroidery runs up the length of each rib.
+- Kim: the eyeball still shows in the inner corner, where a tear duct would be. The test must catch that.
+- Woody:
+  - the halter still has a warp at the top;
+  - soot smudges 40% larger in diameter, at the corners of each apron skirt edge and along the centreline above the waist, overlapping and varying in intensity;
+  - the apron gets the waist tie too.
+- Joy: the ribbon and knot can be improved (same bow reference).
+- Tina: in front view, the long loose hair pools a little against the collarbone, widening and then narrowing into a longer oval shape.
+- Hugh: the ear should not show when the hood is up. A rule that keeps ears visible is probably spoiling the hood.
+
+### 30 Dec 2026, 20:54 round: done
+
+- Recorded as approved, with the colours shown: Boyd Howdy, the overalls as a garment, and Alice Well again.
+- Kim:
+  - the patch now runs against the nose from the bridge down, then across to just above the cheekbone;
+  - the test now samples the whole eye, inner corner included, from 21 directions. It caught the gap you saw, which the old test had missed.
+- Hugh: the hood covers the ears. Its opening had been widened to clear the cheeks, which put its edge behind the ears. No ear rule was involved.
+- Bows, as one sewn piece with a knot, two loops and two ends: Ash's obi (a plain box had stood in for it, which is why it looked unchanged), the aprons' new waist ties, and Joy's wrap.
+- Ember:
+  - a trapezoid bib that hangs taut;
+  - a waist tie with a bow.
+- Woody:
+  - the halter is one smooth curve;
+  - the soot smudges are 40% wider, at the apron's corners and up the middle;
+  - a waist tie with a bow.
+- Wren:
+  - gold scroll and buttons down the front;
+  - the coat skirts part to the knees;
+  - a front panel with its shadow line;
+  - a thick turned collar;
+  - sleeves to the wrist with the white cuff showing.
+- Joyce: embroidery in a V down the front and round the wrists, and the skirt's flowers up the full length of each side.
+- Tina: the front locks pool on the collarbone.
+- Checks: the character suite, fit test and garment checks all pass for the 18 test people.

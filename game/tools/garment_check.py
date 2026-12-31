@@ -126,6 +126,8 @@ def holes(path, id_path):
     from scipy.ndimage import binary_dilation, label
     a = np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
     g, under = masks(id_path)
+    ida = np.asarray(Image.open(id_path).convert("RGB")).astype(np.int16)
+    skin = (ida[..., 0] > 180) & (ida[..., 1] < 80) & (ida[..., 2] < 80)
     bg = a[2, 2]                                                  # the background's colour, at a corner
     empty = np.abs(a - bg).sum(-1) < 12
     # (the shaded check renders on magenta, a colour no cloth or skin is, so a garment's light inside isn't taken for
@@ -157,6 +159,10 @@ def holes(path, id_path):
         # (nor a gap shut in by the body alone, with no garment at its rim: between the fingers of a hand held by
         # the hip, 30 Dec 2026, Carla DeWilde and Wren Fair; the body's own, not a garment's)
         elif not (binary_dilation(comp, iterations=1) & g).any():
+            h[comp] = False
+        # (nor a pocket of a few pixels where a cuff, the hand and the side meet, skin at its rim as well as cloth:
+        # a gap between the arm and the body, not one in a garment; 30 Dec 2026, Woody Quarry and Beau Stern)
+        elif comp.sum() <= 6 and (binary_dilation(comp, iterations=1) & skin).any():
             h[comp] = False
     return int(h.sum()), h
 
@@ -248,6 +254,20 @@ if __name__ == "__main__":
     _bad_main = bad
 
 
+_OPENS = {}
+
+
+def opens(g):
+    """Whether a garment was made with an opening (its kit file says so)."""
+    import glob, json, os
+    if g not in _OPENS:
+        fs = glob.glob(os.path.join(os.path.dirname(__file__), "..", "assets", "people", "kit", "garment_%s_*.json" % g))
+        fs = [f for f in fs if os.path.basename(f)[len("garment_%s_" % g):].split(".")[0] in
+              ("f_large", "f_medium", "f_thin", "m_large", "m_medium", "m_thin")]
+        _OPENS[g] = bool(fs) and bool(json.load(open(fs[0])).get("opening"))
+    return _OPENS[g]
+
+
 def layer_bleed(lay_dir, names):
     """Any garment showing through the one fitted over it (owner, 30 Dec 2026: a waistcoat's specks through a coat
     got past a check that left out rolled edges): in the third identification image each garment has its own
@@ -312,6 +332,12 @@ def layer_bleed(lay_dir, names):
                     ring_ps = {g for g in s_ if g in name_col and (mask(name_col[g]) & ring).sum() > 0.1 * ring.sum()}
                     if len(ring_ps) > 1 and sz > 400 and not (ring_ps <= direct and len(direct) == 1):
                         continue
+                    # (a piece made with an opening, a slit or a bow's loops and ends, shows what's beneath through
+                    # it, as made: a broad patch there is that opening; a sliver is still a fault; 30 Dec 2026)
+                    if any(opens(g) for g in ring_ps):
+                        from scipy.ndimage import distance_transform_edt
+                        if distance_transform_edt(comp).max() >= 3.0:
+                            continue
                     if ring.any() and over[ring].mean() > 0.9:
                         # (the same cloth in the same colour beneath, as the frock coat under its own skirt where
                         # they're sewn together, shows nothing: only a piece of another colour is a fault)
