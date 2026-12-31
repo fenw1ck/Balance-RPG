@@ -257,7 +257,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	TownDress.sewn(fig, [["workshirt", top], ["trousers", bottom]] + ([] if festive else [["leatherbib", Color("3a2a1e")], ["leatherapron", Color("3a2a1e")]]))
 	# (owner, 30 Dec 2026: the forge's apron, leather, fireproof, 4 mm thicker; the same bib, halter and pockets)
 	TownDress.sewn_hair(fig)
-	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather forge apron (fireproof) with a bib, halter neck and pockets, soot on it")
+	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather forge apron (fireproof) with a bib, halter neck and pockets, soot on it; headlamp")
 	if festive:                           # glowing trim: collar, cuffs and a sash
 		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
 		# 2026: they bunched, and from each side they looked different)
@@ -322,3 +322,5 @@ static func dress(fig: Node3D, k: int) -> void:
 			var thread := BodyWrap.tube(arc, 0.006, g)
 			thread.material_override = A.mat(g, 2.4)
 			kit.add_child(thread)
+		# (a headlamp instead: owner, 30 Dec 2026)
+		kit.add_child(BodyWrap.headlamp(fig))

@@ -307,7 +307,9 @@ static func dress(fig: Node3D, k: int) -> void:
 			var sk := fig.find_child("Skeleton3D", true, false) as Skeleton3D
 			if sk and sk.find_bone("pelvis") >= 0:
 				obi_y = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin.y - 0.01
-			var bow := A.box(Vector3(0.16, 0.1, 0.03), Color("e8c040"), BodyWrap.surface_point(fig, obi_y, PI, 0.055))
+			# (centred at the back and close to the band: owner, 30 Dec 2026)
+			var bp_ := BodyWrap.surface_point(fig, obi_y, PI, 0.04)
+			var bow := A.box(Vector3(0.16, 0.1, 0.03), Color("e8c040"), Vector3(0.0, bp_.y, bp_.z))
 			bow.name = "carried_bow"
 			kit.add_child(bow)
 			fig.set_meta("wear", "kimono with an obi, tied in a bow at the back")

@@ -660,6 +660,82 @@ static func ring_at(fig: Node3D, y: float, y_back: float, n := 24, e := 0.006) -
 	return out
 
 
+## A miner's headlamp (owner, 30 Dec 2026, for Woody, in place of the glowing thread): a strap round the head above
+## the brows, on the hair, and the lamp on the forehead, its lens lit warm.
+static func headlamp(fig: Node3D, strap := Color("2a2622"), body_col := Color("b08d3a"), lens := Color("ffd890")) -> Node3D:
+	var n := Node3D.new()
+	n.name = "headlamp"
+	var eyes := eye_centres(fig)
+	var hc := Vector3((eyes[0].x + eyes[1].x) * 0.5, (eyes[0].y + eyes[1].y) * 0.5 + 0.045, (eyes[0].z + eyes[1].z) * 0.5 + 0.085)
+	var heads := PackedVector3Array(skull_points(fig))
+	for hm in fig.find_children("garment_hair_*", "MeshInstance3D", true, false):
+		if (hm as MeshInstance3D).visible:
+			heads.append_array(posed(fig, hm))
+	var on_head := func(a: float, y: float) -> Vector3:
+		var r := 0.06
+		for q in heads:
+			if absf(q.y - y) < 0.008:
+				var dq := Vector2(q.x - hc.x, q.z - hc.z)
+				if absf(wrapf(atan2(dq.x, -dq.y) - a, -PI, PI)) < 0.07 and dq.length() < 0.13:
+					r = maxf(r, dq.length())
+		return Vector3(hc.x + sin(a) * (r + 0.004), y, hc.z - cos(a) * (r + 0.004))
+	var path := PackedVector3Array()
+	var NP := 36
+	for j in NP + 1:
+		var a := TAU * j / NP
+		var y := hc.y + 0.006 * cos(a)                       # (a touch higher at the front, as it sits)
+		path.append(on_head.call(a, y))
+	# (eased round, so no bump of hair puts a kink in it)
+	for _p in 3:
+		var sm := PackedVector3Array()
+		for j in NP + 1:
+			var a0 := path[(j + NP - 1) % NP]
+			var a1 := path[j % NP]
+			var a2 := path[(j + 1) % NP]
+			var avg := (a0 + 2.0 * a1 + a2) / 4.0
+			var ra := Vector2(a1.x - hc.x, a1.z - hc.z).length()
+			var d2 := Vector2(avg.x - hc.x, avg.z - hc.z)
+			var rr := maxf(ra, d2.length())
+			sm.append(Vector3(hc.x + d2.normalized().x * rr, avg.y, hc.z + d2.normalized().y * rr))
+		path = sm
+	var band := tube(path, 0.005, strap, 6)
+	band.name = "headlamp_band"
+	n.add_child(band)
+	var front: Vector3 = path[0]
+	var lamp := MeshInstance3D.new()
+	lamp.name = "headlamp_lamp"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.017
+	cm.bottom_radius = 0.019
+	cm.height = 0.024
+	cm.radial_segments = 20
+	lamp.mesh = cm
+	lamp.rotation = Vector3(PI / 2, 0, 0)               # (facing forward, -z)
+	lamp.position = front + Vector3(0, 0, -0.016)
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = body_col
+	lm.roughness = 0.6
+	lamp.material_override = lm
+	n.add_child(lamp)
+	var lz := MeshInstance3D.new()
+	lz.name = "headlamp_lens"
+	var lc := CylinderMesh.new()
+	lc.top_radius = 0.013
+	lc.bottom_radius = 0.013
+	lc.height = 0.002
+	lz.mesh = lc
+	lz.rotation = Vector3(PI / 2, 0, 0)
+	lz.position = front + Vector3(0, 0, -0.0285)
+	var em := StandardMaterial3D.new()
+	em.albedo_color = lens
+	em.emission_enabled = true
+	em.emission = lens
+	em.emission_energy_multiplier = 1.6
+	lz.material_override = em
+	n.add_child(lz)
+	return n
+
+
 ## An eye patch (owner, 30 Dec 2026): along its top the line of the eyebrow, down its inner side along the bridge of
 ## the nose, along its bottom the cheekbone, rounder at the outer side; lying on the face over the eye. Its string
 ## leaves it at both sides, crosses over each temple and runs above the ears to the back of the head, on the hair.
@@ -690,8 +766,9 @@ static func eye_patch(fig: Node3D, right: bool, col := Color("111111"), cord := 
 		var t := TAU * i / NO                             # 0 outward, PI/2 up, PI toward the nose
 		var c := cos(t)
 		var sn := sin(t)
-		var ru := 0.029 if c > 0.0 else 0.021             # (rounder and wider out, straighter by the nose)
-		var rv := 0.021 if sn > 0.0 else 0.024
+		var ru := 0.029 if c > 0.0 else 0.022             # (rounder and wider out, straighter by the nose)
+		# (lower by the nose, down its side before crossing the cheek, so none of the eye shows: owner, 30 Dec 2026)
+		var rv := 0.021 if sn > 0.0 else 0.024 + 0.012 * maxf(0.0, -c)
 		var u := c * ru
 		var v := sn * rv
 		if sn > 0.0:                                      # (the top: the brow's arch, highest a little outside the middle)
@@ -1471,7 +1548,7 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 		if ResourceLoader.exists(ep):
 			sm.set_shader_parameter("emb_tex", load(ep))
 			sm.set_shader_parameter("emb_on", 1.0)
-	if int(d.get("lining", 0)) == 1:                   # (shirts and tops: their inside white with a hint of them)
+	if String(d.get("slot", "")) != "hair":            # (clothes: their inside a little darker than their cloth)
 		sm.set_shader_parameter("lining", 1.0)
 	if not d.has("map") and d.has("plain"):            # (a skirt the same colour as its top: owner, 30 Dec 2026)
 		sm.set_shader_parameter("flat_plain", float(d.plain))
@@ -2356,7 +2433,7 @@ static func tricorn(fig: Node3D, col: Color) -> Node3D:
 	for i in NA + 1:
 		var a := TAU * i / NA                             # 0: the front (-z), a corner
 		var corner := pow(maxf(0.0, cos(3.0 * a)), 10.0)
-		var reach := 0.068 + 0.03 * corner
+		var reach := (0.068 + 0.03 * corner) if corner > 0.5 else (0.068 + 0.06 * (1.0 - corner))   # (the flaps to the crown's crest)
 		var lift := 1.0 - corner
 		var ring := []
 		var r := rb
@@ -2365,7 +2442,7 @@ static func tricorn(fig: Node3D, col: Color) -> Node3D:
 		for k in NRr + 1:
 			var t := float(k) / NRr
 			if k > 0:
-				ang = maxf(ang, lift * deg_to_rad(104.0) * clampf((t - 0.12) / 0.55, 0.0, 1.0))
+				ang = maxf(ang, lift * deg_to_rad(100.0) * clampf((t - 0.06) / 0.3, 0.0, 1.0))
 				r += cos(ang) * reach / NRr
 				y += sin(ang) * reach / NRr
 			ring.append(Vector3(sin(a) * r, y, -cos(a) * r))
@@ -2444,12 +2521,24 @@ static func cutlass(fig: Node3D, steel: Color, grip: Color) -> Node3D:
 	hy = belt_y - 0.05
 	var hip := surface_point(fig, hy, PI / 2)
 	side = 0.0
-	var off := float(fig.get_meta("cutlass_off", 0.024))
+	var off := float(fig.get_meta("cutlass_off", 0.016))
 	var legs0 := body_points(fig)
 	for q in legs0:                                         # (the widest of the hip and the top of the thigh)
 		if q.y < hy + 0.14 and q.y > hy - 0.2 and q.x > 0.0 and absf(q.z - hip.z) < 0.12:
 			side = maxf(side, q.x)
-	var root := Vector3(side + off, hy, hip.z + float(fig.get_meta("cutlass_back", 0.0)))
+	# (along the middle of the thigh, front to back, as it slopes: owner, 30 Dec 2026, in profile it had stood
+	# forward of the thigh; roughly parallel to it, behind the hand)
+	var zc_at := func(yy: float) -> float:
+		var sz := 0.0
+		var nz := 0
+		for q in legs0:
+			if absf(q.y - yy) < 0.02 and q.x > side * 0.4:
+				sz += q.z
+				nz += 1
+		return sz / nz if nz > 0 else hip.z
+	var z_top: float = zc_at.call(hy - 0.08)
+	var z_low: float = zc_at.call(hy - 0.45)
+	var root := Vector3(side + off, hy, z_top + float(fig.get_meta("cutlass_back", 0.03)))
 	# (and down along the outside of the leg as it stands: its tip as far out as the leg below it, and more)
 	var lean := 0.0
 	var legs := body_points(fig)                            # (the body without its arms and hands)
@@ -2461,7 +2550,8 @@ static func cutlass(fig: Node3D, steel: Color, grip: Color) -> Node3D:
 				lx = maxf(lx, q.x)
 		lean = maxf(lean, atan2(lx + off - root.x, dy))
 	n.position = root
-	n.rotation = Vector3(-0.15, 0.0, clampf(lean, 0.0, 0.18))  # hanging down and back along the leg, inside the hand
+	var slope := -atan2(z_low - z_top, 0.37)                # (down the thigh's slope)
+	n.rotation = Vector3(slope, 0.0, clampf(lean, 0.0, 0.18))  # hanging down along the leg, inside the hand
 	var mk := func(nm: String, size: Vector3, pos: Vector3, c: Color) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = nm

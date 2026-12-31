@@ -30,6 +30,12 @@ func _initialize():
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
 	env.ambient_light_energy = 0.55
+	# (exposed a little under, so a light skin isn't washed out where the light falls fullest: 30 Dec 2026, Joy
+	# Walking's upper chest had clipped to a pale patch on the card)
+	if OS.get_environment("PORTRAITS_ID") == "":          # (the identification renders keep their exact colours)
+		env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT   # (its highlights rolled off, its darks as they were:
+		env.tonemap_white = 1.6                                # no light skin clipped to a pale patch)
+		env.tonemap_exposure = 1.1
 	var we := WorldEnvironment.new()
 	we.environment = env
 	stage.add_child(we)

@@ -151,6 +151,9 @@ static func dress(fig: Node3D, k: int) -> void:
 	# all sewn (owner, 29 Dec 2026): the warm top, the bell skirt, its ribbon and the apron on it
 	TownDress.sewn(fig, [["warmtop", Color("e8e0d0")], ["bellskirt", sc],
 		["ribbon", [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3]], ["apronbib", Color("f2ece0")], ["apron", Color("f2ece0")]])
+	# (a band at the end of each sleeve, where the owner chose one for this person: Ember, 30 Dec 2026)
+	if (fig.get_meta("state_worn", {}) as Dictionary).has("cuffband"):
+		TownDress.sewn(fig, [["cuffband", "#947b29"]])
 	# (owner, 30 Dec 2026: the apron its own garment, anyone's: a square bib with a halter neck, pockets)
 	TownDress.sewn_hair(fig)
 	fig.set_meta("wear", "warm top; bell skirt with a ribbon at the hem; apron with a bib, halter neck and pockets")

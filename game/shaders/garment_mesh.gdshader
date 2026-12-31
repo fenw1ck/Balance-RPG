@@ -17,7 +17,7 @@ uniform float flat_plain = 1.0;          // (a piece with no map, as a skirt: it
 // embroidery (owner, 30 Dec 2026): its own colours over the cloth, A where it's stitched, by UV
 uniform sampler2D emb_tex : source_color, filter_linear;
 uniform float emb_on = 0.0;
-uniform float lining = 0.0;              // (clothes, not hair: their inside its own light colour)
+uniform float lining = 0.0;              // (clothes, not hair: their inside a little darker than the cloth)
 
 // ribbing (owner, 28 Dec 2026: the sweater's collar and cuffs): UV2.x the place round the neck or arm in metres,
 // UV2.y 1 where it's ribbed; soft ribs 7 mm apart, in place of the map's knit
@@ -50,10 +50,10 @@ void fragment() {
 		vec4 em = texture(emb_tex, UV);
 		c = mix(c, em.rgb * COLOR.r * COLOR.g, em.a);
 	}
-	// (its inside, where it shows, a colour of its own apart from the skin: white with a light hint of its own
-	// colour; owner's rule, 30 Dec 2026)
+	// (its inside, where it shows: a little darker than its cloth; owner's rule, 30 Dec 2026)
 	if (!FRONT_FACING) {
-		if (lining > 0.5) c = mix(vec3(0.95, 0.94, 0.92), col.rgb, 0.15) * COLOR.r * COLOR.g * COLOR.b * flat_plain;
+		// (owner, 30 Dec 2026, 19:43: a little darker than the cloth, not a white version of it)
+		if (lining > 0.5) c = col.rgb * 0.72 * COLOR.r * COLOR.g * flat_plain;
 		else c *= COLOR.b;
 	}
 	if (shadow_on > 0.5 && FRONT_FACING) c *= mix(1.0, texture(shadow_tex, UV).r, COLOR.a);                          // its inside: the lining darker, a facing barely

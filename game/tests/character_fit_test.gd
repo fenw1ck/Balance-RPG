@@ -402,6 +402,7 @@ func check_round_three(n: String, fig: Node3D, bodyv: PackedVector3Array, e: Vec
 	check_kit_garments(n, fig)
 	check_over(n, fig)
 	check_solids(n, fig)
+	check_eye_patch(n, fig)
 
 
 ## A grid of points (3 cm cells) for _nearest_i, with each point's triangles and the mesh's open-edge points.
@@ -614,6 +615,83 @@ func check_over(n: String, fig: Node3D) -> void:
 ## Hats and things carried (owner, 30 Dec 2026: a head through the top hat, a sword in the body): a hat holds the
 ## whole head and hair inside its crown through the idle; a sword or other thing hung on the figure stays at least
 ## 3 mm outside the body and every garment.
+## An eye patch hides its eye from the front and from either side of it (owner, 30 Dec 2026: "no white visible in
+## test"): from every point of that eye, a line to the viewer passes through the patch.
+func check_eye_patch(n: String, fig: Node3D) -> void:
+	var patch := fig.find_child("eye_patch_cloth", true, false) as MeshInstance3D
+	if patch == null:
+		return
+	var tri := BodyWrap.posed(fig, patch, false)
+	var arr := patch.mesh.surface_get_arrays(0)
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if idx.is_empty():
+		for i in tri.size():
+			idx.append(i)
+	var pc := Vector3.ZERO
+	for q in tri:
+		pc += q
+	pc /= max(tri.size(), 1)
+	var ecs := BodyWrap.eye_centres(fig)
+	var mine: Vector3 = ecs[0] if Vector2(ecs[0].x - pc.x, ecs[0].y - pc.y).length() < Vector2(ecs[1].x - pc.x, ecs[1].y - pc.y).length() else ecs[1]
+	var near := PackedVector3Array()
+	for em in fig.find_children("eyes", "MeshInstance3D", true, false):
+		for q in BodyWrap.posed(fig, em):
+			if Vector2(q.x - mine.x, q.y - mine.y).length() < 0.017:
+				near.append(q)
+	# (its front half only, the part the face doesn't hide: the eyeball's back is inside the head)
+	var ec := Vector3.ZERO
+	for q in near:
+		ec += q
+	ec /= max(near.size(), 1)
+	var eye_pts := PackedVector3Array()
+	for q in near:
+		if q.z < ec.z - 0.003:
+			eye_pts.append(q)
+	var seen := 0
+	for yaw in [-0.45, -0.2, 0.0, 0.2, 0.45]:
+		var dir := Vector3(sin(yaw), 0.0, -cos(yaw))
+		for q in eye_pts:
+			var hit := false
+			for t in range(0, idx.size(), 3):
+				if _ray_tri(q, dir, tri[idx[t]], tri[idx[t + 1]], tri[idx[t + 2]]):
+					hit = true
+					break
+			if not hit:
+				seen += 1
+				if OS.get_environment("PATCHDBG") != "" and yaw == 0.0 and seen % 7 == 0:
+					var best := 9.0
+					var bz := Vector3.ZERO
+					for tq in tri:
+						var dd := Vector2(tq.x - q.x, tq.y - q.y).length()
+						if dd < best:
+							best = dd
+							bz = tq
+					print("  seen ", q.snapped(Vector3(0.001, 0.001, 0.001)), " nearest patch pt ", bz.snapped(Vector3(0.001, 0.001, 0.001)), " xy dist ", best, " tris ", tri.size())
+		if OS.get_environment("PATCHDBG") != "":
+			print("yaw ", yaw, " seen so far ", seen, " patch centre ", pc, " eye centre ", ec)
+	ok(eye_pts.size() > 0 and seen == 0, "%s's eye patch hides the eye from the front and both sides (%d of %d eye points seen)" % [n, seen, eye_pts.size() * 5])
+
+
+## Whether the ray from o along d passes through the triangle a b c (either face).
+func _ray_tri(o: Vector3, d: Vector3, a: Vector3, b: Vector3, c: Vector3) -> bool:
+	var e1 := b - a
+	var e2 := c - a
+	var p := d.cross(e2)
+	var det := e1.dot(p)
+	if absf(det) < 1e-12:
+		return false
+	var inv := 1.0 / det
+	var tv := o - a
+	var u := tv.dot(p) * inv
+	if u < 0.0 or u > 1.0:
+		return false
+	var qv := tv.cross(e1)
+	var v := d.dot(qv) * inv
+	if v < 0.0 or u + v > 1.0:
+		return false
+	return e2.dot(qv) * inv > 0.0
+
+
 func check_solids(n: String, fig: Node3D) -> void:
 	var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var body := fig.find_child("body", true, false) as MeshInstance3D

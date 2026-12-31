@@ -4,33 +4,33 @@
   "Dawn Knight": "Hooded sweater as one item: the hood's teardrop opening is its only V; it lies out onto the shoulders; smoother edges",
   "Sharp Tern": "Spikes each placed, angled and sized a little differently",
   "Angus Prime": "Bun three times the size (its base as before); bangs across, above the brows, a little higher in the middle",
-  "Wren Fair": "The frock coat's front continuous, its skirt all round, buttoned to the chest; above that a broad collar and lapels (a double triangle, a shade lighter), standing off the neck",
+  "Wren Fair": "The collar and lapels on the coat's front, broader; the inside of her cuffs and waistcoat a little darker than the cloth, not white (the white at her wrists was the lining)",
   "Paris Stalsis": "Ruby's work clothes: fitted apron, soot, glowing thread at the neck",
   "Dusty Days": "Crystal's kuspuk with its trim",
-  "Boyd Howdy": "The overalls' back as high as the front: a back bib rising to a point between the shoulder blades, where the straps cross and run up over each shoulder",
+  "Boyd Howdy": "The back bib as wide as one strap where it meets them; the back pockets higher on the seat",
   "Buster Mauve": "Coldspot's clothes: skirt with ribbon and apron",
   "Malcolm Tent": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed",
   "Rusty Razor": "The Henley rebuilt as one sewn piece (same look as approved), and his man-bun rebuilt as its own hair layer that moves with the body",
   "Mark King": "His braid rebuilt as its own hair layer lying on the Henley, and the trousers rebuilt as one sewn piece (same looks as approved)",
   "Dale Ease": "Sweater: a shadow under the collar's fold where it meets the sweater; the fold's edge and the cuffs rounded; the collar, cuffs and hem ribbed",
   "Ollie Oxen": "His pixie as its own hair layer, on the approved Henley and trousers (shown without the hat this round)",
-  "Tina Sardines": "Long straight hair redone as one sheet round the back and sides, hanging from the head onto the shoulders and back, so its long outline shows from the front and side; no ropes; the side and the sheet joined at the jaw with no skin showing between them",
+  "Tina Sardines": "The speck by her ear gone: the side of her hair longer, past the ear lobe, and the tendrils left off (her front locks take their place)",
   "Hank O’Hare": "Curls redone: the bangs up off the brows; nothing of the collar shows through the hair at the back",
   "Gil Netter": "Short curls standing out as separate curls all over, down to the hairline, behind the ears too; none on the ear lobe",
   "Lee Starbeard": "His ponytail as its own hair layer, over the approved turtleneck sweater",
   "Bon Chance": "Spikes a little broader with rounder tips, a little fewer, down to the hairline on the forehead (no flat patch); tips on one sphere",
   "Carla DeWilde": "The old red collar at her jaw and neck taken away (the approved sweater's own turtleneck is all there is); her card's colours now the colours of what she wears",
-  "Ember Frosts": "The apron its own garment, wearable over anyone's clothes: a square bib like the overalls', a halter strap round the neck, a pocket on the bib and two on the skirt",
-  "Alice Well": "Approved; her shoes now the red of the flower in her hair",
-  "Ash Phoenix": "The obi's lower edge clean all round (it moves with the waist alone now), and its bow sitting on the obi at the back",
-  "Joyce Everywhere": "The dark patches at the breasts and crotch gone (the drawn pockets taken off); her skirt embroidered with flowers down each side",
-  "Kim Patient": "The cutlass hanging against the hip, inside the hand; the tricorn's flaps turned up steeply and pinned to a rounded crown with a brass button each; the eye patch shaped to the brow, nose and cheekbone, its string over the temples and above the ears; a length of the sash hanging at the hip on the sword's side",
-  "Woody Quarry": "The forge apron in leather, 4 mm thicker: the bib, halter and pockets, the soot drawn flat on it; the floating soot balls and the necklace-like glowing thread taken away",
-  "Joy Walking": "The holes at the sides of the bust closed; the wrap higher, its top rising in a curve to a knot at the hip: a squared ball with tied grooves and two ends of cloth hanging from it; a shirt's inside now white with a hint of its colour, apart from the skin",
+  "Ember Frosts": "Her top in her skirt's navy with a yellow band at the end of each sleeve; the apron's straps smooth round the neck; its skirt pockets 30% larger and lower; no pocket on the bib",
+  "Alice Well": "Approved; the seams at her skirt, sleeves and neckline gone (clothes' insides now a little darker than the cloth, not white)",
+  "Ash Phoenix": "The obi's bow centred at the back and close against the band",
+  "Joyce Everywhere": "A brighter spring green; embroidered flowers round the neckline and the cuffs as well as down the skirt's sides",
+  "Kim Patient": "The patch further down the nose before crossing the cheek (the test now checks no eye shows from the front or either side); the tricorn's flaps up to the crown's crest; the cutlass parallel to the thigh, behind the hand",
+  "Woody Quarry": "Darker trousers; a headlamp; the apron's straps round the neck (they had gone out over his shoulders in points); insides darker",
+  "Joy Walking": "The wrap open in a slit up one leg below the knot; the knot's two ends hanging; the pale patch on her chest gone (the card's light had clipped her skin there)",
   "Beau Stern": "The linen shirt stops above the crotch",
   "Arya Peckish": "The hood redone: rising out of the top, falling out towards the shoulders, over the hair, a V where the collarbones meet, its back hanging down onto the upper back; goggles set by the face",
   "Doris Open": "The hood down, lying down the back; goggles up, set by the face, no longer cocked",
-  "Hugh Mane": "The slit of skin below the kuspuk's V gone",
+  "Hugh Mane": "The slit of skin below the kuspuk's V closed (hood up and down)",
   "Bess Friend": "The kuspuk's skirt sewn on at its hem and refitted; the old kuspuk shapes put away; its hood down lying on the back; no scrap of the bun's hair in front of the ear lobe",
   "Ida Knot": "A new hairstyle, half up: long hair with its upper half drawn back to a knot behind the crown, on the approved sweater"
  },
@@ -72,10 +72,17 @@
    "k": 1
   },
   "Joyce Everywhere": {
-   "k": 0
+   "k": 0,
+   "worn": {
+    "tunic": "6cc24a",
+    "tunicskirt": "6cc24a"
+   }
   },
   "Woody Quarry": {
-   "festive": false
+   "festive": false,
+   "worn": {
+    "trousers": "221e1b"
+   }
   },
   "Joy Walking": {
    "k": 0
@@ -99,6 +106,12 @@
   },
   "Ida Knot": {
    "hair_style": "half_up"
+  },
+  "Ember Frosts": {
+   "worn": {
+    "warmtop": "253a58",
+    "cuffband": "947b29"
+   }
   }
  }
 }

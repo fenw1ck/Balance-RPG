@@ -177,6 +177,15 @@
     "kuspukskirt": "8a8a8a",
     "kuspuktrim": "5a5a5a"
    }
+  },
+  "Carla DeWilde": {
+   "approved": "2026-12-30",
+   "top": "a32c29",
+   "trousers": "e8f03a",
+   "boots": "4a3426",
+   "worn": {
+    "sweater": "5a4030"
+   }
   }
  }
 }

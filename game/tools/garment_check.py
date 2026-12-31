@@ -110,6 +110,14 @@ def check(path, id_path, shade_path=None, lay_path=None):
             continue
         ring = binary_dilation(comp, iterations=2) & ~comp
         if ring.any() and cover[ring].mean() > 0.95:
+            # (skin between two different pieces, as between an apron's strap and the shirt's neckline, is the skin
+            # showing where it does, not a hole in either: 30 Dec 2026)
+            if lay is not None:
+                rc = lay[ring]
+                vals, cnt = np.unique(rc.reshape(-1, 3), axis=0, return_counts=True)
+                big = [(tuple(v_), c_) for v_, c_ in zip(vals, cnt) if c_ > 0.2 * len(rc) and tuple(v_) != (255, 0, 0)]
+                if len(big) >= 2:
+                    continue
             bleed |= comp
     return int(garm.sum()), int(dark.sum()), int(bleed.sum()), dark, bleed
 
@@ -138,7 +146,9 @@ def holes(path, id_path):
     # the background between an arm and the hip)
     h = empty & sl & binary_dilation(g, iterations=3) & under
     # (the narrow tip of a wider stretch of background, as between the arm and the side, isn't a hole)
-    near_open = binary_dilation(empty & ~sl, iterations=1)
+    # (corner to corner too: a notch where a cuff meets the hand, open to the background at a diagonal, is the
+    # outline's own corner; 30 Dec 2026, Beau Stern and Woody Quarry)
+    near_open = binary_dilation(empty & ~sl, structure=np.ones((3, 3)), iterations=1)
     lab, n_ = label(empty & sl, structure=np.ones((3, 3)))
     for k in range(1, n_ + 1):
         comp = lab == k

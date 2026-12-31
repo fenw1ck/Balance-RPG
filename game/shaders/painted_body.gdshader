@@ -76,5 +76,5 @@ void fragment() {
 	vec4 o = texture(over_tex, UV);
 	c = mix(c, o.rgb, o.a * use_over);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.55, 0.85, clamp(m.r + m.g + m.b, 0.0, 1.0));
+	ROUGHNESS = mix(0.72, 0.85, clamp(m.r + m.g + m.b, 0.0, 1.0));   // (skin less shiny: 30 Dec 2026, the light upper chest had washed out to a pale patch)
 }

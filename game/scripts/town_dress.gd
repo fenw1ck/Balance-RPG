@@ -256,6 +256,10 @@ static func sewn(fig: Node3D, items: Array) -> void:
 		st.material_override = StandardMaterial3D.new()
 		st.set_meta("kit_garment", String(it[0]))
 		var c = it[1]
+		# (a colour the owner chose for this person's piece this round: data/character_focus.json, "worn")
+		var sw: Dictionary = fig.get_meta("state_worn", {})
+		if sw.has(String(it[0])):
+			c = Color(String(sw[String(it[0])]))
 		st.set_meta("kit_colour", ("#" + (c as Color).to_html(false)) if c is Color else String(c))
 		holder.add_child(st)
 		if String(it[0]) == "trousers":

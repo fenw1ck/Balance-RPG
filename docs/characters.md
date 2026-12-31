@@ -335,3 +335,59 @@ Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, 
   - **rule:** a shirt's second colour is always distinct from the skin, white with a light hint of the shirt's main colour;
   - the wrap sits too low: it should rise in a curved line to the knot;
   - the knot is two rectangles of cloth draping from a slightly rectangular ball, with shaded lines marking the knot itself. (Owner's reference: a sarong wrap tied at the hip. Reference only.)
+
+
+### Owner's notes, 30 Dec 2026 (19:43)
+
+**Approved:** Carla DeWilde. Go-aheads: close the speck by Tina's ear lobe (next step 1); Woody gets a headlamp instead of the glowing thread (next step 2).
+
+- **Rule change (replaces rule 131):** a garment's inside is a little darker than the garment, not a white version.
+- **Wren Fair:**
+  - check the wrists and the red waistcoat (their white undersides);
+  - the owner expected the breast detail (collar and lapels) on the front of the coat, as in the reference the change was asked from.
+- **The red henley:** white shows on the edges of the V (the inside rule above).
+- **Ember Frosts:**
+  - her shirt the same colour as her skirt, with a yellow band at the end of each sleeve;
+  - the apron's straps lose the wave as they rise over the shoulders;
+  - its pockets 30% larger and a little lower;
+  - no pocket in the middle of the bib.
+- **Alice Well:** seams showing at the skirt, the sleeves and the neckline.
+- **Ash Phoenix:** the obi's bow is shifted to the right in the back view, and in profile it stands too far off the band.
+- **Boyd Howdy:**
+  - where the back bib meets the straps, at its narrowest it is as wide as one shoulder strap;
+  - the back pockets go a little higher on the seat, with no white spots showing in them.
+- **Joyce Everywhere:** a brighter spring green for the dress, and embroidery round her sleeves and neckline.
+- **Kim Patient:**
+  - the patch goes further down the nose before crossing the cheek, so none of the eye shows (no white in the test);
+  - each folded edge of the tricorn rises all the way to the crest of the crown;
+  - in profile the sword hangs roughly parallel to the thigh, behind the hand.
+- **Woody Quarry:**
+  - trousers darker than the apron, so they read apart from the shirt;
+  - the same apron and inside fixes as above;
+  - a headlamp.
+- **Joy Walking:**
+  - the wrap opens in a slit up one leg;
+  - the two ends of cloth from the knot should show;
+  - too much of the shirt's inside shows on the outside;
+  - a nude-pink patch shows above the white-and-red line, before her regular skin.
+
+### 30 Dec 2026, 19:43 round: done
+
+- A garment's inside is now a little darker than its cloth (rule 131 in Art-Assets RULES.md). The white at Wren's wrists, the white on the red henley's V and Alice's visible seams were all the old white lining.
+- Carla is approved.
+- Wren: the collar and lapels are on the coat's front and broader.
+- Ember: navy top with a yellow band at each cuff. The halter is smooth round the neck. The skirt pockets are 30% larger and lower, and the bib has no pocket.
+- Ash: the bow is centred at the back and sits against the band.
+- Boyd: the back bib is one strap wide where it meets the straps, and the back pockets are higher.
+- Joyce: spring green, with embroidery at the neckline and cuffs.
+- Kim:
+  - the patch runs further down the nose, and a fit test checks that no eye shows;
+  - the tricorn's flaps reach the crest;
+  - the cutlass runs along the thigh, behind the hand.
+- Woody: darker trousers, a headlamp in place of the thread, and the same apron fixes as Ember's.
+- Joy:
+  - a slit up one leg;
+  - the knot has two hanging ends, a shade darker;
+  - the pink patch was the card's light clipping her skin, now fixed by tone mapping.
+- Tina: the ear speck is gone. Flat front locks replace the tendrils.
+- Checks: the character suite has 0 failures, and the garment checks pass for all 18 test people. The notch where a cuff meets the hand is now counted as part of the outline, not as a hole.
