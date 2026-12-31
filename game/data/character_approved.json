@@ -142,6 +142,41 @@
    "boots": "1d2673",
    "hair": "pixie (layer)",
    "outfit": "Basket shirt and chaps"
+  },
+  "Alice Well": {
+   "approved": "2026-12-30",
+   "top": "a38334",
+   "trousers": "aa8836",
+   "boots": "e8304a",
+   "worn": {
+    "bodice": "1e1a22",
+    "flamenco": "131116",
+    "ruffle1": "373539",
+    "ruffle2": "0f0d11"
+   },
+   "note": "shoes the colour of the flower in her hair (owner)"
+  },
+  "Beau Stern": {
+   "approved": "2026-12-30",
+   "top": "6ca38f",
+   "trousers": "d8ccb0",
+   "boots": "1d5173",
+   "worn": {
+    "linenshirt": "efe6d2",
+    "trousers": "d8ccb0"
+   }
+  },
+  "Bess Friend": {
+   "approved": "2026-12-30",
+   "top": "8a8a8a",
+   "trousers": "1d4873",
+   "boots": "1d7342",
+   "worn": {
+    "trousers": "1d4873",
+    "kuspuk_hooddown": "d8d8d8",
+    "kuspukskirt": "8a8a8a",
+    "kuspuktrim": "5a5a5a"
+   }
   }
  }
 }

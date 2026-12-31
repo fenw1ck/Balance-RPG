@@ -150,7 +150,8 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.set_meta("legs_under", true)              # (the stance as the sewn skirt was fitted on)
 	# all sewn (owner, 29 Dec 2026): the warm top, the bell skirt, its ribbon and the apron on it
 	TownDress.sewn(fig, [["warmtop", Color("e8e0d0")], ["bellskirt", sc],
-		["ribbon", [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3]], ["apron", Color("f2ece0")]])
+		["ribbon", [Color("e8c040"), Color("f4f0e8"), Color("e85a6a")][k % 3]], ["apronbib", Color("f2ece0")], ["apron", Color("f2ece0")]])
+	# (owner, 30 Dec 2026: the apron its own garment, anyone's: a square bib with a halter neck, pockets)
 	TownDress.sewn_hair(fig)
-	fig.set_meta("wear", "warm top; bell skirt with a ribbon at the hem; apron")
+	fig.set_meta("wear", "warm top; bell skirt with a ribbon at the hem; apron with a bib, halter neck and pockets")
 	Appearance.paint(fig, "top_col", Color("e8e0d0"))                                                 # a warm top

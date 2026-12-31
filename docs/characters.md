@@ -304,3 +304,34 @@ Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, 
   - A coat's distance outside the shirt is measured as the true distance where the nearest place is a face's edge.
 - **Renders vary by about a pixel from run to run.** Faults at 2–4 px came and went between runs, so each was looked at in the image before being counted as fixed or as noise.
 
+
+
+### Owner's notes, 30 Dec 2026 (15:50)
+
+- **Tina Sardines:** some of the loose hair comes forward, in front of the shoulders. Seen from the back, a chunk of hair crossing over the shoulder breaks the V; that chunk goes forward, so it can't be seen from the back.
+- **Carla DeWilde:** the red object at her jaw and neck has no purpose; remove it.
+- **Frock coat:** the front is continuous. The collar is broad and never touches the neck: above the top buttoned point it opens into a double triangle of collar and lapel. (Owner's references: a velvet court coat with an open front over a waistcoat, and a Regency greatcoat with a broad collar and lapels. Reference only, not committed.)
+- **Aprons:** an apron is its own garment that anyone can put on. It gets pockets, and a square top like the overalls' bib with a halter neckline (a strap round the neck). The brown version is leather for the forge: the same shape, 4 mm thicker, fireproof.
+
+
+### Owner's notes, 30 Dec 2026 (16:17–16:23)
+
+**Approved:** Alice Well (her shoes to be the colour of her hair flower), Beau Stern, Bess Friend.
+
+- **Ash Phoenix:** at the back, the lower yellow ribbon of the obi has a jagged bottom edge.
+- **Overalls (Boyd):** the back is high like the front, with the straps going over the shoulders. (Owner's reference: denim overalls from behind, a back bib up to the shoulder blades with crossed straps. Reference only.)
+- **Joyce Everywhere:**
+  - remove the darker patches at each breast and the crotch;
+  - her skirt has embroidered flowers along its sides. The flowers can be copied from the owner's reference (an embroidered blouse: daisies and asters in red, pink, blue, orange and yellow on green stems), but the placement is the owner's: along the sides.
+- **Kim Patient:**
+  - the hand is outermost, and the cutlass hangs against the hip inside it (it had hovered outside the hand);
+  - the tricorn's three corners are pinned to a more rounded crown (owner's reference: a felt tricorn with its brim turned up and pinned at each corner);
+  - the eye patch is shaped like the eyebrow along its top and follows the cheekbone and the bridge of the nose, less square;
+  - its string crosses at the temples and runs above the ears to the back of the head;
+  - a rectangle of cloth from the red sash drapes against the hip on the same side as the sword.
+- **Woody Quarry:** the forge apron is the right idea, as a rough draft. Owner's questions: what are the three balls drifting from the centre line, is he wearing a necklace, and what is the blue rectangle between his collarbones?
+- **Joy Walking:**
+  - remove the beige fragments at the sides of the breasts;
+  - **rule:** a shirt's second colour is always distinct from the skin, white with a light hint of the shirt's main colour;
+  - the wrap sits too low: it should rise in a curved line to the knot;
+  - the knot is two rectangles of cloth draping from a slightly rectangular ball, with shaded lines marking the knot itself. (Owner's reference: a sarong wrap tied at the hip. Reference only.)

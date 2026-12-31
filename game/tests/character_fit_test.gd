@@ -656,6 +656,7 @@ func check_solids(n: String, fig: Node3D) -> void:
 	for cs in carried:
 		var thing := cs as MeshInstance3D
 		var worst2 := INF
+		var w2_at := ""
 		for t in [0.0, 0.9, 1.8]:
 			if ap and ap.current_animation != "":
 				ap.seek(t, true)
@@ -676,8 +677,10 @@ func check_solids(n: String, fig: Node3D) -> void:
 					for tt in mg["_vt"].get(sj, PackedInt32Array()):
 						var cp := _closest_on_tri(q, mp[mi_[tt * 3]], mp[mi_[tt * 3 + 1]], mp[mi_[tt * 3 + 2]])
 						sd = minf(sd, q.distance_to(cp))
-					worst2 = minf(worst2, sd)
-		ok(worst2 > 0.003, "%s %s stays clear of the body and clothes through the idle (%.4f m at the least)" % [n, thing.name, worst2])
+					if sd < worst2:
+						worst2 = sd
+						w2_at = "%s by %s" % [str(q.snapped(Vector3(0.001, 0.001, 0.001))), mm.name]
+		ok(worst2 > 0.003, "%s %s stays clear of the body and clothes through the idle (%.4f m at the least, at %s)" % [n, thing.name, worst2, w2_at])
 
 
 ## The long coat as one garment (owner, 27 Dec 2026): its skirts start as far off the body as the coat above them
@@ -748,6 +751,7 @@ func check_layers(n: String, fig: Node3D) -> void:
 	var tro := fig.find_child("layer_trousers", true, false) as MeshInstance3D
 	if hen and tro:
 		var worst2 := INF
+		var w2_at := ""
 		for t in [0.0, 0.9, 1.8]:
 			if ap and ap.current_animation != "":
 				ap.seek(t, true)

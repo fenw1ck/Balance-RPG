@@ -258,7 +258,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	kit.name = "CotyledonKit"
 	fig.add_child(kit)
 	# close to the body (owner, 26 Dec 2026): the bib and the tunic's hem fitted, pockets on the surface
-	fig.set_meta("wear", "shirt; denim overalls with a bib pocket; boots" if overalls else "tunic with many pockets; trousers; boots")
+	fig.set_meta("wear", "shirt; denim overalls with a bib pocket; boots" if overalls else "tunic, its skirt embroidered with flowers down the sides; trousers; boots")
 	TownDress.sewn_hair(fig)
 	if overalls:
 		# one garment (owner, 30 Dec 2026): the legs, the bib with its pocket and the straps over the shoulders,

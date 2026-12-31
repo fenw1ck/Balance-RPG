@@ -435,7 +435,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "AcornKit"
 	fig.add_child(kit)
-	fig.set_meta("wear", "knit turtleneck sweater with two vine loops; high-vis leggings; flower-and-acorn garland with a ribbon; boots")
+	fig.set_meta("wear", "knit turtleneck sweater; high-vis leggings; flower-and-acorn garland with a ribbon; boots")
 	# sewn (owner, 29 Dec 2026): the approved turtleneck sweater, the leggings (the sewn trousers), the boots
 	var top_c: Color = tree_col if k % 2 == 1 else vis
 	var leg_c: Color = vis if k % 2 == 1 else tree_col

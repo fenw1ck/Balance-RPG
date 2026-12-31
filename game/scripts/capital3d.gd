@@ -277,14 +277,15 @@ static func dress(fig: Node3D, k: int) -> void:
 			var coat := Color("2a2a3a")
 			Appearance.paint(fig, "top_col", coat)
 			Appearance.paint(fig, "trouser_col", Color("3a3a40"))
-			# tails: behind only, open in front (a full skirt read as a dress)
 			# sewn (owner, 29 Dec 2026): the coat's body, its tails behind, the waistcoat over it, the trousers
 			# (owner, 30 Dec 2026, inside out: the shirt, the waistcoat to the top of the hips, the frock coat open
 			# down the front over it, its tails sewn on at its hem behind; the trousers)
 			TownDress.sewn(fig, [["trousers", "trouser_col"], ["dressshirt", Color("ece6da")], ["waistcoat", Color("a8323a")],
-				["frockcoat", coat], ["tails", coat]])
+				["frockcoat", coat], ["tails", coat], ["frockcollar", coat.lightened(0.14)]])
+			# (owner, 30 Dec 2026: the frock coat's front continuous, its skirt all round; buttoned to the chest and
+			# above that a broad collar and lapels, a double triangle, never touching the neck)
 			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.0, 0.003, 16))   # the top hat
-			fig.set_meta("wear", "Edwardian: frock coat with tails, red waistcoat, trousers, top hat")
+			fig.set_meta("wear", "Edwardian: frock coat with a broad collar and lapels, red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
 			Appearance.paint(fig, "top_col", red)
@@ -301,7 +302,12 @@ static func dress(fig: Node3D, k: int) -> void:
 			fig.set_meta("legs_under", true)              # (the stance as the sewn robe was fitted on)
 			# sewn (owner, 29 Dec 2026): the kimono's body crossed in a V, its robe to the ankle, the obi over it
 			TownDress.sewn(fig, [["vshirt", kc], ["robe", kc], ["obi", Color("e8c040")]])
-			var bow := A.box(Vector3(0.16, 0.1, 0.03), Color("e8c040"), BodyWrap.surface_point(fig, 1.05, PI, 0.06))
+			# (the bow on the obi itself, at its middle, at the back: 30 Dec 2026, on Ash it had sat above it)
+			var obi_y := 1.05
+			var sk := fig.find_child("Skeleton3D", true, false) as Skeleton3D
+			if sk and sk.find_bone("pelvis") >= 0:
+				obi_y = sk.get_bone_global_rest(sk.find_bone("pelvis")).origin.y - 0.01
+			var bow := A.box(Vector3(0.16, 0.1, 0.03), Color("e8c040"), BodyWrap.surface_point(fig, obi_y, PI, 0.055))
 			bow.name = "carried_bow"
 			kit.add_child(bow)
 			fig.set_meta("wear", "kimono with an obi, tied in a bow at the back")

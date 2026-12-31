@@ -93,6 +93,24 @@ def check(path, id_path, shade_path=None, lay_path=None):
         comp = lab == k
         if comp.sum() < 4 or (binary_dilation(comp) & open_under).any():
             bleed[comp] = False
+    # (and a hole of any width: skin shut in by the garment all round; 30 Dec 2026, holes in Joy Walking's bathing
+    # suit at the side of the bust, wider than the 3 px slivers above)
+    a_ = np.asarray(Image.open(id_path).convert("RGB")).astype(np.int16)
+    skin = (a_[..., 0] > 180) & (a_[..., 1] < 80) & (a_[..., 2] < 80)
+    cover = g | ((a_[..., 2] > 180) & (a_[..., 1] < 80) & (a_[..., 0] < 80))
+    # (or the garment's own inside seen through a hole in its front: in the identification image its back faces
+    # are its green at half; 30 Dec 2026)
+    inside = (a_[..., 1] > 90) & (a_[..., 1] < 160) & (a_[..., 0] < 60) & (a_[..., 2] < 60)
+    skin = skin | inside
+    lab2, n2 = label(skin, structure=np.ones((3, 3)))
+    for k in range(1, n2 + 1):
+        comp = lab2 == k
+        sz = int(comp.sum())
+        if sz < 4 or sz > 800:                            # (a hand against the cloth is bigger: not a hole)
+            continue
+        ring = binary_dilation(comp, iterations=2) & ~comp
+        if ring.any() and cover[ring].mean() > 0.95:
+            bleed |= comp
     return int(garm.sum()), int(dark.sum()), int(bleed.sum()), dark, bleed
 
 
@@ -102,6 +120,8 @@ def holes(path, id_path):
     g, under = masks(id_path)
     bg = a[2, 2]                                                  # the background's colour, at a corner
     empty = np.abs(a - bg).sum(-1) < 12
+    # (the shaded check renders on magenta, a colour no cloth or skin is, so a garment's light inside isn't taken for
+    # a gap; 30 Dec 2026)
     fig = ~empty
     # (in the shaded render alone, as the identification render's idle can be a pixel off from it: background in a
     # sliver at most 3 px across with the figure on both sides of it, by the garment)
@@ -244,24 +264,54 @@ def layer_bleed(lay_dir, names):
             def mask(hx):
                 c = np.array([int(hx[i:i + 2], 16) for i in (0, 2, 4)])
                 return np.all(np.abs(a - c) <= 3, -1)
-            for hx, info in cols.items():
-                over = mask(hx)
+            # (closed in by every piece not beneath it, together, not one alone: 30 Dec 2026, the trousers and
+            # shirt showed in a thin line at the seam where the frock coat's skirt meets its hem, between two
+            # pieces both over them)
+            under_of = {info["name"]: set(info.get("under", [])) for info in cols.values()}
+            def below(g, seen=None):
+                seen = set() if seen is None else seen
+                for u in under_of.get(g, ()):
+                    if u not in seen:
+                        seen.add(u)
+                        below(u, seen)
+                return seen
+            overs = {}
+            for un in name_col:
+                if any(un in below(g) for g in name_col):          # (only a piece something is fitted over)
+                    overs[un] = {g for g in name_col if g != un and g not in below(un)}
+            for un, s_ in overs.items():
+                if un not in name_col:
+                    continue
+                over = np.zeros(a.shape[:2], bool)
+                for g in s_:
+                    if g in name_col:
+                        over |= mask(name_col[g])
                 if not over.any():
                     continue
-                for un in info.get("under", []):
-                    if un not in name_col:
+                inner = mask(name_col[un])
+                lab, n_ = label(inner, structure=np.ones((3, 3)))
+                for k in range(1, n_ + 1):
+                    comp = lab == k
+                    sz = int(comp.sum())
+                    if sz < 5 or sz > 2500:           # (under 5 px: the render's own edge noise)
                         continue
-                    inner = mask(name_col[un])
-                    lab, n_ = label(inner, structure=np.ones((3, 3)))
-                    for k in range(1, n_ + 1):
-                        comp = lab == k
-                        sz = int(comp.sum())
-                        if sz < 5 or sz > 2500:           # (under 5 px: the render's own edge noise)
+                    ring = binary_dilation(comp, iterations=2) & ~comp
+                    # (shut in by several pieces together, only a sliver counts: a skirt showing between its two
+                    # ruffles is its own, as made; a single piece over it, any patch up to 2500 px)
+                    direct = {info["name"] for info in cols.values() if un in info.get("under", [])}
+                    ring_ps = {g for g in s_ if g in name_col and (mask(name_col[g]) & ring).sum() > 0.1 * ring.sum()}
+                    if len(ring_ps) > 1 and sz > 400 and not (ring_ps <= direct and len(direct) == 1):
+                        continue
+                    if ring.any() and over[ring].mean() > 0.9:
+                        # (the same cloth in the same colour beneath, as the frock coat under its own skirt where
+                        # they're sewn together, shows nothing: only a piece of another colour is a fault)
+                        wc_in = cols[name_col[un]].get("worn", "")
+                        ring_cols = {cols[name_col[g]].get("worn", "") for g in s_ if g in name_col
+                                     and (mask(name_col[g]) & ring).sum() > 0.2 * ring.sum()}
+                        if wc_in and ring_cols == {wc_in}:
                             continue
-                        ring = binary_dilation(comp, iterations=2) & ~comp
-                        if ring.any() and over[ring].mean() > 0.9:
-                            total += sz
-                            where.append((v, info["name"], un, sz))
+                        total += sz
+                        where.append((v, "+".join(sorted(s_)), un, sz))
         out[nm] = (total, where)
     return out
 

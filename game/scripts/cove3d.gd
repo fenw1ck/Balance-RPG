@@ -103,20 +103,15 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "PirateKit"
 	fig.add_child(kit)
-	fig.set_meta("wear", "pirate: shirt, red sash, cutlass at the hip, eye patch, tricorn hat")
+	fig.set_meta("wear", "pirate: shirt, red sash with a hanging end, cutlass at the hip, eye patch on a string, tricorn hat")
 	# sewn (owner, 29 Dec 2026): the open shirt, the sash over it, the trousers
-	TownDress.sewn(fig, [["trousers", "trouser_col"], ["vshirt", "top_col"], ["sash", Color("c8243a")]])
+	TownDress.sewn(fig, [["trousers", "trouser_col"], ["vshirt", "top_col"], ["sash", Color("c8243a")], ["sashtail", Color("c8243a")]])
 	TownDress.sewn_hair(fig)
 	# the cutlass at the left hip, clear of the body (owner, 30 Dec 2026), and the tricorn: a crown with its top
 	# and a brim 1 mm thin turned up into three corners
 	kit.add_child(BodyWrap.cutlass(fig, Color("c8c8d0"), Color("3a2a1a")))
 	# the eye patch over one eye, on the face (it had floated in front of it)
-	var eyes := BodyWrap.eye_centres(fig)
-	var eye: Vector3 = eyes[0] if k % 2 else eyes[1]
-	var front := INF
-	for q in BodyWrap.skull_points(fig):
-		if absf(q.x - eye.x) < 0.015 and absf(q.y - eye.y) < 0.015:
-			front = minf(front, q.z)
-	var patch := A.box(Vector3(0.045, 0.04, 0.006), Color("111111"), Vector3(eye.x, eye.y, (front if front < INF else eye.z - 0.012) - 0.004))
-	kit.add_child(patch)
+	# (shaped to the brow, the nose's bridge and the cheekbone, its string over the temples and above the ears:
+	# owner, 30 Dec 2026)
+	kit.add_child(BodyWrap.eye_patch(fig, k % 2 == 0))
 	kit.add_child(BodyWrap.tricorn(fig, Color("1e1a1a")))

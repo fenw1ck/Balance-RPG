@@ -660,6 +660,134 @@ static func ring_at(fig: Node3D, y: float, y_back: float, n := 24, e := 0.006) -
 	return out
 
 
+## An eye patch (owner, 30 Dec 2026): along its top the line of the eyebrow, down its inner side along the bridge of
+## the nose, along its bottom the cheekbone, rounder at the outer side; lying on the face over the eye. Its string
+## leaves it at both sides, crosses over each temple and runs above the ears to the back of the head, on the hair.
+static func eye_patch(fig: Node3D, right: bool, col := Color("111111"), cord := Color("1a1a1a")) -> Node3D:
+	var n := Node3D.new()
+	n.name = "eye_patch"
+	var eyes := eye_centres(fig)
+	var eye: Vector3 = eyes[1] if right else eyes[0]
+	var other: Vector3 = eyes[0] if right else eyes[1]
+	var sx := 1.0 if eye.x > other.x else -1.0             # (outward, toward this side's temple)
+	var skull := skull_points(fig)
+	var eye_pts := PackedVector3Array()                    # (the eyeball stands out of the face: over it too)
+	for em in fig.find_children("eyes", "MeshInstance3D", true, false):
+		eye_pts.append_array(posed(fig, em))
+	var face_z := func(x: float, y: float) -> float:      # (the face's front at x, y: figures face -z)
+		var zf := INF
+		for q in skull:
+			if absf(q.x - x) < 0.008 and absf(q.y - y) < 0.008:
+				zf = minf(zf, q.z)
+		for q in eye_pts:
+			if absf(q.x - x) < 0.006 and absf(q.y - y) < 0.006:
+				zf = minf(zf, q.z)
+		return zf
+	# its outline round the eye, in metres across (outward +) and up
+	var outline := []
+	var NO := 32
+	for i in NO:
+		var t := TAU * i / NO                             # 0 outward, PI/2 up, PI toward the nose
+		var c := cos(t)
+		var sn := sin(t)
+		var ru := 0.029 if c > 0.0 else 0.021             # (rounder and wider out, straighter by the nose)
+		var rv := 0.021 if sn > 0.0 else 0.024
+		var u := c * ru
+		var v := sn * rv
+		if sn > 0.0:                                      # (the top: the brow's arch, highest a little outside the middle)
+			v = sn * rv * (0.85 + 0.25 * exp(-pow((c - 0.25) / 0.6, 2.0)))
+		if c < -0.6:                                      # (the inner side: straight down the nose's bridge)
+			u = -ru * (0.92 + 0.08 * absf(sn))
+		if sn < 0.0:                                      # (the bottom: the cheekbone, lower toward the outside)
+			v -= 0.004 * maxf(0.0, c)
+		outline.append(Vector2(u, v))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var RINGS := 4
+	var pts := []
+	for k in RINGS + 1:
+		var f := float(k) / RINGS
+		var ring := []
+		for i in NO:
+			var o: Vector2 = outline[i] * f
+			var x := eye.x + sx * o.x
+			var y := eye.y + o.y
+			var zf: float = face_z.call(x, y)
+			if zf == INF:
+				zf = eye.z - 0.012
+			ring.append(Vector3(x, y, zf - 0.0045 - 0.002 * (1.0 - f)))
+		pts.append(ring)
+	# (eased round each ring, never in toward the face: the face sampled point by point had left its edge jagged)
+	for k in range(1, RINGS + 1):
+		for _pass in 2:
+			var zs := []
+			for i in NO:
+				zs.append(minf((pts[k][(i + NO - 1) % NO].z + 2.0 * pts[k][i].z + pts[k][(i + 1) % NO].z) / 4.0, pts[k][i].z))
+			for i in NO:
+				var p: Vector3 = pts[k][i]
+				p.z = zs[i]
+				pts[k][i] = p
+	for k in RINGS:
+		for i in NO:
+			var a: Vector3 = pts[k][i]
+			var b: Vector3 = pts[k][(i + 1) % NO]
+			var c2: Vector3 = pts[k + 1][(i + 1) % NO]
+			var d: Vector3 = pts[k + 1][i]
+			for p in [a, b, c2, a, c2, d]:
+				st.add_vertex(p)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "eye_patch_cloth"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.8
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	n.add_child(mi)
+	# the string: from the patch's outer side over this temple, and from its inner side up across the brow over the
+	# other temple; both above the ears to the back of the head, lying on the hair
+	var heads := PackedVector3Array(skull)
+	for hm in fig.find_children("garment_hair_*", "MeshInstance3D", true, false):
+		heads.append_array(posed(fig, hm))
+	var hc := Vector3((eyes[0].x + eyes[1].x) * 0.5, (eyes[0].y + eyes[1].y) * 0.5, (eyes[0].z + eyes[1].z) * 0.5 + 0.085)
+	var on_head := func(a: float, y: float) -> Vector3:   # (a: 0 the front, + toward +x)
+		var r := 0.06
+		for q in heads:
+			if absf(q.y - y) < 0.007:
+				var dq := Vector2(q.x - hc.x, q.z - hc.z)
+				var aq := atan2(dq.x, -dq.y)
+				if absf(wrapf(aq - a, -PI, PI)) < 0.06:
+					r = maxf(r, dq.length())
+		return Vector3(hc.x + sin(a) * (r + 0.0025), y, hc.z - cos(a) * (r + 0.0025))
+	var a_eye := atan2(eye.x - hc.x, -(eye.z - hc.z))
+	var y0 := eye.y + 0.012
+	for side in [1.0, -1.0]:
+		var path := PackedVector3Array()
+		var start: Vector3 = pts[RINGS][0] if side > 0 else pts[RINGS][int(NO * 0.4)]
+		path.append(start)
+		var a_from := a_eye + sx * (0.32 if side > 0 else -0.25)
+		var a_to := sx * PI * 0.97 if side > 0 else -sx * PI * 0.97
+		var NP := 18
+		var ys := []
+		for j in range(1, NP + 1):
+			var t := float(j) / NP
+			# (up over the temple to above the ear, then level round the back; the inner one first up across
+			# the forehead, above the other brow, to the other temple)
+			var y := eye.y + 0.045 - (0.045 - 0.012) * pow(1.0 - minf(1.0, t * 2.2), 2.0)
+			if side < 0:
+				y = eye.y + 0.045 + 0.02 * sin(PI * minf(1.0, t * 2.5))
+			ys.append(y)
+		for j in range(1, NP + 1):
+			var t := float(j) / NP
+			var a := lerpf(a_from, a_to, t)
+			path.append(on_head.call(a, ys[j - 1]))
+		var tb := tube(path, 0.0018, cord, 5)
+		tb.name = "eye_patch_cord"
+		n.add_child(tb)
+	return n
+
+
 ## The skull as it stands: the body's head points only (no hair), for things worn on the head itself.
 static func skull_points(fig: Node3D) -> PackedVector3Array:
 	var key := "skull|" + String(fig.get_meta("body", "")) + "|" + _key(fig)
@@ -1315,6 +1443,8 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 			sm.set_shader_parameter("detail_on", 1.0)
 			sm.set_shader_parameter("detail_plain", float(d.get("plain", 0.64)))
 			var bsm := body.get_surface_override_material(0) as ShaderMaterial
+			if String(d.get("hides", "")) == "none":       # (a piece standing off the clothes: hides nothing)
+				bsm = null
 			if bsm:
 				# (trousers and boots: the body's second hidden part; the shirt's the first)
 				var hd := String(d.get("hides", ""))
@@ -1335,6 +1465,14 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 				bsm.set_shader_parameter("hide_erode", maxf(float(bsm.get_shader_parameter("hide_erode")) if bsm.get_shader_parameter("hide_erode") != null else 0.0, float(d.get("hide_erode", 6.0))))
 				if hd != "boots":
 					bsm.set_shader_parameter("trousers_off" if hd == "trousers" else "top_off", 1.0)
+	# embroidery in its own colours, by the piece's texture places (owner, 30 Dec 2026: flowers along a skirt's sides)
+	if d.has("embroidery"):
+		var ep := "res://assets/people/kit/%s_%s.png" % [String(d.embroidery), String(fig.get_meta("body", "f_medium"))]
+		if ResourceLoader.exists(ep):
+			sm.set_shader_parameter("emb_tex", load(ep))
+			sm.set_shader_parameter("emb_on", 1.0)
+	if int(d.get("lining", 0)) == 1:                   # (shirts and tops: their inside white with a hint of them)
+		sm.set_shader_parameter("lining", 1.0)
 	if not d.has("map") and d.has("plain"):            # (a skirt the same colour as its top: owner, 30 Dec 2026)
 		sm.set_shader_parameter("flat_plain", float(d.plain))
 	mi.set_meta("under", d.get("under", []))
@@ -2178,14 +2316,17 @@ static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper :=
 ## A tricorn (owner, 30 Dec 2026): a round crown with its top, holding the head and hair, and a brim 1 mm thin
 ## turned up into three sides, its three corners (one in front, two behind) standing out level.
 static func tricorn(fig: Node3D, col: Color) -> Node3D:
+	# (owner, 30 Dec 2026, from a felt tricorn: a rounded crown, the brim turned up steeply into three flaps that
+	# meet in three corners, each flap pinned to the crown with a button at its top)
 	var seat := hat_seat(fig)
 	var rb: float = seat[1] + 0.008
-	var h := 0.105
+	var h := 0.105                                       # (the crown's straight band; its dome above)
+	var dh := 0.045                                      # (the dome's rise)
 	var n := Node3D.new()
 	n.name = "hat"
 	n.transform = Transform3D(seat[2], seat[0])
 	var cm := CylinderMesh.new()
-	cm.top_radius = rb * 0.9
+	cm.top_radius = rb * 0.98
 	cm.bottom_radius = rb
 	cm.height = h
 	cm.radial_segments = 28
@@ -2194,34 +2335,37 @@ static func tricorn(fig: Node3D, col: Color) -> Node3D:
 	crown.name = "hat_crown"
 	crown.mesh = cm
 	crown.position = Vector3(0, h * 0.5, 0)
-	crown.set_meta("hat_crown", [rb, rb * 0.9, h])
-	var dome := MeshInstance3D.new()                    # the crown's top, rounded
+	crown.set_meta("hat_crown", [rb, rb * 0.98, h])
+	var dome := MeshInstance3D.new()                    # the crown's top, well rounded
 	var sm := SphereMesh.new()
-	sm.radius = rb * 0.9
-	sm.height = 0.05
+	sm.radius = rb * 0.98
+	sm.height = rb * 0.98
 	sm.is_hemisphere = true
+	sm.radial_segments = 28
+	sm.rings = 10
 	dome.mesh = sm
 	dome.position = Vector3(0, h - 0.0005, 0)
-	dome.scale = Vector3(1, 0.6, 1)
-	# the brim: from the crown's foot out, flat near it, then turned up, least at the three corners
+	dome.scale = Vector3(1, dh / (rb * 0.98), 1)
+	# the brim: out from the crown's foot, then turned up steeply between the corners and leaning in at the top
+	# to the crown, where it's pinned; flat and pointed at the three corners (the front and both back corners)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var NA := 72
-	var NRr := 10
+	var NA := 120
+	var NRr := 12
 	var grid := []
 	for i in NA + 1:
-		var a := TAU * i / NA                             # 0: the front (-z)
-		var corner := pow(maxf(0.0, cos(3.0 * a)), 4.0)
-		var reach := 0.05 + 0.035 * corner
-		var lift := 1.0 - corner                          # (turned up between the corners)
+		var a := TAU * i / NA                             # 0: the front (-z), a corner
+		var corner := pow(maxf(0.0, cos(3.0 * a)), 10.0)
+		var reach := 0.068 + 0.03 * corner
+		var lift := 1.0 - corner
 		var ring := []
 		var r := rb
-		var y := 0.0
-		var ang := 0.0
+		var y := 0.004
+		var ang := deg_to_rad(18.0) * corner                 # (the corners tip up a little)
 		for k in NRr + 1:
 			var t := float(k) / NRr
 			if k > 0:
-				ang = lift * deg_to_rad(82.0) * clampf((t - 0.25) / 0.35, 0.0, 1.0)
+				ang = maxf(ang, lift * deg_to_rad(104.0) * clampf((t - 0.12) / 0.55, 0.0, 1.0))
 				r += cos(ang) * reach / NRr
 				y += sin(ang) * reach / NRr
 			ring.append(Vector3(sin(a) * r, y, -cos(a) * r))
@@ -2245,7 +2389,26 @@ static func tricorn(fig: Node3D, col: Color) -> Node3D:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		(m as MeshInstance3D).material_override = mat
 		n.add_child(m)
-	hat_press(fig, n.transform, rb - 0.003, rb * 0.9 - 0.003, h - 0.004)
+	# a brass button pinning each flap to the crown, at the flap's top
+	for j in 3:
+		var a := PI / 3.0 + TAU * j / 3.0
+		var i := int(round(a / TAU * NA))
+		var top: Vector3 = grid[i][NRr]
+		var outv := Vector3(sin(a), 0, -cos(a))
+		var b := MeshInstance3D.new()
+		b.name = "hat_button"
+		var bs := SphereMesh.new()
+		bs.radius = 0.006
+		bs.height = 0.012
+		b.mesh = bs
+		b.position = top - Vector3(0, 0.012, 0) + outv * 0.004
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color("b08d3a")
+		bm.metallic = 0.6
+		bm.roughness = 0.4
+		b.material_override = bm
+		n.add_child(b)
+	hat_press(fig, n.transform, rb - 0.003, rb * 0.98 - 0.003, h - 0.004)
 	return n
 
 
@@ -2273,9 +2436,32 @@ static func cutlass(fig: Node3D, steel: Color, grip: Color) -> Node3D:
 			cnt += 1
 	zc /= maxf(cnt, 1)
 	hy = belt_y
-	var root := Vector3(side + 0.045, hy, zc + 0.02)
+	# (against the hip, inside the hanging hand: owner, 30 Dec 2026, it had hung out beyond the hand; in life the
+	# hand is outermost and the sword hangs against the hip)
+	# (the hip itself, not the hand hanging beside it: the body without its arms)
+	# (its grip at the sash, the blade down the outside of the thigh: clear of the widest of hip and thigh it
+	# passes, and of the clothes on them)
+	hy = belt_y - 0.05
+	var hip := surface_point(fig, hy, PI / 2)
+	side = 0.0
+	var off := float(fig.get_meta("cutlass_off", 0.024))
+	var legs0 := body_points(fig)
+	for q in legs0:                                         # (the widest of the hip and the top of the thigh)
+		if q.y < hy + 0.14 and q.y > hy - 0.2 and q.x > 0.0 and absf(q.z - hip.z) < 0.12:
+			side = maxf(side, q.x)
+	var root := Vector3(side + off, hy, hip.z + float(fig.get_meta("cutlass_back", 0.0)))
+	# (and down along the outside of the leg as it stands: its tip as far out as the leg below it, and more)
+	var lean := 0.0
+	var legs := body_points(fig)                            # (the body without its arms and hands)
+	for i in 12:
+		var dy := 0.2 + 0.4 * i / 11.0
+		var lx := 0.0
+		for q in legs:
+			if absf(q.y - (hy - dy)) < 0.015 and q.x > 0.0 and absf(q.z - hip.z) < 0.12:
+				lx = maxf(lx, q.x)
+		lean = maxf(lean, atan2(lx + off - root.x, dy))
 	n.position = root
-	n.rotation = Vector3(-0.42, 0.0, 0.12)                 # hanging down and back, its tip out from the leg
+	n.rotation = Vector3(-0.15, 0.0, clampf(lean, 0.0, 0.18))  # hanging down and back along the leg, inside the hand
 	var mk := func(nm: String, size: Vector3, pos: Vector3, c: Color) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = nm

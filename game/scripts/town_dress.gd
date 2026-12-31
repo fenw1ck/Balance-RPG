@@ -41,6 +41,12 @@ static func figure(name: String) -> Node3D:
 			sm.set_shader_parameter("top_col", Color(minf(t.r / 0.64, 1.0), minf(t.g / 0.64, 1.0), minf(t.b / 0.64, 1.0)))
 			sm.set_shader_parameter("trouser_col", Color(String(ok.trousers)))
 			sm.set_shader_parameter("boot_col", Color(String(ok.boots)))
+		# (and each sewn piece in the colour it was approved in: the colours are the owner's, 30 Dec 2026)
+		var worn: Dictionary = ok.get("worn", {})
+		for c in fig.find_children("*", "MeshInstance3D", true, false):
+			var gk := String(c.get_meta("kit_garment", ""))
+			if worn.has(gk):
+				c.set_meta("kit_colour", "#" + String(worn[gk]))
 	BodyWrap.bind_kit(fig)                     # everything worn follows the bone it sits on
 	return fig
 
@@ -191,7 +197,10 @@ static func dress(fig: Node3D, town: String, k: int, col: Color) -> void:
 			st.set_meta("kit_garment", String(g[0]))
 			st.set_meta("kit_colour", String(g[1]))
 			gk.add_child(st)
-	elif "turtleneck" in String(fig.get_meta("wear", "")):               # a turtleneck's thick collar, taller behind
+	# (not over the sewn sweater, whose turtleneck is its own: owner, 30 Dec 2026, Carla DeWilde's old red collar
+	# stood at her jaw over it with no purpose)
+	elif "turtleneck" in String(fig.get_meta("wear", "")) and not (fig.find_child("SewnKit", false, false) != null
+			and fig.find_child("SewnKit", false, false).find_child("sweater", false, false) != null):   # a turtleneck's thick collar, taller behind
 		var holder: Node3D = null
 		for c in fig.get_children():
 			if String(c.name).ends_with("Kit"):

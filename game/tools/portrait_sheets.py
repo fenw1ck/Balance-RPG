@@ -74,8 +74,17 @@ def card(src, name, p):
             for ln in textwrap.wrap(item, 30):
                 d.text((x, y), ln, fill=(40, 40, 40), font=f)
                 y += 27
+    worn = info.get("worn_colours")
     cols = info.get("colours", {})
-    if cols:
+    if worn:
+        y += 14
+        d.text((x, y), "Colours shown:", fill=(20, 20, 20), font=fb)
+        y += 32
+        for k, v in worn:
+            d.rectangle((x, y, x + 26, y + 22), fill="#" + v, outline=(60, 60, 60))
+            d.text((x + 36, y), "%s #%s" % (k, v), fill=(40, 40, 40), font=f)
+            y += 30
+    elif cols:
         y += 14
         d.text((x, y), "Colours shown:", fill=(20, 20, 20), font=fb)
         y += 32

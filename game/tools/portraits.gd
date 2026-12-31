@@ -25,7 +25,8 @@ func _initialize():
 	root.add_child(stage)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("e9e4da")
+	# (the measured checks render on a background no cloth is: a garment's light inside had read as a gap)
+	env.background_color = Color(OS.get_environment("PORTRAITS_BG")) if OS.get_environment("PORTRAITS_BG") != "" else Color("e9e4da")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
 	env.ambient_light_energy = 0.55
@@ -104,6 +105,28 @@ func _info(fn: String) -> void:
 		d.colours = {"top": Color(t.r * 0.64, t.g * 0.64, t.b * 0.64).to_html(false),
 			"trousers": (sm.get_shader_parameter("trouser_col") as Color).to_html(false),
 			"boots": (sm.get_shader_parameter("boot_col") as Color).to_html(false)}
+	# (each garment worn as its own piece by its own colour, as it shows: owner, 30 Dec 2026, Carla DeWilde's card
+	# gave the body's red for a sweater worn in brown)
+	var worn := {}
+	var order := []
+	for mi in fig.find_children("*", "MeshInstance3D", true, false):
+		var gname := String(mi.name).trim_prefix("garment_") if String(mi.name).begins_with("garment_") else ""
+		if gname == "" or gname.begins_with("hair_") or not (mi as MeshInstance3D).is_visible_in_tree():
+			continue
+		var gm := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if gm == null or gm.get_shader_parameter("col") == null:
+			continue
+		var gc: Color = gm.get_shader_parameter("col")
+		var shown := Color(gc.r * 0.64, gc.g * 0.64, gc.b * 0.64) if gm.get_shader_parameter("flat_plain") != null \
+			and float(gm.get_shader_parameter("flat_plain")) < 0.99 else gc
+		if not worn.has(gname):
+			order.append(gname)
+		worn[gname] = shown.to_html(false)
+	if order.size() > 0:
+		var lst := []
+		for gname in order:
+			lst.append([gname.replace("_", " "), worn[gname]])
+		d["worn_colours"] = lst
 	var fa := FileAccess.open(fn + "_info.json", FileAccess.WRITE)
 	fa.store_string(JSON.stringify(d))
 	fa.close()
@@ -185,7 +208,11 @@ func _layer_colours() -> void:
 			gi += 1
 			col = Color8((gi * 53) % 200 + 40, (gi * 97) % 200 + 40, (gi * 151) % 200 + 40)
 			var hx := col.to_html(false)
-			key[hx] = {"name": nm.trim_prefix("garment_"), "under": mi.get_meta("under", [])}
+			var wc := ""
+			var om := mi.material_override as ShaderMaterial
+			if om != null and om.get_shader_parameter("col") != null:
+				wc = (om.get_shader_parameter("col") as Color).to_html(false)
+			key[hx] = {"name": nm.trim_prefix("garment_"), "under": mi.get_meta("under", []), "worn": wc}
 		elif nm.begins_with("garment_hair"):
 			col = Color(0, 1, 1)
 		if nm.begins_with("garment_") and not nm.begins_with("garment_hair"):

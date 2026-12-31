@@ -254,9 +254,10 @@ static func dress(fig: Node3D, k: int) -> void:
 	fig.add_child(kit)
 	var g: Color = GLOW[k % GLOW.size()]
 	# sewn (owner, 29 Dec 2026): the work shirt and trousers; at work, the leather apron over them
-	TownDress.sewn(fig, [["workshirt", top], ["trousers", bottom]] + ([] if festive else [["leatherapron", Color("3a2a1e")]]))
+	TownDress.sewn(fig, [["workshirt", top], ["trousers", bottom]] + ([] if festive else [["leatherbib", Color("3a2a1e")], ["leatherapron", Color("3a2a1e")]]))
+	# (owner, 30 Dec 2026: the forge's apron, leather, fireproof, 4 mm thicker; the same bib, halter and pockets)
 	TownDress.sewn_hair(fig)
-	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather apron; soot; a glowing thread at the collar")
+	fig.set_meta("wear", "festive: glowing collar and sash" if festive else "work shirt; leather forge apron (fireproof) with a bib, halter neck and pockets, soot on it")
 	if festive:                           # glowing trim: collar, cuffs and a sash
 		# round the neck, on it, one string of beads evenly spaced and touching all the way round (owner, 26 Dec
 		# 2026: they bunched, and from each side they looked different)
@@ -309,13 +310,15 @@ static func dress(fig: Node3D, k: int) -> void:
 	else:                                 # soot smudges, a leather apron, one glowing thread at the collar
 		# the apron: a fitted panel from the chest to the knee, on the front; soot on it; a glowing thread at the
 		# collar following the neck
-		for i in 3:                       # (soot on the apron)
-			kit.add_child(A.ball(0.02, Color("2a2420"), BodyWrap.surface_point(fig, 1.2 - i * 0.07, -0.3 + i * 0.3, 0.03)))
+		# (the soot drawn on the leather now, flat: 30 Dec 2026, its balls stood through the apron's bib)
 		var eyes := BodyWrap.eye_centres(fig)
 		var ny: float = (eyes[0].y + eyes[1].y) * 0.5 - 0.19
 		var arc := PackedVector3Array()
 		for i in 9:
 			arc.append(BodyWrap.surface_point(fig, ny, lerpf(-1.0, 1.0, i / 8.0), 0.012))
-		var thread := BodyWrap.tube(arc, 0.006, g)
-		thread.material_override = A.mat(g, 2.4)
-		kit.add_child(thread)
+		# (put away for now: 30 Dec 2026, worn as a loose tube round the neck it read as a necklace and, where it
+		# showed in the shirt's opening, a blue rectangle; to come back sewn into the collar if the owner wants it)
+		if false:
+			var thread := BodyWrap.tube(arc, 0.006, g)
+			thread.material_override = A.mat(g, 2.4)
+			kit.add_child(thread)
