@@ -103,7 +103,7 @@ static func dress(fig: Node3D, k: int) -> void:
 	var kit := Node3D.new()
 	kit.name = "PirateKit"
 	fig.add_child(kit)
-	fig.set_meta("wear", "pirate: shirt, red sash with a hanging end, cutlass at the hip, eye patch on a string, tricorn hat")
+	fig.set_meta("wear", "pirate: shirt, red sash with a hanging end, cutlass at the hip, eye patch on two strings tied at the back, tricorn hat")
 	# sewn (owner, 29 Dec 2026): the open shirt, the sash over it, the trousers
 	TownDress.sewn(fig, [["trousers", "trouser_col"], ["vshirt", "top_col"], ["sash", Color("c8243a")], ["sashtail", Color("c8243a")]])
 	TownDress.sewn_hair(fig)
@@ -113,5 +113,6 @@ static func dress(fig: Node3D, k: int) -> void:
 	# the eye patch over one eye, on the face (it had floated in front of it)
 	# (shaped to the brow, the nose's bridge and the cheekbone, its string over the temples and above the ears:
 	# owner, 30 Dec 2026)
-	kit.add_child(BodyWrap.eye_patch(fig, k % 2 == 0))
+	var right := k % 2 == 0
+	TownDress.after_kit(fig, func(): kit.add_child(BodyWrap.eye_patch(fig, right)))
 	kit.add_child(BodyWrap.tricorn(fig, Color("1e1a1a")))

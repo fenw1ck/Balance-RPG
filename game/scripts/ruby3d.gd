@@ -324,4 +324,4 @@ static func dress(fig: Node3D, k: int) -> void:
 			thread.material_override = A.mat(g, 2.4)
 			kit.add_child(thread)
 		# (a headlamp instead: owner, 30 Dec 2026)
-		kit.add_child(BodyWrap.headlamp(fig))
+		TownDress.after_kit(fig, func(): kit.add_child(BodyWrap.headlamp(fig)))

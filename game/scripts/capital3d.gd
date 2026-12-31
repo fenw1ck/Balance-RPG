@@ -281,11 +281,11 @@ static func dress(fig: Node3D, k: int) -> void:
 			# (owner, 30 Dec 2026, inside out: the shirt, the waistcoat to the top of the hips, the frock coat open
 			# down the front over it, its tails sewn on at its hem behind; the trousers)
 			TownDress.sewn(fig, [["trousers", "trouser_col"], ["dressshirt", Color("ece6da")], ["waistcoat", Color("a8323a")],
-				["frockcoat", coat], ["tails", coat], ["frockfront", coat], ["frockcollar", coat.lightened(0.14)]])
+				["frockcoat", coat], ["tails", coat], ["frockcollar", coat.lightened(0.14)]])
 			# (owner, 30 Dec 2026: the frock coat's front continuous, its skirt all round; buttoned to the chest and
 			# above that a broad collar and lapels, a double triangle, never touching the neck)
 			kit.add_child(BodyWrap.hat(fig, Color("1a1a22"), 0.055, 0.2, 1.0, 0.003, 16))   # the top hat
-			fig.set_meta("wear", "frock coat, gold-edged; red waistcoat, trousers, top hat")
+			fig.set_meta("wear", "frock coat, notched collar, gold-edged, knot buttons; red waistcoat, trousers, top hat")
 		1:                                            # flamenco: fitted to the knee, then the ruffles
 			var red := Color("c8243a") if k % 2 == 0 else Color("1e1a22")
 			Appearance.paint(fig, "top_col", red)

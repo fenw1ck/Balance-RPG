@@ -82,6 +82,13 @@ func _process(_d) -> bool:
 		return false
 	f += 1
 	var fn := "%s/%s" % [out, String(names[i]).validate_filename()]
+	# (the idle held at one moment for every view and every run, so the checks see the same pose each time: played on
+	# in real time, where the hands and hems lay changed from run to run with the machine's speed; 31 Dec 2026)
+	if f >= 1:
+		var ap := fig.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap and ap.current_animation != "":
+			ap.seek(float(OS.get_environment("PORTRAITS_T")) if OS.get_environment("PORTRAITS_T") != "" else 0.6, true)
+			ap.speed_scale = 0.0
 	if f == 2 and OS.get_environment("PORTRAITS_ID") != "":
 		_id_colours()
 	if f == 2:                                               # square to the way the body faces (the idle turns a little)

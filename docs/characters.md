@@ -432,3 +432,53 @@ Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, 
 - Joyce: embroidery in a V down the front and round the wrists, and the skirt's flowers up the full length of each side.
 - Tina: the front locks pool on the collarbone.
 - Checks: the character suite, fit test and garment checks all pass for the 18 test people.
+
+### Owner's notes, 31 Dec 2026 (11:07)
+
+- **Wren:**
+  - Remove the navy bar that crosses from the short side to the long side.
+  - The gold rises up one side, goes round the neck and comes down the other side, following the collar's two-triangle cut line.
+  - The collar is folded down flat against the coat, about 0.1 mm off it.
+  - The first triangle point is a third of the way from the shoulder to the centre line, at the collarbone. The second tip is where the breast begins, in the inner third toward the centre line.
+  - The collar ends at the base of the breastbone, on the centre line.
+  - Just below that is a pair of gold knot buttons about 1/2" across: the first of three pairs, the last at the belt line or hips.
+- **Ember:**
+  - The apron should sag against the body, not out from it. The bow is approved ("looks fantastic").
+  - The sides of the bib taper in a curve from the shoulder strap to the waist tie: narrower at the top than at the waist.
+- **Ash:** the obi bow has the same width as the band: the knot as tall as the band, and the loops and ends as wide, the loops keeping their length. Rule: a ribbon stays the same width when it's tied in a knot on the same piece.
+- **Joyce:** there's a small gap where the skirt is sewn onto the shirt. The skirt's side embroidery should extend up the sides of the dress, over the ribs and hips.
+- **Kim:** there's a string up under the hat, but none going behind the ear. There should be two strings, tied to hold the patch on with pressure.
+- **Woody:**
+  - A big centre pocket on the bib, covering 70% of it.
+  - The smudges sit on the topmost layer, with more running up from the knee smudges to each pocket along the line of the thigh.
+  - The pockets are deeper (longer, not wider), with smudges on them, especially at the open top edge and on the apron just behind it, as if dirty tools or hands had gone in and out.
+- **Joy:** no leggings, and sandals: a sole with two bands across the foot, a band along the top outside of the foot, and a strap round the heel (reference uploaded 11:07).
+- **Hugh:**
+  - The V at the base of the hood's opening sits between the collarbones, on the centre line.
+  - At the back, the hood tucks in toward the top of the back; in profile it currently keeps going outward.
+- **Rule:** use a free sewing pattern to mock up each garment first (crop-hoodie pattern uploaded 11:07). The hood's excess cloth is never part of the piece first added to the garment, so its shape returns to the neck seam a little tighter while keeping its puff and sag.
+- **Tina:** in front view, the hair widens where it meets the shoulder and collarbone, spills out wide, then tapers to a rounded point at the breasts.
+
+### 31 Dec 2026, 11:07 and 11:12 round: done
+
+- **Wren:**
+  - The navy front strip is gone.
+  - The collar is rebuilt as a notched collar lying flat on the coat. It runs from the base of the breastbone up to the lapel's tip where the breast begins, then the notch, then the collar's point at the collarbone, then round the back.
+  - A gold border runs along its whole cut line and on down the coat's front edge, with three pairs of gold knot buttons about 13 mm across, the last pair at the hips.
+  - The coat's neckline already lies wider than your points, so they sit a few centimetres out from its edge. The lapel tip is just inside halfway to the centre line; in the inner third it would have been 5 mm wide.
+  - The collar stands 7.5 mm off the coat rather than 0.1 mm, because the coat moves a few millimetres in the idle and came up through it at 3 mm.
+- **Ember:** the bib lies against the body below the bust, its sides curving out from the straps to the waist. The bow is unchanged.
+- **Ash:** the bow uses the obi band's ribbon width throughout, with the knot as tall as the band (rule 154).
+- **Joyce:**
+  - the skirt sits higher under the tunic's hem, so no gap shows;
+  - the skirt's side flowers continue up over the hips and ribs.
+- **Kim:** the strings run one over each ear, resting on it, and meet at the back on the centre line in a small bow with hanging ends, above the ponytail's root. The strings and Woody's headlamp are now fitted after the hair is on; before, they had lain on the bare skull, under the hair.
+- **Woody:**
+  - a big centre pocket covering about 70% of the bib;
+  - skirt pockets 8 cm deeper;
+  - soot running up from the knees along the thighs to the pockets, and at the pockets' openings and just above.
+- **Joy:** bare legs and sandals: a sole, two bands across the foot, a band along the top outside and a heel strap.
+- **Hugh:**
+  - the V's point sits between the collarbones;
+  - at the back, the hood comes in to the neck seam, the way the pattern's hood piece does.
+- **Tina:** the front locks now face forward, so from the front they spill wide at the collarbone and taper to a rounded point at the breast.

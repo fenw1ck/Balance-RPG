@@ -841,42 +841,118 @@ static func eye_patch(fig: Node3D, right: bool, col := Color("111111"), cord := 
 	var heads := PackedVector3Array(skull)
 	for hm in fig.find_children("garment_hair_*", "MeshInstance3D", true, false):
 		heads.append_array(posed(fig, hm))
+	# (over the beard and every lock on the head too: under them, the strings had shown only in fragments)
+	for hm in fig.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(hm.name).to_lower()
+		if ("beard" in nm or "brow" in nm or "lock" in nm) and (hm as MeshInstance3D).is_visible_in_tree():
+			heads.append_array(posed(fig, hm))
 	var hc := Vector3((eyes[0].x + eyes[1].x) * 0.5, (eyes[0].y + eyes[1].y) * 0.5, (eyes[0].z + eyes[1].z) * 0.5 + 0.085)
 	var on_head := func(a: float, y: float) -> Vector3:   # (a: 0 the front, + toward +x)
 		var r := 0.06
 		for q in heads:
-			if absf(q.y - y) < 0.007:
+			if absf(q.y - y) < 0.011:
 				var dq := Vector2(q.x - hc.x, q.z - hc.z)
 				var aq := atan2(dq.x, -dq.y)
-				if absf(wrapf(aq - a, -PI, PI)) < 0.06:
+				if absf(wrapf(aq - a, -PI, PI)) < 0.09:
 					r = maxf(r, dq.length())
-		return Vector3(hc.x + sin(a) * (r + 0.0025), y, hc.z - cos(a) * (r + 0.0025))
+		return Vector3(hc.x + sin(a) * (r + 0.0045), y, hc.z - cos(a) * (r + 0.0045))
 	var a_eye := atan2(eye.x - hc.x, -(eye.z - hc.z))
 	var y0 := eye.y + 0.012
+	# (two strings, one over each ear, resting on it as a string would, meeting at the back of the head on its centre,
+	# tied there in a small bow with its ends hanging; owner, 31 Dec 2026 at 11:12)
+	var a_back := PI if sx > 0 else -PI                  # (the back, reached round this side or the other)
+	var y_ear := eye.y + 0.013                            # (the top of the ear, where it meets the head)
+	var y_tie := eye.y + 0.024                            # (above a ponytail's root, below the hat's brim: seen)
+	var tie := Vector3.ZERO
 	for side in [1.0, -1.0]:
 		var path := PackedVector3Array()
 		var start: Vector3 = pts[RINGS][0] if side > 0 else pts[RINGS][int(NO * 0.4)]
 		path.append(start)
+		# (outer: back along the temple to this ear; inner: up across the forehead above the other brow to that ear)
 		var a_from := a_eye + sx * (0.32 if side > 0 else -0.25)
-		var a_to := sx * PI * 0.97 if side > 0 else -sx * PI * 0.97
-		var NP := 18
-		var ys := []
+		var a_ear := sx * PI * 0.5 if side > 0 else -sx * PI * 0.5
+		var a_end := sx * PI if side > 0 else -sx * PI
+		var NP := 24
 		for j in range(1, NP + 1):
 			var t := float(j) / NP
-			# (up over the temple to above the ear, then level round the back; the inner one first up across
-			# the forehead, above the other brow, to the other temple)
-			var y := eye.y + 0.045 - (0.045 - 0.012) * pow(1.0 - minf(1.0, t * 2.2), 2.0)
-			if side < 0:
-				y = eye.y + 0.045 + 0.02 * sin(PI * minf(1.0, t * 2.5))
-			ys.append(y)
-		for j in range(1, NP + 1):
-			var t := float(j) / NP
-			var a := lerpf(a_from, a_to, t)
-			path.append(on_head.call(a, ys[j - 1]))
-		var tb := tube(path, 0.0018, cord, 5)
+			var a: float
+			var y: float
+			if t < 0.5:                                  # (to the ear)
+				var u := t / 0.5
+				a = lerpf(a_from, a_ear, u)
+				if side > 0:
+					y = lerpf(start.y, y_ear, _ease_in_out(u))
+				else:
+					y = lerpf(start.y, y_ear, _ease_in_out(u)) + 0.026 * sin(PI * u)
+			else:                                        # (over the ear and round the back to the tie)
+				var u := (t - 0.5) / 0.5
+				a = lerpf(a_ear, a_end, u)
+				y = lerpf(y_ear, y_tie, _ease_in_out(u)) + 0.004 * sin(PI * u)
+			path.append(on_head.call(a, y))
+		tie = path[path.size() - 1]
+		var tb := tube(path, 0.0022, cord, 5)
 		tb.name = "eye_patch_cord"
 		n.add_child(tb)
+	# the bow at the back: a small knot, two loops and two ends hanging down; out over a ponytail's root, which had
+	# hidden it, the strings' last stretch reaching it there
+	var outv := Vector3(tie.x - hc.x, 0.0, tie.z - hc.z).normalized()
+	var r_pt := Vector2(tie.x - hc.x, tie.z - hc.z).length()
+	for q in heads:
+		if q.y > y_tie - 0.05 and q.y < y_tie + 0.004:
+			var dq := Vector2(q.x - hc.x, q.z - hc.z)
+			if dq.normalized().dot(Vector2(outv.x, outv.z)) > 0.985:
+				r_pt = maxf(r_pt, dq.length() + 0.004)
+	var tie_out := Vector3(hc.x + outv.x * r_pt, y_tie, hc.z + outv.z * r_pt)
+	if tie_out.distance_to(tie) > 0.002:
+		for c_ in n.get_children():
+			if c_.name.begins_with("eye_patch_cord"):
+				pass
+		var bridge := tube(PackedVector3Array([tie + sidev_of(outv) * 0.012, tie_out]), 0.0022, cord, 5)
+		bridge.name = "eye_patch_cord"
+		n.add_child(bridge)
+		var bridge2 := tube(PackedVector3Array([tie - sidev_of(outv) * 0.012, tie_out]), 0.0022, cord, 5)
+		bridge2.name = "eye_patch_cord"
+		n.add_child(bridge2)
+		tie = tie_out
+	var sidev := Vector3.UP.cross(outv).normalized()
+	var knot := MeshInstance3D.new()
+	var km := SphereMesh.new()
+	km.radius = 0.0042
+	km.height = 0.0075
+	knot.mesh = km
+	var kmat := StandardMaterial3D.new()
+	kmat.albedo_color = cord
+	kmat.roughness = 0.8
+	knot.material_override = kmat
+	knot.position = tie + outv * 0.002
+	knot.name = "eye_patch_tie"
+	n.add_child(knot)
+	for sd in [1.0, -1.0]:
+		var lp := PackedVector3Array()
+		for k in 13:                                    # (a loop out to the side, drooping)
+			var th := TAU * k / 12.0
+			var q: Vector3 = tie + outv * (0.003 + 0.003 * sin(th)) + sidev * (sd * 0.012 * (1.0 - cos(th)) * 0.5 * 2.0) \
+				+ Vector3.UP * (-0.005 * (1.0 - cos(th)) * 0.5 + 0.0045 * sin(th))
+			lp.append(q)
+		var lt := tube(lp, 0.0018, cord, 5)
+		lt.name = "eye_patch_tie"
+		n.add_child(lt)
+		var ep := PackedVector3Array()                  # (an end hanging down)
+		for k in 7:
+			var t := k / 6.0
+			ep.append(tie + outv * (0.004 + 0.003 * t) + sidev * (sd * (0.002 + 0.006 * t)) + Vector3.DOWN * (0.04 * t))
+		var et := tube(ep, 0.0018, cord, 5)
+		et.name = "eye_patch_tie"
+		n.add_child(et)
 	return n
+
+
+static func sidev_of(outv: Vector3) -> Vector3:
+	return Vector3.UP.cross(outv).normalized()
+
+
+static func _ease_in_out(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
 
 
 ## The skull as it stands: the body's head points only (no hair), for things worn on the head itself.
@@ -1286,6 +1362,12 @@ static func bind_kit(fig: Node3D) -> void:
 				kit_garment(fig, String(c.get_meta("kit_garment")), gcol)
 				(c as Node3D).visible = false
 	hat_press_layers(fig)
+	# (things fitted over the hair and clothes once they're on: an eye patch's strings, a headlamp; made at dressing,
+	# before the hair was built, they had lain on the bare skull, under it; 31 Dec 2026)
+	if fig.has_meta("after_kit"):
+		for cb in fig.get_meta("after_kit"):
+			(cb as Callable).call()
+		fig.remove_meta("after_kit")
 	# a long coat: its skirts open in front, and its body and sleeves as shells over the body, in the colour its
 	# skirts were given (after the colour rule has run)
 	for kit in fig.get_children():
@@ -1556,6 +1638,15 @@ static func kit_garment(fig: Node3D, garment: String, col: Color) -> MeshInstanc
 				bsm.set_shader_parameter("hide_erode", maxf(float(bsm.get_shader_parameter("hide_erode")) if bsm.get_shader_parameter("hide_erode") != null else 0.0, float(d.get("hide_erode", 6.0))))
 				if hd != "boots":
 					bsm.set_shader_parameter("trousers_off" if hd == "trousers" else "top_off", 1.0)
+	# (what it leaves bare that had been painted on the body: sandals, the legs and feet; owner, 31 Dec 2026)
+	if d.has("bare"):
+		if "boots" in d.bare:
+			mi.set_meta("footwear", true)
+		var bb := fig.find_child("body", true, false) as MeshInstance3D
+		var bsm_b := bb.get_surface_override_material(0) as ShaderMaterial if bb else null
+		if bsm_b:
+			for part in d.bare:
+				bsm_b.set_shader_parameter(String(part) + "_off", 1.0)
 	# embroidery in its own colours, by the piece's texture places (owner, 30 Dec 2026: flowers along a skirt's sides)
 	if d.has("embroidery"):
 		var ep := "res://assets/people/kit/%s_%s.png" % [String(d.embroidery), String(fig.get_meta("body", "f_medium"))]

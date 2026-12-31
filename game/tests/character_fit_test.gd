@@ -1067,9 +1067,20 @@ func check_kit_garments(n: String, fig: Node3D) -> void:
 									worst_at = q
 					else:
 						var dv := (q - bp[best]).dot(bn[best].normalized())
+						# (footwear: a sole below the foot is outside it, whichever way the foot's side faces there;
+						# 31 Dec 2026, Joy's sandals, under her little toe)
+						var need_fw := 0.002
+						if g.has_meta("footwear") and q.y < bp[best].y - 0.001:
+							dv = maxf(dv, bp[best].y - q.y)
+						# (and under the foot's own underside, the sole is pressed into by the foot, as the toes
+						# push down through the idle: hidden beneath it, as a sole is)
+						if g.has_meta("footwear") and bn[best].normalized().y < -0.7:
+							dv = maxf(dv, need_fw)
 						if dv < worst:
 							worst = dv
 							worst_at = q
+							if OS.get_environment("FITDBG") != "":
+								print("  worst body ", g.name, " v ", gi, " q ", q, " body ", bp[best], " n ", bn[best].normalized(), " dv ", dv)
 			var tips: Array = g.get_meta("tips", [])
 			if tips.size() == 2:
 				tip_dy = maxf(tip_dy, absf(gp[int(tips[0])].y - gp[int(tips[1])].y))

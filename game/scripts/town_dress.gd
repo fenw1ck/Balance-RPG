@@ -244,6 +244,13 @@ static func people() -> Dictionary:
 ## Sewn garments put on a figure (owner, 29 Dec 2026: every town's clothes as single sewn pieces, Art-Assets
 ## sewn.py): each [kit garment's name, its colour: a part of the colour rule ("top_col", "trouser_col",
 ## "boot_col"), or a colour of its own], as stand-ins the binding puts on. "trousers" marks the sewn trousers worn.
+## Something to fit once the hair and clothes are on (an eye patch's strings, a headlamp): called after the kit.
+static func after_kit(fig: Node3D, cb: Callable) -> void:
+	var lst: Array = fig.get_meta("after_kit", [])
+	lst.append(cb)
+	fig.set_meta("after_kit", lst)
+
+
 static func sewn(fig: Node3D, items: Array) -> void:
 	var holder := fig.find_child("SewnKit", false, false) as Node3D
 	if holder == null:

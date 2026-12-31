@@ -88,10 +88,19 @@ def check(path, id_path, shade_path=None, lay_path=None):
     # isn't one)
     from scipy.ndimage import binary_dilation
     open_under = other & ~bleed
+    # (nor a sliver of a hand or arm lying against the cloth, joined to the rest of it beyond: a large stretch of
+    # skin is a limb, not the body seen through a pinhole; 31 Dec 2026, Arya Peckish's wrist by her sweater's hem)
+    lab_u, nu_ = label(under & ~bleed)
+    big = np.zeros_like(g)
+    for k in range(1, nu_ + 1):
+        cu = lab_u == k
+        if cu.sum() >= 150:
+            big |= cu
+    open_under = open_under | big
     lab, n_ = label(bleed)
     for k in range(1, n_ + 1):
         comp = lab == k
-        if comp.sum() < 4 or (binary_dilation(comp) & open_under).any():
+        if comp.sum() < 4 or (binary_dilation(comp) & open_under).any() or (binary_dilation(comp, structure=np.ones((3, 3)), iterations=2) & big).any():
             bleed[comp] = False
     # (and a hole of any width: skin shut in by the garment all round; 30 Dec 2026, holes in Joy Walking's bathing
     # suit at the side of the bust, wider than the 3 px slivers above)
@@ -103,10 +112,15 @@ def check(path, id_path, shade_path=None, lay_path=None):
     inside = (a_[..., 1] > 90) & (a_[..., 1] < 160) & (a_[..., 0] < 60) & (a_[..., 2] < 60)
     skin = skin | inside
     lab2, n2 = label(skin, structure=np.ones((3, 3)))
+    sizes = np.bincount(lab2.ravel())
+    bigskin = np.isin(lab2, [k for k in range(1, n2 + 1) if sizes[k] > 800])
     for k in range(1, n2 + 1):
         comp = lab2 == k
         sz = int(comp.sum())
         if sz < 4 or sz > 800:                            # (a hand against the cloth is bigger: not a hole)
+            continue
+        # (nor a few pixels of a hand's edge parted from the rest of it by a line of cloth in front: 31 Dec 2026)
+        if (binary_dilation(comp, structure=np.ones((3, 3)), iterations=2) & bigskin).any():
             continue
         ring = binary_dilation(comp, iterations=2) & ~comp
         if ring.any() and cover[ring].mean() > 0.95:
@@ -162,7 +176,7 @@ def holes(path, id_path):
             h[comp] = False
         # (nor a pocket of a few pixels where a cuff, the hand and the side meet, skin at its rim as well as cloth:
         # a gap between the arm and the body, not one in a garment; 30 Dec 2026, Woody Quarry and Beau Stern)
-        elif comp.sum() <= 6 and (binary_dilation(comp, iterations=1) & skin).any():
+        elif comp.sum() <= 10 and (binary_dilation(comp, iterations=1) & skin).any():
             h[comp] = False
     return int(h.sum()), h
 
@@ -209,6 +223,10 @@ def through_hair(id_path):
     for k in range(1, n_ + 1):
         comp = lab == k
         if comp.sum() < 4:
+            continue
+        # (not if it runs to the frame's edge: cut off there, it isn't shut in; 31 Dec 2026, Tina's face view, her
+        # sweater between her long front locks down to the frame's foot)
+        if comp[0, :].any() or comp[-1, :].any() or comp[:, 0].any() or comp[:, -1].any():
             continue
         ring = binary_dilation(comp, iterations=2) & ~comp
         if ring.any() and (hair[ring].mean() > 0.9):

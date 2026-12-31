@@ -35,6 +35,7 @@ uniform sampler2D hide_tex2 : filter_nearest;      // a second layer over the bo
 uniform float hide_on2 = 0.0;
 uniform sampler2D hide_tex3 : filter_nearest;      // a third (boots, under sewn trousers)
 uniform float hide_on3 = 0.0;
+uniform float boots_off = 0.0;           // (sandals: bare feet, no boots painted on; 31 Dec 2026)
 uniform float trousers_off = 0.0;        // under a long coat: the shirt stops at the coat's top edge (neck_tex B)
 
 void fragment() {
@@ -72,7 +73,7 @@ void fragment() {
 	vec3 cc = coat_col.rgb * mix(1.0, 0.62, step(0.25, x.r) * (1.0 - step(0.75, x.r)));
 	c = mix(c, cc, coat_w);
 	c = mix(c, trouser_col.rgb, m.g * (1.0 - trousers_off));
-	c = mix(c, boot_col.rgb * texture(mask_tex, UV).a / 0.64, m.b);
+	c = mix(c, boot_col.rgb * texture(mask_tex, UV).a / 0.64, m.b * (1.0 - boots_off));
 	vec4 o = texture(over_tex, UV);
 	c = mix(c, o.rgb, o.a * use_over);
 	ALBEDO = c;
