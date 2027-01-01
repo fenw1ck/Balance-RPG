@@ -36,11 +36,14 @@ static func figure(name: String) -> Node3D:
 	if not ok.is_empty():                       # approved as final: exactly the colours the owner saw
 		var body := fig.find_child("body", true, false) as MeshInstance3D
 		var sm := body.get_surface_override_material(0) as ShaderMaterial if body else null
-		if sm:
-			var t := Color(String(ok.top))
-			sm.set_shader_parameter("top_col", Color(minf(t.r / 0.64, 1.0), minf(t.g / 0.64, 1.0), minf(t.b / 0.64, 1.0)))
-			sm.set_shader_parameter("trouser_col", Color(String(ok.trousers)))
-			sm.set_shader_parameter("boot_col", Color(String(ok.boots)))
+		if sm:                                   # (each only where recorded: a missing one had left no figure at all)
+			if ok.has("top"):
+				var t := Color(String(ok.top))
+				sm.set_shader_parameter("top_col", Color(minf(t.r / 0.64, 1.0), minf(t.g / 0.64, 1.0), minf(t.b / 0.64, 1.0)))
+			if ok.has("trousers"):
+				sm.set_shader_parameter("trouser_col", Color(String(ok.trousers)))
+			if ok.has("boots"):
+				sm.set_shader_parameter("boot_col", Color(String(ok.boots)))
 		# (and each sewn piece in the colour it was approved in: the colours are the owner's, 30 Dec 2026)
 		var worn: Dictionary = ok.get("worn", {})
 		for c in fig.find_children("*", "MeshInstance3D", true, false):

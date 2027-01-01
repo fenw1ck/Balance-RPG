@@ -62,6 +62,10 @@ func _next() -> void:
 		quit(0)
 		return
 	fig = TownDress.figure(String(names[i]))
+	if fig == null:                                          # (stop with an error, not spin on it till the timeout)
+		printerr("no figure for ", names[i])
+		quit(1)
+		return
 	stage.add_child(fig)
 
 

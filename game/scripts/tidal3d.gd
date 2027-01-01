@@ -243,11 +243,15 @@ static func dress(fig: Node3D, k: int) -> void:
 		# (bare legs and sandals: owner, 31 Dec 2026)
 		TownDress.sewn(fig, [["swimsuit", suit], ["wrap", suit.lightened(0.15)], ["wrapknot", suit.lightened(0.15).darkened(0.12)],
 			["sandals", Color("2a2622")]])
-		fig.set_meta("wear", "bathing suit; a wrap at the hips, open up one leg, tied in a bow at one side; sandals; sun hat")
+		fig.set_meta("wear", "bathing suit; a wrap at the hips, open up one leg, tied in a bow at one side; sandals; woven sun hat with a ribbon")
+		fig.set_meta("outfit_col", suit)
 	else:                                            # flowing loose linen: a long light shirt and wide trousers
 		Appearance.paint(fig, "top_col", Color("efe6d2"))
 		Appearance.paint(fig, "trouser_col", Color("d8ccb0"))
 		# sewn (owner, 29 Dec 2026): the long loose linen shirt and the trousers
 		TownDress.sewn(fig, [["linenshirt", Color("efe6d2")], ["trousers", Color("d8ccb0")]])
-		fig.set_meta("wear", "long loose linen shirt; wide linen trousers; sun hat")
-	kit.add_child(BodyWrap.hat(fig, Color("e8d08a"), 0.13, 0.08, 1.0, 0.003, 18))      # a sun hat, on the head
+		fig.set_meta("wear", "long loose linen shirt; wide linen trousers; woven sun hat with a ribbon")
+		fig.set_meta("outfit_col", Color("b8a67e"))
+	# a sun hat, on the head: woven straw, its ribbon in the outfit's colour (owner, 31 Dec 2026)
+	var rib_col: Color = fig.get_meta("outfit_col", Color("c9b48a"))
+	kit.add_child(BodyWrap.sunhat(fig, Color("e8d08a"), rib_col))

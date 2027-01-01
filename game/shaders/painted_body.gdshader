@@ -5,6 +5,7 @@ shader_type spatial;
 // (hair, hats, coat hems, skirts) are shapes of their own.
 
 uniform sampler2D skin_tex : source_color, filter_linear_mipmap;
+varying float skin_v;                    // (how much of it here is bare skin, not cloth painted on)
 uniform sampler2D mask_tex : filter_linear_mipmap;
 uniform sampler2D over_tex : source_color, filter_linear_mipmap;
 uniform vec4 skin_tint : source_color = vec4(1.0);
@@ -77,5 +78,22 @@ void fragment() {
 	vec4 o = texture(over_tex, UV);
 	c = mix(c, o.rgb, o.a * use_over);
 	ALBEDO = c;
+	skin_v = 1.0 - clamp(shirt_w + coat_w + m.g * (1.0 - trousers_off) + m.b * (1.0 - boots_off) + o.a * use_over, 0.0, 1.0);
 	ROUGHNESS = mix(0.72, 0.85, clamp(m.r + m.g + m.b, 0.0, 1.0));   // (skin less shiny: 30 Dec 2026, the light upper chest had washed out to a pale patch)
+}
+
+
+// (bare skin lit as skin is: the light carried a little round into its shade, and warm, reddish there, as light
+// scattered under the skin comes back; not flat grey. Owner, 31 Dec 2026 at 17:52: the skin on Joy Walking's breasts
+// had shaded grey-blue. Cloth painted on keeps plain light.)
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float lam = clamp(ndl, 0.0, 1.0);
+	float wrapd = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
+	vec3 warm = mix(vec3(1.0, 0.55, 0.45), vec3(1.0), smoothstep(-0.1, 0.55, ndl));
+	vec3 d = mix(vec3(lam), vec3(wrapd) * warm, skin_v * 0.85);
+	DIFFUSE_LIGHT += d * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 h = normalize(VIEW + LIGHT);
+	float sp = pow(clamp(dot(NORMAL, h), 0.0, 1.0), mix(16.0, 40.0, skin_v)) * mix(0.03, 0.045, skin_v) * lam;
+	SPECULAR_LIGHT += sp * ATTENUATION * LIGHT_COLOR;
 }

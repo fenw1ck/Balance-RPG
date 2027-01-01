@@ -482,3 +482,41 @@ Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, 
   - the V's point sits between the collarbones;
   - at the back, the hood comes in to the neck seam, the way the pattern's hood piece does.
 - **Tina:** the front locks now face forward, so from the front they spill wide at the collarbone and taper to a rounded point at the breast.
+
+### Owner's notes, 31 Dec 2026 (17:52)
+
+- **Approved,** with the colours shown:
+  - Ash Phoenix, with the obi and its bow and the kimono;
+  - Kim Patient, with the eye patch on two strings. The patch, strings and bow are all solid pieces, not a colour layer.
+- **Joyce:** the flowers down the sides of the skirt and of the top are the same flower design and size as the skirt's lower flowers. It's a dress: make it one if it isn't already.
+- **Joy:**
+  - The skin on her breasts is too flat, grey and blue, probably from the shading: make it more red-toned.
+  - The hat's top is rounded, with a downward ridge along where a hair parting would be on the scalp (no hair visible under it).
+  - The whole hat has a woven pattern, and a ribbon in the outfit's colour where the top and brim are sewn together, on the top side (reference uploaded 17:52).
+- **Tina:**
+  - In front view, the hair falling from her head that hasn't yet reached the shoulder stays within 3 mm of the collar's surface, not bowing out.
+  - It doesn't tuck into the air above the shoulder: it lands on the shoulder, stays attached there, then spreads.
+  - The V formed in profile is softened and rounded a little on the shoulder, so it shows less.
+- **Hugh:**
+  - The hood's upper edge lines up with the forehead hairline.
+  - The front of the hoodie shades in a rectangular chunk toward the bottom: reduce the cloth in front.
+  - That cloth flares slightly toward the main garment as if pulled, the tension coming from where it's held at the hairline, the weight of the fabric draping down from there, and the weight of the body of the hoodie drawing the front of the hood down too.
+
+### Done for the 31 Dec 2026 (17:52) notes
+
+- **Joyce:** the flowers up each side of the top now use the skirt's lower flower design and size (the same petals, stitched lines, centres, stems and leaves). It was already one dress: the bodice and skirt are sewn together.
+- **Joy:**
+  - Bare skin now shades warm: its shadow turns red-brown rather than grey-blue, with a little soft sheen.
+  - New woven sun hat: a rounded crown with a crease along the parting line, grown clear of the head and hair so none shows. The brim slopes gently. It is woven straw all over, with a ribbon in her outfit's colour round the seam between crown and brim, tied in a small knot with two ends.
+- **Kim:** confirmed that the eye patch, both strings, the knot and the bow's loops and ends are all solid 3D pieces, not a colour layer.
+- **Tina:**
+  - Below the jaw the straight hair leans in to the neck, and the front locks fall close beside it, so from the front the hair lies on the collar with no gap. Measured in the front view: 0 px between hair and collar all the way down.
+  - The hair then lands on the shoulder and spreads there.
+  - The sheet is eased up and down so it rounds onto the shoulder, which softens the V in profile.
+- **Hugh:**
+  - The hood's face opening now closes in a rounded curve at the forehead hairline, so its upper edge runs across the brow there instead of leaving the crown open.
+  - Almost none of the cowl's outward fall is left in front, and the low front clearance is much smaller. The dark rectangular shelf over the collarbones is gone, and the front runs taut from the brow down to the neck seam.
+- **Fixes found by the checks:**
+  - Kim's approval was missing his body colours, so his figure failed to build. They're now recorded as shown (top 6ca38f, trousers 3b3a3a, boots 691d73). The loader skips any colour not recorded, and the portrait tool stops with an error when a figure fails, instead of hanging until the timeout.
+  - The sun hat's crown is now centred on its own middle like every other hat's, so the hat checks read it correctly.
+- **Checks:** garment check 36/36 ok (18 people), character suite 0 failed, fit test 0 failed.

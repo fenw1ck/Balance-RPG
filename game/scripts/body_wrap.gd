@@ -2495,6 +2495,177 @@ static func hat(fig: Node3D, col: Color, brim_out: float, min_h: float, taper :=
 	return n
 
 
+## A sun hat (owner, 31 Dec 2026 at 17:52, with a picture): a rounded crown with a downward ridge along its top where
+## a hair's parting would be, a wide brim sloping down a little, all of it woven straw, and a ribbon in the outfit's
+## colour where the crown and brim are sewn together, tied at the side with two ends hanging.
+static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> Node3D:
+	var seat := hat_seat(fig)
+	var c: Vector3 = seat[0]
+	var rb: float = seat[1] + 0.008
+	var hinv := Transform3D(seat[2], c).affine_inverse()
+	var tops := PackedVector3Array()
+	tops.append_array(head_points(fig))
+	for hm in fig.find_children("hair_*", "MeshInstance3D", true, false):
+		if (hm as MeshInstance3D).visible and (hm as MeshInstance3D).mesh != null:
+			tops.append_array(posed(fig, hm as MeshInstance3D))
+	var loc := PackedVector3Array()
+	for q in tops:
+		var l := hinv * q
+		if Vector2(l.x, l.z).length() < rb + 0.01 and l.y > -0.02:
+			loc.append(l)
+	var crease := 0.018
+	# the crown's shape: a short side, then a round dome; its ridge down the middle, front to back
+	var side_h := 0.025
+	var dome_h := 0.06
+	var yfun := func(x: float, z: float, sh: float, dh: float) -> float:
+		var r := Vector2(x, z).length() / rb
+		var y := sh + dh * sqrt(maxf(0.0, 1.0 - minf(r, 1.0) * minf(r, 1.0)))
+		y -= crease * exp(-pow(x / 0.028, 2.0)) * smoothstep(0.8, 0.1, r)
+		return y
+	for it in 40:                                        # (tall enough: every bit of head and hair clear under it)
+		var ok := true
+		for l in loc:
+			if Vector2(l.x, l.z).length() < rb * 0.98 and yfun.call(l.x, l.z, side_h, dome_h) < l.y + 0.012:
+				ok = false
+				break
+		if ok:
+			break
+		side_h += 0.0015                                 # (rising in its dome, round, not in a tall straight side)
+		dome_h += 0.005
+	var n := Node3D.new()
+	n.name = "hat"
+	n.transform = Transform3D(seat[2], c)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/straw.gdshader")
+	mat.set_shader_parameter("col", col)
+	# the crown
+	var NS := 64
+	var NR := 18
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := []
+	for k in NR + 1:
+		var t := float(k) / NR
+		var row := []
+		for i in NS + 1:
+			var a := TAU * i / NS
+			var x := 0.0
+			var z := 0.0
+			var y := 0.0
+			var u := a * rb
+			var v := 0.0
+			if t <= 0.2:                                 # (its side, narrowing a touch)
+				var rr := rb * (1.0 - 0.03 * t / 0.2)
+				x = sin(a) * rr
+				z = cos(a) * rr
+				y = side_h * t / 0.2
+				v = y
+			else:                                        # (its dome, round over, the ridge in its top)
+				var p := (t - 0.2) / 0.8
+				var rr := rb * 0.97 * cos(p * PI * 0.5)
+				x = sin(a) * rr
+				z = cos(a) * rr
+				y = yfun.call(x, z, side_h, dome_h)
+				v = side_h + p * dome_h * 1.6
+				u = a * maxf(rr, 0.01)
+			# (centred on its own middle, as every hat's crown is, so it sits at half its height: the checks
+			# read it that way)
+			row.append([Vector3(x, y - (side_h + dome_h) * 0.5, z), Vector2(u, v)])
+		rows.append(row)
+	for k in NR:
+		for i in NS:
+			var q := [rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]]
+			for idx in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(q[idx][1])
+				st.add_vertex(q[idx][0])
+	st.generate_normals()
+	var crown := MeshInstance3D.new()
+	crown.name = "hat_crown"
+	crown.mesh = st.commit()
+	crown.material_override = mat
+	crown.position = Vector3(0, (side_h + dome_h) * 0.5, 0)
+	crown.set_meta("hat_crown", [rb, rb * 0.97, side_h + dome_h])
+	n.add_child(crown)
+	# the brim: wide, sloping down a little toward its edge, woven round and round
+	var sb := SurfaceTool.new()
+	sb.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var NB := 6
+	var brows := []
+	for k in NB + 1:
+		var t := float(k) / NB
+		var rr := rb + brim_out * t
+		var y := -0.028 * t * t
+		var row := []
+		for i in NS + 1:
+			var a := TAU * i / NS
+			row.append([Vector3(sin(a) * rr, y, cos(a) * rr), Vector2(a * rr, rr)])
+		brows.append(row)
+	for k in NB:
+		for i in NS:
+			var q := [brows[k][i], brows[k][i + 1], brows[k + 1][i + 1], brows[k + 1][i]]
+			for idx in [0, 1, 2, 0, 2, 3]:
+				sb.set_uv(q[idx][1])
+				sb.add_vertex(q[idx][0])
+	sb.generate_normals()
+	var brim := MeshInstance3D.new()
+	brim.name = "hat_brim"
+	brim.mesh = sb.commit()
+	brim.material_override = mat
+	n.add_child(brim)
+	# the ribbon: a band round the crown's foot, on the brim's top side, tied at the side, its two ends hanging
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = ribbon
+	rmat.roughness = 0.6
+	rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bh := 0.026
+	var sr := SurfaceTool.new()
+	sr.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in NS:
+		var a0 := TAU * i / NS
+		var a1 := TAU * (i + 1) / NS
+		var r0 := rb + 0.0035
+		var p00 := Vector3(sin(a0) * r0, 0.002, cos(a0) * r0)
+		var p10 := Vector3(sin(a1) * r0, 0.002, cos(a1) * r0)
+		var r1 := rb * (1.0 - 0.03 * (bh / side_h)) + 0.0035
+		var p01 := Vector3(sin(a0) * r1, bh, cos(a0) * r1)
+		var p11 := Vector3(sin(a1) * r1, bh, cos(a1) * r1)
+		for p in [p00, p10, p11, p00, p11, p01]:
+			sr.add_vertex(p)
+	# its knot at the side and two ends, lying out over the brim and hanging down a little
+	var ak := PI * 0.62
+	var kc := Vector3(sin(ak) * (rb + 0.008), bh * 0.5, cos(ak) * (rb + 0.008))
+	var outv := Vector3(sin(ak), 0, cos(ak))
+	var tgv := Vector3(cos(ak), 0, -sin(ak))
+	var kw := 0.022
+	var kq := [kc - tgv * kw * 0.5 + Vector3(0, -bh * 0.5, 0), kc + tgv * kw * 0.5 + Vector3(0, -bh * 0.5, 0),
+		kc + tgv * kw * 0.5 + Vector3(0, bh * 0.5, 0), kc - tgv * kw * 0.5 + Vector3(0, bh * 0.5, 0)]
+	for idx in [0, 1, 2, 0, 2, 3]:
+		sr.add_vertex(kq[idx] + outv * 0.002)
+	for sd in [-1.0, 1.0]:                             # (the two ends: out over the brim, drooping, cut on a slant)
+		var prev_a: Vector3 = kc + tgv * (sd * 0.006) - Vector3(0, bh * 0.45, 0)
+		var prev_b: Vector3 = kc + tgv * (sd * 0.006) + Vector3(0, bh * 0.45, 0)
+		for k in range(1, 7):
+			var t := k / 6.0
+			var along: Vector3 = outv * (0.004 + 0.085 * t) + tgv * (sd * (0.006 + 0.03 * t))
+			var dn := Vector3(0, -0.028 * t * t - 0.004 * t, 0)
+			var w := bh * (0.9 - 0.15 * t)
+			var cpt: Vector3 = kc + along + dn
+			var a2: Vector3 = cpt - Vector3(0, w * 0.5, 0) + Vector3(0, (0.012 * sd if k == 6 else 0.0), 0)
+			var b2: Vector3 = cpt + Vector3(0, w * 0.5, 0)
+			for p in [prev_a, prev_b, b2, prev_a, b2, a2]:
+				sr.add_vertex(p + outv * 0.003)
+			prev_a = a2
+			prev_b = b2
+	sr.generate_normals()
+	var rib := MeshInstance3D.new()
+	rib.name = "hat_ribbon"
+	rib.mesh = sr.commit()
+	rib.material_override = rmat
+	n.add_child(rib)
+	hat_press(fig, n.transform, rb - 0.003, rb * 0.97 - 0.003, side_h + dome_h - 0.004)
+	return n
+
+
 ## A tricorn (owner, 30 Dec 2026): a round crown with its top, holding the head and hair, and a brim 1 mm thin
 ## turned up into three sides, its three corners (one in front, two behind) standing out level.
 static func tricorn(fig: Node3D, col: Color) -> Node3D:

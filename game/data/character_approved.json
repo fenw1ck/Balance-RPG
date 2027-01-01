@@ -45,10 +45,17 @@
    "note": "trousers a brown lighter than his boots (owner)"
   },
   "Ash Phoenix": {
-   "approved": "2026-12-26",
+   "approved": "2026-12-31",
    "top": "6a4a32",
    "trousers": "5a3f2b",
-   "boots": "4a3426"
+   "boots": "4a3426",
+   "worn": {
+    "vshirt": "3a5aa8",
+    "robe": "253a6c",
+    "obi": "947b29",
+    "obibow": "947b29"
+   },
+   "note": "approved with the obi and its bow and the kimono (owner, 31 Dec 2026 at 17:52)"
   },
   "Laura DeWilde": {
    "approved": "2026-12-26",
@@ -197,6 +204,16 @@
     "overalls": "3f5f8a"
    },
    "note": "overalls approved as a garment (owner, 20:54)"
+  },
+  "Kim Patient": {
+   "approved": "2026-12-31", "top": "6ca38f", "trousers": "3b3a3a", "boots": "691d73",
+   "worn": {
+    "trousers": "3b3a3a",
+    "vshirt": "a9ffdf",
+    "sash": "801725",
+    "sashtail": "801725"
+   },
+   "note": "approved with the eye patch on two strings tied at the back (owner, 31 Dec 2026 at 17:52)"
   }
  }
 }
