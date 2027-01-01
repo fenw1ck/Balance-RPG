@@ -520,3 +520,24 @@ Every measured check now passes for Tina, Carla, Wren, Ember, Alice, Ash, Boyd, 
   - Kim's approval was missing his body colours, so his figure failed to build. They're now recorded as shown (top 6ca38f, trousers 3b3a3a, boots 691d73). The loader skips any colour not recorded, and the portrait tool stops with an error when a figure fails, instead of hanging until the timeout.
   - The sun hat's crown is now centred on its own middle like every other hat's, so the hat checks read it correctly.
 - **Checks:** garment check 36/36 ok (18 people), character suite 0 failed, fit test 0 failed.
+
+### Owner's notes, 1 Jan 2027 (06:22)
+
+- **Tina Sardines:** approved, in the colours shown: sweater 425b8d, boots 274d35; top 2a3a5a, trousers 731d48. The straight long hair is approved too.
+- **Joyce:** the flowers up the top's sides were spaced differently from the skirt's; the seam cut a flower in half in profile; a seam showed in flower colours in the back view.
+- **Joy:**
+  - The sandal's lengthwise band curled up toward the ankle instead of joining the heel strap.
+  - The hat's crown–brim seam needs to sit tighter on the hatline; from the front it seemed to hover round her head.
+- **Hugh:** the front of the hood bulged round his upper neck; make it more streamlined.
+
+### Done for the 1 Jan 2027 (06:22) notes
+
+- **Joyce:**
+  - The flowers up the top's sides are now laid out by the skirt's own rule. The vine is centred on the side and waves in step with the skirt's. The flowers are 3–4.2 cm apart, alternating left and right of the vine on short stems with a leaf, as far round as on the skirt. The torso's own middle at each height is used, because the body's axis sits far back at the ribs.
+  - Each flower stays clear of the hem by its own size.
+  - The line at the back of the waist, and the half-flower, both came from tunic faces crossing a seam in the body's texture map: those faces stretched across the map and picked up flower colours. The tunic is now split at those seams. Each corner gets its own point, in the same place and with the same normal and weights, but its own texture coordinate.
+- **Joy:**
+  - The sun hat's crown is now an oval fitted to her head and hair at the band, no longer a circle as wide as the head is long. Its foot sits close on the head all round, and the brim's inner edge and the ribbon follow the same oval.
+  - The sandal's lengthwise band now eases down into the heel strap's outer end in one smooth line. It is set on the foot's surface only where it would otherwise cut into the foot.
+- **Hugh:** the hood's lower part now draws in under the ears toward the neck, then is smoothed and held off the body again. Its clearance from the jaw is 1.8 cm, down from 3 cm, and the fit test passes through the idle.
+- **Checks:** garment check 36/36 ok (18 people), character suite 0 failed, fit test 0 failed (18 people).

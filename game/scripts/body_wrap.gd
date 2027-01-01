@@ -2513,19 +2513,35 @@ static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> 
 		var l := hinv * q
 		if Vector2(l.x, l.z).length() < rb + 0.01 and l.y > -0.02:
 			loc.append(l)
+	# (round as the head is, not a circle: a circle as wide as the head is long had stood off its sides and the hat
+	# had seemed to hover round her head from the front; its foot close on the head and hair all round at the
+	# hatline; owner, 1 Jan 2027, Joy's)
+	var ex := 0.03
+	var ez := 0.03
+	for l in loc:
+		if l.y > -0.005 and l.y < 0.12:
+			ex = maxf(ex, absf(l.x))
+			ez = maxf(ez, absf(l.z))
+	var qx := ex / ez
+	var sc := 0.03
+	for l in loc:
+		if l.y > -0.005 and l.y < 0.12:
+			sc = maxf(sc, Vector2(l.x / qx, l.z).length())
+	var ax := qx * sc + 0.006
+	var az := sc + 0.006
 	var crease := 0.018
 	# the crown's shape: a short side, then a round dome; its ridge down the middle, front to back
 	var side_h := 0.025
 	var dome_h := 0.06
 	var yfun := func(x: float, z: float, sh: float, dh: float) -> float:
-		var r := Vector2(x, z).length() / rb
+		var r := Vector2(x / ax, z / az).length()
 		var y := sh + dh * sqrt(maxf(0.0, 1.0 - minf(r, 1.0) * minf(r, 1.0)))
 		y -= crease * exp(-pow(x / 0.028, 2.0)) * smoothstep(0.8, 0.1, r)
 		return y
 	for it in 40:                                        # (tall enough: every bit of head and hair clear under it)
 		var ok := true
 		for l in loc:
-			if Vector2(l.x, l.z).length() < rb * 0.98 and yfun.call(l.x, l.z, side_h, dome_h) < l.y + 0.012:
+			if Vector2(l.x / ax, l.z / az).length() < 0.98 and yfun.call(l.x, l.z, side_h, dome_h) < l.y + 0.012:
 				ok = false
 				break
 		if ok:
@@ -2555,19 +2571,19 @@ static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> 
 			var u := a * rb
 			var v := 0.0
 			if t <= 0.2:                                 # (its side, narrowing a touch)
-				var rr := rb * (1.0 - 0.03 * t / 0.2)
-				x = sin(a) * rr
-				z = cos(a) * rr
+				var rr := 1.0 - 0.03 * t / 0.2
+				x = sin(a) * ax * rr
+				z = cos(a) * az * rr
 				y = side_h * t / 0.2
 				v = y
 			else:                                        # (its dome, round over, the ridge in its top)
 				var p := (t - 0.2) / 0.8
-				var rr := rb * 0.97 * cos(p * PI * 0.5)
-				x = sin(a) * rr
-				z = cos(a) * rr
+				var rr := 0.97 * cos(p * PI * 0.5)
+				x = sin(a) * ax * rr
+				z = cos(a) * az * rr
 				y = yfun.call(x, z, side_h, dome_h)
 				v = side_h + p * dome_h * 1.6
-				u = a * maxf(rr, 0.01)
+				u = a * maxf(rr * rb, 0.01)
 			# (centred on its own middle, as every hat's crown is, so it sits at half its height: the checks
 			# read it that way)
 			row.append([Vector3(x, y - (side_h + dome_h) * 0.5, z), Vector2(u, v)])
@@ -2584,7 +2600,7 @@ static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> 
 	crown.mesh = st.commit()
 	crown.material_override = mat
 	crown.position = Vector3(0, (side_h + dome_h) * 0.5, 0)
-	crown.set_meta("hat_crown", [rb, rb * 0.97, side_h + dome_h])
+	crown.set_meta("hat_crown", [maxf(ax, az), maxf(ax, az) * 0.97, side_h + dome_h])
 	n.add_child(crown)
 	# the brim: wide, sloping down a little toward its edge, woven round and round
 	var sb := SurfaceTool.new()
@@ -2594,11 +2610,13 @@ static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> 
 	for k in NB + 1:
 		var t := float(k) / NB
 		var rr := rb + brim_out * t
+		var rx := ax + brim_out * t
+		var rz := az + brim_out * t
 		var y := -0.028 * t * t
 		var row := []
 		for i in NS + 1:
 			var a := TAU * i / NS
-			row.append([Vector3(sin(a) * rr, y, cos(a) * rr), Vector2(a * rr, rr)])
+			row.append([Vector3(sin(a) * rx, y, cos(a) * rz), Vector2(a * rr, rr)])
 		brows.append(row)
 	for k in NB:
 		for i in NS:
@@ -2623,19 +2641,18 @@ static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> 
 	for i in NS:
 		var a0 := TAU * i / NS
 		var a1 := TAU * (i + 1) / NS
-		var r0 := rb + 0.0035
-		var p00 := Vector3(sin(a0) * r0, 0.002, cos(a0) * r0)
-		var p10 := Vector3(sin(a1) * r0, 0.002, cos(a1) * r0)
-		var r1 := rb * (1.0 - 0.03 * (bh / side_h)) + 0.0035
-		var p01 := Vector3(sin(a0) * r1, bh, cos(a0) * r1)
-		var p11 := Vector3(sin(a1) * r1, bh, cos(a1) * r1)
+		var f1 := 1.0 - 0.03 * (bh / side_h)
+		var p00 := Vector3(sin(a0) * (ax + 0.0035), 0.002, cos(a0) * (az + 0.0035))
+		var p10 := Vector3(sin(a1) * (ax + 0.0035), 0.002, cos(a1) * (az + 0.0035))
+		var p01 := Vector3(sin(a0) * (ax * f1 + 0.0035), bh, cos(a0) * (az * f1 + 0.0035))
+		var p11 := Vector3(sin(a1) * (ax * f1 + 0.0035), bh, cos(a1) * (az * f1 + 0.0035))
 		for p in [p00, p10, p11, p00, p11, p01]:
 			sr.add_vertex(p)
 	# its knot at the side and two ends, lying out over the brim and hanging down a little
 	var ak := PI * 0.62
-	var kc := Vector3(sin(ak) * (rb + 0.008), bh * 0.5, cos(ak) * (rb + 0.008))
-	var outv := Vector3(sin(ak), 0, cos(ak))
-	var tgv := Vector3(cos(ak), 0, -sin(ak))
+	var kc := Vector3(sin(ak) * (ax + 0.008), bh * 0.5, cos(ak) * (az + 0.008))
+	var outv := Vector3(sin(ak) / ax, 0, cos(ak) / az).normalized()
+	var tgv := Vector3(outv.z, 0, -outv.x)
 	var kw := 0.022
 	var kq := [kc - tgv * kw * 0.5 + Vector3(0, -bh * 0.5, 0), kc + tgv * kw * 0.5 + Vector3(0, -bh * 0.5, 0),
 		kc + tgv * kw * 0.5 + Vector3(0, bh * 0.5, 0), kc - tgv * kw * 0.5 + Vector3(0, bh * 0.5, 0)]
@@ -2662,7 +2679,7 @@ static func sunhat(fig: Node3D, col: Color, ribbon: Color, brim_out := 0.13) -> 
 	rib.mesh = sr.commit()
 	rib.material_override = rmat
 	n.add_child(rib)
-	hat_press(fig, n.transform, rb - 0.003, rb * 0.97 - 0.003, side_h + dome_h - 0.004)
+	hat_press(fig, n.transform, maxf(ax, az) - 0.003, maxf(ax, az) * 0.97 - 0.003, side_h + dome_h - 0.004)
 	return n
 
 
